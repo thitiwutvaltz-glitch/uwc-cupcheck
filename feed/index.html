@@ -210,9 +210,10 @@ function thDate2(iso){var p=String(iso).split('-');return ('0'+p[2]).slice(-2)+'
 // ---------- ข้อมูล ----------
 function load(){
   if(!KEY){$('main').innerHTML='<div class="msg">ลิงก์ไม่ถูกต้อง กรุณาขอลิงก์ใหม่จากแอดมิน</div>';$('sub').textContent='';return}
-  api('getAll',[],function(r){D=r;D.patients=D.patients.filter(function(p){return p.status!=='purged'});if(r.added)toast('เพิ่มคนไข้ใหม่จากระบบสาขา '+r.added+' คน');init();render();
-    if(!SYNCED){SYNCED=true;api('syncNow',[],function(n){if(n){toast('อัปเดตรายชื่อตามแอปสาขา/รายงานประจำวันแล้ว');load()}})}},function(){$('main').innerHTML='<div class="msg">โหลดข้อมูลไม่สำเร็จ ลองเปิดใหม่อีกครั้ง</div>'});
+  api('getAll',[],gotAll,function(){$('main').innerHTML='<div class="msg">โหลดข้อมูลไม่สำเร็จ ลองเปิดใหม่อีกครั้ง</div>'});
 }
+function gotAll(r){D=r;D.patients=D.patients.filter(function(p){return p.status!=='purged'});if(r.added)toast('เพิ่มคนไข้ใหม่จากระบบสาขา '+r.added+' คน');init();render();
+    if(!SYNCED){SYNCED=true;api('syncNow',[],function(n){if(n){toast('อัปเดตรายชื่อตามแอปสาขา/รายงานประจำวันแล้ว');load()}})}}
 var SYNCED=false;
 var inited=false;
 function init(){if(inited)return;inited=true;
@@ -625,10 +626,10 @@ function boot(){
   if(!FC.LIFF_ID||!FC.API_URL){gate('ยังไม่ได้ตั้งค่าหน้า');return}
   liff.init({liffId:FC.LIFF_ID}).then(function(){
     if(!liff.isLoggedIn()){liff.login({redirectUri:location.href});return}
-    apiPost({action:'me'}).then(function(m){
+    apiPost({action:'me',withData:true}).then(function(m){
       if(m&&m.auth){authFail();return}
       if(!m||!m.ok){gate('เปิดไม่สำเร็จ ลองปิดแล้วเปิดใหม่');return}
-      if(m.status==='approved'){sessionStorage.removeItem('feedRelogin');load();return}
+      if(m.status==='approved'){sessionStorage.removeItem('feedRelogin');if(m.data&&KEY)gotAll(m.data);else load();return}
       showAsk(m)
     }).catch(function(){gate('เชื่อมต่อไม่ได้ ลองเปิดใหม่อีกครั้ง')})
   }).catch(function(e){gate('เปิดผ่าน LINE ไม่สำเร็จ: '+esc(e.message||e))})
