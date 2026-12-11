@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="th"><head><base target="_top"><meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700;800;900&family=Sarabun:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--g:#059669;--g7:#047857;--g2:#D1FAE5;--g1:#ECFDF5;--ink:#1E293B;--ink2:#0F172A;--mut:#64748B;--mut2:#94A3B8;--line:#E2E8F0;--line2:#F1F5F9;--bg:#F8FAFC;--card:#fff;--red:#E11D48;--amb:#B45309;--blu:#1D4ED8;--pur:#7E22CE}
+*{box-sizing:border-box}body{margin:0;font-family:'Prompt','Plus Jakarta Sans',-apple-system,'Noto Sans Thai',sans-serif;background:var(--bg);color:var(--ink);font-size:14px}
+button,input,select,textarea{font:inherit;color:inherit}
+header{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.hd{max-width:1240px;margin:0 auto;display:flex;align-items:center;gap:12px;padding:10px 16px;flex-wrap:wrap}
+.logo{width:36px;height:36px;border-radius:10px;background:var(--g);display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+.brand{flex:1;min-width:150px}.brand h1{margin:0;font-size:18px;font-weight:700;color:var(--ink2);line-height:1.15}.brand .sub{font-size:11.5px;color:var(--mut)}
+.hd select{height:34px;border:1px solid var(--line);border-radius:8px;padding:0 8px;background:#fff;font-size:13px;color:var(--mut)}
+.hbtn{height:34px;border-radius:8px;border:1px solid #A7F3D0;background:var(--g1);color:var(--g7);padding:0 12px;font-weight:600;font-size:12.5px;cursor:pointer;white-space:nowrap}
+.hbtn.p{background:var(--g);border-color:var(--g);color:#fff}
+main{padding:22px 16px 40px;max-width:1240px;margin:0 auto}
+.panels{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.panel{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;box-shadow:0 1px 2px rgba(15,23,42,.04)}
+.ph{display:flex;align-items:center;gap:12px;margin-bottom:14px}.ph .ic{width:32px;height:32px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:16px;flex:0 0 auto}
+.ph .tt{flex:1}.ph b{font-size:15px;color:var(--ink2);display:block}.ph small{font-size:12px;color:var(--mut)}
+.lnk{font-size:12px;font-weight:600;padding:5px 10px;border-radius:7px;border:1px solid #A7F3D0;background:var(--g1);color:var(--g7);cursor:pointer;white-space:nowrap}
+.lnk.b{border-color:#BFDBFE;background:#EFF6FF;color:var(--blu)}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.card{background:#fff;border-radius:11px;padding:11px 12px;border:1px solid var(--line);cursor:pointer;transition:border-color .15s}
+.card:hover{border-color:#A7F3D0}
+.card .l{font-size:12px;font-weight:600;color:var(--ink);display:flex;justify-content:space-between;align-items:center;gap:6px}
+.card .v{font-size:26px;font-weight:700;line-height:1.3;color:var(--ink2)}.card .v small{font-size:13px;font-weight:500;color:var(--mut);margin-left:3px}
+.card .s{font-size:11.5px;color:var(--mut);border-top:1px solid var(--line2);padding-top:7px;margin-top:6px;display:flex;justify-content:space-between;gap:6px}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+.chip{font-size:10.5px;font-weight:600;padding:2px 7px;border-radius:6px;border:1px solid;white-space:nowrap;display:inline-block}
+.c-g{background:var(--g1);color:var(--g7);border-color:#A7F3D0}.c-b{background:#EFF6FF;color:var(--blu);border-color:#BFDBFE}.c-a{background:#FFFBEB;color:#B45309;border-color:#FDE68A}
+.c-p{background:#FAF5FF;color:var(--pur);border-color:#E9D5FF}.c-r{background:#FFF1F2;color:var(--red);border-color:#FECDD3}.c-s{background:#F8FAFC;color:var(--mut);border-color:var(--line)}
+.tabs{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:22px 0 18px}
+.pills{display:flex;gap:2px;background:#F1F5F9;border:1px solid var(--line);border-radius:11px;padding:4px;flex-wrap:wrap}
+.pills button{border:0;background:transparent;padding:6px 11px;border-radius:8px;font-weight:500;color:var(--mut);cursor:pointer;font-size:13px;white-space:nowrap}
+.pills button.on{background:#fff;color:var(--ink2);font-weight:600;box-shadow:0 1px 2px rgba(15,23,42,.1)}
+.pills button .n{font-weight:600;margin-left:3px}
+h2{font-size:15px;margin:18px 0 8px;color:var(--ink2)}
+.box{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+.sbox{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
+.sbox b{flex:1 1 200px;color:var(--ink2);font-size:14px}.sbox b small{color:var(--mut);font-weight:400;font-size:12px}
+.sbox input,.bar input.q{flex:0 1 260px;height:38px;border:1px solid var(--line);border-radius:9px;padding:0 12px;background:#F8FAFC}
+.sbox select,.bar select{height:38px;border:1px solid var(--line);border-radius:9px;padding:0 8px;background:#fff;font-size:13px}
+.seg{display:flex;background:#F1F5F9;border:1px solid var(--line);border-radius:10px;padding:3px;flex-wrap:wrap}
+.seg button{border:0;background:transparent;padding:6px 12px;border-radius:7px;font-weight:500;color:var(--mut);cursor:pointer}.seg button.on{background:#fff;color:var(--ink2);font-weight:600;box-shadow:0 1px 2px rgba(15,23,42,.1)}
+.btn{height:36px;border-radius:9px;border:1px solid var(--line);background:#fff;padding:0 14px;font-weight:600;cursor:pointer;white-space:nowrap;font-size:13px}
+.btn.p{background:var(--g);border-color:var(--g);color:#fff}.btn.d{color:var(--red);border-color:#FECDD3}.btn.sm{height:30px;padding:0 10px;font-size:12px}
+.grp{background:#fff;border:1px solid var(--line);border-radius:14px;margin-bottom:18px;overflow:hidden}
+.gh{display:flex;align-items:center;gap:12px;padding:14px 16px;background:#FCFDFD;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.gh .ic{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:17px;flex:0 0 auto}
+.gh .tt{flex:1 1 220px}.gh .tt b{font-size:16px;color:var(--ink2)}.gh .tt small{display:block;font-size:12px;color:var(--mut)}
+.gh .fold{font-size:12.5px;color:var(--mut);cursor:pointer;border:0;background:none}
+.gtbl{overflow-x:auto}
+.gtbl table th{background:#fff;font-size:12.5px;color:var(--mut);font-weight:600;padding:11px 14px;border-bottom:1px solid var(--line);white-space:nowrap}
+.gtbl table td{padding:12px 14px;border-bottom:1px solid var(--line2);font-size:13px;vertical-align:middle}
+.gtbl tr.r{cursor:pointer}.gtbl tr.r:hover td{background:#F8FAFC}
+.av{width:30px;height:30px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-weight:600;font-size:13px;flex:0 0 auto}
+.pn{display:flex;gap:10px;align-items:center}.pn b{color:var(--ink2);font-size:13.5px}.pn small{display:block;color:var(--mut2);font-size:11.5px}
+.rt{display:inline-flex;flex-direction:column;align-items:center;font-size:10.5px;font-weight:600;padding:2px 6px;border-radius:6px;border:1px solid;line-height:1.2;margin-right:6px;flex:0 0 auto}
+.diet{display:flex;flex-direction:column;gap:5px}.rt2{align-self:flex-start;font-size:11px;font-weight:600;padding:1px 7px;border-radius:5px;border:1px solid;white-space:nowrap}.rt2.t{color:#7e22ce;background:#faf5ff;border-color:#e9d5ff}.rt2.o{color:#047857;background:#ecfdf5;border-color:#a7f3d0}.pl{border-left:3px solid #94a3b8;padding:1px 0 1px 8px}.pl.c{border-color:#3b82f6}.pl.r{border-color:#f59e0b}.pl .f{font-weight:600;font-size:13px;color:var(--ink2)}.pl .f.no{color:var(--amb);font-weight:500;font-style:italic}.pl .s{font-size:12px;color:var(--mut)}.pl .s em{font-style:normal;font-weight:600}.pl .s .bc1{color:#2563eb}.pl .s .bc2{color:#d97706}.diet b{color:var(--ink2);font-size:13px}.diet small{display:block;color:var(--mut);font-size:12px}
+.item{padding:12px 14px;border-bottom:1px solid var(--line2);cursor:pointer}.item:last-child{border-bottom:0}
+.item .t{display:flex;justify-content:space-between;gap:8px;align-items:center}.item .m{font-size:12px;color:var(--mut);margin:3px 0}
+.mob{display:none}
+@media(max-width:820px){.panels{grid-template-columns:1fr}.desk{display:none}.mob{display:block}.brand .sub{display:none}.hd{gap:8px}.cards{gap:7px}.card{padding:9px}.card .v{font-size:22px}main{padding:14px 12px 40px}.card .l{font-size:11px}.ph .lnk{display:none}.card .s{flex-direction:column;gap:2px}}
+.pill{font-size:10.5px;font-weight:600;padding:2px 7px;border-radius:6px;border:1px solid;white-space:nowrap;display:inline-block}
+.p-tube{background:#FAF5FF;color:var(--pur);border-color:#E9D5FF}.p-oral{background:var(--g1);color:var(--g7);border-color:#A7F3D0}.p-c{background:#EFF6FF;color:var(--blu);border-color:#BFDBFE}.p-r{background:#FFFBEB;color:#B45309;border-color:#FDE68A}.p-u{background:#F8FAFC;color:var(--mut);border-color:var(--line)}
+.warn{color:var(--amb)}
+table{width:100%;border-collapse:collapse;background:#fff}th,td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top;font-size:13px}th{font-size:12px;color:var(--mut);background:#F8FAFC;font-weight:600}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+.f label{display:block;font-size:12px;color:var(--mut);margin:10px 0 3px;font-weight:600}
+.f input,.f select,.f textarea{width:100%;min-height:40px;border:1px solid var(--line);border-radius:9px;padding:8px 10px;background:#fff}
+.f .g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.f .g3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.plan{border:1px dashed #CBD5E1;border-radius:12px;padding:8px 10px;margin-top:8px;background:#F8FAFC}
+.plan .g{display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px}.plan .g4{display:grid;grid-template-columns:2fr 1fr auto;gap:8px;align-items:end}
+.kv{display:grid;grid-template-columns:120px 1fr;gap:4px 10px;font-size:13.5px}.kv b{color:var(--mut);font-weight:500}
+.tl{border-left:2px solid var(--g2);margin-left:6px;padding-left:12px}.tl .e{margin:10px 0}.tl .e .d{font-size:12px;color:var(--mut)}
+.msg{padding:40px 16px;text-align:center;color:var(--mut)}
+.ht{position:relative;margin-left:4px}.ht .hg{position:relative;border-left:2px solid #E9D5FF;padding:0 0 14px 18px}.ht .hg:last-child{border-left-color:transparent}
+.ht .dot{position:absolute;left:-7px;top:3px;width:12px;height:12px;border-radius:50%;background:#C4B5FD;border:2px solid #fff;box-shadow:0 0 0 1px #C4B5FD}.ht .first .dot{background:#10B981;box-shadow:0 0 0 3px #D1FAE5}
+.ht .hh{font-weight:700;font-size:14.5px;margin-bottom:6px;display:flex;align-items:center;gap:6px}.ht .new{background:#D1FAE5;color:#065F46;font-size:11.5px;border-radius:99px;padding:1px 8px}
+.ht .hn{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:6px}.ht .hn .tm{font-size:12px;color:var(--mut);margin-bottom:2px}.ht .hn .tx{white-space:pre-line;line-height:1.55;font-size:14.5px}
+.ht .hs{font-size:12.5px;color:#475569;background:#F8FAFC;border-radius:8px;padding:4px 8px;margin-bottom:4px}.ht .hs span{display:inline-block;font-size:11px;border-radius:6px;padding:0 6px;margin-right:6px;background:#E0E7FF;color:#3730A3}.ht .hs.au span{background:#F1F5F9;color:#64748B}
+.ht .hsg{font-size:12.5px;color:#475569;margin-bottom:4px}.ht .hsg summary{cursor:pointer;background:#F8FAFC;border-radius:8px;padding:4px 8px;list-style-position:inside}.ht .hsg .hs{margin:4px 0 0 12px}
+.bigc{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.bc{border:1px solid;border-radius:13px;padding:14px 16px}.bc .l{display:flex;justify-content:space-between;font-weight:600;font-size:13px}.bc .v{font-size:32px;font-weight:700;margin:6px 0 8px}.bc .v small{font-size:13px;font-weight:500;margin-left:4px}
+.bc .r{display:flex;justify-content:space-between;font-size:12.5px;border-top:1px solid rgba(0,0,0,.08);padding-top:7px;margin-top:2px}.bc .r+.r{border:0;padding-top:3px;font-weight:600}
+.bc.b{background:#F5F9FF;border-color:#BFDBFE;color:#1E3A8A}.bc.a{background:#FFFCF0;border-color:#FDE68A;color:#78350F}.bc.g{background:#F2FBF7;border-color:#A7F3D0;color:#065F46}
+@media(max-width:820px){.bigc{grid-template-columns:1fr}}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}.tile{border:1px solid var(--line);border-radius:10px;padding:9px 11px;background:#F8FAFC}.tile b{display:block;font-size:12.5px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tile span{font-size:12.5px;color:var(--mut)}.tile span em{font-style:normal;color:var(--g7);font-weight:700;font-size:14px}
+.wh{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;background:#F8FAFC;border-bottom:1px solid var(--line)}
+.modal{position:fixed;inset:0;background:rgba(15,23,42,.4);display:flex;align-items:flex-end;justify-content:center;z-index:20}
+.modal .in{background:#fff;width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:16px 16px 0 0;padding:16px}
+@media(min-width:700px){.modal{align-items:center}.modal .in{border-radius:16px}}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink2);color:#fff;padding:10px 16px;border-radius:10px;z-index:30;font-size:13px}
+.sk{height:70px;border-radius:12px;background:linear-gradient(90deg,#eef2f6,#f8fafc,#eef2f6);margin-top:10px}
+.prevwrap{background:#94A3B8;padding:10px;border-radius:12px;overflow:auto;max-height:70vh}
+.prevwrap .pg{transform-origin:top left;margin-bottom:10px;box-shadow:0 2px 6px rgba(0,0,0,.2)}
+/* หน้า A4 สำหรับ PDF (px ที่ 96dpi) */
+.pg{width:794px;height:1123px;background:#fff;color:#000;padding:56px 56px 48px;position:relative;font-family:'Sarabun',sans-serif;overflow:hidden}
+.pg .pd{position:absolute;top:28px;right:56px;font-size:13px}.pg .pt{text-align:center;font-size:20px;font-weight:700;margin:6px 0 14px}
+.pg table{border:1px solid #000}.pg th,.pg td{border:1px solid #000;color:#000;font-size:14px;padding:5px 7px;background:#fff}.pg th{font-weight:700;text-align:center}
+.pg .pn{position:absolute;bottom:22px;left:0;right:0;text-align:center;font-size:12px}
+.lbl{width:500px;height:215px;box-sizing:border-box;position:relative;background:#fff;color:#2E1065;border:3px solid #C4B5FD;border-radius:22px;padding:14px 20px 14px;font-family:'Prompt',sans-serif;font-weight:800;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;line-height:1.2;background-image:radial-gradient(circle at 100% 0,#FCE7F3 0 70px,transparent 71px),radial-gradient(circle at 0 100%,#E0F2FE 0 46px,transparent 47px)}
+.lbl .r1{display:flex;justify-content:space-between;align-items:center;gap:8px;white-space:nowrap}.lbl .r1 .dt{flex:none}.lbl .r1 .fit{flex:1;min-width:0;text-align:right;overflow:hidden}.lbl .fitw{word-break:break-word}
+.lbl .dt{background:#EDE9FE;color:#5B21B6;border-radius:99px;padding:2px 12px;letter-spacing:-.3px}
+.lbl .wd{background:#FDF2F8;color:#9D174D;border-radius:99px;padding:2px 12px}
+.lbl .nmr{display:flex;align-items:center;justify-content:center;gap:10px}.lbl .nmr svg{flex:none;width:32px;height:32px}
+.lbl .nm{white-space:nowrap;overflow:hidden;font-weight:900;color:#4C1D95;min-width:0}
+.lbl .ln{display:flex;align-items:center;gap:8px;margin-top:5px}.lbl .ln>.tg{flex:0 0 74px;text-align:center;border-radius:10px;padding:1px 0;white-space:nowrap;font-weight:800}
+.lbl .ln>.v{flex:1;min-width:0}
+.lbl .brand{flex:none;display:flex;align-items:center;gap:4px;font-size:15px;font-weight:800;color:#7C3AED;letter-spacing:-.2px}.lbl .brand svg{width:30px;height:30px}
+.lbl .tg.d{background:#D1FAE5;color:#065F46}.lbl .tg.m{background:#FEF3C7;color:#92400E}
+/* ป้ายขาวดำ สำหรับเครื่องพิมพ์ขาวดำ (Note 4/12) */
+.lbl.bw{color:#000;border-color:#000;background:#fff;background-image:none}
+.lbl.bw .dt,.lbl.bw .wd{background:#fff;color:#000;border:2px solid #000;padding:0 10px}
+.lbl.bw .wd{display:inline-block}
+.lbl.bw .nm{color:#000}.lbl.bw .tg.d,.lbl.bw .tg.m{background:#000;color:#fff}.lbl.bw .brand{color:#000}
+.lblgrid{display:flex;flex-wrap:wrap;gap:10px}
+.optpanel{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:10px}
+.optpanel summary{font-weight:700;cursor:pointer}
+.chk{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #F0F2F1}.chk input{width:20px;height:20px}
+#printArea{display:none}
+@media print{body>*:not(#printArea){display:none!important}#printArea{display:block!important}#printArea .pg{page-break-after:always;padding:30px 36px;height:auto;min-height:0;width:auto}
+ #printArea .lbl{page-break-inside:avoid;margin:0 0 10px}@page{size:A4;margin:10mm}}
+/* ===== ธีม Pastel (2 ธ.ค.) ===== */
+:root{--grad:linear-gradient(120deg,#E9D5FF 0%,#FBCFE8 50%,#FED7AA 100%);--pv:#6D28D9;--pk:#BE185D}
+.i{width:1.05em;height:1.05em;vertical-align:-.17em;flex:0 0 auto}
+body{background:linear-gradient(160deg,#FBF7FF 0%,#F5F9FF 45%,#F3FDFB 75%,#FFFAF3 100%) fixed}
+header{background:var(--grad);border-bottom:0;box-shadow:0 4px 16px rgba(167,139,250,.18)}
+.brand h1{color:#4C1D95}.brand .sub{color:#7E5A9B}
+.logo{width:42px;height:42px;border-radius:12px;background:#fff;box-shadow:0 2px 8px rgba(139,92,246,.25)}
+.brand h1 .nu{background:linear-gradient(90deg,#10B981,#8B5CF6);-webkit-background-clip:text;background-clip:text;color:transparent;font-weight:700}
+.hd select{background:rgba(255,255,255,.7);border-color:#E9D5FF;color:#5B21B6}
+.hbtn{background:rgba(255,255,255,.75);border-color:#F5D0FE;color:#7E22CE}
+.hbtn.p{background:#fff;border-color:#fff;color:#BE185D}
+.panel{border:0;box-shadow:0 6px 20px rgba(167,139,250,.12);position:relative;overflow:hidden}
+.panel:before{content:'';position:absolute;left:0;right:0;top:0;height:4px;background:var(--grad)}
+.panels .panel:nth-child(2):before{background:linear-gradient(90deg,#BAE6FD,#C7D2FE,#DDD6FE)}
+.ph .ic{background:#EDE9FE!important;color:#7C3AED!important}
+.panels .panel:nth-child(2) .ph .ic{background:#E0F2FE!important;color:#0284C7!important}
+.lnk{background:#FDF2F8;border-color:#FBCFE8;color:#BE185D}.lnk.b{background:#F0F9FF;border-color:#BAE6FD;color:#0369A1}
+.card{border:0;box-shadow:0 2px 8px rgba(15,23,42,.05);transition:transform .15s,box-shadow .15s}
+.panels .panel:nth-child(1) .card:nth-child(1){background:#E7F8EF}.panels .panel:nth-child(1) .card:nth-child(1) .v{color:#15803D}
+.panels .panel:nth-child(1) .card:nth-child(2){background:#FDEEF1}.panels .panel:nth-child(1) .card:nth-child(2) .v{color:#BE123C}
+.panels .panel:nth-child(1) .card:nth-child(3){background:#F1EDFD}.panels .panel:nth-child(1) .card:nth-child(3) .v{color:#6D28D9}
+.panels .panel:nth-child(2) .card:nth-child(1){background:#EAF3FE}.panels .panel:nth-child(2) .card:nth-child(1) .v{color:#1D4ED8}
+.panels .panel:nth-child(2) .card:nth-child(2){background:#FEF6E4}.panels .panel:nth-child(2) .card:nth-child(2) .v{color:#B45309}
+.panels .panel:nth-child(2) .card:nth-child(3){background:#FCEEF6}.panels .panel:nth-child(2) .card:nth-child(3) .v{color:#BE185D}
+.card .s{border-top-color:rgba(15,23,42,.07)}
+.card:hover{transform:translateY(-2px);box-shadow:0 8px 18px rgba(167,139,250,.2)}
+.pills{background:#fff;border-color:#F3E8FF;box-shadow:0 2px 8px rgba(167,139,250,.08)}
+.pills button.on{background:var(--grad);color:#4C1D95;box-shadow:0 2px 8px rgba(244,114,182,.2)}
+.seg button.on{background:var(--grad);color:#4C1D95}
+.btn.p{background:linear-gradient(120deg,#C4B5FD,#F9A8D4);border:0;color:#3B0764;box-shadow:0 2px 8px rgba(244,114,182,.2)}
+.grp,.box,.sbox,.optpanel{border:0;box-shadow:0 6px 20px rgba(15,23,42,.05)}
+.gh{background:linear-gradient(90deg,#FAF5FF,#FDF2F8 50%,#FFF7ED)}
+.gh .ic{color:#334155}
+.gtbl table th,th{background:#FAF5FF;color:#7E22CE}
+.gtbl tr.r:hover td{background:#FDF8FF}
+.bc{border-width:0;box-shadow:0 4px 14px rgba(15,23,42,.06)}
+.bc.b{background:linear-gradient(135deg,#DBEAFE,#E0F2FE);color:#1E3A8A}.bc.a{background:linear-gradient(135deg,#FEF3C7,#FFEDD5);color:#7C2D12}.bc.g{background:linear-gradient(135deg,#D1FAE5,#EDE9FE);color:#3B0764}
+.tile{background:#fff;border:0;border-left:4px solid #C4B5FD;box-shadow:0 2px 8px rgba(15,23,42,.04)}
+.tile:nth-child(5n+2){border-left-color:#F9A8D4}.tile:nth-child(5n+3){border-left-color:#FDBA74}.tile:nth-child(5n+4){border-left-color:#7DD3FC}.tile:nth-child(5n+5){border-left-color:#86EFAC}
+.tile span em{color:#BE185D}
+.wh{background:linear-gradient(90deg,#F0F9FF,#F5F3FF)}
+.toast{background:#6D28D9}
+.rt2 .i,.pl .i{width:1em;height:1em}
+</style></head>
+<body>
+<header><div class="hd"><div class="logo"><svg width="30" height="30" viewBox="0 0 32 32"><defs><linearGradient id="ug" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#A78BFA"/><stop offset="1" stop-color="#F472B6"/></linearGradient><linearGradient id="lg" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#34D399"/><stop offset="1" stop-color="#A7F3D0"/></linearGradient></defs><path d="M8 5v10.5a8 8 0 0 0 16 0V5" fill="none" stroke="url(#ug)" stroke-width="4.2" stroke-linecap="round"/><path d="M16 21.5c-.3-4.6 1.9-8 6.6-9.2.2 4.7-2.3 8-6.6 9.2Z" fill="url(#lg)" stroke="#10B981" stroke-width=".8" stroke-linejoin="round"/><path d="M16 21.5c-3.2-.6-5-3-5-6.2 3.1.4 4.9 2.6 5 6.2Z" fill="#FDBA74" stroke="#F97316" stroke-width=".8" stroke-linejoin="round"/><path d="M16 21.5v3" stroke="#10B981" stroke-width="1.4" stroke-linecap="round"/></svg></div>
+<div class="brand"><h1>U Well Care <span class="nu">Nutrition</span></h1><div class="sub" id="sub">ระบบจัดการโภชนาการและอาหารผู้สูงอายุ · 3 สาขา</div></div>
+<select id="brSel"></select><button class="hbtn" onclick="go('labels')"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect width="12" height="8" x="6" y="14"/></svg> ป้ายติดถุงอาหาร</button><button class="hbtn p" onclick="go('form',{pid:null})">+ เพิ่มคนไข้ใหม่</button></div></header>
+<main id="main"><div class="sk"></div><div class="sk"></div><div class="sk"></div></main>
+<div id="printArea"></div>
+<script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<script src="config.js?v=1"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" defer></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
+<script>
+var KEY='line'; // หน้าใหม่: ตัวตนมาจาก LINE (ไม่มีรหัสในลิงก์) · Note 11/12/69
+var FC=window.FEED_CONFIG||{};
+var IC={users:'<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',box:'<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>',hosp:'<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6v4"/><path d="M14 14h-4"/><path d="M14 18h-4"/><path d="M14 8h-4"/><path d="M18 12h2a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2h2"/><path d="M18 22V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v18"/></svg>',home:'<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>',layers:'<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></svg>',clip:'<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="8" height="4" x="8" y="2" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></svg>',trash:'<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>',print:'<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect width="12" height="8" x="6" y="14"/></svg>',oral:'<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>',tube:'<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"/></svg>',cal:'<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/></svg>',clock:'<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>',warn:'<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>'};
+var D=null, S={view:'list',branch:'',status:'all',q:'',ward:'',route:'',open:{current:1,admit:1,home:1},bagF:'all',bagQ:'',pid:null};
+var ST={current:'คนไข้ปัจจุบัน',admit:'แอดมิท รพ.',home:'กลับบ้าน/จำหน่าย',trash:'ถังขยะ'};
+function $(id){return document.getElementById(id)}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function toast(m){var t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(function(){t.remove()},2600)}
+function apiPost(body){body.idToken=liff.getIDToken();return fetch(FC.API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)}).then(function(r){return r.json()})}
+function authFail(){if(sessionStorage.getItem('feedRelogin')){gate('ยืนยันตัวตน LINE ไม่ผ่าน กรุณาปิดหน้านี้แล้วเปิดใหม่');return}sessionStorage.setItem('feedRelogin','1');toast('กำลังเข้าสู่ระบบ LINE ใหม่');setTimeout(function(){liff.logout();liff.login({redirectUri:location.href})},800)}
+function api(fn,args,ok,busy){apiPost({action:'call',fn:fn,args:args}).then(function(x){if(x&&x.ok){ok&&ok(x.result)}else{if(x&&x.auth){authFail();return}toast('ผิดพลาด: '+((x&&x.error)||'ไม่ทราบสาเหตุ'));busy&&busy()}}).catch(function(e){toast('ผิดพลาด: '+e.message);busy&&busy()})}
+function thDate(iso){if(!iso)return '';var p=String(iso).split('-');if(p.length<3)return iso;return +p[2]+'/'+(+p[1])+'/'+(+p[0]+543)}
+// ---------- ประวัติการปรับอาหาร (อ่านง่าย แบบไทม์ไลน์) (Note 5/12) ----------
+var THM=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+function thDateL(iso){var p=String(iso||'').split('-');if(p.length<3)return iso||'';return +p[2]+' '+THM[+p[1]-1]+' '+(+p[0]+543)}
+function logTime(l){var m=String(l.at||'').match(/(\d{1,2}):(\d{2})/);return m?('0'+m[1]).slice(-2)+':'+m[2]:''}
+// ข้อความยาวบรรทัดเดียว → ขึ้นบรรทัดใหม่ก่อนรายการที่ขึ้นด้วย "-" และก่อนสูตร (TC:..)
+function fmtNote(t){t=String(t||'').replace(/\r/g,'');if(t.indexOf('\n')<0)t=t.replace(/\s+-\s*(?=\S)/g,'\n- ').replace(/\s+(\(TC)/g,'\n$1').replace(/ {2,}/g,' ');return esc(t.trim())}
+function histHtml(logs){if(!logs.length)return '';var g=[],cur=null;
+  logs.forEach(function(l){if(!cur||cur.d!==l.date){cur={d:l.date,it:[]};g.push(cur)}cur.it.push(l)});
+  return '<div class="ht">'+g.map(function(x,gi){
+    var notes=x.it.filter(function(l){return l.type!=='status'}),st=x.it.filter(function(l){return l.type==='status'});
+    var h='<div class="hg'+(gi?'':' first')+'"><i class="dot"></i><div class="hh">'+thDateL(x.d)+(gi?'':' <span class="new">ล่าสุด</span>')+'</div>';
+    h+=notes.map(function(l){var tm=logTime(l);return '<div class="hn">'+(tm?'<div class="tm">'+tm+' น.</div>':'')+'<div class="tx">'+fmtNote(l.detail)+(l.hospital?'\n🏥 '+esc(l.hospital):'')+'</div></div>'}).join('');
+    if(st.length){var last=st[0],auto=/อัตโนมัติ/;
+      var one=function(l){var tm=logTime(l),t=String(l.detail),a=auto.test(t);t=t.replace(/\s*·\s*อัตโนมัติ\s*/,' ');return '<div class="hs'+(a?' au':'')+'"><span>'+(tm?tm+' · ':'')+(a?'ระบบ':'มือ')+'</span>'+esc(t)+'</div>'};
+      h+=st.length>2?'<details class="hsg"><summary>ย้ายสถานะ '+st.length+' ครั้งในวันนี้ · ล่าสุด: '+esc(String(last.detail).split('·')[0])+'</summary>'+st.map(one).join('')+'</details>':st.map(one).join('')}
+    return h+'</div>'}).join('')+'</div>'}
+function thDate2(iso){var p=String(iso).split('-');return ('0'+p[2]).slice(-2)+'/'+('0'+p[1]).slice(-2)+'/'+(+p[0]+543)}
+
+// ---------- ข้อมูล ----------
+function load(){
+  if(!KEY){$('main').innerHTML='<div class="msg">ลิงก์ไม่ถูกต้อง กรุณาขอลิงก์ใหม่จากแอดมิน</div>';$('sub').textContent='';return}
+  api('getAll',[],function(r){D=r;D.patients=D.patients.filter(function(p){return p.status!=='purged'});if(r.added)toast('เพิ่มคนไข้ใหม่จากระบบสาขา '+r.added+' คน');init();render();
+    if(!SYNCED){SYNCED=true;api('syncNow',[],function(n){if(n){toast('อัปเดตรายชื่อตามแอปสาขา/รายงานประจำวันแล้ว');load()}})}},function(){$('main').innerHTML='<div class="msg">โหลดข้อมูลไม่สำเร็จ ลองเปิดใหม่อีกครั้ง</div>'});
+}
+var SYNCED=false;
+var inited=false;
+function init(){if(inited)return;inited=true;
+  $('brSel').innerHTML='<option value="">ทุกสาขา</option>'+D.branches.map(function(b){return '<option>'+esc(b)+'</option>'}).join('');
+  $('brSel').onchange=function(){S.branch=this.value;S.ward='';render()};
+}
+function pats(st){return D.patients.filter(function(p){return (!S.branch||p.branch===S.branch)&&(!st||p.status===st)})}
+function P(id){return D.patients.filter(function(p){return p.id===id})[0]}
+function bags(p){var c=0,r=0,u=0;if(p.route!=='tube')return{c:0,r:0,u:0,t:0};(p.plans||[]).forEach(function(x){var m=+x.meals||0;if(x.bag==='center')c+=m;else if(x.bag==='relative')r+=m;else u+=m});return{c:c,r:r,u:u,t:c+r+u}}
+function sumBags(list){return list.reduce(function(a,p){var b=bags(p);a.c+=b.c;a.r+=b.r;a.u+=b.u;a.t+=b.t;return a},{c:0,r:0,u:0,t:0})}
+function wards(){var w={};pats().forEach(function(p){if(p.status!=='trash'&&p.ward)w[p.ward]=1});return Object.keys(w).sort(function(a,b){return a.localeCompare(b,'th',{numeric:true})})}
+function dietText(p,sep){
+  if(p.route==='oral')return p.oralDiet||'อาหารทางปาก';
+  var pl=(p.plans||[]);if(!pl.length)return (p.tubeType||'ทางสาย')+' · ยังไม่มีสูตร';
+  return pl.map(function(x){return (x.formula||'(ไม่ระบุสูตร)')+(x.ml?' '+x.ml+' ml':'')+(x.meals?' ×'+x.meals+'F':'')+(x.bag==='relative'?' (ถุงญาติ)':x.bag==='center'?' (ถุงศูนย์)':'')}).join(sep||' · ');
+}
+function bagPill(x){return x==='center'?'<span class="pill p-c">ถุงศูนย์</span>':x==='relative'?'<span class="pill p-r">ถุงญาติ</span>':'<span class="pill p-u">ไม่ระบุถุง</span>'}
+
+// ---------- render ----------
+function go(v,o){S.view=v;if(o)for(var k in o)S[k]=o[k];render();window.scrollTo(0,0)}
+var HOME={list:1,bags:1,menu:1,trash:1};
+function MV(){return $('vw')||$('main')}
+function render(){
+  $('brSel').value=S.branch;
+  if(HOME[S.view]){$('main').innerHTML=panels()+tabs()+'<div id="vw"></div>'}
+  ({list:vList,detail:vDetail,form:vForm,bags:vBags,menu:vMenu,labels:vLabels,trash:vTrash})[S.view]();
+}
+function panels(){
+  var cur=pats('current'),tube=cur.filter(function(p){return p.route==='tube'}),b=sumBags(cur),all=cur.length+pats('admit').length+pats('home').length;
+  var nc=tube.filter(function(p){return bags(p).c}).length,nr=tube.filter(function(p){return bags(p).r}).length;
+  return '<div class="panels"><div class="panel"><div class="ph"><div class="ic" style="background:var(--g1);color:var(--g7)">'+IC.users+'</div><div class="tt"><b>จำนวนคนไข้แต่ละประเภท</b><small>รวมทั้งหมด '+all+' ราย · จำแนกตาม 3 สถานะการดูแล'+(S.branch?' · '+esc(S.branch):' · 3 สาขา')+'</small></div><span class="lnk" onclick="go(\'list\',{status:\'all\'})">ดูคนไข้ทั้ง 3 กลุ่ม →</span></div>'+
+   '<div class="cards">'+
+   card('1. คนไข้ปัจจุบัน','<span class="dot" style="background:#10B981"></span>',cur.length,'ราย','<span>'+IC.oral+' ปาก '+(cur.length-tube.length)+'</span><span>'+IC.tube+' สาย '+tube.length+'</span>',"go('list',{status:'current'})")+
+   card('2. แอดมิท รพ.','<span class="dot" style="background:#F43F5E"></span>',pats('admit').length,'ราย','<span>ส่งรักษาต่อ รพ. ภายนอก</span>',"go('list',{status:'admit'})")+
+   card('3. กลับบ้าน/จำหน่าย','<span class="dot" style="background:#94A3B8"></span>',pats('home').length,'ราย','<span>ญาติรับกลับ / สิ้นสุดการดูแล</span>',"go('list',{status:'home'})")+'</div></div>'+
+   '<div class="panel"><div class="ph"><div class="ic" style="background:#EFF6FF;color:var(--blu)">'+IC.box+'</div><div class="tt"><b>ส่วนของถุงฟีดให้อาหาร (ต่อวัน)</b><small>คนไข้ On Tube '+tube.length+' ราย · จำแนกตามถุงศูนย์และถุงญาติ</small></div><span class="lnk b" onclick="go(\'bags\')">ดูตารางสรุปถุง →</span></div>'+
+   '<div class="cards">'+
+   card('ถุงของศูนย์','<span class="chip c-b">ศูนย์จัด</span>',b.c,'ถุง/วัน','<span>'+nc+' คนไข้</span><span style="color:var(--blu);font-weight:600">~'+(b.c*30).toLocaleString()+' ใบ/ด.</span>',"go('bags',{bagF:'center'})")+
+   card('ถุงของญาติ','<span class="chip c-a">ญาตินำมา</span>',b.r,'ถุง/วัน','<span>'+nr+' คนไข้ (ญาตินำส่ง)</span>',"go('bags',{bagF:'relative'})")+
+   card('รวมถุงฟีด/วัน','',b.t,'ถุง/วัน','<span>ศูนย์ '+b.c+' • ญาติ '+b.r+(b.u?' • <b class="warn">ไม่ระบุ '+b.u+'</b>':'')+'</span>',"go('bags',{bagF:'all'})")+'</div></div></div>';
+}
+function card(l,tag,v,unit,s,on){return '<div class="card" onclick="'+on+'"><div class="l"><span>'+l+'</span>'+tag+'</div><div class="v">'+v+'<small>'+unit+'</small></div><div class="s">'+s+'</div></div>'}
+function tabs(){
+  var t=function(on,click,ic,label,n,col){return '<button class="'+(on?'on':'')+'" onclick="'+click+'">'+ic+' '+label+(n!=null?' <span class="n" style="color:'+(col||'var(--mut)')+'">('+n+')</span>':'')+'</button>'};
+  var L=S.view==='list',cur=pats('current').length,ad=pats('admit').length,hm=pats('home').length;
+  var tube=pats('current').filter(function(p){return p.route==='tube'}).length;
+  return '<div class="tabs"><div class="pills">'+
+   t(L&&S.status==='all',"go('list',{status:'all'})",''+IC.layers+'','แบ่ง 3 กลุ่ม',cur+ad+hm)+
+   t(L&&S.status==='current',"go('list',{status:'current'})",''+IC.users+'','คนไข้ปัจจุบัน',cur,'var(--g7)')+
+   t(L&&S.status==='admit',"go('list',{status:'admit'})",''+IC.hosp+'','แอดมิท รพ.',ad,'var(--red)')+
+   t(L&&S.status==='home',"go('list',{status:'home'})",''+IC.home+'','กลับบ้าน/จำหน่าย',hm)+'</div><div class="pills">'+
+   t(S.view==='bags',"go('bags')",''+IC.box+'','สรุปถุงอาหาร',tube,'var(--blu)')+
+   t(S.view==='menu',"go('menu')",''+IC.clip+'','ใบจัดอาหารประจำวัน')+
+   t(S.view==='trash',"go('trash')",''+IC.trash+'','ถังขยะ',pats('trash').length||null,'var(--red)')+'</div></div>';
+}
+function match(p){
+  var q=S.q.trim().toLowerCase();
+  if(S.ward&&p.ward!==S.ward)return false;if(S.route&&p.route!==S.route)return false;
+  if(!q)return true;return [p.name,p.hn,p.ward,p.bed,p.oralDiet,p.tubeType,dietText(p),p.disease,p.allergy,p.branch].join(' ').toLowerCase().indexOf(q)>=0;
+}
+function vList(){
+  var n=pats('current').length+pats('admit').length+pats('home').length;
+  MV().innerHTML='<div class="sbox"><b>ค้นหาและกรองข้อมูลคนไข้ทุกกลุ่ม <small>(ทั้งหมด '+n+' ราย)</small></b><input id="q" type="search" placeholder="🔍 ค้นหาชื่อ, HN, เตียง, สูตรอาหาร, โรค..." value="'+esc(S.q)+'" oninput="S.q=this.value;drawList()">'+
+   '<select onchange="S.ward=this.value;drawList()"><option value="">ทุก Ward</option>'+wards().map(function(w){return '<option'+(S.ward===w?' selected':'')+'>'+esc(w)+'</option>'}).join('')+'</select>'+
+   '<select onchange="S.route=this.value;drawList()"><option value="">ทุกช่องทางอาหาร</option><option value="oral"'+(S.route==='oral'?' selected':'')+'>ทางปาก</option><option value="tube"'+(S.route==='tube'?' selected':'')+'>ทางสาย</option></select></div><div id="lst"></div>';
+  drawList();
+}
+var GH={current:['กลุ่มที่ 1: คนไข้ปัจจุบัน (พักดูแลในศูนย์)','คนไข้ที่พักรักษาและรับประทานอาหารประจำอยู่ในศูนย์ดูแลผู้สูงอายุขณะนี้','#BBF7D0',''+IC.users+'','c-g'],
+  admit:['กลุ่มที่ 2: แอดมิท รพ. ภายนอก','ส่งรักษาต่อโรงพยาบาลภายนอก ไม่นับในยอดอาหารและถุงฟีด','#FECDD3',''+IC.hosp+'','c-r'],
+  home:['กลุ่มที่ 3: กลับบ้าน / จำหน่าย','ญาติรับกลับ หรือสิ้นสุดการดูแล ไม่นับในยอดอาหาร','#E2E8F0',''+IC.home+'','c-s']};
+var AVC=['#DBEAFE:#1D4ED8','#FFE4E6:#BE123C','#D1FAE5:#047857','#FEF3C7:#B45309','#EDE9FE:#6D28D9','#E0F2FE:#0369A1'];
+function drawList(){
+  var groups=S.status==='all'?['current','admit','home']:[S.status];
+  var lc={},ll={};D.logs.forEach(function(l){lc[l.pid]=(lc[l.pid]||0)+1;if(!ll[l.pid]||(l.date+l.at)>(ll[l.pid].date+ll[l.pid].at))ll[l.pid]=l});
+  $('lst').innerHTML=groups.map(function(g){
+    var l=pats(g).filter(match).sort(function(a,b){return (a.branch+a.ward+a.bed).localeCompare(b.branch+b.ward+b.bed,'th',{numeric:true})});
+    var open=S.open[g],h=GH[g];
+    return '<div class="grp"><div class="gh"><div class="ic" style="background:'+h[2]+'">'+h[3]+'</div><div class="tt"><b>'+h[0]+'</b> <span class="chip '+h[4]+'">'+l.length+' คนไข้</span><small>'+h[1]+'</small></div>'+
+     (g!=='current'?'':'<button class="btn sm" onclick="LB.mode=\'status\';LB.status=\''+g+'\';go(\'labels\')">'+IC.print+' พิมพ์ป้ายอาหารกลุ่มนี้ ('+l.filter(function(p){return p.route==='tube'}).length+')</button>')+
+     '<button class="fold" onclick="S.open[\''+g+'\']=!S.open[\''+g+'\'];drawList()">'+(open?'ย่อรายการ ˄':'แสดงรายการ ˅')+'</button></div>'+
+     (!open?'':!l.length?'<div class="msg" style="padding:24px">ไม่มีรายชื่อ</div>':
+      '<div class="gtbl desk"><table><tr><th>ข้อมูลคนไข้</th><th>Ward / เตียง / สาขา</th><th>วันที่รับเข้า</th><th>อาหารที่รับอยู่ปัจจุบัน</th><th>ถุงให้อาหาร (ต่อวัน)</th><th>โรคประจำตัว & แพ้อาหาร</th><th>ประวัติปรับอาหาร</th></tr>'+l.map(function(p,i){return row(p,lc,ll)}).join('')+'</table></div>'+
+      '<div class="mob">'+l.map(item).join('')+'</div>')+'</div>';
+  }).join('');
+}
+function avatar(p){var n=String(p.name).replace(/^(คุณ|นาย|นางสาว|นาง|Mrs?\.?|Mr\.?)\s*/i,'');var c=AVC[(n.charCodeAt(0)||0)%AVC.length].split(':');return '<span class="av" style="background:'+c[0]+';color:'+c[1]+'">'+esc(n.charAt(0))+'</span>'}
+function rtag(p){return p.route==='tube'?'<span class="rt c-p">'+IC.tube+'<span>'+esc((p.tubeType||'Tube').replace(' Tube','').replace('Jejunostomy','Jejuno'))+'</span><span>Tube</span></span>':'<span class="rt c-g">'+IC.oral+'<span>ทาง</span><span>ปาก</span></span>'}
+function dietCell(p){
+  if(p.route==='oral')return '<div class="diet"><span class="rt2 o">'+IC.oral+' ทางปาก</span><div class="pl"><div class="f">'+esc(p.oralDiet||'อาหารทางปาก (ยังไม่ระบุ)')+'</div></div></div>';
+  var pl=p.plans||[],tag='<span class="rt2 t">'+IC.tube+' '+esc(p.tubeType||'Tube')+'</span>';
+  if(!pl.length)return '<div class="diet">'+tag+'<div class="pl"><div class="f no">ยังไม่ระบุสูตร</div></div></div>';
+  return '<div class="diet">'+tag+pl.map(function(x){var b=x.bag==='relative'?'r':'c';
+    return '<div class="pl '+b+'"><div class="f'+(x.formula?'':' no')+'">'+esc(x.formula||'ยังไม่ระบุสูตร')+'</div><div class="s">'+[x.ml?x.ml+' ml':'',x.meals?'× '+x.meals+' มื้อ':'','<em class="bc'+(b==='r'?2:1)+'">'+(b==='r'?'ถุงญาติ':'ถุงศูนย์')+'</em>'].filter(String).join(' · ')+(x.times?'<br>'+IC.clock+' '+esc(x.times):'')+'</div></div>'}).join('')+'</div>';
+}
+function bagCell(p){if(p.route!=='tube')return '<span style="color:var(--mut2)">- (ทางปาก)</span>';var b=bags(p);if(!b.t)return '<span style="color:var(--mut2)">-</span>';
+  var t=(b.c?'<span class="chip c-b">ศูนย์ '+b.c+'</span> ':'')+(b.r?'<span class="chip c-a">ญาติ '+b.r+'</span> ':'')+(b.u?'<span class="chip c-s">ไม่ระบุ '+b.u+'</span>':'');
+  return t+'<small style="display:block;color:var(--mut);font-size:11.5px;margin-top:3px">'+(b.c?'เบิกศูนย์ ~'+b.c*30+' ถุง/เดือน':b.r?'ญาติส่งให้ทางศูนย์':'ยังไม่ระบุแหล่งถุง')+'</small>'}
+function row(p,lc,ll){var L=ll[p.id];
+  return '<tr class="r" onclick="go(\'detail\',{pid:\''+p.id+'\'})"><td><div class="pn">'+avatar(p)+'<div><b>'+esc(p.name)+'</b><small>'+[p.hn?'HN '+esc(p.hn):'',p.age?'อายุ '+esc(p.age)+' ปี':'',esc(p.sex)].filter(String).join(' · ')+'</small></div></div></td>'+
+   '<td><b style="color:var(--ink2)">'+esc(p.ward||'-')+'</b> '+(p.bed?'<span style="color:var(--mut)">(เตียง '+esc(p.bed)+')</span>':'')+'<small style="display:block;color:var(--mut2);font-size:11.5px">'+esc(p.branch)+'</small></td>'+
+   '<td style="white-space:nowrap">'+IC.cal+' '+(p.admitDate?'รับเข้า: '+esc(p.admitDate):'-')+'</td><td style="min-width:240px">'+dietCell(p)+'</td><td style="min-width:150px">'+bagCell(p)+'</td>'+
+   '<td style="max-width:220px">'+esc(p.disease||'-')+(p.allergy?'<div style="color:var(--red);font-size:12px;font-weight:600">'+IC.warn+' แพ้: '+esc(p.allergy)+'</div>':'')+'</td>'+
+   '<td style="white-space:nowrap">'+IC.clock+' '+(lc[p.id]||0)+' ครั้ง'+(L?'<small style="display:block;color:var(--mut2);font-size:11.5px">ล่าสุด: '+esc(L.date)+'</small>':'')+'</td></tr>';
+}
+function item(p){
+  return '<div class="item" onclick="go(\'detail\',{pid:\''+p.id+'\'})"><div class="t"><div class="pn">'+avatar(p)+'<div><b>'+esc(p.name)+'</b><small>'+[esc(p.ward),p.bed?'เตียง '+esc(p.bed):'',S.branch?'':esc(p.branch)].filter(String).join(' · ')+'</small></div></div>'+bagCell(p).replace(/<small[\s\S]*<\/small>/,'')+'</div>'+
+   '<div style="margin-top:6px">'+dietCell(p)+'</div></div>';
+}
+
+// ---------- รายละเอียด ----------
+function vDetail(){
+  var p=P(S.pid);if(!p){go('list');return}
+  var logs=D.logs.filter(function(l){return l.pid===p.id}).sort(function(a,b){return (b.date+logTime(b)).localeCompare(a.date+logTime(a))});
+  var plans=p.route==='tube'?((p.plans||[]).length?'<div class="tw" style="margin-top:6px"><table><tr><th>สูตร</th><th>ml</th><th>F</th><th>เวลา</th><th>ถุง</th></tr>'+p.plans.map(function(x){return '<tr><td>'+esc(x.formula||'-')+'</td><td>'+(x.ml||'')+'</td><td>'+(x.meals||'')+'</td><td>'+esc(x.times||'')+'</td><td>'+bagPill(x.bag)+'</td></tr>'}).join('')+'</table></div>':'<div class="warn">ยังไม่มีสูตร</div>'):'';
+  $('main').innerHTML='<div class="bar"><button class="btn" onclick="go(\'list\')">‹ กลับ</button><div style="flex:1"></div>'+
+   (p.status==='trash'?'':'<button class="btn" onclick="go(\'form\',{pid:\''+p.id+'\'})">แก้ไข</button><button class="btn" onclick="moveDlg(\''+p.id+'\')">ย้ายสถานะ</button>')+'</div>'+
+   '<div class="box"><div style="display:flex;justify-content:space-between;gap:8px"><div><div style="font-size:19px;font-weight:700">'+esc(p.name)+'</div><div class="m" style="color:var(--mut)">'+ST[p.status]+' · '+esc(p.branch)+'</div></div>'+(p.route==='tube'?'<span class="pill p-tube">'+esc(p.tubeType||'ทางสาย')+'</span>':'<span class="pill p-oral">ทางปาก</span>')+'</div>'+
+   '<div class="kv" style="margin-top:10px">'+kv('HN',p.hn)+kv('อายุ / เพศ',[p.age,p.sex].filter(String).join(' · '))+kv('วันที่แรกรับ',thDate(p.admitDate))+kv('Ward / เตียง',[p.ward,p.bed].filter(String).join(' · '))+
+   kv('โรคประจำตัว',p.disease)+kv('แพ้อาหาร',p.allergy)+kv('ติดต่อญาติ',p.contact)+kv('หมายเหตุ',p.note)+'</div>'+
+   '<h2>อาหารปัจจุบัน</h2>'+(p.route==='oral'?'<div>'+esc(p.oralDiet||'-')+'</div>':plans)+'</div>'+
+   '<h2>ประวัติการปรับอาหาร / สถานะ</h2><div class="box"><div class="f g2" style="display:grid;grid-template-columns:140px 1fr auto;gap:8px;align-items:start">'+
+   '<div><label>วันที่</label><input type="date" id="lgD" value="'+D.today+'"></div><div><label>รายละเอียด</label><textarea id="lgT" rows="3" placeholder="เช่น เปลี่ยนสูตรเป็น BD 1.5:1 (Enter = ขึ้นบรรทัดใหม่)"></textarea></div><button class="btn p" onclick="addLog(\''+p.id+'\')">เพิ่ม</button></div>'+
+   '<div class="tl" style="margin-top:12px">'+(histHtml(logs)||'<div class="m" style="color:var(--mut)">ยังไม่มีประวัติ</div>')+'</div>'+
+   '<div class="bar" style="margin-top:10px"><button class="btn" onclick="printHistory(\''+p.id+'\')">พิมพ์ประวัติ</button><div style="flex:1"></div>'+(p.status==='trash'?'':'<button class="btn d" onclick="toTrash(\''+p.id+'\')">ลบ (ย้ายไปถังขยะ)</button>')+'</div></div>';
+}
+function kv(k,v){return '<b>'+k+'</b><span>'+(v?esc(v):'-')+'</span>'}
+function addLog(pid){var t=$('lgT').value.trim();if(!t){toast('กรอกรายละเอียดก่อน');return}var l={pid:pid,date:$('lgD').value,type:'diet',detail:t};
+  api('addLog',[l],function(id){l.id=id;l.at='';D.logs.push(l);toast('บันทึกแล้ว');render()})}
+function toTrash(pid){if(!confirm('ย้ายคนไข้นี้ไปถังขยะ? (ตัดออกจากยอดอาหารทันที กู้คืนได้)'))return;
+  api('moveStatus',[pid,'trash',{}],function(){var p=P(pid);p.prevStatus=p.status;p.status='trash';toast('ย้ายไปถังขยะแล้ว');go('list')})}
+function moveDlg(pid){var p=P(pid);
+  var m=document.createElement('div');m.className='modal';m.innerHTML='<div class="in f"><b style="font-size:17px">ย้ายสถานะ · '+esc(p.name)+'</b>'+
+   '<label>ย้ายไป</label><select id="mvTo">'+['current','admit','home'].filter(function(s){return s!==p.status}).map(function(s){return '<option value="'+s+'">'+ST[s]+'</option>'}).join('')+'</select>'+
+   '<label>วันที่</label><input type="date" id="mvD" value="'+D.today+'"><label>ชื่อโรงพยาบาล (กรณีแอดมิท)</label><input id="mvH"><label>หมายเหตุ</label><input id="mvN">'+
+   '<div class="bar" style="margin-top:14px"><button class="btn" onclick="this.closest(\'.modal\').remove()">ยกเลิก</button><div style="flex:1"></div><button class="btn p" id="mvOk">บันทึก</button></div></div>';
+  document.body.appendChild(m);
+  $('mvOk').onclick=function(){var to=$('mvTo').value,info={date:$('mvD').value,hospital:$('mvH').value.trim(),note:$('mvN').value.trim()};this.disabled=true;
+    api('moveStatus',[pid,to,info],function(){D.logs.push({pid:pid,date:info.date,type:'status',detail:ST[p.status]+' → '+ST[to]+(info.note?' · '+info.note:''),hospital:info.hospital,at:'z'});p.status=to;m.remove();toast('ย้ายสถานะแล้ว');render()})};
+}
+
+// ---------- ฟอร์มเพิ่ม/แก้ไข ----------
+var FP=null;
+function vForm(){
+  var p=S.pid?P(S.pid):{route:'oral',plans:[],branch:S.branch||D.branches[0],status:'current'};
+  FP=JSON.parse(JSON.stringify(p));if(!FP.plans)FP.plans=[];
+  var o=function(v,cur,t){return '<option value="'+esc(v)+'"'+(String(cur)===String(v)?' selected':'')+'>'+esc(t||v)+'</option>'};
+  $('main').innerHTML='<div class="bar"><button class="btn" onclick="go(S.pid?\'detail\':\'list\')">‹ ยกเลิก</button><b style="flex:1">'+(S.pid?'แก้ไขข้อมูลคนไข้':'เพิ่มคนไข้')+'</b></div>'+
+   '<div class="box f">'+
+   '<div class="g2"><div><label>สาขา</label><select id="f_branch">'+D.branches.map(function(b){return o(b,FP.branch)}).join('')+'</select></div><div><label>HN</label><input id="f_hn" value="'+esc(FP.hn)+'"></div></div>'+
+   '<label>ชื่อ-นามสกุล</label><input id="f_name" value="'+esc(FP.name)+'">'+
+   '<div class="g3"><div><label>อายุ</label><input id="f_age" inputmode="numeric" value="'+esc(FP.age)+'"></div><div><label>เพศ</label><select id="f_sex">'+o('',FP.sex,'-')+o('ชาย',FP.sex)+o('หญิง',FP.sex)+'</select></div><div><label>วันที่แรกรับ</label><input type="date" id="f_admitDate" value="'+esc(FP.admitDate)+'"></div></div>'+
+   '<div class="g2"><div><label>Ward</label><input id="f_ward" list="wl" value="'+esc(FP.ward)+'"><datalist id="wl">'+wards().map(function(w){return '<option value="'+esc(w)+'">'}).join('')+'</datalist></div><div><label>เตียง / ห้อง</label><input id="f_bed" value="'+esc(FP.bed)+'"></div></div>'+
+   '<label>โรคประจำตัว</label><textarea id="f_disease" rows="2">'+esc(FP.disease)+'</textarea>'+
+   '<label>ประวัติแพ้อาหาร</label><input id="f_allergy" value="'+esc(FP.allergy)+'">'+
+   '<label>ช่องทางติดต่อญาติ</label><input id="f_contact" value="'+esc(FP.contact)+'">'+
+   '<label>หมายเหตุ / ข้อควรระวัง</label><textarea id="f_note" rows="2">'+esc(FP.note)+'</textarea>'+
+   '<h2>ข้อมูลอาหารปัจจุบัน</h2><div class="seg" style="display:inline-flex"><button id="rO" onclick="setRoute(\'oral\')">อาหารทางปาก</button><button id="rT" onclick="setRoute(\'tube\')">อาหารทางสาย</button></div>'+
+   '<div id="routeBox"></div>'+
+   '<div class="bar" style="margin-top:16px"><div style="flex:1"></div><button class="btn p" id="svBtn" onclick="savePat()">บันทึก</button></div></div>';
+  setRoute(FP.route||'oral');
+}
+function setRoute(r){FP.route=r;$('rO').className=r==='oral'?'on':'';$('rT').className=r==='tube'?'on':'';
+  if(r==='oral'){$('routeBox').innerHTML='<label>ชนิดอาหารทางปาก</label><input id="f_oralDiet" list="odl" value="'+esc(FP.oralDiet)+'"><datalist id="odl"><option value="อาหารปกติ"><option value="อาหารอ่อน"><option value="อาหารเหลว"><option value="อาหารปั่น"><option value="อาหารเบาหวาน"><option value="อาหารลดเค็ม"></datalist>';return}
+  syncPlans();
+  $('routeBox').innerHTML='<label>ชนิดสาย</label><select id="f_tubeType">'+['NG Tube','PEG Tube','Jejunostomy'].map(function(t){return '<option'+(FP.tubeType===t?' selected':'')+'>'+t+'</option>'}).join('')+'</select>'+
+   '<div id="plans"></div><button class="btn" style="margin-top:8px" onclick="syncPlans();FP.plans.push({formula:\'\',ml:\'\',meals:\'4\',times:\'\',bag:\'center\'});drawPlans()">+ เพิ่มสูตร</button>';
+  if(!FP.plans.length)FP.plans.push({formula:'',ml:'',meals:'4',times:'',bag:'center'});drawPlans();
+}
+function drawPlans(){
+  $('plans').innerHTML=FP.plans.map(function(x,i){return '<div class="plan"><div style="display:flex;justify-content:space-between"><b>สูตรที่ '+(i+1)+'</b>'+(FP.plans.length>1?'<button class="btn sm d" onclick="syncPlans();FP.plans.splice('+i+',1);drawPlans()">ลบสูตร</button>':'')+'</div>'+
+   '<div class="g"><div><label>สูตรอาหาร</label><input data-k="formula" data-i="'+i+'" value="'+esc(x.formula)+'" placeholder="เช่น BD 1.2:1"></div><div><label>ปริมาตร ml/มื้อ</label><input data-k="ml" data-i="'+i+'" inputmode="numeric" value="'+esc(x.ml)+'"></div><div><label>จำนวนมื้อ (F)</label><input data-k="meals" data-i="'+i+'" inputmode="numeric" value="'+esc(x.meals)+'"></div></div>'+
+   '<div class="g4"><div><label>เวลาแต่ละมื้อ</label><input data-k="times" data-i="'+i+'" value="'+esc(x.times)+'" placeholder="06:00, 12:00, 18:00"></div><div><label>แหล่งถุง</label><select data-k="bag" data-i="'+i+'"><option value="center"'+(x.bag==='center'?' selected':'')+'>ถุงศูนย์</option><option value="relative"'+(x.bag==='relative'?' selected':'')+'>ถุงญาติ</option></select></div></div></div>'}).join('');
+}
+function syncPlans(){var els=document.querySelectorAll('#plans [data-k]');for(var j=0;j<els.length;j++){var e=els[j];FP.plans[+e.dataset.i][e.dataset.k]=e.value.trim()}}
+function savePat(){
+  ['branch','hn','name','age','sex','admitDate','ward','bed','disease','allergy','contact','note'].forEach(function(k){FP[k]=$('f_'+k).value.trim()});
+  if(!FP.name){toast('กรอกชื่อคนไข้');return}
+  if(FP.route==='oral'){FP.oralDiet=$('f_oralDiet').value.trim();FP.tubeType='';FP.plans=[]}
+  else{syncPlans();FP.tubeType=$('f_tubeType').value;FP.oralDiet='';FP.plans=FP.plans.filter(function(x){return x.formula||x.ml||x.meals}).map(function(x){return{formula:x.formula,ml:parseInt(x.ml,10)||0,meals:parseInt(x.meals,10)||0,times:x.times,bag:x.bag}})}
+  var old=S.pid?P(S.pid):null, newDiet=dietText(FP), changed=!old||dietText(old)!==newDiet;
+  $('svBtn').disabled=true;$('svBtn').textContent='กำลังบันทึก…';
+  var send=JSON.parse(JSON.stringify(FP));delete send.status;delete send.prevStatus;
+  if(!old)send.status='current';
+  api('savePatient',[send],function(id){
+    FP.id=id;if(old){Object.assign(old,FP)}else{FP.status='current';D.patients.push(FP)}
+    if(changed){var l={pid:id,date:D.today,type:'diet',detail:(old?'ปรับอาหาร: ':'เริ่มอาหาร: ')+newDiet};api('addLog',[l],function(lid){l.id=lid;l.at='z';D.logs.push(l);if(S.view==='detail')render()})}
+    toast('บันทึกแล้ว');go('detail',{pid:id});
+  },function(){$('svBtn').disabled=false;$('svBtn').textContent='บันทึก'});
+}
+
+// ---------- ถังขยะ ----------
+function vTrash(){
+  var l=pats('trash');
+  MV().innerHTML='<div class="bar"><b style="flex:1">ถังขยะ ('+l.length+')</b>'+(l.length?'<button class="btn d" onclick="purgeAll()">ล้างถังขยะทั้งหมด</button>':'')+'</div>'+
+   '<p style="font-size:13px;color:var(--mut);margin-top:0">คนไข้ในถังขยะไม่ถูกนับในยอดอาหาร กู้คืนได้ หรือลบถาวร</p>'+
+   (l.map(function(p){return '<div class="item" style="cursor:default"><div class="t"><span class="n">'+esc(p.name)+'</span><span class="m">เดิม: '+(ST[p.prevStatus]||ST.current)+'</span></div><div class="m">'+esc(p.branch)+' · '+esc(p.ward)+' '+esc(p.bed)+'</div>'+
+    '<div class="bar" style="margin:8px 0 0"><button class="btn sm" onclick="restore(\''+p.id+'\')">กู้คืน</button><button class="btn sm d" onclick="purgeOne(\''+p.id+'\')">ลบถาวร</button></div></div>'}).join('')||'<div class="msg">ถังขยะว่าง</div>');
+}
+function restore(id){var p=P(id),to=p.prevStatus||'current';api('moveStatus',[id,to,{}],function(){p.status=to;p.prevStatus='';toast('กู้คืนแล้ว');render()})}
+function purgeOne(id){if(!confirm('ลบถาวร? กู้คืนไม่ได้'))return;api('purge',[[id]],function(){D.patients=D.patients.filter(function(p){return p.id!==id});toast('ลบถาวรแล้ว');render()})}
+function purgeAll(){if(!confirm('ล้างถังขยะทั้งหมด? กู้คืนไม่ได้'))return;api('purge',['ALL'],function(){D.patients=D.patients.filter(function(p){return p.status!=='trash'});toast('ล้างถังขยะแล้ว');render()})}
+
+// ---------- สรุปถุง ----------
+function bagRows(){
+  var q=S.bagQ.trim().toLowerCase();
+  return pats('current').filter(function(p){return p.route==='tube'}).map(function(p){return{p:p,b:bags(p)}})
+   .filter(function(x){return (S.bagF==='all'||(S.bagF==='center'?x.b.c:x.b.r)>0)&&(!q||(x.p.name+' '+x.p.ward+' '+x.p.bed).toLowerCase().indexOf(q)>=0)})
+   .sort(function(a,b){return (a.p.branch+a.p.ward+a.p.bed).localeCompare(b.p.branch+b.p.ward+b.p.bed,'th',{numeric:true})});
+}
+function vBags(){
+  MV().innerHTML='<div id="bagTop"></div><div class="bar" style="margin-top:12px"><div class="seg">'+[['all','ทั้งหมด'],['center','ถุงศูนย์'],['relative','ถุงญาติ']].map(function(s){return '<button class="'+(S.bagF===s[0]?'on':'')+'" onclick="S.bagF=\''+s[0]+'\';vBags()">'+s[1]+'</button>'}).join('')+'</div>'+
+   '<input class="q" type="search" placeholder="ค้นหารายชื่อ" value="'+esc(S.bagQ)+'" oninput="S.bagQ=this.value;drawBags()"></div><div id="bagT"></div>';
+  drawBags();
+}
+function drawBags(){
+  var rows=bagRows(),t=rows.reduce(function(a,x){a.c+=x.b.c;a.r+=x.b.r;a.u+=x.b.u;return a},{c:0,r:0,u:0});
+  var nc=rows.filter(function(x){return x.b.c}).length,nr=rows.filter(function(x){return x.b.r}).length,T=t.c+t.r+t.u;
+  $('bagTop').innerHTML='<div class="box"><div class="bar" style="justify-content:space-between"><div><b style="font-size:17px;color:var(--ink2)">'+IC.box+' สรุปยอดการใช้ถุงให้อาหารประจำวัน (Tube Feeding Bag Summary)</b><div style="font-size:12.5px;color:var(--mut)">สรุปยอดถุงให้อาหารรวมของคนไข้ปัจจุบันทุกราย (แบ่งตามถุงของศูนย์ และ ถุงของญาติ) ประจำวันที่ '+thDate(D.today)+'</div></div><button class="btn" onclick="printBags()">'+IC.print+' พิมพ์ใบสรุปยอดถุง</button></div>'+
+   '<div class="bigc"><div class="bc b"><div class="l"><span>ถุงของศูนย์ (เบิกจากศูนย์)</span><span class="chip c-b">'+nc+' คนไข้</span></div><div class="v">'+t.c+'<small>ถุง / วัน</small></div><div class="r"><span>คาดการณ์ 7 วัน:</span><b>'+t.c*7+' ถุง</b></div><div class="r"><span>คาดการณ์ 30 วัน (รายเดือน):</span><span>'+(t.c*30).toLocaleString()+' ถุง</span></div></div>'+
+   '<div class="bc a"><div class="l"><span>ถุงของญาติ (ญาตินำมาเอง)</span><span class="chip c-a">'+nr+' คนไข้</span></div><div class="v">'+t.r+'<small>ถุง / วัน</small></div><div class="r"><span>คาดการณ์ 7 วัน:</span><b>'+t.r*7+' ถุง</b></div><div class="r"><span>คาดการณ์ 30 วัน (รายเดือน):</span><span>'+(t.r*30).toLocaleString()+' ถุง</span></div></div>'+
+   '<div class="bc g"><div class="l"><span>ยอดรวมถุงให้อาหารทั้งหมด</span><span class="chip c-g">'+rows.length+' คนไข้ On Tube</span></div><div class="v">'+T+'<small>ถุง / วัน</small></div><div class="r"><span>สัดส่วนถุงของศูนย์:</span><b>'+(T?Math.round(t.c*100/T):0)+'%</b></div><div class="r"><span>'+(t.u?'ยังไม่ระบุแหล่งถุง:':'รวมทั้งหมดต่อเดือน (30 วัน):')+'</span><span>'+(t.u?t.u+' ถุง/วัน':(T*30).toLocaleString()+' ถุง')+'</span></div></div></div></div>';
+  $('bagT').innerHTML='<div class="tw"><table><tr><th>#</th><th>ชื่อ</th><th>Ward/เตียง</th><th>สูตร</th><th style="text-align:right">ถุงศูนย์</th><th style="text-align:right">ถุงญาติ</th></tr>'+
+   rows.map(function(x,i){return '<tr onclick="go(\'detail\',{pid:\''+x.p.id+'\'})" style="cursor:pointer"><td>'+(i+1)+'</td><td>'+esc(x.p.name)+(S.branch?'':'<div style="font-size:12px;color:var(--mut)">'+esc(x.p.branch)+'</div>')+'</td><td>'+esc(x.p.ward)+' '+esc(x.p.bed)+'</td><td style="font-size:13px">'+esc(dietText(x.p,'\n')).replace(/\n/g,'<br>')+'</td><td style="text-align:right">'+(x.b.c||'')+'</td><td style="text-align:right">'+(x.b.r||'')+(x.b.u?'<div class="warn" style="font-size:12px">ไม่ระบุ '+x.b.u+'</div>':'')+'</td></tr>'}).join('')+
+   '<tr><th colspan="4">รวมต่อวัน ('+rows.length+' คน)</th><th style="text-align:right">'+t.c+'</th><th style="text-align:right">'+t.r+'</th></tr></table></div>';
+}
+function printBags(){
+  var rows=bagRows(),t=rows.reduce(function(a,x){a.c+=x.b.c;a.r+=x.b.r;return a},{c:0,r:0});
+  printHtml('<div class="pg"><div class="pd">อัพเดท ณ วันที่ : '+thDate2(D.today)+'</div><div class="pt">สรุปยอดถุงให้อาหาร'+(S.branch?' · '+esc(S.branch):'')+'</div>'+
+   '<p>ถุงศูนย์ '+t.c+' ถุง/วัน (7 วัน '+t.c*7+' · 30 วัน '+t.c*30+') · ถุงญาติ '+t.r+' ถุง/วัน (7 วัน '+t.r*7+' · 30 วัน '+t.r*30+')</p>'+
+   '<table><tr><th>ลำดับ</th><th>รายชื่อ</th><th>Ward/เตียง</th><th>สูตร</th><th>ถุงศูนย์</th><th>ถุงญาติ</th></tr>'+rows.map(function(x,i){return '<tr><td style="text-align:center">'+(i+1)+'</td><td>'+esc(x.p.name)+'</td><td>'+esc(x.p.ward)+' '+esc(x.p.bed)+'</td><td>'+esc(dietText(x.p,'\n')).replace(/\n/g,'<br>')+'</td><td style="text-align:center">'+(x.b.c||'')+'</td><td style="text-align:center">'+(x.b.r||'')+'</td></tr>'}).join('')+
+   '<tr><th colspan="4">รวม</th><th>'+t.c+'</th><th>'+t.r+'</th></tr></table></div>');
+}
+function printHistory(pid){var p=P(pid),logs=D.logs.filter(function(l){return l.pid===pid}).sort(function(a,b){return (a.date+a.at).localeCompare(b.date+b.at)});
+  printHtml('<div class="pg"><div class="pd">พิมพ์ ณ วันที่ : '+thDate2(D.today)+'</div><div class="pt">ประวัติโภชนาการ · '+esc(p.name)+'</div><p>HN '+esc(p.hn||'-')+' · '+esc(p.branch)+' · Ward '+esc(p.ward)+' เตียง '+esc(p.bed)+' · โรค: '+esc(p.disease||'-')+' · แพ้อาหาร: '+esc(p.allergy||'-')+'</p><p><b>อาหารปัจจุบัน:</b> '+esc(dietText(p))+'</p>'+
+   '<table><tr><th style="width:110px">วันที่</th><th>รายละเอียด</th></tr>'+logs.map(function(l){return '<tr><td>'+thDate(l.date)+'</td><td style="white-space:pre-line">'+fmtNote(l.detail)+(l.hospital?' · '+esc(l.hospital):'')+'</td></tr>'}).join('')+'</table></div>');
+}
+function printHtml(h){$('printArea').innerHTML=h;setTimeout(function(){window.print()},150)}
+
+// ---------- ใบจัดอาหารประจำวัน ----------
+var M={title:'รายการอาหารผู้ป่วย',date:'',file:'',route:'all',ward:'',sort:'ward'};
+function menuList(){
+  var l=pats('current').filter(function(p){return (M.route==='all'||p.route===M.route)&&(!M.ward||p.ward===M.ward)});
+  if(M.sort==='ward')l.sort(function(a,b){return (a.ward+'|'+a.bed).localeCompare(b.ward+'|'+b.bed,'th',{numeric:true})});
+  else if(M.sort==='name')l.sort(function(a,b){return a.name.replace(/^(คุณ|นาย|นาง|นางสาว)\s*/,'').localeCompare(b.name.replace(/^(คุณ|นาย|นาง|นางสาว)\s*/,''),'th')});
+  return l;
+}
+function dietLines(p){if(p.route==='oral')return [p.oralDiet||'อาหารทางปาก'];return (p.plans||[]).length?p.plans.map(function(x){return (x.formula||'-')+(x.ml?' '+x.ml+' ml':'')+(x.meals?' × '+x.meals+' F':'')+(x.times?' ('+x.times+')':'')}):[(p.tubeType||'ทางสาย')+' (ยังไม่มีสูตร)']}
+function vMenu(){
+  if(!M.date)M.date=D.today;if(!M.file)M.file='ใบจัดอาหาร_'+D.today;
+  var cur=pats('current'),cnt={};
+  cur.forEach(function(p){if(p.route==='oral'){var k='ทางปาก · '+(p.oralDiet||'ไม่ระบุ');cnt[k]=(cnt[k]||0)+1}else(p.plans||[]).forEach(function(x){var k='ทางสาย · '+(x.formula||'ไม่ระบุสูตร');cnt[k]=(cnt[k]||0)+(+x.meals||0)})});
+  var byW={};cur.forEach(function(p){(byW[p.ward||'-']=byW[p.ward||'-']||[]).push(p)});
+  var wk=Object.keys(byW).sort(function(a,b){return a.localeCompare(b,'th',{numeric:true})});
+  MV().innerHTML='<details class="optpanel" open><summary>ส่งออก / พิมพ์ใบจัดอาหาร (A4)</summary><div class="f">'+
+   '<div class="g2"><div><label>หัวเรื่อง</label><input id="m_title" value="'+esc(M.title)+'"></div><div><label>วันที่ (อัพเดท ณ)</label><input type="date" id="m_date" value="'+M.date+'"></div></div>'+
+   '<div class="g3"><div><label>ประเภท</label><select id="m_route"><option value="all">ทั้งหมด</option><option value="tube">อาหารทางสาย</option><option value="oral">อาหารทางปาก</option></select></div>'+
+   '<div><label>Ward</label><select id="m_ward"><option value="">ทุก Ward</option>'+wards().map(function(w){return '<option>'+esc(w)+'</option>'}).join('')+'</select></div>'+
+   '<div><label>เรียงลำดับ</label><select id="m_sort"><option value="ward">ตาม Ward</option><option value="name">ชื่อ ก-ฮ</option><option value="orig">ลำดับเดิม</option></select></div></div>'+
+   '<label>ชื่อไฟล์ PDF</label><input id="m_file" value="'+esc(M.file)+'">'+
+   '<div class="bar" style="margin-top:10px"><button class="btn p" onclick="menuPdf()">ดูตัวอย่าง PDF</button><button class="btn" onclick="menuCsv()">CSV (Excel)</button><button class="btn" onclick="menuPrint()">สั่งพิมพ์ A4</button></div></div></details>'+
+   '<div class="box" style="margin:14px 0"><b style="color:var(--ink2)">สรุปยอดประเภทอาหารที่ต้องเตรียมวันนี้:</b><div class="tiles" style="margin-top:8px">'+Object.keys(cnt).sort().map(function(k){return '<div class="tile"><b title="'+esc(k)+'">'+esc(k)+'</b><span><em>'+cnt[k]+'</em> '+(k.indexOf('ทางสาย')===0?'ถุง/มื้อ':'ที่/มื้อ')+'</span></div>'}).join('')+'</div></div>'+
+   wk.map(function(w){return '<div class="grp"><div class="wh"><b style="color:var(--ink2)">หอพัก: '+esc(w)+'</b><span style="font-size:12.5px;color:var(--mut)">คนไข้ '+byW[w].length+' ราย</span></div><div class="gtbl"><table><tr><th>เตียง</th><th>ชื่อ / HN</th><th>ประเภท</th><th>สูตรอาหาร</th><th>เวลา</th><th>ถุง</th><th>แพ้/ข้อควรระวัง</th></tr>'+
+    byW[w].sort(function(a,b){return String(a.bed).localeCompare(String(b.bed),'th',{numeric:true})}).map(function(p){var pl=p.plans||[];
+     return '<tr><td>'+esc(p.bed)+'</td><td>'+esc(p.name)+(p.hn?'<div style="font-size:12px;color:var(--mut)">'+esc(p.hn)+'</div>':'')+'</td><td>'+(p.route==='tube'?esc(p.tubeType||'ทางสาย'):'ทางปาก')+'</td><td>'+(p.route==='oral'?esc(p.oralDiet):pl.map(function(x){return esc((x.formula||'-')+(x.ml?' '+x.ml+' ml':'')+(x.meals?' ×'+x.meals+'F':''))}).join('<br>'))+'</td><td style="font-size:13px">'+pl.map(function(x){return esc(x.times)}).join('<br>')+'</td><td>'+pl.map(function(x){return bagPill(x.bag)}).join('<br>')+'</td><td style="font-size:13px">'+esc([p.allergy,p.note].filter(String).join(' · '))+'</td></tr>'}).join('')+'</table></div></div>'}).join('');
+  $('m_route').value=M.route;$('m_ward').value=M.ward;$('m_sort').value=M.sort;
+}
+function readM(){M.title=$('m_title').value;M.date=$('m_date').value;M.route=$('m_route').value;M.ward=$('m_ward').value;M.sort=$('m_sort').value;M.file=$('m_file').value.trim()||'ใบจัดอาหาร'}
+// สร้างหน้า A4 ตาราง 4 คอลัมน์ ตัดหน้าอัตโนมัติ
+function menuPages(){
+  readM();var l=menuList();
+  var host=document.createElement('div');host.style.cssText='position:fixed;left:-10000px;top:0';document.body.appendChild(host);
+  var pages=[],pg,tb,n=0;
+  function newPage(){pg=document.createElement('div');pg.className='pg';pg.innerHTML='<div class="pd">อัพเดท ณ วันที่ : '+thDate2(M.date)+'</div><div class="pt">'+esc(M.title)+'</div><table><thead><tr><th style="width:60px">ลำดับ</th><th>รายชื่อ</th><th style="width:110px">Ward</th><th>Diet</th></tr></thead><tbody></tbody></table><div class="pn"></div>';host.appendChild(pg);tb=pg.querySelector('tbody');pages.push(pg)}
+  newPage();
+  l.forEach(function(p){n++;var dl=dietLines(p);var tr=document.createElement('tr');
+    tr.innerHTML='<td style="text-align:center">'+n+'</td><td>'+esc(p.name)+'</td><td style="text-align:center">'+esc(p.ward)+'</td><td>'+(dl.length>1?dl.map(function(x){return '- '+esc(x)}).join('<br>'):esc(dl[0]))+'</td>';
+    tb.appendChild(tr);
+    if(pg.querySelector('table').offsetTop+pg.querySelector('table').offsetHeight>1123-70){tb.removeChild(tr);newPage();tb.appendChild(tr)}});
+  pages.forEach(function(p,i){p.querySelector('.pn').textContent='หน้า '+(i+1)+' / '+pages.length});
+  return {host:host,pages:pages};
+}
+function menuPdf(){var r=menuPages();preview(r.pages,function(){return makePdf(r.pages,'a4',M.file)},function(){r.host.remove()})}
+function menuPrint(){var r=menuPages();var h=r.pages.map(function(p){return p.outerHTML}).join('');r.host.remove();printHtml(h)}
+function menuCsv(){readM();var rows=[['ลำดับ','รายชื่อ','HN','สาขา','Ward','เตียง','ประเภท','Diet','เวลา','ถุง','แพ้/ข้อควรระวัง']];
+  menuList().forEach(function(p,i){var pl=p.plans||[];rows.push([i+1,p.name,p.hn,p.branch,p.ward,p.bed,p.route==='tube'?(p.tubeType||'ทางสาย'):'ทางปาก',dietLines(p).join(' | '),pl.map(function(x){return x.times}).join(' | '),pl.map(function(x){return x.bag==='center'?'ถุงศูนย์':x.bag==='relative'?'ถุงญาติ':''}).join(' | '),[p.allergy,p.note].filter(String).join(' · ')])});
+  var csv='﻿'+rows.map(function(r){return r.map(function(c){c=String(c==null?'':c);return /[",\n]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c}).join(',')}).join('\r\n');
+  saveBlob(new Blob([csv],{type:'text/csv;charset=utf-8'}),M.file+'.csv');
+}
+
+// ---------- ป้ายติดถุง ----------
+var LB={mode:'all',ward:'',status:'current',sel:{},fs:'m',time:'print',date:'',file:'',fmt:'a4',col:'bw'};
+try{LB.col=localStorage.getItem('lbCol2')||'bw'}catch(e){}
+function lblPatients(){var l=pats(LB.mode==='status'?LB.status:'current').filter(function(p){return p.route==='tube'});
+  if(LB.mode==='ward')l=l.filter(function(p){return p.ward===LB.ward});
+  if(LB.mode==='pick')l=l.filter(function(p){return LB.sel[p.id]});
+  return l.sort(function(a,b){return (a.ward+'|'+a.bed).localeCompare(b.ward+'|'+b.bed,'th',{numeric:true})});
+}
+// ไม่ได้กรอกเวลา → ใช้เวลามาตรฐานตามจำนวนมื้อรวมของคนไข้ (Note 2/12)
+var DEFT={1:['06:00'],2:['06:00','18:00'],3:['06:00','12:00','18:00'],4:['06:00','12:00','18:00','22:00'],5:['06:00','10:00','14:00','18:00','22:00'],6:['06:00','09:00','12:00','15:00','18:00','22:00']};
+function lblItems(){var out=[];lblPatients().forEach(function(p){var tot=(p.plans||[]).reduce(function(s,x){return s+(+x.meals||0)},0),dt=DEFT[tot]||[],k=0;(p.plans||[]).forEach(function(x){var ts=String(x.times||'').split(/[,\s]+/).filter(String),m=+x.meals||0;
+  var diet=(x.formula||'-')+(x.ml?' '+x.ml+'ml':'')+(m?'\u00a0x\u00a0'+m+'F':'');
+  for(var i=0;i<m;i++)out.push({p:p,diet:diet,meal:LB.time==='print'?(ts[i]||dt[k+i]||''):''});k+=m})});return out}
+var LBHRT='<svg viewBox="0 0 24 24"><path d="M12 20.5s-7.5-4.6-9.3-9.2C1.4 8 3.4 4.5 6.9 4.5c2.1 0 3.6 1.2 5.1 3 1.5-1.8 3-3 5.1-3 3.5 0 5.5 3.5 4.2 6.8-1.8 4.6-9.3 9.2-9.3 9.2Z" fill="none" stroke="#F472B6" stroke-width="2.2" stroke-linejoin="round"/></svg>';
+var LBLOGO='<svg viewBox="0 0 32 32"><defs><linearGradient id="lbu" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#A78BFA"/><stop offset="1" stop-color="#F472B6"/></linearGradient><linearGradient id="lbl2" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#34D399"/><stop offset="1" stop-color="#A7F3D0"/></linearGradient></defs><path d="M8 5v10.5a8 8 0 0 0 16 0V5" fill="none" stroke="url(#lbu)" stroke-width="4.2" stroke-linecap="round"/><path d="M16 21.5c-.3-4.6 1.9-8 6.6-9.2.2 4.7-2.3 8-6.6 9.2Z" fill="url(#lbl2)" stroke="#10B981" stroke-width=".8" stroke-linejoin="round"/><path d="M16 21.5c-3.2-.6-5-3-5-6.2 3.1.4 4.9 2.6 5 6.2Z" fill="#FDBA74" stroke="#F97316" stroke-width=".8" stroke-linejoin="round"/><path d="M16 21.5v3" stroke="#10B981" stroke-width="1.4" stroke-linecap="round"/></svg>';
+function lblRaw(it){var f={s:0.85,m:1,l:1.12}[LB.fs]||1,d=LB.date?thDate2(LB.date):'……/……/………';
+  var w=(it.p.ward||'-')+(it.p.bed?' · เตียง '+it.p.bed:''),nm="K'"+it.p.name.replace(/^(คุณ|นาย|นางสาว|นาง)\s*/,''),t=Math.round(25*f);
+  var bw=LB.col==='bw',hrt=bw?LBHRT.replace('#F472B6','#000'):LBHRT,logo=bw?LBLOGO.replace(/url\(#lbu\)|#10B981|#F97316/g,'#000').replace(/url\(#lbl2\)|#FDBA74/g,'#fff'):LBLOGO;
+  return '<div class="lbl'+(bw?' bw':'')+'"><div class="r1"><span class="dt" style="font-size:'+Math.round(21*f)+'px">'+esc(d)+'</span><span class="fit" style="font-size:'+Math.round(22*f)+'px"><span class="wd">'+esc(w)+'</span></span></div>'+
+   '<div class="nmr fit" style="font-size:'+Math.round(36*f)+'px">'+hrt+'<span class="nm">'+esc(nm)+'</span>'+hrt+'</div>'+
+   '<div><div class="ln" style="font-size:'+t+'px"><span class="tg d" style="font-size:'+Math.round(19*f)+'px">Diet</span><span class="v fitw" style="font-size:'+t+'px">'+esc(it.diet)+'</span></div>'+
+   '<div class="ln" style="font-size:'+t+'px"><span class="tg m" style="font-size:'+Math.round(19*f)+'px">Meal</span><span class="v">'+esc(it.meal)+'</span><span class="brand">'+logo+'<span>U Well Care</span></span></div></div></div>'}
+// ย่ออักษรเฉพาะข้อความที่ยาวเกินกรอบ (วัดจริงในหน้า) แล้วจำผลไว้
+var LBFIT={};
+function lblHtml(it){var raw=lblRaw(it);if(LBFIT[raw])return LBFIT[raw];
+  var host=$('lbFitHost');if(!host){host=document.createElement('div');host.id='lbFitHost';host.style.cssText='position:fixed;left:-10000px;top:0;visibility:hidden';document.body.appendChild(host)}
+  host.innerHTML=raw;var el=host.firstChild;
+  function tw(e){var r=document.createRange();r.selectNodeContents(e);return r.getBoundingClientRect().width}
+  function cw(e){var c=getComputedStyle(e);return e.clientWidth-parseFloat(c.paddingLeft)-parseFloat(c.paddingRight)}
+  [].forEach.call(el.querySelectorAll('.fit'),function(e){var fs=parseFloat(e.style.fontSize);while(tw(e)>cw(e)-2&&fs>12){fs-=1;e.style.fontSize=fs+'px'}});
+  [].forEach.call(el.querySelectorAll('.fitw'),function(e){var fs=parseFloat(e.style.fontSize),lo=fs*0.8;e.style.whiteSpace='nowrap';
+    while(tw(e)>cw(e)-2&&fs>lo){fs-=1;e.style.fontSize=fs+'px'}
+    if(tw(e)>cw(e)-2){e.style.whiteSpace='normal';e.style.lineHeight='1.15';while((e.offsetHeight>fs*1.15*2+3||e.scrollWidth>e.clientWidth+1)&&fs>12){fs-=1;e.style.fontSize=fs+'px'}}});
+  while(el.scrollHeight>el.clientHeight+1){var a=el.querySelectorAll('[style*="font-size"]'),ch=false;[].forEach.call(a,function(e){var fs=parseFloat(e.style.fontSize);if(fs>12){e.style.fontSize=(fs-1)+'px';ch=true}});if(!ch)break}
+  return LBFIT[raw]=el.outerHTML}
+function vLabels(){
+  if(!LB.file)LB.file='ป้ายติดถุง_'+D.today;
+  var all=pats('current').filter(function(p){return p.route==='tube'}).sort(function(a,b){return (a.ward+'|'+a.bed).localeCompare(b.ward+'|'+b.bed,'th',{numeric:true})});
+  $('main').innerHTML='<details class="optpanel" id="lbOpt" '+(window.innerWidth>700?'open':'')+'><summary>ตัวเลือกป้าย</summary><div class="f">'+
+   '<label>เลือกพิมพ์</label><select id="lb_mode"><option value="all">คนไข้ปัจจุบันทั้งหมด</option><option value="pick">เลือกเฉพาะบางคน / รายบุคคล</option><option value="ward">ตาม Ward</option><option value="status">ยกกลุ่มสถานะ</option></select>'+
+   '<div id="lbSub"></div>'+
+   '<div class="g3"><div><label>ขนาดอักษร</label><select id="lb_fs"><option value="s">กะทัดรัด</option><option value="m">มาตรฐาน</option><option value="l">ใหญ่ชัด</option></select></div>'+
+   '<div><label>เวลาหลัง Meal :</label><select id="lb_time"><option value="print">พิมพ์เวลา</option><option value="blank">เว้นว่างไว้เขียนเอง</option></select></div>'+
+   '<div><label>วันที่ (ว่าง = เขียนเอง)</label><input type="date" id="lb_date" value="'+LB.date+'"></div></div>'+
+   '<div class="g3"><div><label>สีป้าย</label><select id="lb_col"><option value="bw">ขาวดำ</option><option value="color">สี (พาสเทล)</option></select></div><div><label>รูปแบบ</label><select id="lb_fmt"><option value="a4">PDF A4 (3 ป้าย/หน้า)</option><option value="lbl">PDF 500×215 (1 ป้าย/หน้า)</option></select></div><div><label>ชื่อไฟล์ PDF</label><input id="lb_file" value="'+esc(LB.file)+'"></div></div>'+
+   '<div class="bar" style="margin-top:10px"><button class="btn p" onclick="lblPdf()">สร้าง PDF</button><button class="btn" onclick="lblPrint()">สั่งพิมพ์</button></div></div></details>'+
+   '<div id="lbInfo" style="font-size:13px;color:var(--mut);margin:4px 0 8px"></div><div class="lblgrid" id="lbPrev"></div>';
+  ['mode','fs','time','fmt','col'].forEach(function(k){$('lb_'+k).value=LB[k]});
+  ['mode','fs','time','date','fmt','file','col'].forEach(function(k){$('lb_'+k).onchange=function(){LB[k]=this.value;if(k==='col')try{localStorage.setItem('lbCol2',LB.col)}catch(e){}if(k==='mode')drawLbSub(all);drawLbl()}});
+  drawLbSub(all);drawLbl();
+}
+function drawLbSub(all){
+  var h='';
+  if(LB.mode==='ward')h='<label>Ward</label><select id="lb_ward">'+wards().map(function(w){return '<option'+(LB.ward===w?' selected':'')+'>'+esc(w)+'</option>'}).join('')+'</select>';
+  if(LB.mode==='status')h='<label>สถานะ</label><select id="lb_status">'+['current','admit','home'].map(function(s){return '<option value="'+s+'"'+(LB.status===s?' selected':'')+'>'+ST[s]+'</option>'}).join('')+'</select>';
+  if(LB.mode==='pick')h='<label>เลือกคนไข้</label><div style="max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:4px 10px">'+all.map(function(p){return '<label class="chk"><input type="checkbox" data-id="'+p.id+'"'+(LB.sel[p.id]?' checked':'')+'> '+esc(p.name)+' <span style="color:var(--mut);font-size:12px">'+esc(p.ward)+' '+esc(p.bed)+'</span></label>'}).join('')+'</div>';
+  $('lbSub').innerHTML=h;
+  if(LB.mode==='ward'){if(!LB.ward)LB.ward=$('lb_ward').value;$('lb_ward').onchange=function(){LB.ward=this.value;drawLbl()}}
+  if(LB.mode==='status')$('lb_status').onchange=function(){LB.status=this.value;drawLbl()};
+  var cs=document.querySelectorAll('#lbSub input[type=checkbox]');for(var i=0;i<cs.length;i++)cs[i].onchange=function(){LB.sel[this.dataset.id]=this.checked;drawLbl()};
+}
+var LBF=null;// โหลดฟอนต์ Prompt ตัวหนา 900 ก่อนวัดขนาดป้าย
+function lblFonts(){if(!LBF)LBF=(document.fonts&&document.fonts.load?Promise.all(['900 28px Prompt','800 24px Prompt'].map(function(f){return document.fonts.load(f,'กขA1')})).catch(function(){}):Promise.resolve()).then(function(){LBFIT={}});return LBF}
+function drawLbl(){if(!LBF||!LBF.done){lblFonts().then(function(){LBF.done=1;if($('lbPrev'))drawLbl()});}var it=lblItems();var sc=Math.min(1,(Math.min(window.innerWidth,1100)-34)/500);
+  $('lbInfo').textContent=it.length+' ป้าย · '+lblPatients().length+' คน'+(LB.fmt==='a4'?' · '+Math.ceil(it.length/3)+' หน้า A4':'');
+  $('lbPrev').innerHTML=it.slice(0,60).map(function(x){return '<div style="width:'+500*sc+'px;height:'+215*sc+'px"><div style="transform:scale('+sc+');transform-origin:top left">'+lblHtml(x)+'</div></div>'}).join('')+(it.length>60?'<div class="msg">แสดงตัวอย่าง 60 ป้ายแรก</div>':'');
+}
+function lblPrint(){var it=lblItems();if(!it.length){toast('ไม่มีป้าย');return}lblFonts().then(function(){printHtml(it.map(lblHtml).join(''))})}
+function lblPdf(){var it=lblItems();if(!it.length){toast('ไม่มีป้าย');return}
+  LB.file=$('lb_file').value.trim()||'ป้ายติดถุง';toast('กำลังสร้าง PDF '+it.length+' ป้าย…');
+  makeLabelPdf(it).then(function(blob){showPdf(blob,LB.file,it.length+' ป้าย')}).catch(function(e){toast('สร้าง PDF ไม่สำเร็จ: '+e.message)});
+}
+// เรนเดอร์ป้ายที่ซ้ำกันครั้งเดียว แล้วใช้ภาพซ้ำใน PDF
+function makeLabelPdf(items){
+  return libs().then(lblFonts).then(function(){
+    var host=document.createElement('div');host.style.cssText='position:fixed;left:-10000px;top:0';document.body.appendChild(host);
+    var cache={},keys=[],order=items.map(function(it){var k=lblHtml(it);if(!(k in cache)){cache[k]=null;keys.push(k)}return k});
+    var q=0.8,scale=2;
+    function renderAll(){var i=0;return keys.reduce(function(pr,k){return pr.then(function(){host.innerHTML=k;return html2canvas(host.firstChild,{scale:scale,backgroundColor:'#fff'}).then(function(c){cache[k]={d:c.toDataURL('image/jpeg',q),a:'L'+(i++)}})})},Promise.resolve())}
+    function build(){var J=window.jspdf.jsPDF,doc;
+      if(LB.fmt==='lbl'){doc=new J({orientation:'landscape',unit:'pt',format:[500,215]});order.forEach(function(k,i){if(i)doc.addPage([500,215],'landscape');doc.addImage(cache[k].d,'JPEG',0,0,500,215,cache[k].a)})}
+      else{doc=new J({unit:'mm',format:'a4'});var w=180,h=w*215/500;order.forEach(function(k,i){if(i&&i%3===0)doc.addPage();doc.addImage(cache[k].d,'JPEG',15,12+(i%3)*(h+12),w,h,cache[k].a)})}
+      return doc.output('blob')}
+    function attempt(){return renderAll().then(function(){var b=build();if(b.size>5*1024*1024&&q>0.4){q-=0.2;scale=Math.max(1.2,scale-0.4);return attempt()}host.remove();return b})}
+    return attempt();
+  });
+}
+
+// ---------- PDF ทั่วไป ----------
+var libP=null;
+function libs(){if(window.html2canvas&&window.jspdf)return Promise.resolve();if(libP)return libP;libP=new Promise(function(ok,no){var n=0,t=setInterval(function(){if(window.html2canvas&&window.jspdf){clearInterval(t);ok()}else if(++n>100){clearInterval(t);no(new Error('โหลดตัวสร้าง PDF ไม่ได้'))}},100)});return libP}
+function makePdf(pages,fmt,name){
+  return libs().then(function(){
+    var q=0.75,scale=1.6;
+    function once(){var J=window.jspdf.jsPDF,doc=new J({unit:'mm',format:'a4'});
+      return pages.reduce(function(pr,pg,i){return pr.then(function(){return html2canvas(pg,{scale:scale,backgroundColor:'#fff',width:794,height:1123}).then(function(c){if(i)doc.addPage();doc.addImage(c.toDataURL('image/jpeg',q),'JPEG',0,0,210,297)})})},Promise.resolve()).then(function(){return doc.output('blob')})}
+    function attempt(){return once().then(function(b){if(b.size>5*1024*1024&&q>0.4){q-=0.15;scale-=0.3;return attempt()}return b})}
+    return attempt();
+  });
+}
+function preview(pages,mk,done){
+  var sc=Math.min(1,(Math.min(window.innerWidth,560)-60)/794);
+  var m=document.createElement('div');m.className='modal';m.innerHTML='<div class="in"><b style="font-size:17px">ตัวอย่าง ('+pages.length+' หน้า)</b><div class="prevwrap" style="margin-top:10px">'+pages.map(function(p){return '<div style="width:'+794*sc+'px;height:'+1123*sc+'px;margin-bottom:10px"><div class="pg" style="transform:scale('+sc+');transform-origin:top left;margin:0">'+p.innerHTML+'</div></div>'}).join('')+'</div>'+
+   '<div class="bar" style="margin-top:12px"><button class="btn" id="pvX">ปิด</button><div style="flex:1"></div><button class="btn p" id="pvOk">สร้างไฟล์ PDF</button></div></div>';
+  document.body.appendChild(m);
+  $('pvX').onclick=function(){m.remove();done()};
+  $('pvOk').onclick=function(){var b=this;b.disabled=true;b.textContent='กำลังสร้าง…';mk().then(function(blob){m.remove();done();showPdf(blob,M.file,pages.length+' หน้า')}).catch(function(e){b.disabled=false;b.textContent='สร้างไฟล์ PDF';toast('สร้าง PDF ไม่สำเร็จ: '+e.message)})};
+}
+function showPdf(blob,name,info){
+  var m=document.createElement('div');m.className='modal';
+  m.innerHTML='<div class="in"><b style="font-size:17px">PDF พร้อมแล้ว</b><p>'+esc(name)+'.pdf · '+info+' · ขนาด '+(blob.size/1024<1024?Math.round(blob.size/1024)+' KB':(blob.size/1048576).toFixed(1)+' MB')+'</p>'+
+   '<div class="bar"><button class="btn" id="pdX">ปิด</button><div style="flex:1"></div>'+(navigator.canShare?'<button class="btn" id="pdS">แชร์ / ส่งเข้าเครื่องพิมพ์</button>':'')+'<button class="btn p" id="pdD">ดาวน์โหลด</button></div><p style="font-size:12px;color:var(--mut)">ถ้าดาวน์โหลดใน LINE ไม่ได้ ให้กด ⋮ แล้วเลือกเปิดในเบราว์เซอร์</p></div>';
+  document.body.appendChild(m);
+  $('pdX').onclick=function(){m.remove()};
+  $('pdD').onclick=function(){saveBlob(blob,name+'.pdf')};
+  if($('pdS'))$('pdS').onclick=function(){var f=new File([blob],name+'.pdf',{type:'application/pdf'});if(navigator.canShare({files:[f]}))navigator.share({files:[f],title:name}).catch(function(){});else saveBlob(blob,name+'.pdf')};
+}
+function saveBlob(blob,name){var u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},60000)}
+function gate(html){$('main').innerHTML='<div class="msg" style="line-height:1.7">'+html+'</div>'}
+function boot(){
+  if(!FC.LIFF_ID||!FC.API_URL){gate('ยังไม่ได้ตั้งค่าหน้า');return}
+  liff.init({liffId:FC.LIFF_ID}).then(function(){
+    if(!liff.isLoggedIn()){liff.login({redirectUri:location.href});return}
+    apiPost({action:'me'}).then(function(m){
+      if(m&&m.auth){authFail();return}
+      if(!m||!m.ok){gate('เปิดไม่สำเร็จ ลองปิดแล้วเปิดใหม่');return}
+      if(m.status==='approved'){sessionStorage.removeItem('feedRelogin');load();return}
+      showAsk(m)
+    }).catch(function(){gate('เชื่อมต่อไม่ได้ ลองเปิดใหม่อีกครั้ง')})
+  }).catch(function(e){gate('เปิดผ่าน LINE ไม่สำเร็จ: '+esc(e.message||e))})
+}
+function showAsk(m){
+  var nm=esc(m.lineName||'');
+  if(m.status==='pending'){gate('ส่งคำขอใช้งานแล้ว ('+nm+')<br>รอผู้ดูแลอนุมัติ แล้วเปิดหน้านี้ใหม่อีกครั้ง');return}
+  if(m.status==='new'){gate('บัญชี LINE นี้ ('+nm+') ยังไม่มีสิทธิ์ใช้งาน<br><button class="hbtn" id="askBtn" style="margin-top:12px">ขอสิทธิ์ใช้งาน</button>');
+    $('askBtn').onclick=function(){this.disabled=true;apiPost({action:'request'}).then(showAsk).catch(function(){gate('ส่งคำขอไม่สำเร็จ ลองใหม่อีกครั้ง')})};return}
+  gate('บัญชี LINE นี้ ('+nm+') ถูกปิดสิทธิ์ใช้งาน กรุณาติดต่อผู้ดูแล')
+}
+boot();
+</script></body></html>
