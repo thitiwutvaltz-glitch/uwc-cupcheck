@@ -1,0 +1,78 @@
+// uwellcareplus.com – home page, privacy policy, and the nutritionist Feed page (LINE sign-in)
+// Served by a Cloudflare Worker. CONTACT_EMAIL is filled in before publishing.
+const CONTACT_EMAIL = 'uwellcarehome@gmail.com';
+const UPDATED = '11 ธันวาคม 2569 (11 December 2026)';
+
+const style = `body{font-family:-apple-system,"Sukhumvit Set","Noto Sans Thai",sans-serif;max-width:720px;margin:40px auto;padding:0 20px;line-height:1.7;color:#222}h1{font-size:1.6em}h2{font-size:1.2em;margin-top:1.6em}a{color:#0a66c2}footer{margin-top:3em;font-size:.9em;color:#666}`;
+
+const page = (title, body) => `<!DOCTYPE html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title><style>${style}</style></head><body>${body}<footer>บริษัท ยู เวล แคร์ พลัส จำกัด · <a href="/">หน้าแรก</a> · <a href="/privacy">นโยบายความเป็นส่วนตัว</a></footer></body></html>`;
+
+const home = page('U Well Care Plus', `
+<h1>U Well Care Plus</h1>
+<p>บริษัท ยู เวล แคร์ พลัส จำกัด ศูนย์ดูแลผู้สูงอายุ ยู เวล แคร์</p>
+<h2>UWC Job Watch</h2>
+<p>เครื่องมือภายในของ U Well Care ใช้ตรวจว่างานอัตโนมัติของระบบสาขาทำงานครบหรือไม่ ใช้ได้เฉพาะบัญชีของ U Well Care เท่านั้น</p>
+<p>UWC Job Watch is an internal tool used only by U Well Care to check that its branch automations ran successfully.</p>
+<p><a href="/privacy">นโยบายความเป็นส่วนตัว / Privacy Policy</a></p>
+<p>ติดต่อ / Contact: <a href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a></p>`);
+
+const privacy = page('นโยบายความเป็นส่วนตัว – UWC Job Watch', `
+<h1>นโยบายความเป็นส่วนตัว – UWC Job Watch</h1>
+<p><b>UWC Job Watch</b> เป็นเครื่องมือภายในของ U Well Care (ศูนย์ดูแลผู้สูงอายุ ยู เวล แคร์) ใช้ตรวจว่างานอัตโนมัติของระบบสาขาทำงานครบหรือไม่</p>
+<h2>ข้อมูลที่เข้าถึง</h2>
+<ul><li>สถานะการทำงาน (สำเร็จ ล้ม หรือเกินเวลา) ของสคริปต์ Google Apps Script ในบัญชี Google ของ U Well Care เอง</li>
+<li>เขียนสรุปผลลงใน Google Sheet ของ U Well Care</li></ul>
+<h2>สิ่งที่ไม่ทำ</h2>
+<ul><li>ไม่เก็บหรืออ่านข้อมูลส่วนตัวของผู้รับบริการหรือญาติ</li>
+<li>ไม่ขาย ไม่แชร์ และไม่ส่งข้อมูลให้บุคคลภายนอก</li>
+<li>ใช้ได้เฉพาะบัญชีของ U Well Care เท่านั้น ไม่เปิดให้บุคคลทั่วไปใช้</li></ul>
+<h2>การลบข้อมูล</h2>
+<p>ข้อมูลสรุปถูกเขียนทับทุกวัน เจ้าของบัญชีถอนสิทธิ์ได้ทุกเมื่อที่ <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a></p>
+<h2>ติดต่อ</h2>
+<p><a href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a></p>
+<p>ปรับปรุงล่าสุด: ${UPDATED}</p>
+<hr>
+<h2>Privacy Policy – UWC Job Watch (English)</h2>
+<p>UWC Job Watch is an internal tool of U Well Care. It reads the run status (success, failure, timeout) of Google Apps Script projects in U Well Care's own Google account and writes a daily summary to U Well Care's own Google Sheet. It does not collect personal data of residents or families, does not sell or share any data, and is used only by U Well Care's own account. The summary is overwritten daily. Access can be revoked at any time at <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>. Contact: <a href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a>. Last updated: ${UPDATED}.</p>`);
+
+// ---- Feed page (11 Dec 2026) ----
+// The page itself is fetched from the same GitHub copy as the other link, so both stay identical.
+// It holds no resident data: data comes only from the Apps Script API after LINE sign-in
+// and only for accounts on the approved list (Feed_Users).
+const FEED_SRC = 'https://thitiwutvaltz-glitch.github.io/uwc-cupcheck/feed/index.html';
+const FEED_CONFIG = `window.FEED_CONFIG = { LIFF_ID: '2012605928-pUYZhsPN', API_URL: 'https://script.google.com/macros/s/AKfycbxXBgE2VyVepvo8bMj0PJfuS-3OuqC1MIMyTPbqGUl-_zrnJN8KfUi_mB35ANCu7GGY/exec' };`;
+const SAFE = {
+  'x-content-type-options': 'nosniff',
+  'referrer-policy': 'no-referrer',
+  'x-frame-options': 'DENY',
+  'strict-transport-security': 'max-age=31536000',
+  'cache-control': 'no-store',
+};
+
+async function feed(path) {
+  if (path === '/feed/config.js') {
+    return new Response(FEED_CONFIG, { headers: { ...SAFE, 'content-type': 'application/javascript; charset=utf-8' } });
+  }
+  if (path === '/feed/' || path === '/feed/index.html') {
+    const r = await fetch(FEED_SRC, { cf: { cacheTtl: 60 } });
+    if (!r.ok) return new Response('ชั่วคราวเปิดหน้าไม่ได้ กรุณาลองใหม่', { status: 502, headers: { ...SAFE, 'content-type': 'text/plain; charset=utf-8' } });
+    return new Response(await r.text(), { headers: { ...SAFE, 'content-type': 'text/html; charset=utf-8' } });
+  }
+  return null;
+}
+
+export default {
+  async fetch(request) {
+    const url = new URL(request.url);
+    const raw = url.pathname;
+    if (raw === '/feed') return Response.redirect(url.origin + '/feed/' + url.search, 301);
+    if (raw.startsWith('/feed/')) {
+      const r = await feed(raw);
+      return r || new Response('Not found', { status: 404, headers: SAFE });
+    }
+    const path = raw.replace(/\/+$/, '') || '/';
+    const html = path === '/privacy' ? privacy : path === '/' ? home : null;
+    if (!html) return new Response('Not found', { status: 404 });
+    return new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8' } });
+  },
+};
