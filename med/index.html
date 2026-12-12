@@ -189,7 +189,13 @@ function showGuide(){
   <div class="bottom"><button class="btn main" onclick="pickMode()">‹ กลับเมนู</button></div>`;
   window.scrollTo(0,0);
 }
-function pickMode(){ $('app').innerHTML = head('ระบบยา U Well Care', BTH() + ' · วันนี้') + `<div class="sec"><button class="btn ghost" style="width:100%;margin-bottom:12px" onclick="showGuide()">📖 0 · คู่มือการใช้งาน</button><h2>รอบถ้วยยา (ทำตามลำดับ)</h2><button class="btn main" style="margin-bottom:10px" onclick="setMode('prep',1)">① จัดยาใส่ถ้วย <small style="font-weight:400">· พยาบาลคนที่ 1</small></button><button class="btn main" style="margin-bottom:6px" onclick="setMode('check',1)">② ตรวจนับถ้วยยา <small style="font-weight:400">· พยาบาลคนที่ 2</small></button><button class="btn main" style="margin:4px 0 14px" onclick="setMode('recv',1)">③ รับถ้วยไปให้ยา <small style="font-weight:400">· NA</small></button><h2>งานอื่น</h2><button class="btn main" style="background:#2563a8" onclick="setMode('rx',1)">💊 ยาจากญาติ <small style="font-weight:400">· เติมยา · ยาใหม่ · หมอเปลี่ยนวิธีกิน</small></button><h2 style="margin-top:16px">ดูข้อมูล (เมนูจากแอประบบยา)</h2><button class="btn ghost" style="width:100%" onclick="openViews()">📊 ยาใกล้หมด · ยอดไม่ตรง · กลับจาก รพ. · ADL · อื่นๆ</button><p class="meta">สลับได้ตลอดจากปุ่มด้านบนของรายชื่อ</p></div>`; }
+function pickMode(){ WCUR = ''; setTimeout(mPrefetch, 300); $('app').innerHTML = head('ระบบยา U Well Care', BTH() + ' · วันนี้') + `<div class="sec"><button class="btn ghost" style="width:100%;margin-bottom:12px" onclick="showGuide()">📖 0 · คู่มือการใช้งาน</button><h2>รอบถ้วยยา (ทำตามลำดับ)</h2><button class="btn main" style="margin-bottom:10px" onclick="setMode('prep',1)">① จัดยาใส่ถ้วย <small style="font-weight:400">· พยาบาลคนที่ 1</small></button><button class="btn main" style="margin-bottom:6px" onclick="setMode('check',1)">② ตรวจนับถ้วยยา <small style="font-weight:400">· พยาบาลคนที่ 2</small></button><button class="btn main" style="margin:4px 0 14px" onclick="setMode('recv',1)">③ รับถ้วยไปให้ยา <small style="font-weight:400">· NA</small></button><h2>งานอื่น</h2><button class="btn main" style="background:#2563a8" onclick="setMode('rx',1)">💊 ยาจากญาติ <small style="font-weight:400">· เติมยา · ยาใหม่ · หมอเปลี่ยนวิธีกิน</small></button><h2 style="margin-top:16px">ดูข้อมูล (เมนูจากแอประบบยา)</h2><button class="btn ghost" style="width:100%" onclick="openViews()">📊 ยาใกล้หมด · ยอดไม่ตรง · กลับจาก รพ. · ADL · อื่นๆ</button><p class="meta">สลับได้ตลอดจากปุ่มด้านบนของรายชื่อ</p></div>`; }
+/* เร็วขึ้น (12/12/2569): ตอนเปิดเมนูหลัก โหลดรายการ ② ③ และรายชื่อยาจากญาติไว้ล่วงหน้า (อ่านอย่างเดียว) เปิดแล้วขึ้นทันที */
+let mPfAt = {};
+function mPrefetch(){ if (WEB) return; const br = BRANCH; if (!br || Date.now() - (mPfAt[br]||0) < 90000) return; mPfAt[br] = Date.now();
+  api('list',{branch:br}).then(r=>{ if (Array.isArray(r.cups)) cSet('L:'+br+':check', {cups:r.cups, staff:r.staff||null}); }).catch(()=>{});
+  api('list',{mode:'receive', branch:br}).then(r=>{ if (Array.isArray(r.cups)) cSet('L:'+br+':receive', {cups:r.cups, staff:r.staff||null}); }).catch(()=>{});
+  api('rxResidents',{branch:br}).then(r=>{ if (r.residents) cSet('R:'+br, r.residents); }).catch(()=>{}); }
 async function changeBranch(){ if (busy) return; const nb = await pickBranch(); BRANCH = nb; lsSet('uwc_branch', nb); cups = []; RXR = []; lastErr = ''; view = {screen:'list', tab: PREP?'รอจัด':RECV?'ตรวจแล้ว':'รอตรวจ'}; if (RECV){ NA = lsGet('uwc_na_' + BRANCH); ME = NA || 'เลือกชื่อ'; } loadList(); }
 function setMode(m, force){ const cur = RX?'rx':PREP?'prep':RECV?'recv':'check'; if ((m===cur && !force) || busy) return; PREP = m==='prep'; RX = m==='rx'; RECV = m==='recv'; cups = []; RXR = []; lastErr = ''; view = {screen:'list', tab: PREP?'รอจัด':RECV?'ตรวจแล้ว':'รอตรวจ'}; if (RECV){ NA = lsGet('uwc_na_' + BRANCH); ME = NA || 'เลือกชื่อ'; } else if (NURSE) ME = NURSE; document.title = (RX ? 'รับยาจากญาติ' : PREP ? '① จัดยาใส่ถ้วย' : RECV ? '③ กระดานรับถ้วยยา' : '② ตรวจนับถ้วยยา') + ' · U Well Care'; loadList().then(()=>{ if (RECV && !NA) pickNA(); }); }
 /* ---------- 💊 รับยาจากญาติ (เติมยาเดิม) ---------- */
@@ -479,11 +485,20 @@ async function start(){
 let WVM = null, WVI = null;
 function vHead(title, sub, back){ return `<header><button class="back" onclick="${back}" aria-label="กลับ">‹</button><h1>${title}<div class="sub">${sub||''}</div></h1>${ME?`<span class="me">👤 ${esc(ME)}</span>`:''}</header>`; }
 async function vBranch(id){ if (busy) return; const nb = await pickBranch(); BRANCH = nb; lsSet('uwc_branch', nb); id ? openView(id) : openViews(); }
-async function openViews(){ loading(); try{ if (!WVM) WVM = await api('webView',{view:'menu'}); lastErr=''; }catch(e){ lastErr = e.message; }
+async function openViews(){ WCUR = ''; if (!WVM) WVM = cGet('WVM'); if (!WVM) loading(); try{ if (!WVM){ WVM = await api('webView',{view:'menu'}); cSet('WVM', WVM); } lastErr=''; }catch(e){ lastErr = e.message; }
   const g = {}; ((WVM||{}).views||[]).forEach(v=>{ (g[v.group] = g[v.group] || []).push(v); });
   $('app').innerHTML = vHead('ดูข้อมูลระบบยา', BTH(), 'pickMode()') + `<div class="brbar" onclick="vBranch()">📍 <b>${esc(BTH())}</b> <span>เปลี่ยนสาขา ▾</span></div>` + errBox() +
     Object.keys(g).map(k=>`<div class="wvg">${esc(k)}</div>` + g[k].map(v=>`<button class="wvb" onclick="openView('${esc(v.id)}')">${esc(v.name)}<span>›</span></button>`).join('')).join('') +
-    `<p class="meta" style="margin:14px 16px">ข้อมูลชุดเดียวกับแอประบบยา · หน้านี้ดูได้อย่างเดียว การแก้ไขยังทำในแอปเดิม</p>`; window.scrollTo(0,0); }
+    `<p class="meta" style="margin:14px 16px">ข้อมูลชุดเดียวกับแอประบบยา · หน้านี้ดูได้อย่างเดียว การแก้ไขยังทำในแอปเดิม</p>`; window.scrollTo(0,0); vPrefetch(); }
+/* เร็วขึ้น (12/12/2569): เก็บผลแต่ละเมนูไว้ในหน่วยความจำของหน้า แสดงของเดิมทันทีแล้วอัปเดตเบื้องหลัง · โหลดล่วงหน้าตอนเปิดเมนูดูข้อมูล */
+const VC = {}, VP = {}; let WCUR = '';
+function vFetch(id, br){ const k = br + ':' + id; if (VP[k]) return VP[k];
+  const p = api('webView',{view:id, branch:br}).then(r=>{ VC[k] = {items:r.items||[], at:Date.now()}; return VC[k]; }).finally(()=>{ delete VP[k]; }); VP[k] = p; return p; }
+let vPfAt = {};
+async function vPrefetch(){ const br = BRANCH; if (Date.now() - (vPfAt[br]||0) < 120000) return; vPfAt[br] = Date.now();
+  const ids = ((WVM||{}).views||[]).map(v=>v.id).filter(id=>{ const c = VC[br+':'+id]; return !c || Date.now()-c.at > 120000; });
+  let i = 0; const run = async () => { while (i < ids.length){ const id = ids[i++]; try{ await vFetch(id, br); }catch(e){} } };
+  await Promise.all([run(), run(), run()]); }
 const vN = x => (x===''||x==null) ? '-' : esc(x);
 const VT = {
   low: i => `<div class="wvc"><div class="rt"><span class="pill ${Number(i.days)<=0?'bad':'warn'}">${esc(i.status)}</span><div class="meta">เหลือ ${vN(i.bal)} · ${vN(i.days)} วัน</div></div><div class="nm">${esc(i.drug)}</div><div class="mt">${esc(i.res)} · ห้อง ${vN(i.room)}${i.runout?' · หมดราว '+esc(i.runout):''}</div></div>`,
@@ -501,12 +516,16 @@ const VT = {
   review: i => `<div class="wvc"><div class="rt"><span class="pill ${Number(i.overdue)>0?'bad':'warn'}">${Number(i.overdue)>0?'เลย '+esc(i.overdue)+' วัน':'ครบ '+esc(i.next)}</span></div><div class="nm">${esc(i.res)}</div><div class="mt">${esc(i.reasons||'')}</div></div>`
 };
 const VG = {low:'status', watch:'group', billing:'month', bedside:'zone', adl:'status'};
-async function openView(id){ const v = ((WVM||{}).views||[]).find(x=>x.id===id) || {name:id}; loading(); let items = [];
-  try{ const r = await api('webView',{view:id}); items = r.items||[]; lastErr=''; }catch(e){ lastErr = e.message; }
+function vRender(id, items, note){ const v = ((WVM||{}).views||[]).find(x=>x.id===id) || {name:id};
   WVI = {id, items}; const gk = VG[id], t = VT[id]; let last = null, html = '';
   items.forEach(i=>{ if (gk && i[gk]!==last){ last = i[gk]; html += `<div class="wvg">${esc(last||'-')}</div>`; } html += t(i); });
-  $('app').innerHTML = vHead(esc(v.name), BTH() + ' · ' + items.length + ' รายการ', 'openViews()') + `<div class="brbar" onclick="vBranch('${esc(id)}')">📍 <b>${esc(BTH())}</b> <span>เปลี่ยนสาขา ▾</span></div>` + errBox() +
-    (html || (lastErr?'':'<p class="meta" style="text-align:center;padding:24px">ไม่มีรายการ</p>')) + `<div class="sec"><button class="btn sec2" onclick="openView('${esc(id)}')">↻ โหลดใหม่</button></div>`; window.scrollTo(0,0); }
+  $('app').innerHTML = vHead(esc(v.name), BTH() + ' · ' + items.length + ' รายการ' + (note?' · '+note:''), 'openViews()') + `<div class="brbar" onclick="vBranch('${esc(id)}')">📍 <b>${esc(BTH())}</b> <span>เปลี่ยนสาขา ▾</span></div>` + errBox() +
+    (html || (lastErr?'':'<p class="meta" style="text-align:center;padding:24px">ไม่มีรายการ</p>')) + `<div class="sec"><button class="btn sec2" onclick="openView('${esc(id)}',1)">↻ โหลดใหม่</button></div>`; }
+async function openView(id, force){ const br = BRANCH, k = br + ':' + id, cur = br + ':' + id, c = force ? null : VC[k]; WCUR = cur;
+  if (c){ lastErr=''; vRender(id, c.items, Date.now()-c.at < 60000 ? '' : 'กำลังอัปเดต…'); window.scrollTo(0,0); if (Date.now()-c.at < 60000) return; }
+  else loading();
+  try{ const r = await vFetch(id, br); if (WCUR!==cur) return; lastErr=''; const y = window.scrollY; vRender(id, r.items); if (c) window.scrollTo(0,y); else window.scrollTo(0,0); }
+  catch(e){ if (WCUR!==cur) return; lastErr = e.message; vRender(id, c ? c.items : []); if (!c) window.scrollTo(0,0); } }
 
 /* ---------- ลงทะเบียน ---------- */
 let regSel = null, regData = null;
