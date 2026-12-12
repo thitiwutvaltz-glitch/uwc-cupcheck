@@ -1,0 +1,889 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>เบิกของ · U Well Care</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<script src="/supply/config.js?v=1"></script>
+<style>
+
+:root{--pri:#6D28D9;--pri-2:#EDE9FE;--pri-3:#F5F3FF;--ink:#1C2421;--muted:#4B5551;--line:#E5E9E7;--bg:#F4F6F8;--ok:#15803D;--ok-bg:#DCFCE7;--warn:#B45309;--warn-bg:#FEF3C7;--bad:#B91C1C;--bad-bg:#FEE2E2;--teal:#0F766E;--teal-bg:#CCFBF1}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);font-family:"IBM Plex Sans Thai",system-ui,sans-serif;color:var(--ink);font-size:16px}
+.app{max-width:520px;margin:0 auto;min-height:100vh;padding-bottom:96px}
+header{background:var(--pri);color:#fff;padding:10px 16px 14px;position:sticky;top:0;z-index:5}
+header .top{display:flex;align-items:center;gap:10px}
+header h1{font-size:18px;margin:0;flex:1;line-height:1.3;font-weight:700}
+header .sub{font-size:12.5px;opacity:.9;font-weight:400}
+.sys{display:flex;background:rgba(255,255,255,.16);border-radius:999px;padding:3px;margin-bottom:10px}
+.sys a,.sys b{flex:1;text-align:center;padding:6px 0;border-radius:999px;font-size:14px;color:#fff;text-decoration:none;font-weight:500}
+.sys b{background:#fff;color:var(--pri);font-weight:700}
+.back{background:none;border:0;color:#fff;font-size:28px;padding:0 6px 0 0;cursor:pointer;line-height:1}
+.me{background:rgba(255,255,255,.18);border-radius:999px;padding:4px 10px;font-size:12.5px;white-space:nowrap}
+main{padding:12px 14px;display:flex;flex-direction:column;gap:12px}
+.brbar{padding:8px 12px;border-radius:12px;background:#fff;border:1px solid var(--line);font-size:14px;cursor:pointer;display:flex;gap:6px;align-items:center}.brbar span{margin-left:auto;color:var(--pri);font-weight:600;font-size:13px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.stat{background:#fff;border-radius:12px;padding:10px 12px;cursor:pointer}.stat b{display:block;font-size:22px}.stat small{color:var(--muted);font-size:12px}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:50px;width:100%;background:var(--pri);color:#fff;border:0;border-radius:14px;font:inherit;font-size:17px;font-weight:600;cursor:pointer;text-decoration:none}
+.btn.sec{background:#fff;color:var(--pri);border:1.5px solid var(--pri)}.btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}.btn.line{background:#06C755}
+.btn.sm{min-height:40px;font-size:15px;width:auto;padding:0 14px;border-radius:12px}
+.btn:disabled{opacity:.55}
+.card{background:#fff;border-radius:14px;padding:12px 14px}
+.card h2,.sec-h{font-size:16px;margin:0 0 8px;font-weight:600;display:flex;align-items:center;gap:6px}
+.sec-h{margin:4px 2px -4px}.sec-h small{margin-left:auto;font-weight:400;color:var(--muted);font-size:13px}
+.list{background:#fff;border-radius:14px;overflow:hidden}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line);cursor:pointer}
+.row:last-child{border-bottom:0}.row .nm{font-size:15.5px;font-weight:500}.row .mt{font-size:12.5px;color:var(--muted);margin-top:1px}
+.chip{font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px;white-space:nowrap;background:#eef1f0;color:var(--muted);border:0;font-family:inherit}
+.chip.ok{background:var(--ok-bg);color:var(--ok)}.chip.warn{background:var(--warn-bg);color:var(--warn)}.chip.bad{background:var(--bad-bg);color:var(--bad)}.chip.pri{background:var(--pri-2);color:var(--pri)}.chip.teal{background:var(--teal-bg);color:var(--teal)}
+button.chip{cursor:pointer}
+.search{width:100%;border:1px solid var(--line);border-radius:12px;padding:11px 14px;font:inherit;font-size:16px;background:#fff}
+.seg{display:flex;gap:6px;flex-wrap:wrap}.seg button{flex:1 1 auto;min-height:44px;border:1.5px solid var(--line);background:#fff;border-radius:12px;font:inherit;font-size:15px;font-weight:500;cursor:pointer;padding:6px 10px}
+.seg button.on{border-color:var(--pri);background:var(--pri-3);color:var(--pri);font-weight:700}
+.chips{display:flex;gap:6px;flex-wrap:wrap}.chips button{border:1.5px solid var(--line);background:#fff;border-radius:999px;font:inherit;font-size:14px;padding:6px 12px;cursor:pointer}
+.chips button.on{border-color:var(--pri);background:var(--pri-3);color:var(--pri);font-weight:600}
+label.f{display:block;font-size:14px;font-weight:600;margin:4px 0 6px}
+textarea,input[type=text],input[type=number],input[type=date],input[type=month],input[type=time],select{width:100%;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font:inherit;font-size:16px;background:#fff;color:var(--ink)}
+textarea{min-height:90px;resize:vertical;line-height:1.55}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.media{display:flex;gap:8px;flex-wrap:wrap}
+.slot{width:76px;height:76px;border-radius:12px;background:#eef1f0 center/cover no-repeat;position:relative;display:flex;align-items:center;justify-content:center;flex-direction:column;font-size:12px;color:var(--muted);border:2px dashed #c3ccc8;cursor:pointer;overflow:hidden}
+.slot.has{border:0}.slot .x{position:absolute;top:3px;right:3px;background:#000a;color:#fff;border:0;border-radius:50%;width:24px;height:24px;font-size:14px;cursor:pointer}
+.slot .ic{font-size:24px;line-height:1}
+.toggle{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#fff;border-radius:14px;padding:12px 14px;cursor:pointer;border:1px solid var(--line)}
+.sw{width:50px;height:30px;border-radius:999px;background:#c9d1ce;position:relative;flex:none;transition:.15s}.sw::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.15s}
+.sw.on{background:var(--pri)}.sw.on::after{left:23px}
+.meta{color:var(--muted);font-size:13px}
+.err{background:var(--bad-bg);color:var(--bad);border-radius:12px;padding:10px 12px;font-size:14px}
+.note{background:var(--warn-bg);color:#7c3f00;border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.55}
+.okbox{background:var(--ok-bg);color:var(--ok);border-radius:12px;padding:10px 12px;font-size:14px}
+.center{text-align:center;padding:60px 20px;color:var(--muted)}
+.spin{width:34px;height:34px;border:4px solid var(--pri-2);border-top-color:var(--pri);border-radius:50%;margin:0 auto 12px;animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
+nav.bottom{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);display:flex;justify-content:center;z-index:6;padding-bottom:env(safe-area-inset-bottom)}
+nav.bottom .in{display:flex;max-width:520px;width:100%}
+nav.bottom button{flex:1;background:none;border:0;font:inherit;font-size:12px;color:var(--muted);padding:8px 0 10px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
+nav.bottom button b{font-size:21px;font-weight:400;line-height:1.1}nav.bottom button.on{color:var(--pri);font-weight:700}
+.it{border-top:1px solid var(--line);padding:9px 0}.it:first-of-type{border-top:0;padding-top:2px}
+.it .hd{display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:14.5px}
+.it .tx{white-space:pre-wrap;font-size:14px;line-height:1.55;margin-top:4px;color:var(--muted)}
+.thumbs{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}.thumbs button{width:60px;height:60px;border-radius:10px;border:0;background:#e7ecea center/cover;font-size:11px;color:var(--muted);cursor:pointer}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:14.5px;margin:0}.kv dt{color:var(--muted)}.kv dd{margin:0;white-space:pre-wrap}
+table.t{width:100%;border-collapse:collapse;font-size:14px}table.t th,table.t td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:right;vertical-align:top}table.t th:first-child,table.t td:first-child{text-align:left}table.t th{color:var(--muted);font-weight:600;font-size:12.5px}
+.sheet{position:fixed;inset:0;background:#0007;z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.sheet .in{background:#fff;width:100%;max-width:520px;border-radius:18px 18px 0 0;max-height:88vh;overflow:auto;padding:16px 14px calc(16px + env(safe-area-inset-bottom))}
+.sheet h3{margin:0 0 10px;font-size:17px;display:flex;align-items:center}.sheet h3 button{margin-left:auto}
+.viewer{position:fixed;inset:0;background:#000e;z-index:30;display:flex;align-items:center;justify-content:center}.viewer img{max-width:100%;max-height:100%}
+.pick{display:flex;align-items:center;gap:10px;padding:11px 4px;border-bottom:1px solid var(--line);font-size:15px;cursor:pointer}
+.icard{border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:10px;background:#fff}
+.icard .tt{display:flex;align-items:flex-start;gap:8px}.icard .tt b{flex:1;font-size:15.5px}
+.qty{display:flex;align-items:center;gap:8px}.qty button{width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:#fff;font-size:20px;cursor:pointer}.qty span{min-width:30px;text-align:center;font-weight:700;font-size:17px}
+.lvl-u{border-left:4px solid var(--bad)}.lvl-a{border-left:4px solid #7C3AED}.lvl-w{border-left:4px solid #F59E0B}
+.money{color:var(--teal);font-weight:600}
+.cb{width:24px;height:24px;border-radius:7px;border:1.5px solid #b9c2be;display:inline-flex;align-items:center;justify-content:center;flex:none;color:#fff;font-weight:700;font-size:14px;cursor:pointer}.cb.on{background:var(--pri);border-color:var(--pri)}
+.list .cat{background:var(--pri-3);color:var(--pri);font-size:13px;font-weight:600;padding:6px 14px}
+.cntin{display:flex;gap:6px;margin-top:6px}.cntin input{min-width:0;padding:8px 10px;font-size:15px}
+.seg button small{font-weight:400;font-size:12px;color:var(--muted)}.seg button.on small{color:var(--pri)}
+</style>
+</head>
+<body>
+<div class="app" id="app"><div class="center"><div class="spin"></div>กำลังเปิดระบบเบิกของ…</div></div>
+<div id="nav"></div>
+<script>
+/* แถบสลับระบบ U Well Care (ยา / กายภาพ / หัตถการ / เบิกของ / อาหาร): แสดงเฉพาะระบบที่บัญชี LINE นี้มีสิทธิ์
+   จำสิทธิ์ไว้ในเครื่อง เปิดหน้าแล้วแสดงทันที แล้วถามระบบเบิกของ (UWC_TABS_API) เบื้องหลัง · 12/12/2569 */
+(function(){
+  var SYS = [['med','💊','ยา','/med/'],['physio','🦵','กายภาพ','/physio/'],['proc','🩺','หัตถการ','/proc/'],['supply','📦','เบิกของ','/supply/'],['feed','🍼','อาหาร','/feed/']];
+  var DEF = {med:{med:1,proc:1}};
+  var st = document.createElement('style');
+  st.textContent = '.uwcsys-slot:empty{display:none}.uwcsys{display:flex;gap:2px;background:rgba(255,255,255,.16);border-radius:999px;padding:3px;margin-bottom:10px;overflow-x:auto;scrollbar-width:none}.uwcsys::-webkit-scrollbar{display:none}'
+    + '.uwcsys a,.uwcsys b{flex:1 0 auto;text-align:center;padding:6px 9px;border-radius:999px;font-size:13.5px;color:#fff;text-decoration:none;font-weight:500;white-space:nowrap}.uwcsys b{background:#fff;color:var(--pri,#1D4ED8);font-weight:700}'
+    + '.uwcsys.light{background:rgba(255,255,255,.7);margin:0 0 8px}.uwcsys.light a{color:#4B5551}.uwcsys.light b{background:#6D28D9;color:#fff}.uwcbar{background:var(--pri);padding:8px 14px 0}.uwcbar .uwcsys{margin:0}.uwcbar:has(.uwcsys-slot:empty),.uwcfeed:has(.uwcsys-slot:empty){display:none}';
+  document.head.appendChild(st);
+  function sub(){ try{ return (window.liff && liff.getDecodedIDToken && (liff.getDecodedIDToken()||{}).sub) || ''; }catch(e){ return ''; } }
+  function cached(){ var s = sub(); if (!s) return null; try{ return JSON.parse(localStorage.getItem('uwc_tabs_' + s) || 'null'); }catch(e){ return null; } }
+  function esc(s){ return String(s).replace(/"/g, '&quot;'); }
+  window.uwcSysBar = function(cur, cls){
+    var t = cached() || DEF[cur] || {}, o = {}, k; for (k in t) if (t[k]) o[k] = 1; o[cur] = 1;
+    var list = SYS.filter(function(x){ return o[x[0]]; });
+    var inner = list.length < 2 ? '' : '<div class="uwcsys ' + (cls||'') + '">' + list.map(function(x){ return x[0] === cur ? '<b>' + x[1] + ' ' + x[2] + '</b>' : '<a href="' + x[3] + '">' + x[1] + ' ' + x[2] + '</a>'; }).join('') + '</div>';
+    return '<div class="uwcsys-slot" data-cur="' + esc(cur) + '" data-cls="' + esc(cls||'') + '">' + inner + '</div>';
+  };
+  window.uwcTabsPaint = function(){
+    var n = document.querySelectorAll('.uwcsys-slot');
+    for (var i = 0; i < n.length; i++){ var d = document.createElement('div'); d.innerHTML = uwcSysBar(n[i].getAttribute('data-cur'), n[i].getAttribute('data-cls')); n[i].innerHTML = d.firstChild.innerHTML; }
+  };
+  window.uwcTabsSave = function(tabs){
+    var s = sub(); if (!s || !tabs) return;
+    var v = JSON.stringify(tabs), k = 'uwc_tabs_' + s;
+    try{ if (localStorage.getItem(k) === v) return; localStorage.setItem(k, v); }catch(e){}
+    uwcTabsPaint();
+  };
+  var asked = false;
+  function refresh(){
+    if (asked || !window.UWC_TABS_API) return; asked = true;
+    var tok = ''; try{ tok = liff.getIDToken(); }catch(e){} if (!tok) { asked = false; return; }
+    fetch(window.UWC_TABS_API, {method:'POST', body: JSON.stringify({action:'tabs', idToken: tok})})
+      .then(function(r){ return r.json(); }).then(function(j){ if (j && j.ok && j.tabs) uwcTabsSave(j.tabs); }).catch(function(){});
+  }
+  var tries = 0, iv = setInterval(function(){
+    tries++;
+    var ok = false; try{ ok = !!(window.liff && liff.isLoggedIn && liff.isLoggedIn() && sub()); }catch(e){}
+    if (ok){ clearInterval(iv); uwcTabsPaint(); refresh(); }
+    else if (tries > 120) clearInterval(iv);
+  }, 500);
+})();
+
+/* ระบบเบิกของบนเว็บ (uwellcareplus.com/supply/) สำหรับ CS · เข้าด้วย LINE + รายชื่อที่อนุมัติ
+   ใช้ชีตชุดเดิมกับแอป AppSheet เบิกของ และสคริปต์ซิงค์กับแอปสาขา · หน้าเว็บไม่มีปุ่มลบ
+   ราคาเห็นเฉพาะผู้ดูราคาและแอดมิน · สร้าง 12/12/2569 */
+const C = window.SUPPLY_CONFIG || {};
+const BR_TH = {'Victory':'อนุสาวรีย์ (Victory)', 'ศรีนครินทร์':'ศรีนครินทร์', 'พระราม 3':'พระราม 3'};
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const lsGet = k => { try{ return localStorage.getItem(k); }catch(e){ return null; } };
+const lsSet = (k,v) => { try{ v==null ? localStorage.removeItem(k) : localStorage.setItem(k,v); }catch(e){} };
+const LSP = 'uwc_supply_';
+const TH_M = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+const thDate = ymd => { const m = String(ymd||'').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${+m[3]} ${TH_M[+m[2]-1]} ${(+m[1]+543)%100}` : ''; };
+const thStamp = s => { s = String(s||''); return thDate(s) + (s.length > 10 ? ' ' + s.slice(11,16) : ''); };
+const hexId = () => Array.from(crypto.getRandomValues(new Uint8Array(4))).map(b=>b.toString(16).padStart(2,'0')).join('');
+const bkk = () => new Date(Date.now() + 7*3600e3).toISOString();
+const todayBkk = () => bkk().slice(0,10);
+const baht = n => (n === '' || n == null) ? '—' : Number(n).toLocaleString('th-TH', {maximumFractionDigits: 2});
+const fmtN = n => Number(n||0).toLocaleString('th-TH', {maximumFractionDigits: 2});
+
+let ME = null, STORE = '', BOOT = null, TAB = 'slips';
+const isAdmin = () => ME && ME.role === 'แอดมิน';
+const price = () => ME && ME.price;
+const isCentral = () => STORE === (ME && ME.central || 'พระราม 3');
+
+function subOf(){ try{ return (liff.getDecodedIDToken()||{}).sub || ''; }catch(e){ return ''; } }
+function saveTabs(tabs){ if (tabs && window.uwcTabsSave) uwcTabsSave(tabs); }
+
+async function api(action, data){
+  await freshToken();
+  const body = JSON.stringify(Object.assign({action, idToken: liff.getIDToken()}, data||{}));
+  /* เน็ตหลุดชั่วขณะ: ลองส่งเองอีก 2 ครั้ง ปลอดภัยเพราะทุกการบันทึกมีรหัสของตัวเอง ระบบไม่บันทึกซ้ำ */
+  let j = null;
+  for (let n = 1; n <= 3; n++){
+    try{ const r = await fetch(C.API_URL, {method:'POST', body}); j = await r.json(); break; }
+    catch(e){ if (n === 3) throw new Error('เชื่อมต่อระบบไม่ได้ ข้อมูลที่กรอกยังอยู่ กดบันทึกอีกครั้งได้เลย'); await new Promise(res => setTimeout(res, 1500 * n)); }
+  }
+  if (!j.ok){
+    if (j.code === 'pending'){ lsSet(meKey(), null); }
+    throw new Error(j.error || 'ระบบขัดข้อง');
+  }
+  return j;
+}
+/* LINE token มีอายุราว 1 ชั่วโมง: ใกล้หมดให้เข้าใหม่ (ฟอร์มที่กรอกค้างถูกเก็บไว้ในเครื่อง) */
+async function freshToken(){
+  let exp = 0; try{ exp = (liff.getDecodedIDToken()||{}).exp || 0; }catch(e){}
+  if (exp && exp*1000 < Date.now() + 90000){
+    saveDraftNow();
+    if (Date.now() - (+(lsGet(LSP+'relogin') || 0)) < 60000) throw new Error('เข้าสู่ระบบ LINE ใหม่ไม่สำเร็จ กรุณาปิดหน้านี้แล้วเปิดลิงก์ใหม่ในแอป LINE');
+    lsSet(LSP+'relogin', String(Date.now()));
+    try{ liff.logout(); }catch(e){}
+    location.reload();
+    await new Promise(()=>{});
+  }
+}
+function meKey(){ return LSP + 'me_' + subOf(); }
+function loading(t){ $('app').innerHTML = `<div class="center"><div class="spin"></div>${t||'กำลังโหลด…'}</div>`; }
+function head(title, sub, back, noSys){
+  return `<header>${noSys ? '' : uwcSysBar('supply')}<div class="top">${back?`<button class="back" onclick="${back}" aria-label="กลับ">‹</button>`:''}<h1>${title}${sub?`<div class="sub">${sub}</div>`:''}</h1>${ME&&ME.name?`<span class="me">👤 ${esc(ME.name)}</span>`:''}</div></header>`;
+}
+function nav(){
+  if (!ME || ME.status !== 'approved' || !STORE){ $('nav').innerHTML=''; return; }
+  const b = (k, ic, t) => `<button class="${TAB===k?'on':''}" onclick="go('${k}')"><b>${ic}</b>${t}</button>`;
+  $('nav').innerHTML = `<nav class="bottom"><div class="in">${b('slips','📋','ใบขอ') + b('wd','📤','เบิกของ') + b('stock','📦','สต็อก') + b('rcv','📥','รับของ') + b('more','☰','เพิ่มเติม')}</div></nav>`;
+}
+const SCREENS = {};
+const STASH = {};
+let SUB = '';
+function go(t, keep){ TAB = t; SUB = ''; if (!keep){ if (F && (F.kind === 'wd' || F.kind === 'rcv')) STASH[F.kind] = F; F = null; } SCREENS[t](); nav(); window.scrollTo(0,0); }
+function errHtml(e){ return `<div class="err">⚠️ ${esc(e && e.message || e)}</div>`; }
+function toast(t){ const d = document.createElement('div'); d.textContent = t; d.style.cssText='position:fixed;left:50%;bottom:150px;transform:translateX(-50%);background:#1c2421;color:#fff;padding:10px 16px;border-radius:12px;z-index:40;font-size:15px;max-width:90%'; document.body.appendChild(d); setTimeout(()=>d.remove(), 2600); }
+function sheet(html){ closeSheet(); const d = document.createElement('div'); d.className = 'sheet'; d.id = 'sheet'; d.onclick = e => { if (e.target === d) closeSheet(); }; d.innerHTML = `<div class="in">${html}</div>`; document.body.appendChild(d); return d; }
+function closeSheet(){ const s = $('sheet'); if (s) s.remove(); }
+function busy(btn, on, t){ if (!btn) return; if (on){ btn.dataset.t = btn.innerHTML; btn.disabled = true; btn.innerHTML = t || 'กำลังบันทึก…'; } else { btn.disabled = false; if (btn.dataset.t) btn.innerHTML = btn.dataset.t; } }
+
+/* ---------------- start ---------------- */
+async function start(){
+  try{
+    if (!C.LIFF_ID || !C.API_URL) throw new Error('ยังไม่ได้ตั้งค่า LIFF_ID / API_URL');
+    await liff.init({liffId: C.LIFF_ID});
+    if (!liff.isLoggedIn()){
+      const mobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) && !/ Line\//i.test(navigator.userAgent);
+      const recent = Date.now() - (+(lsGet(LSP+'login_try') || 0)) < 120000;
+      if (!liff.isInClient() && (mobile || recent)) return showOpenInLine(mobile);
+      lsSet(LSP+'login_try', String(Date.now()));
+      liff.login({redirectUri: location.origin + location.pathname}); return;
+    }
+    let cm = null; try{ cm = JSON.parse(lsGet(meKey()) || 'null'); }catch(e){}
+    const meP = api('me');
+    if (cm && cm.status === 'approved'){
+      ME = cm;
+      meP.then(m => {
+        saveTabs(m.tabs);
+        if (m.status === 'approved'){ const changed = m.role !== ME.role || m.price !== ME.price || String(m.stores) !== String(ME.stores); ME = m; lsSet(meKey(), JSON.stringify(m)); if (changed) location.reload(); }
+        else { lsSet(meKey(), null); location.reload(); }
+      }).catch(()=>{});
+    } else { ME = await meP; saveTabs(ME.tabs); if (ME.status === 'approved') lsSet(meKey(), JSON.stringify(ME)); }
+    if (ME.status === 'pending') return showPending();
+    if (ME.status !== 'approved') return showBlocked();
+    STORE = lsGet(LSP+'store');
+    if (!ME.stores.includes(STORE)) STORE = ME.stores.length === 1 ? ME.stores[0] : '';
+    if (!STORE) return pickStore(true);
+    bootLocal(); ensureBoot().catch(()=>{});
+    if (restoreDraft()) return;
+    go('slips');
+  }catch(e){ $('app').innerHTML = head('เบิกของ U Well Care', '', '', true) + `<main>${errHtml(e)}<button class="btn ghost" onclick="location.reload()">ลองใหม่</button></main>`; }
+}
+function showOpenInLine(mobile){
+  const url = 'https://liff.line.me/' + C.LIFF_ID;
+  $('app').innerHTML = head('เบิกของ U Well Care', '', '', true) + `<main><div class="card"><h2>เปิดผ่านแอป LINE</h2><p style="margin:0;line-height:1.6">${mobile ? 'หน้านี้เปิดอยู่นอกแอป LINE กดปุ่มด้านล่างเพื่อเปิดในแอป LINE แล้วระบบจะเข้าให้เอง' : 'ยังเข้าสู่ระบบ LINE ไม่สำเร็จ กดเปิดในแอป LINE หรือลองเข้าสู่ระบบอีกครั้ง'}</p></div>
+  <a class="btn" href="${url}">เปิดในแอป LINE</a>
+  <button class="btn ghost" onclick="lsSet(LSP+'login_try',String(Date.now()));liff.login({redirectUri:location.origin+location.pathname})">เข้าสู่ระบบ LINE ในเบราว์เซอร์นี้</button></main>`;
+}
+function showPending(){
+  $('app').innerHTML = head('เบิกของ U Well Care', '', '', true) + `<main><div class="card"><h2>⏳ รอแอดมินอนุมัติ</h2><p style="margin:0;line-height:1.6">บัญชี LINE <b>${esc(ME.name)}</b> ส่งคำขอใช้ระบบเบิกของแล้ว<br>CS ที่ใช้หน้าเว็บหัตถการอยู่แล้วจะเข้าได้เลย ถ้ายังเข้าไม่ได้ให้แจ้งแอดมิน แล้วกดปุ่มด้านล่าง</p></div><button class="btn" onclick="location.reload()">ตรวจสถานะอีกครั้ง</button></main>`;
+}
+function showBlocked(){ $('app').innerHTML = head('เบิกของ U Well Care', '', '', true) + `<main><div class="err">บัญชีนี้ยังใช้ระบบเบิกของไม่ได้ ติดต่อแอดมิน</div></main>`; }
+function pickStore(first){
+  $('app').innerHTML = head('เลือกสาขา', '', first?'':`go('${TAB}')`) + `<main>${ME.stores.map((b,i)=>`<button class="btn ${b===STORE?'':'ghost'}" onclick="setStore(${i})">📍 ${esc(BR_TH[b]||b)}${b===ME.central?' · คลังส่วนกลาง':''}</button>`).join('')}</main>`;
+  $('nav').innerHTML = '';
+}
+function setStore(i){ STORE = ME.stores[i]; lsSet(LSP+'store', STORE); go(TAB === 'more' ? 'more' : 'slips'); }
+function brBar(){ return ME.stores.length > 1 ? `<div class="brbar" onclick="pickStore()">📍 <b>${esc(BR_TH[STORE]||STORE)}</b><span>เปลี่ยนสาขา ▾</span></div>` : `<div class="meta">📍 ${esc(BR_TH[STORE]||STORE)}</div>`; }
+
+/* ข้อมูลพื้นฐาน (รายการของ คนไข้ ฯลฯ): เก็บในเครื่อง เปิดซ้ำใช้ได้ทันที แล้วอัปเดตเบื้องหลัง */
+function bootLocal(){
+  if (BOOT) return BOOT;
+  let c = null; try{ c = JSON.parse(lsGet(LSP+'boot_' + subOf()) || 'null'); }catch(e){}
+  if (c && Array.isArray(c.items) && c.v === 2 && !!c.price === !!price()) BOOT = c;
+  return BOOT;
+}
+let BOOTP = null, BOOT_AT = 0;
+function ensureBoot(force){
+  if (BOOT && !force && Date.now() - BOOT_AT < 300000) return Promise.resolve(BOOT);
+  if (!BOOTP) BOOTP = api('boot').then(r => { r.v = 2; r.price = !!price(); BOOT = r; BOOT_AT = Date.now(); lsSet(LSP+'boot_' + subOf(), JSON.stringify(r)); return r; }).finally(() => { BOOTP = null; });
+  return BOOT ? Promise.resolve(BOOT) : BOOTP;
+}
+const itemOf = id => (BOOT && BOOT.items.find(x => x.id === id)) || {id, name:id, unit:''};
+const pts = () => (BOOT && BOOT.patients && BOOT.patients[STORE]) || [];
+
+/* หน้าที่เคยเปิด: เก็บผลล่าสุดในเครื่อง เปิดซ้ำแสดงทันที แล้วค่อยอัปเดตจากระบบ */
+const viewKey = k => LSP + 'v_' + subOf() + '_' + (price()?'p':'n') + '_' + k;
+function viewPut(k, d){
+  const v = JSON.stringify({d, at: Date.now()});
+  try{ localStorage.setItem(viewKey(k), v); }
+  catch(e){ try{ Object.keys(localStorage).filter(x=>x.indexOf(LSP+'v_')===0).forEach(x=>localStorage.removeItem(x)); localStorage.setItem(viewKey(k), v); }catch(e2){} }
+}
+async function swr(key, fetcher, draw, alive, fail){
+  let c = null; try{ c = JSON.parse(lsGet(viewKey(key)) || 'null'); }catch(e){}
+  if (c && c.d && alive()) draw(c.d, true);
+  try{
+    const d = await fetcher();
+    const same = c && JSON.stringify(c.d) === JSON.stringify(d);
+    viewPut(key, d);
+    if (!same && alive()) draw(d, false);
+    return d;
+  }catch(e){ if (!alive()) return null; if (c && c.d) toast(e.message); else fail(e); return null; }
+}
+function failBox(title, retry){ return e => { $('app').innerHTML = head(title) + `<main>${brBar()}${errHtml(e)}<button class="btn ghost" onclick="${retry}">ลองใหม่</button></main>`; }; }
+
+/* ฟอร์มที่กรอกค้าง: เก็บในเครื่อง ปิดแอปแล้วเปิดใหม่ยังอยู่ */
+let F = null, dT = 0;
+function saveDraft(){ clearTimeout(dT); dT = setTimeout(saveDraftNow, 400); }
+function saveDraftNow(){ if (F) lsSet(LSP+'draft', JSON.stringify({f:F, st:STORE, at:Date.now()})); }
+function clearDraft(){ lsSet(LSP+'draft', null); }
+function restoreDraft(){
+  let d = null; try{ d = JSON.parse(lsGet(LSP+'draft') || 'null'); }catch(e){}
+  if (!d || !d.f || d.st !== STORE || Date.now() - d.at > 6*3600e3){ clearDraft(); return false; }
+  loading('กำลังเปิดฟอร์มที่กรอกค้างไว้…');
+  ensureBoot().then(() => { F = d.f; TAB = F.tab || 'wd'; nav(); FORMS[F.kind](); toast('เปิดฟอร์มที่กรอกค้างไว้'); }).catch(() => { clearDraft(); go('slips'); });
+  return true;
+}
+const FORMS = {};
+
+/* ---------------- ตัวเลือกของ / คนไข้ ---------------- */
+let PICK = null;
+function pickItem(cb, opts){
+  PICK = {cb, q:'', cat:'', opts: opts||{}};
+  sheet(`<h3>เลือกของ<button class="chip" onclick="closeSheet()">ปิด</button></h3>
+    <input class="search" id="pq" placeholder="🔍 ค้นหาชื่อของ" oninput="PICK.q=this.value;drawPick()" autocomplete="off">
+    <div class="chips" style="margin:8px 0">${['', ...(BOOT.cats||[])].map((c,i)=>`<button data-c="${i}" class="${i?'':'on'}" onclick="PICK.cat=${i?`BOOT.cats[${i-1}]`:"''"};document.querySelectorAll('[data-c]').forEach(b=>b.classList.toggle('on',b===this));drawPick()">${i?esc(c):'ทั้งหมด'}</button>`).join('')}</div>
+    <div id="plist"></div>`);
+  drawPick();
+  setTimeout(() => { const i = $('pq'); if (i && !/iPhone|Android/i.test(navigator.userAgent)) i.focus(); }, 50);
+}
+function drawPick(){
+  const q = PICK.q.trim().toLowerCase();
+  let list = BOOT.items.filter(x => (!PICK.cat || x.cat === PICK.cat) && (!q || x.name.toLowerCase().includes(q) || x.id.toLowerCase() === q));
+  if (!q && !PICK.cat) list = list.slice().sort((a,b) => (b.often?1:0) - (a.often?1:0));
+  PICK.list = list.slice(0, 80);
+  $('plist').innerHTML = PICK.list.map((x,i) => `<div class="pick" onclick="pickDone(${i})"><div style="flex:1"><div>${esc(x.name)}</div><div class="meta">${esc(x.cat)} · ${esc(x.unit)}${x.often?' · เบิกบ่อย':''}${price()&&x.price?` · ฿${baht(x.price)}`:''}</div></div><span style="color:var(--pri)">เลือก</span></div>`).join('') || '<div class="meta" style="padding:12px 4px">ไม่พบของ</div>';
+}
+function pickDone(i){ const x = PICK.list[i], cb = PICK.cb; closeSheet(); cb(x); }
+function pickPatient(cb){
+  PICK = {cb, q:''};
+  sheet(`<h3>เลือกคนไข้ · ${esc(BR_TH[STORE]||STORE)}<button class="chip" onclick="closeSheet()">ปิด</button></h3>
+    <input class="search" placeholder="🔍 ค้นหาชื่อ ห้อง หรือโซน" oninput="PICK.q=this.value;drawPtPick()" autocomplete="off"><div id="plist" style="margin-top:6px"></div>`);
+  drawPtPick();
+}
+function drawPtPick(){
+  const q = PICK.q.trim().toLowerCase();
+  PICK.list = pts().filter(p => !q || (p.name + ' ' + p.room + ' ' + p.zone).toLowerCase().includes(q));
+  $('plist').innerHTML = PICK.list.map((p,i) => `<div class="pick" onclick="pickPtDone(${i})"><div style="flex:1"><div>${esc(p.name)}</div><div class="meta">${esc(p.zone||'-')}${p.room?' · ห้อง '+esc(p.room):''}</div></div></div>`).join('') || '<div class="meta" style="padding:12px 4px">ไม่พบชื่อ</div>';
+}
+function pickPtDone(i){ const p = PICK.list[i], cb = PICK.cb; closeSheet(); cb(p); }
+
+/* ---------------- ใบขอจากแอปสาขา ---------------- */
+let SL = {f:'รอเตรียม', q:'', d:null};
+const SLIP_ST = ['รอเตรียม','รอส่วนกลาง','เตรียมแล้ว','ปิดแล้ว'];
+const stCls = s => s === 'รอเตรียม' ? 'warn' : s === 'รอส่วนกลาง' ? 'bad' : s === 'เตรียมแล้ว' ? 'pri' : s === 'รับของแล้ว' ? 'ok' : '';
+/* "ผู้ขอ: เปา (ญาติ) • 🧻 ทิชชู x2 • หมายเหตุ: ..." -> {by, items[], note} */
+function parseSlip(t){
+  const parts = String(t||'').split(/\s*•\s*/), o = {by:'', items:[], note:''};
+  parts.forEach(p => { if (/^ผู้ขอ:/.test(p)) o.by = p.replace(/^ผู้ขอ:\s*/, ''); else if (/^หมายเหตุ:/.test(p)) o.note = p.replace(/^หมายเหตุ:\s*/, ''); else if (p.trim()) o.items.push(p.trim()); });
+  return o;
+}
+SCREENS.slips = function(){
+  if (!SL.d) loading('กำลังโหลดใบขอ…');
+  const st = STORE;
+  swr('slips_' + st, () => api('slips', {days: 3}).then(r => r.slips), d => { SL.d = d; drawSlips(); }, () => TAB === 'slips' && STORE === st && !F, failBox('ใบขอจากแอปสาขา', "go('slips')"));
+};
+function drawSlips(){
+  const all = (SL.d || []).filter(s => s.store === STORE);
+  const n = k => all.filter(s => k === 'ปิดแล้ว' ? !['รอเตรียม','รอส่วนกลาง','เตรียมแล้ว'].includes(s.status) : s.status === k).length;
+  const q = SL.q.trim().toLowerCase();
+  const list = all.filter(s => (SL.f === 'ปิดแล้ว' ? !['รอเตรียม','รอส่วนกลาง','เตรียมแล้ว'].includes(s.status) : s.status === SL.f) && (!q || (s.patient + ' ' + s.zone + ' ' + s.text).toLowerCase().includes(q)));
+  if (SL.f !== 'ปิดแล้ว') list.sort((a,b) => a.at < b.at ? -1 : 1);
+  SL.list = list;
+  $('app').innerHTML = head('ใบขอจากแอปสาขา', 'NA และญาติขอในแอปสาขา') + `<main>
+    ${brBar()}
+    <div class="seg">${SLIP_ST.map(k => `<button class="${SL.f===k?'on':''}" onclick="SL.f='${k}';drawSlips()">${k}<br><small>${n(k)}</small></button>`).join('')}</div>
+    <input class="search" placeholder="🔍 ค้นหาชื่อคนไข้ โซน หรือของ" value="${esc(SL.q)}" oninput="SL.q=this.value;clearTimeout(window._sq);window._sq=setTimeout(drawSlipList,250)">
+    <div id="slist"></div>
+    ${SL.f==='ปิดแล้ว'?'<div class="meta">แสดงใบที่ปิดใน 3 วันล่าสุด</div>':''}
+  </main>`;
+  drawSlipList();
+}
+function drawSlipList(){
+  const q = SL.q.trim().toLowerCase(), list = SL.list.filter(s => !q || (s.patient + ' ' + s.zone + ' ' + s.text).toLowerCase().includes(q));
+  $('slist').innerHTML = list.length ? `<div class="list">${list.slice(0, 150).map(s => { const p = parseSlip(s.text); const i = SL.list.indexOf(s);
+    return `<div class="row" onclick="openSlip(${i})"><div style="min-width:0"><div class="nm">${esc(s.patient)}</div><div class="mt">${esc(s.zone)} · ${esc(p.by)} · ${thStamp(s.at)}</div><div class="mt" style="color:var(--ink)">${esc(p.items.join(' · '))}</div></div><span class="chip ${stCls(s.status)}">${esc(s.status)}</span></div>`; }).join('')}</div>${list.length>150?'<div class="meta">แสดง 150 ใบแรก ค้นหาเพื่อดูใบอื่น</div>':''}` : '<div class="card meta">ไม่มีใบขอในกลุ่มนี้</div>';
+}
+function openSlip(i){
+  const s = SL.list[i], p = parseSlip(s.text), open = ['รอเตรียม','รอส่วนกลาง','เตรียมแล้ว'].includes(s.status), rel = /ญาติ/.test(p.by);
+  sheet(`<h3>${esc(s.patient)}<button class="chip" onclick="closeSheet()">ปิด</button></h3>
+    <dl class="kv"><dt>สถานะ</dt><dd><span class="chip ${stCls(s.status)}">${esc(s.status)}</span></dd><dt>โซน</dt><dd>${esc(s.zone)}</dd><dt>ผู้ขอ</dt><dd>${esc(p.by)}</dd><dt>ขอเมื่อ</dt><dd>${thStamp(s.at)}</dd>
+    ${s.prep?`<dt>ผู้เตรียม</dt><dd>${esc(s.prep)} ${s.prepAt?thStamp(s.prepAt):''}</dd>`:''}${s.recvAt?`<dt>รับของ</dt><dd>${thStamp(s.recvAt)}</dd>`:''}${s.note?`<dt>หมายเหตุ</dt><dd>${esc(s.note)}</dd>`:''}</dl>
+    <div class="card" style="background:var(--bg);margin:10px 0"><b>รายการขอ</b>${p.items.map(x=>`<div style="padding:4px 0">${esc(x)}</div>`).join('')}${p.note?`<div class="meta">หมายเหตุ: ${esc(p.note)}</div>`:''}${s.recv?`<div class="meta" style="margin-top:6px">ที่รับจริง: ${esc(s.recv)}</div>`:''}</div>
+    ${open ? `<div style="display:flex;flex-direction:column;gap:8px">
+      ${s.status!=='เตรียมแล้ว'?`<button class="btn" onclick="slipAct(${i},'prep',this)">✅ เตรียมแล้ว${rel?' (แจ้งญาติ)':''}</button>`:''}
+      ${s.status==='รอเตรียม'?`<button class="btn sec" onclick="slipAct(${i},'wait',this)">⏳ รอของจากส่วนกลาง</button>`:''}
+      ${s.status==='เตรียมแล้ว'?`<button class="btn sec" onclick="slipAct(${i},'close',this)">📦 ปิดใบ (ส่งของแล้ว)</button>`:''}
+      <button class="btn ghost" style="color:var(--bad)" onclick="slipCancel(${i})">ยกเลิกใบนี้</button>
+      <div class="meta">${rel?'ใบของญาติปิดเองเมื่อกดเตรียมแล้ว เหมือนแอปเดิม':'พอ NA กดรับของในแอปสาขา ใบจะเปลี่ยนเป็นรับของแล้วเอง เหมือนเดิม'}</div></div>`
+      : s.status==='ยกเลิก' ? `<button class="btn ghost" onclick="slipAct(${i},'reopen',this)">เปิดใบนี้ใหม่</button>` : ''}`);
+}
+function slipCancel(i){
+  sheet(`<h3>ยกเลิกใบขอ<button class="chip" onclick="openSlip(${i})">กลับ</button></h3><p style="margin:0 0 8px">${esc(SL.list[i].patient)}</p>
+    <label class="f">เหตุผล</label><input type="text" id="why" placeholder="เช่น ขอซ้ำ / ญาติยกเลิก">
+    <div style="height:10px"></div><button class="btn" style="background:var(--bad)" onclick="slipAct(${i},'cancel',this,$('why').value)">ยืนยันยกเลิก</button>`);
+}
+async function slipAct(i, act, btn, reason){
+  const s = SL.list[i]; busy(btn, true);
+  try{
+    const r = await api('slipSet', {id: s.id, act, reason});
+    const k = SL.d.findIndex(x => x.id === s.id); if (k >= 0) SL.d[k] = r.slip;
+    viewPut('slips_' + STORE, SL.d);
+    closeSheet(); toast({prep:'บันทึกเตรียมแล้ว', wait:'รอของจากส่วนกลาง', close:'ปิดใบแล้ว', cancel:'ยกเลิกแล้ว', reopen:'เปิดใบใหม่แล้ว'}[act]); drawSlips();
+  }catch(e){ busy(btn, false); toast(e.message); }
+}
+
+/* ---------------- เบิกของ ---------------- */
+const WD_TO = [['คนไข้','คนไข้'],['zone','ใช้ในโซน'],['พนักงาน','พนักงาน'],['หน่วยงาน','หน่วยงาน'],['multi','หลายคนพร้อมกัน']];
+function newWd(){ return {kind:'wd', tab:'wd', cid: hexId(), to:'คนไข้', patient:'', staff:'', zone:'NA', dept:'', lines:[], picker: ME.name, receiver:'', note:'', mq:1, mitem:'', mpts:[], mzone:''}; }
+SCREENS.wd = async function(){
+  if (!BOOT){ loading('กำลังโหลดรายการของ…'); try{ await ensureBoot(); }catch(e){ return failBox('เบิกของ', "go('wd')")(e); } }
+  if (!F || F.kind !== 'wd'){ F = STASH.wd || newWd(); STASH.wd = null; }
+  drawWd();
+};
+FORMS.wd = () => drawWd();
+function drawWd(){
+  const f = F, multi = f.to === 'multi';
+  const tot = f.lines.reduce((s,l) => s + (l.qty||0) * (itemOf(l.item).price||0), 0);
+  $('app').innerHTML = head('เบิกของ', 'บันทึกใบเบิกจากคลัง') + `<main>
+    ${brBar()}
+    <div><label class="f">เบิกให้</label><div class="chips">${WD_TO.map(x=>`<button class="${f.to===x[0]?'on':''}" onclick="F.to='${x[0]}';saveDraft();drawWd()">${x[1]}</button>`).join('')}</div></div>
+    ${f.to==='คนไข้' ? `<div><label class="f">คนไข้</label><button class="brbar" style="width:100%" onclick="pickPatient(p=>{F.patient=p.name;saveDraft();drawWd()})">${f.patient?'👤 <b>'+esc(f.patient)+'</b>':'<span style="margin:0;color:var(--muted)">แตะเพื่อเลือกคนไข้</span>'}<span>เลือก ▾</span></button></div>` : ''}
+    ${f.to==='zone' ? `<div><label class="f">โซน / จุดที่ใช้</label><input type="text" value="${esc(f.zone)}" oninput="F.zone=this.value;saveDraft()" placeholder="เช่น NA, ZoneA, ชั้น 2"></div>` : ''}
+    ${f.to==='พนักงาน' ? `<div><label class="f">ชื่อพนักงานที่ใช้</label><input type="text" value="${esc(f.staff)}" oninput="F.staff=this.value;saveDraft()"></div>` : ''}
+    ${f.to==='หน่วยงาน' ? `<div><label class="f">หน่วยงาน</label><div class="chips">${BOOT.depts.map((d,i)=>`<button class="${f.dept===d?'on':''}" onclick="F.dept=BOOT.depts[${i}];saveDraft();drawWd()">${esc(d)}</button>`).join('')}</div></div>` : ''}
+    ${multi ? multiHtml() : `
+    <div class="sec-h">รายการของ <small>${f.lines.length} รายการ${price()&&tot?` · ฿${baht(tot)}`:''}</small></div>
+    ${f.lines.map((l,i) => { const it = itemOf(l.item); return `<div class="icard"><div class="tt"><b>${esc(it.name)}</b><button class="chip" onclick="F.lines.splice(${i},1);saveDraft();drawWd()">ลบ</button></div>
+      <div class="qty"><button onclick="wdQty(${i},-1)">−</button><span>${fmtN(l.qty)}</span><button onclick="wdQty(${i},1)">＋</button><span class="meta" style="font-weight:400">${esc(it.unit)}${price()&&it.price?` · ฿${baht(it.price)}`:''}</span></div>
+      ${it.subN>0?`<div class="qty"><span class="meta" style="font-weight:400;min-width:auto">เพิ่มเป็น${esc(it.sub)}</span><input type="number" inputmode="decimal" min="0" value="${l.sub||''}" style="width:90px" oninput="F.lines[${i}].sub=+this.value||0;saveDraft()"><span class="meta" style="font-weight:400">${esc(it.sub)} (${it.subN} ${esc(it.sub)} = 1 ${esc(it.unit)})</span></div>`:''}</div>`; }).join('')}
+    <button class="btn sec" onclick="pickItem(addWdLine)">＋ เพิ่มของ</button>
+    ${oftenChips()}`}
+    <div class="grid2"><div><label class="f">ผู้หยิบของ</label><input type="text" value="${esc(f.picker)}" oninput="F.picker=this.value;saveDraft()"></div>
+    <div><label class="f">ผู้รับของ</label><input type="text" value="${esc(f.receiver)}" oninput="F.receiver=this.value;saveDraft()" placeholder="ชื่อคนรับ"></div></div>
+    <div><label class="f">หมายเหตุ</label><input type="text" value="${esc(f.note)}" oninput="F.note=this.value;saveDraft()" placeholder="เช่น เบิกแรกรับ / จ่ายแล้ว"></div>
+    <button class="btn" id="wdSave" onclick="saveWd(this)">บันทึกใบเบิก</button>
+    <button class="btn ghost" onclick="openWdList()">🕘 ใบเบิกล่าสุด</button>
+  </main>`;
+}
+function oftenChips(){
+  const often = BOOT.items.filter(x => x.often).slice(0, 14);
+  return often.length ? `<div class="meta">เบิกบ่อย</div><div class="chips">${often.map(x=>`<button onclick="addWdLine(itemOf('${x.id}'))">${esc(x.name)}</button>`).join('')}</div>` : '';
+}
+function addWdLine(x){ const l = F.lines.find(l => l.item === x.id); if (l) l.qty += 1; else F.lines.push({item: x.id, qty: 1, sub: 0}); saveDraft(); drawWd(); }
+function wdQty(i, d){ const l = F.lines[i]; l.qty = Math.max(0, (l.qty||0) + d); saveDraft(); drawWd(); }
+function multiHtml(){
+  const f = F, it = f.mitem ? itemOf(f.mitem) : null, zones = [...new Set(pts().map(p => p.zone).filter(Boolean))];
+  const list = pts().filter(p => !f.mzone || p.zone === f.mzone);
+  return `<div class="note">เบิกของชนิดเดียวให้หลายคนพร้อมกัน ระบบจะสร้างใบเบิกให้เองภายในไม่กี่นาที</div>
+    <div><label class="f">ของที่เบิก</label><button class="brbar" style="width:100%" onclick="pickItem(x=>{F.mitem=x.id;saveDraft();drawWd()})">${it?'📦 <b>'+esc(it.name)+'</b>':'<span style="margin:0;color:var(--muted)">แตะเพื่อเลือกของ</span>'}<span>เลือก ▾</span></button></div>
+    <div><label class="f">จำนวนต่อคน ${it?'('+esc(it.unit)+')':''}</label><div class="qty"><button onclick="F.mq=Math.max(1,F.mq-1);saveDraft();drawWd()">−</button><span>${f.mq}</span><button onclick="F.mq++;saveDraft();drawWd()">＋</button></div></div>
+    <div><label class="f">คนไข้ (เลือกแล้ว ${f.mpts.length} คน)</label>
+    <div class="chips" style="margin-bottom:6px"><button class="${!f.mzone?'on':''}" onclick="F.mzone='';drawWd()">ทุกโซน</button>${zones.map((z,i)=>`<button class="${f.mzone===z?'on':''}" onclick="F.mzone=${JSON.stringify(z).replace(/"/g,'&quot;')};drawWd()">${esc(z)}</button>`).join('')}</div>
+    <div class="list">${list.length?`<div class="pick" style="padding:10px 14px" onclick="mAll()"><b style="color:var(--pri)">เลือกทั้งหมดที่แสดง</b></div>`:''}${list.map(p => { const on = f.mpts.includes(p.name); return `<div class="pick" style="padding:10px 14px" onclick="mTog(${pts().indexOf(p)})"><span class="cb ${on?'on':''}">${on?'✓':''}</span><div style="flex:1">${esc(p.name)}<div class="meta">${esc(p.zone||'-')}${p.room?' · '+esc(p.room):''}</div></div></div>`; }).join('')}</div></div>`;
+}
+function mTog(i){ const n = pts()[i].name, k = F.mpts.indexOf(n); if (k >= 0) F.mpts.splice(k,1); else F.mpts.push(n); saveDraft(); const y = window.scrollY; drawWd(); window.scrollTo(0, y); }
+function mAll(){ pts().filter(p => !F.mzone || p.zone === F.mzone).forEach(p => { if (!F.mpts.includes(p.name)) F.mpts.push(p.name); }); saveDraft(); const y = window.scrollY; drawWd(); window.scrollTo(0, y); }
+async function saveWd(btn){
+  const f = F;
+  try{
+    if (f.to === 'multi'){
+      if (!f.mitem) throw new Error('เลือกของที่เบิก');
+      if (!f.mpts.length) throw new Error('เลือกคนไข้อย่างน้อย 1 คน');
+      busy(btn, true);
+      await api('multi', {cid: f.cid, store: STORE, item: f.mitem, qty: f.mq, patients: f.mpts, zone: f.mzone, picker: f.picker, receiver: f.receiver, note: f.note});
+      toast(`บันทึกแล้ว ${f.mpts.length} คน ใบเบิกจะขึ้นภายในไม่กี่นาที`);
+    } else {
+      const to = f.to === 'zone' ? 'พนักงาน' : f.to;
+      if (to === 'คนไข้' && !f.patient) throw new Error('เลือกคนไข้');
+      if (f.to === 'zone' && !f.zone.trim()) throw new Error('ใส่โซนที่ใช้');
+      if (f.to === 'พนักงาน' && !f.staff.trim()) throw new Error('ใส่ชื่อพนักงาน');
+      if (to === 'หน่วยงาน' && !f.dept) throw new Error('เลือกหน่วยงาน');
+      const lines = f.lines.filter(l => l.qty > 0 || l.sub > 0);
+      if (!lines.length) throw new Error('เพิ่มของอย่างน้อย 1 รายการ');
+      busy(btn, true);
+      await api('withdraw', {cid: f.cid, store: STORE, to, patient: f.patient, staff: f.to === 'zone' ? f.zone.trim() : f.staff.trim(), dept: f.dept, lines, picker: f.picker, receiver: f.receiver, note: f.note});
+      toast('บันทึกใบเบิกแล้ว');
+    }
+    clearDraft(); STASH.wd = null; lsSet(viewKey('wd_' + STORE), null); F = newWd(); drawWd();
+  }catch(e){ busy(btn, false); toast(e.message); }
+}
+function openWdList(){
+  if (F && F.kind === 'wd') STASH.wd = F; F = null; TAB = 'wd'; SUB = 'wdl';
+  const st = STORE;
+  loading('กำลังโหลดใบเบิก…');
+  swr('wd_' + st, () => api('withdrawals', {store: st, days: 2}).then(r => r.list), drawWdList, () => SUB === 'wdl' && !F && STORE === st, failBox('ใบเบิกล่าสุด', 'openWdList()'));
+}
+function drawWdList(d){
+  $('app').innerHTML = head('ใบเบิก 3 วันล่าสุด', '', "go('wd')") + `<main>${brBar()}
+    ${d.length ? `<div class="list">${d.map(w => `<div class="row" style="cursor:default"><div style="min-width:0"><div class="nm">${esc(w.patient || w.staff || w.dept || w.to)}</div>
+      <div class="mt">${esc(w.to)} · ${thStamp(w.at)} · หยิบ ${esc(w.picker)}${w.receiver?' · รับ '+esc(w.receiver):''}</div>
+      <div class="mt" style="color:var(--ink)">${esc(w.lines.map(l => l.name + ' ×' + fmtN(l.qty) + (l.sub?` +${fmtN(l.sub)} ${l.subUnit}`:'')).join(' · '))}</div>${w.note?`<div class="mt">${esc(w.note)}</div>`:''}</div>
+      ${price()?`<span class="money">${baht(w.lines.reduce((s,l)=>s+(l.qty||0)*(l.price||0),0))}</span>`:''}</div>`).join('')}</div>` : '<div class="card meta">ยังไม่มีใบเบิก</div>'}</main>`;
+}
+
+/* ---------------- สต็อก ---------------- */
+let SK = {f:'all', q:'', d:null, count:false, cnt:{}};
+SCREENS.stock = function(){
+  if (!SK.d || SK.d.store !== STORE) loading('กำลังคำนวณยอดคงเหลือ…');
+  const st = STORE;
+  swr('stock_' + st, () => api('stock', {store: st}), d => { SK.d = d; drawStock(); }, () => TAB === 'stock' && STORE === st && !F, failBox('สต็อก', "go('stock')"));
+};
+function drawStock(){
+  const d = SK.d, rows = d.rows || [];
+  const low = rows.filter(r => r.low).length, due = rows.filter(r => r.due).length, exp = (d.expiring || []).length;
+  $('app').innerHTML = head('สต็อก', BR_TH[STORE] || STORE) + `<main>
+    ${brBar()}
+    <div class="stats">
+      <div class="stat" onclick="SK.f='low';drawStock()"><b style="color:${low?'var(--bad)':'inherit'}">${low}</b><small>ใกล้หมด</small></div>
+      <div class="stat" onclick="SK.f='due';drawStock()"><b>${due}</b><small>ถึงรอบนับ</small></div>
+      <div class="stat" onclick="SK.f='exp';drawStock()"><b style="color:${exp?'var(--warn)':'inherit'}">${exp}</b><small>ใกล้หมดอายุ</small></div>
+    </div>
+    <div class="seg">${[['all','ทั้งหมด'],['low','ใกล้หมด'],['due','ถึงรอบนับ'],['exp','หมดอายุ']].map(x=>`<button class="${SK.f===x[0]?'on':''}" onclick="SK.f='${x[0]}';drawStock()">${x[1]}</button>`).join('')}</div>
+    <input class="search" placeholder="🔍 ค้นหาของ" value="${esc(SK.q)}" oninput="SK.q=this.value;clearTimeout(window._kq);window._kq=setTimeout(drawStockList,250)">
+    ${SK.f!=='exp'?`<div class="toggle" onclick="SK.count=!SK.count;drawStock()"><div><b>โหมดนับสต็อก</b><div class="meta">กรอกจำนวนที่นับได้หลายรายการแล้วบันทึกทีเดียว</div></div><div class="sw ${SK.count?'on':''}"></div></div>`:''}
+    <div id="klist"></div>
+    ${SK.count && SK.f!=='exp' ? `<button class="btn" onclick="saveCount(this)">บันทึกการนับ (<span id="kn">${Object.keys(SK.cnt).length}</span> รายการ)</button><div class="meta">ระบบปรับยอดให้ภายใน 1-2 นาทีหลังบันทึก เหมือนนับในแอปเดิม</div>` : ''}
+  </main>`;
+  drawStockList();
+}
+function drawStockList(){
+  const d = SK.d, q = SK.q.trim().toLowerCase();
+  if (SK.f === 'exp'){
+    const ex = (d.expiring || []).filter(x => !q || x.name.toLowerCase().includes(q));
+    $('klist').innerHTML = ex.length ? `<div class="list">${ex.map(x => `<div class="row" style="cursor:default"><div><div class="nm">${esc(x.name)}</div><div class="mt">หมดอายุ ${thDate(x.exp)}${x.lot?' · ล็อต '+esc(x.lot):''}</div></div><span class="chip ${x.days<0?'bad':x.days<=30?'warn':''}">${x.days<0?'หมดแล้ว':x.days+' วัน'}</span></div>`).join('')}</div>` : '<div class="card meta">ไม่มีของใกล้หมดอายุใน 60 วัน</div>';
+    return;
+  }
+  let list = (d.rows || []).filter(r => (SK.f === 'all' || (SK.f === 'low' && r.low) || (SK.f === 'due' && r.due)) && (!q || r.name.toLowerCase().includes(q) || r.id.toLowerCase() === q));
+  SK.list = list;
+  let cat = '';
+  $('klist').innerHTML = list.length ? `<div class="list">${list.slice(0, 300).map((r,i) => { const h = r.cat !== cat ? `<div class="cat">${esc(r.cat || 'ไม่มีหมวด')}</div>` : ''; cat = r.cat;
+    const c = SK.cnt[r.id] || {};
+    return h + `<div class="row" ${SK.count?'style="cursor:default"':`onclick="openStockItem(${i})"`}><div style="min-width:0;flex:1"><div class="nm">${esc(r.name)}</div><div class="mt">ขั้นต่ำ ${fmtN(r.min)}${r.fill?' · เติมถึง '+fmtN(r.fill):''}${r.last?' · นับล่าสุด '+thDate(r.last):' · ยังไม่เคยนับ'}${price()&&r.value?` · ฿${baht(r.value)}`:''}</div>
+      ${SK.count?`<div class="cntin"><input type="number" inputmode="decimal" placeholder="นับได้ (${esc(r.unit)})" value="${c.qty??''}" oninput="setCnt('${r.id}','qty',this.value)">${r.bigN>0?`<input type="number" inputmode="decimal" placeholder="${esc(r.big)} (×${r.bigN})" value="${c.big??''}" oninput="setCnt('${r.id}','big',this.value)">`:''}${r.subN>0?`<input type="number" inputmode="decimal" placeholder="${esc(r.sub)}" value="${c.sub??''}" oninput="setCnt('${r.id}','sub',this.value)">`:''}</div>`:''}</div>
+      <div style="text-align:right"><b style="font-size:18px;color:${r.qty<0?'var(--bad)':r.low?'var(--warn)':'inherit'}">${fmtN(r.qty)}</b><div class="mt">${esc(r.unit)}</div>${r.due&&!SK.count?'<span class="chip">ถึงรอบนับ</span>':''}</div></div>`; }).join('')}</div>${list.length>300?'<div class="meta">แสดง 300 รายการแรก ค้นหาเพื่อดูรายการอื่น</div>':''}` : '<div class="card meta">ไม่มีรายการ</div>';
+}
+function setCnt(id, k, v){ const c = SK.cnt[id] = SK.cnt[id] || {}; if (v === '') delete c[k]; else c[k] = +v; if (!Object.keys(c).length) delete SK.cnt[id]; const n = $('kn'); if (n) n.textContent = Object.keys(SK.cnt).length; }
+async function saveCount(btn){
+  const lines = Object.keys(SK.cnt).map(id => ({item: id, qty: SK.cnt[id].qty ?? '', big: SK.cnt[id].big ?? '', sub: SK.cnt[id].sub ?? ''}));
+  if (!lines.length) return toast('ยังไม่ได้กรอกจำนวนที่นับ');
+  busy(btn, true);
+  try{ const r = await api('count', {cid: SK.cid || (SK.cid = hexId()), store: STORE, day: todayBkk(), lines}); SK.cnt = {}; SK.cid = null; SK.count = false; toast(`บันทึกการนับ ${r.n} รายการแล้ว`); drawStock(); setTimeout(() => { if (TAB === 'stock') SCREENS.stock(); }, 90000); }
+  catch(e){ busy(btn, false); toast(e.message); }
+}
+function openStockItem(i){
+  const r = SK.list[i];
+  sheet(`<h3>${esc(r.name)}<button class="chip" onclick="closeSheet()">ปิด</button></h3>
+    <dl class="kv"><dt>คงเหลือ</dt><dd><b>${fmtN(r.qty)}</b> ${esc(r.unit)}</dd><dt>ขั้นต่ำ</dt><dd>${fmtN(r.min)}</dd>${r.fill?`<dt>เติมถึง</dt><dd>${fmtN(r.fill)}</dd>`:''}<dt>นับล่าสุด</dt><dd>${r.last?thDate(r.last):'ยังไม่เคยนับ'}</dd>${r.bigN>0?`<dt>หน่วยใหญ่</dt><dd>1 ${esc(r.big)} = ${r.bigN} ${esc(r.unit)}</dd>`:''}</dl>
+    <div class="sec-h" style="margin:14px 0 8px">นับสต็อก</div>
+    <div class="grid2"><div><label class="f">นับได้ (${esc(r.unit)})</label><input type="number" inputmode="decimal" id="c1"></div>${r.bigN>0?`<div><label class="f">${esc(r.big)}</label><input type="number" inputmode="decimal" id="c2"></div>`:''}${r.subN>0?`<div><label class="f">${esc(r.sub)}</label><input type="number" inputmode="decimal" id="c3"></div>`:''}</div>
+    <div style="height:8px"></div><button class="btn" onclick="countOne(${i},this)">บันทึกการนับ</button>
+    <div class="sec-h" style="margin:16px 0 8px">ปรับยอดอื่นๆ</div>
+    <div class="chips" id="adjT">${BOOT.adjTypes.map((t,k)=>`<button onclick="document.querySelectorAll('#adjT button').forEach(b=>b.classList.toggle('on',b===this));$('adjD').style.display=${k===BOOT.adjTypes.length-1?"'block'":"'none'"};window._adj=${k}">${esc(t)}</button>`).join('')}</div>
+    <div id="adjD" style="display:none;margin-top:8px"><label class="f">ไปคลัง</label><select id="adjS">${ME.storeAll.filter(s=>s!==STORE).map(s=>`<option>${esc(s)}</option>`).join('')}</select></div>
+    <div class="grid2" style="margin-top:8px"><div><label class="f">จำนวน (${esc(r.unit)})</label><input type="number" inputmode="decimal" id="aq"></div><div><label class="f">เหตุผล</label><input type="text" id="an"></div></div>
+    <div style="height:8px"></div><button class="btn sec" onclick="adjOne(${i},this)">บันทึกปรับยอด</button>`);
+  window._adj = -1;
+}
+async function countOne(i, btn){
+  const r = SK.list[i], v = id => $(id) ? $(id).value : '';
+  const line = {item: r.id, qty: v('c1'), big: v('c2'), sub: v('c3')};
+  if (line.qty === '' && line.big === '' && line.sub === '') return toast('ใส่จำนวนที่นับได้');
+  busy(btn, true);
+  try{ await api('count', {cid: hexId(), store: STORE, day: todayBkk(), lines: [line]}); closeSheet(); toast('บันทึกการนับแล้ว ระบบปรับยอดภายใน 1-2 นาที'); }
+  catch(e){ busy(btn, false); toast(e.message); }
+}
+async function adjOne(i, btn){
+  const r = SK.list[i];
+  if (window._adj < 0) return toast('เลือกประเภทการปรับยอด');
+  const type = BOOT.adjTypes[window._adj], qty = +$('aq').value, note = $('an').value.trim();
+  if (!(qty > 0)) return toast('ใส่จำนวน');
+  if (!note) return toast('ใส่เหตุผล');
+  busy(btn, true);
+  try{ await api('adjust', {cid: hexId(), store: STORE, item: r.id, type, qty, dest: $('adjS') ? $('adjS').value : '', note}); closeSheet(); toast('บันทึกปรับยอดแล้ว'); SCREENS.stock(); }
+  catch(e){ busy(btn, false); toast(e.message); }
+}
+
+/* ---------------- รับของเข้าคลัง ---------------- */
+function newRcv(){ return {kind:'rcv', tab:'rcv', cid: hexId(), item:'', qty:'', big:'', cost:'', exp:'', lot:'', receiver: ME.name, note:'', day: todayBkk()}; }
+SCREENS.rcv = async function(){
+  if (!BOOT){ loading('กำลังโหลดรายการของ…'); try{ await ensureBoot(); }catch(e){ return failBox('รับของเข้าคลัง', "go('rcv')")(e); } }
+  if (!F || F.kind !== 'rcv'){ F = STASH.rcv || newRcv(); STASH.rcv = null; }
+  drawRcv();
+  const st = STORE;
+  swr('rcv_' + st, () => api('receipts', {store: st, days: 15}).then(r => r.list), drawRcvList, () => TAB === 'rcv' && STORE === st && !!$('rlist'), e => { if ($('rlist')) $('rlist').innerHTML = errHtml(e); });
+};
+FORMS.rcv = () => drawRcv();
+function drawRcv(){
+  const f = F, it = f.item ? itemOf(f.item) : null;
+  const total = it ? (+f.qty||0) + (+f.big||0) * (it.bigN||0) : 0;
+  $('app').innerHTML = head('รับของเข้าคลัง', 'ของที่ซื้อหรือส่งมาถึงคลัง') + `<main>
+    ${brBar()}
+    <div><label class="f">ของ</label><button class="brbar" style="width:100%" onclick="pickItem(x=>{F.item=x.id;saveDraft();drawRcv()})">${it?'📦 <b>'+esc(it.name)+'</b>':'<span style="margin:0;color:var(--muted)">แตะเพื่อเลือกของ</span>'}<span>เลือก ▾</span></button></div>
+    ${it ? `<div class="grid2">
+      ${it.bigN>0?`<div><label class="f">จำนวน (${esc(it.big)})</label><input type="number" inputmode="decimal" value="${esc(f.big)}" oninput="F.big=this.value;saveDraft();$('rt').textContent=rcvTot()"></div>`:''}
+      <div><label class="f">จำนวน (${esc(it.unit)})${it.bigN>0?' เพิ่มเติม':''}</label><input type="number" inputmode="decimal" value="${esc(f.qty)}" oninput="F.qty=this.value;saveDraft();$('rt').textContent=rcvTot()"></div>
+      ${price()?`<div><label class="f">ต้นทุนต่อ${esc(it.unit)}</label><input type="number" inputmode="decimal" value="${esc(f.cost)}" oninput="F.cost=this.value;saveDraft()" placeholder="${it.cost?'ล่าสุด '+baht(it.cost):''}"></div>`:''}
+      <div><label class="f">วันหมดอายุ</label><input type="date" value="${esc(f.exp)}" onchange="F.exp=this.value;saveDraft()"></div>
+      <div><label class="f">เลขล็อต</label><input type="text" value="${esc(f.lot)}" oninput="F.lot=this.value;saveDraft()" placeholder="ไม่บังคับ"></div>
+      <div><label class="f">วันที่รับ</label><input type="date" value="${esc(f.day)}" max="${todayBkk()}" onchange="F.day=this.value;saveDraft()"></div></div>
+      <div class="meta">รวมเข้าคลัง <b id="rt">${rcvTot()}</b></div>` : ''}
+    <div class="grid2"><div><label class="f">ผู้รับของ</label><input type="text" value="${esc(f.receiver)}" oninput="F.receiver=this.value;saveDraft()"></div>
+    <div><label class="f">หมายเหตุ</label><input type="text" value="${esc(f.note)}" oninput="F.note=this.value;saveDraft()" placeholder="เช่น ร้าน / เลขใบส่งของ"></div></div>
+    <button class="btn" onclick="saveRcv(this)">บันทึกรับเข้า</button>
+    <div class="sec-h">รับเข้า 15 วันล่าสุด</div><div id="rlist"><div class="meta">กำลังโหลด…</div></div>
+  </main>`;
+}
+function rcvTot(){ const it = itemOf(F.item); return fmtN((+F.qty||0) + (+F.big||0) * (it.bigN||0)) + ' ' + (it.unit||''); }
+function drawRcvList(d){
+  if (!$('rlist')) return;
+  $('rlist').innerHTML = d.length ? `<div class="list">${d.slice(0,60).map(r => `<div class="row" style="cursor:default"><div style="min-width:0"><div class="nm">${esc(r.name)}</div><div class="mt">${thDate(r.day)} · ${r.big?fmtN(r.big)+' '+esc(r.bigUnit)+' ':''}${r.qty?fmtN(r.qty)+' '+esc(r.unit):''}${r.exp?' · หมดอายุ '+thDate(r.exp):''} · ${esc(r.by)}</div></div>${price()&&r.cost?`<span class="money">฿${baht(r.cost)}</span>`:''}</div>`).join('')}</div>` : '<div class="card meta">ยังไม่มีการรับเข้า</div>';
+}
+async function saveRcv(btn){
+  const f = F;
+  try{
+    if (!f.item) throw new Error('เลือกของ');
+    if (!(+f.qty > 0 || +f.big > 0)) throw new Error('ใส่จำนวนที่รับ');
+    busy(btn, true);
+    await api('receive', {cid: f.cid, store: STORE, item: f.item, qty: +f.qty||0, big: +f.big||0, cost: f.cost === '' ? '' : +f.cost, exp: f.exp, lot: f.lot, receiver: f.receiver, note: f.note, day: f.day});
+    toast('บันทึกรับเข้าแล้ว'); clearDraft(); STASH.rcv = null; lsSet(viewKey('rcv_' + STORE), null); lsSet(viewKey('stock_' + STORE), null); F = newRcv(); SCREENS.rcv();
+  }catch(e){ busy(btn, false); toast(e.message); }
+}
+
+/* ---------------- เพิ่มเติม ---------------- */
+SCREENS.more = function(){
+  const b = (ic, t, sub, fn) => `<div class="row" onclick="${fn}"><div><div class="nm">${ic} ${t}</div>${sub?`<div class="mt">${sub}</div>`:''}</div><span style="color:var(--muted)">›</span></div>`;
+  $('app').innerHTML = head('เพิ่มเติม') + `<main>${brBar()}
+    <div class="list">
+      ${b('🚚', 'ขอของจากส่วนกลาง', isCentral() ? 'ใบที่สาขาขอ รอจ่ายของ' : 'ขอของจากคลังพระราม 3 และบันทึกรับของ', 'openTr()')}
+      ${price() ? b('💰', 'ค่าใช้จ่ายคนไข้', 'ค่าติดตามไป รพ. ของที่ซื้อให้ สำรองจ่าย', 'openChg()') : ''}
+      ${b('🔧', 'แจ้งซ่อม', 'แจ้งและปิดงานซ่อม', 'openRep()')}
+      ${b('❄️', 'ล้างแอร์ / ซักผ้าม่าน', 'บันทึกรอบล้างแอร์และซักผ้าม่าน', 'openAir()')}
+      ${b('📊', 'สรุปการใช้ของรายเดือน', price() ? 'จำนวนและมูลค่า รายของ รายคน' : 'จำนวนที่เบิก รายของ', 'openReport()')}
+      ${b('🕘', 'ใบเบิกล่าสุด', '', 'openWdList()')}
+      ${isAdmin() ? b('👥', 'ผู้ใช้', 'อนุมัติ CS และตั้งผู้ดูราคา', 'openUsers()') : ''}
+      ${ME.stores.length > 1 ? b('📍', 'เปลี่ยนสาขา', BR_TH[STORE]||STORE, 'pickStore()') : ''}
+    </div>
+    <div class="meta">การแนบรูป (ใบเสร็จ รูปก่อน/หลังซ่อม) ยังทำในแอปเดิม</div>
+  </main>`;
+};
+
+/* ----- ใบขอของจากส่วนกลาง ----- */
+let TR = null;
+function openTr(){
+  F = null; TAB = 'more'; SUB = 'tr';
+  const st = STORE; if (!TR) loading('กำลังโหลดใบขอของ…');
+  swr('tr', () => api('transfers', {days: 14}).then(r => r.list), d => { TR = d; drawTr(); }, () => SUB === 'tr' && !F && STORE === st, failBox('ขอของจากส่วนกลาง', 'openTr()'));
+}
+function drawTr(){
+  const list = TR.filter(t => isCentral() ? true : t.store === STORE);
+  const lab = t => t.status !== 'จ่ายแล้ว' ? ['รอจ่าย','warn'] : !t.recv ? ['จ่ายแล้ว รอรับ','pri'] : [t.recv, t.recv === 'รับครบ' ? 'ok' : 'bad'];
+  $('app').innerHTML = head('ขอของจากส่วนกลาง', '', "go('more')") + `<main id="trv">${brBar()}
+    ${!isCentral() ? `<button class="btn" onclick="newTr()">＋ ขอของจากพระราม 3</button>` : ''}
+    ${list.length ? `<div class="list">${list.map(t => { const l = lab(t), i = TR.indexOf(t); return `<div class="row" onclick="openTrOne(${i})"><div style="min-width:0"><div class="nm">${esc(BR_TH[t.store]||t.store)} · ${thDate(t.day)}${t.auto?' · เติมอัตโนมัติ':''}</div><div class="mt">${esc(t.lines.slice(0,4).map(x=>x.name+' ×'+fmtN(x.ask)).join(' · '))}${t.lines.length>4?' …':''}</div></div><span class="chip ${l[1]}">${esc(l[0])}</span></div>`; }).join('')}</div>` : '<div class="card meta">ไม่มีใบขอของใน 14 วัน</div>'}
+  </main>`;
+}
+function openTrOne(i){
+  const t = TR[i], canPay = isCentral() && ME.stores.includes(ME.central) && t.status !== 'จ่ายแล้ว', canRecv = t.status === 'จ่ายแล้ว' && !t.recv && ME.stores.includes(t.store);
+  sheet(`<h3>${esc(BR_TH[t.store]||t.store)} · ${thDate(t.day)}<button class="chip" onclick="closeSheet()">ปิด</button></h3>
+    <dl class="kv"><dt>ผู้ขอ</dt><dd>${esc(t.by)}</dd><dt>สถานะ</dt><dd>${esc(t.status)}${t.payBy?' · '+esc(t.payBy)+' '+thDate(t.payDay):''}</dd>${t.recv?`<dt>รับของ</dt><dd>${esc(t.recv)} · ${esc(t.recvBy)} ${thDate(t.recvDay)}</dd>`:''}${t.note?`<dt>หมายเหตุ</dt><dd>${esc(t.note)}</dd>`:''}</dl>
+    <table class="t" style="margin-top:10px"><tr><th>ของ</th><th>ขอ</th><th>${canPay?'จ่าย':'จ่าย'}</th><th>${canRecv?'ได้รับ':'ได้รับ'}</th></tr>
+    ${t.lines.map((l,k) => `<tr><td>${esc(l.name)}<div class="meta">${esc(l.unit)}</div></td><td>${fmtN(l.ask)}</td>
+      <td>${canPay?`<input type="number" inputmode="decimal" style="width:70px;padding:6px" id="tp${k}" value="${l.ask}">`:(l.paid===''?(t.status==='จ่ายแล้ว'?fmtN(l.ask):'—'):fmtN(l.paid))}</td>
+      <td>${canRecv?`<input type="number" inputmode="decimal" style="width:70px;padding:6px" id="tg${k}" value="${l.paid===''?l.ask:l.paid}">`:(l.got===''?'—':fmtN(l.got))}</td></tr>`).join('')}</table>
+    ${canPay?`<div style="height:10px"></div><button class="btn" onclick="trPay(${i},this)">บันทึกจ่ายของแล้ว</button>`:''}
+    ${canRecv?`<div style="height:10px"></div><label class="f">หมายเหตุการรับ</label><input type="text" id="tgn"><div style="height:10px"></div><button class="btn" onclick="trRecv(${i},this)">บันทึกรับของ</button>`:''}`);
+}
+async function trPay(i, btn){
+  const t = TR[i], paid = {}; t.lines.forEach((l,k) => { const v = $('tp'+k).value; if (v !== '' && +v !== l.ask) paid[l.line] = +v; });
+  busy(btn, true);
+  try{ await api('trPay', {id: t.id, paid}); closeSheet(); toast('บันทึกจ่ายของแล้ว'); openTr(); } catch(e){ busy(btn, false); toast(e.message); }
+}
+async function trRecv(i, btn){
+  const t = TR[i], got = {}; t.lines.forEach((l,k) => { got[l.line] = +$('tg'+k).value; });
+  busy(btn, true);
+  try{ const r = await api('trRecv', {id: t.id, got, note: $('tgn').value}); closeSheet(); toast(r.short ? 'บันทึกแล้ว: ได้ไม่ครบ' : 'บันทึกแล้ว: รับครบ'); openTr(); } catch(e){ busy(btn, false); toast(e.message); }
+}
+function newTr(){ F = {kind:'tr', tab:'more', cid: hexId(), lines:[], note:''}; drawTrForm(); }
+FORMS.tr = () => drawTrForm();
+function drawTrForm(){
+  const f = F;
+  $('app').innerHTML = head('ขอของจากพระราม 3', BR_TH[STORE]||STORE, "openTr()") + `<main>
+    ${f.lines.map((l,i) => { const it = itemOf(l.item); return `<div class="icard"><div class="tt"><b>${esc(it.name)}</b><button class="chip" onclick="F.lines.splice(${i},1);saveDraft();drawTrForm()">ลบ</button></div><div class="qty"><button onclick="F.lines[${i}].qty=Math.max(1,F.lines[${i}].qty-1);saveDraft();drawTrForm()">−</button><span>${l.qty}</span><button onclick="F.lines[${i}].qty++;saveDraft();drawTrForm()">＋</button><span class="meta" style="font-weight:400">${esc(it.unit)}</span></div></div>`; }).join('')}
+    <button class="btn sec" onclick="pickItem(x=>{const l=F.lines.find(l=>l.item===x.id);if(l)l.qty++;else F.lines.push({item:x.id,qty:1});saveDraft();drawTrForm()})">＋ เพิ่มของ</button>
+    <div><label class="f">หมายเหตุ</label><input type="text" value="${esc(f.note)}" oninput="F.note=this.value;saveDraft()"></div>
+    <button class="btn" onclick="saveTr(this)">ส่งใบขอของ</button></main>`;
+}
+async function saveTr(btn){
+  if (!F.lines.length) return toast('เพิ่มของอย่างน้อย 1 รายการ');
+  busy(btn, true);
+  try{ await api('trNew', {cid: F.cid, store: STORE, lines: F.lines, note: F.note}); clearDraft(); F = null; toast('ส่งใบขอของแล้ว'); openTr(); } catch(e){ busy(btn, false); toast(e.message); }
+}
+
+/* ----- ค่าใช้จ่ายคนไข้ ----- */
+let CHG = null, CSEL = {};
+function openChg(){
+  F = null; TAB = 'more'; CSEL = {}; SUB = 'chg';
+  const st = STORE; loading('กำลังโหลดค่าใช้จ่ายคนไข้…');
+  swr('chg_' + st, () => api('charges', {store: st, days: 31}).then(r => r.list), d => { CHG = d; drawChg(); }, () => SUB === 'chg' && !F && STORE === st, failBox('ค่าใช้จ่ายคนไข้', 'openChg()'));
+}
+function drawChg(){
+  const open = CHG.filter(c => c.status !== 'คิดแล้ว'), done = CHG.filter(c => c.status === 'คิดแล้ว');
+  const by = {}; open.forEach(c => { (by[c.patient] = by[c.patient] || []).push(c); });
+  const row = c => { const i = CHG.indexOf(c); return `<div class="row" style="cursor:default">${c.status!=='คิดแล้ว'?`<span class="cb ${CSEL[c.id]?'on':''}" onclick="CSEL['${c.id}']=!CSEL['${c.id}'];drawChg()">${CSEL[c.id]?'✓':''}</span>`:''}<div style="flex:1;min-width:0"><div class="nm">${esc(c.type)}</div><div class="mt">${thDate(c.day)}${c.detail?' · '+esc(c.detail):''}${c.hosp?' · '+esc(c.hosp):''}${c.shift?' · '+esc(c.shift):''}</div></div><span class="money">${baht(c.total)}</span></div>`; };
+  const nsel = Object.keys(CSEL).filter(k => CSEL[k]).length;
+  $('app').innerHTML = head('ค่าใช้จ่ายคนไข้', 'เก็บเงินกับญาติ', "go('more')") + `<main>${brBar()}
+    <button class="btn" onclick="newChg()">＋ เพิ่มค่าใช้จ่าย</button>
+    <div class="sec-h">ยังไม่คิดเงิน <small>${open.length} รายการ · ฿${baht(open.reduce((s,c)=>s+c.total,0))}</small></div>
+    ${Object.keys(by).length ? Object.keys(by).map(p => `<div class="card" style="padding:4px 0"><div style="display:flex;padding:8px 14px"><b style="flex:1">${esc(p)}</b><span class="money">฿${baht(by[p].reduce((s,c)=>s+c.total,0))}</span></div><div class="list">${by[p].map(row).join('')}</div></div>`).join('') : '<div class="card meta">ไม่มีรายการค้าง</div>'}
+    ${nsel ? `<button class="btn sec" onclick="chgBill(this)">ทำเครื่องหมายคิดเงินแล้ว (${nsel})</button>` : ''}
+    <div class="sec-h">คิดเงินแล้ว 31 วัน</div>
+    ${done.length ? `<div class="list">${done.slice(0,40).map(c => row(c).replace('<div class="nm">', `<div class="nm">${esc(c.patient)} · `)).join('')}</div>` : '<div class="card meta">ไม่มี</div>'}
+  </main>`;
+}
+async function chgBill(btn){
+  const ids = Object.keys(CSEL).filter(k => CSEL[k]);
+  busy(btn, true);
+  try{ const r = await api('chgBill', {ids}); toast(`บันทึกคิดเงินแล้ว ${r.n} รายการ`); openChg(); } catch(e){ busy(btn, false); toast(e.message); }
+}
+function newChg(){ F = {kind:'chg', tab:'more', cid: hexId(), type: BOOT.chgTypes[0], patient:'', day: todayBkk(), shift:'ในเวร', hosp:'', staff:'', cost:'', detail:'', note:''}; drawChgForm(); }
+FORMS.chg = () => drawChgForm();
+function chgTotal(){ const f = F, c = +f.cost||0; return f.type === 'ค่าติดตามไป รพ.' ? c + (f.shift === 'ในเวร' ? 300 : 500) : f.type === 'ของใช้ที่ซื้อให้คนไข้' ? Math.round(c*1.3*100)/100 : c; }
+function drawChgForm(){
+  const f = F, hosp = f.type === 'ค่าติดตามไป รพ.';
+  $('app').innerHTML = head('เพิ่มค่าใช้จ่ายคนไข้', BR_TH[STORE]||STORE, "openChg()") + `<main>
+    <div><label class="f">ประเภท</label><div class="chips">${BOOT.chgTypes.map((t,i)=>`<button class="${f.type===t?'on':''}" onclick="F.type=BOOT.chgTypes[${i}];saveDraft();drawChgForm()">${esc(t)}</button>`).join('')}</div></div>
+    <div><label class="f">คนไข้</label><button class="brbar" style="width:100%" onclick="pickPatient(p=>{F.patient=p.name;saveDraft();drawChgForm()})">${f.patient?'👤 <b>'+esc(f.patient)+'</b>':'<span style="margin:0;color:var(--muted)">แตะเพื่อเลือกคนไข้</span>'}<span>เลือก ▾</span></button></div>
+    <div class="grid2"><div><label class="f">วันที่</label><input type="date" value="${f.day}" max="${todayBkk()}" onchange="F.day=this.value;saveDraft()"></div>
+    ${hosp?`<div><label class="f">ช่วงเวลา</label><select onchange="F.shift=this.value;saveDraft();$('ct').textContent=baht(chgTotal())"><option ${f.shift==='ในเวร'?'selected':''}>ในเวร</option><option ${f.shift==='นอกเวร'?'selected':''}>นอกเวร</option></select></div>`:''}
+    ${hosp?`<div><label class="f">โรงพยาบาล</label><input type="text" list="hl" value="${esc(f.hosp)}" oninput="F.hosp=this.value;saveDraft()"><datalist id="hl">${(BOOT.hospitals||[]).map(h=>`<option>${esc(h)}</option>`).join('')}</datalist></div><div><label class="f">เจ้าหน้าที่ที่ไป</label><input type="text" value="${esc(f.staff)}" oninput="F.staff=this.value;saveDraft()"></div>`:''}
+    <div><label class="f">${hosp?'ค่าใช้จ่ายอื่น (ถ้ามี)':'ราคาทุน / ยอดที่จ่าย'}</label><input type="number" inputmode="decimal" value="${esc(f.cost)}" oninput="F.cost=this.value;saveDraft();$('ct').textContent=baht(chgTotal())"></div></div>
+    <div><label class="f">รายละเอียด</label><input type="text" value="${esc(f.detail)}" oninput="F.detail=this.value;saveDraft()"></div>
+    <div class="card">ราคาเรียกเก็บ <b class="money" id="ct">${baht(chgTotal())}</b> บาท<div class="meta">${hosp?'ในเวร 300 / นอกเวร 500 บาท':f.type==='ของใช้ที่ซื้อให้คนไข้'?'ทุน × 1.3':'เท่ากับยอดที่จ่าย'}</div></div>
+    <button class="btn" onclick="saveChg(this)">บันทึก</button>
+    <div class="meta">ค่า Lab ยังบันทึกในแอปเดิม</div></main>`;
+}
+async function saveChg(btn){
+  const f = F;
+  if (!f.patient) return toast('เลือกคนไข้');
+  if (f.type !== 'ค่าติดตามไป รพ.' && !(+f.cost > 0)) return toast('ใส่ยอดเงิน');
+  busy(btn, true);
+  try{ await api('chgAdd', {cid: f.cid, store: STORE, patient: f.patient, type: f.type, day: f.day, shift: f.shift, hosp: f.hosp, staff: f.staff, cost: +f.cost||0, detail: f.detail, note: f.note}); clearDraft(); F = null; toast('บันทึกแล้ว'); openChg(); }
+  catch(e){ busy(btn, false); toast(e.message); }
+}
+
+/* ----- แจ้งซ่อม ----- */
+let REP = null;
+function openRep(){
+  F = null; TAB = 'more'; SUB = 'rep';
+  const st = STORE; loading('กำลังโหลดงานซ่อม…');
+  swr('rep', () => api('repairs', {days: 14}).then(r => r.list), d => { REP = d; drawRep(); }, () => SUB === 'rep' && !F && STORE === st, failBox('แจ้งซ่อม', 'openRep()'));
+}
+function drawRep(){
+  const list = REP.filter(r => r.store === STORE), open = list.filter(r => r.status === 'รอซ่อม'), done = list.filter(r => r.status !== 'รอซ่อม');
+  const row = r => `<div class="row" onclick="openRepOne(${REP.indexOf(r)})"><div style="min-width:0"><div class="nm">${esc(r.place)} · ${esc(r.what)}</div><div class="mt">${esc(r.cat)} · ${thStamp(r.at)} · แจ้งโดย ${esc(r.by)}</div></div><span class="chip ${r.status==='รอซ่อม'?(r.urg==='ปกติ'?'warn':'bad'):r.status==='ซ่อมเสร็จ'?'ok':''}">${esc(r.status==='รอซ่อม'&&r.urg!=='ปกติ'?r.urg:r.status)}</span></div>`;
+  $('app').innerHTML = head('แจ้งซ่อม', '', "go('more')") + `<main>${brBar()}
+    <button class="btn" onclick="newRep()">＋ แจ้งซ่อม</button>
+    <div class="sec-h">รอซ่อม <small>${open.length}</small></div>${open.length?`<div class="list">${open.map(row).join('')}</div>`:'<div class="card meta">ไม่มีงานค้าง</div>'}
+    <div class="sec-h">เสร็จ/ยกเลิก 14 วัน</div>${done.length?`<div class="list">${done.map(row).join('')}</div>`:'<div class="card meta">ไม่มี</div>'}
+  </main>`;
+}
+function openRepOne(i){
+  const r = REP[i], open = r.status === 'รอซ่อม';
+  sheet(`<h3>${esc(r.place)}<button class="chip" onclick="closeSheet()">ปิด</button></h3>
+    <dl class="kv"><dt>อาการ</dt><dd>${esc(r.what)}</dd><dt>หมวด</dt><dd>${esc(r.cat)}</dd><dt>ความเร่งด่วน</dt><dd>${esc(r.urg)}</dd><dt>แจ้งเมื่อ</dt><dd>${thStamp(r.at)} · ${esc(r.by)}</dd><dt>CS รับเรื่อง</dt><dd>${esc(r.cs)}</dd>
+    ${r.fixer?`<dt>ผู้ซ่อม</dt><dd>${esc(r.fixer)}</dd>`:''}${r.how?`<dt>วิธีแก้</dt><dd>${esc(r.how)}</dd>`:''}${r.cost!==''?`<dt>ค่าใช้จ่าย</dt><dd>${baht(r.cost)}</dd>`:''}${r.doneAt?`<dt>เสร็จเมื่อ</dt><dd>${thStamp(r.doneAt)}</dd>`:''}</dl>
+    ${open?`<div class="grid2" style="margin-top:12px"><div><label class="f">ผู้ซ่อม</label><input type="text" id="rf" value="${esc(r.fixer)}"></div><div><label class="f">ค่าใช้จ่าย</label><input type="number" inputmode="decimal" id="rc"></div></div>
+    <label class="f">วิธีแก้</label><input type="text" id="rh" value="${esc(r.how)}"><div style="height:10px"></div>
+    <button class="btn" onclick="repSet(${i},'ซ่อมเสร็จ',this)">✅ ซ่อมเสร็จ</button><div style="height:8px"></div>
+    <button class="btn ghost" onclick="repSet(${i},'รอซ่อม',this)">บันทึกข้อมูล (ยังไม่เสร็จ)</button><div style="height:8px"></div>
+    <button class="btn ghost" style="color:var(--bad)" onclick="repSet(${i},'ยกเลิก',this)">ยกเลิกงานนี้</button>`:''}`);
+}
+async function repSet(i, status, btn){
+  const r = REP[i]; busy(btn, true);
+  try{ const x = await api('repSet', {id: r.id, status, fixer: $('rf').value, how: $('rh').value, cost: $('rc').value}); REP[i] = x.item; closeSheet(); toast('บันทึกแล้ว'); drawRep(); }
+  catch(e){ busy(btn, false); toast(e.message); }
+}
+function newRep(){ F = {kind:'rep', tab:'more', cid: hexId(), place:'', cat: BOOT.repCats[0], what:'', urg:'ปกติ', by:'', note:''}; drawRepForm(); }
+FORMS.rep = () => drawRepForm();
+function drawRepForm(){
+  const f = F;
+  $('app').innerHTML = head('แจ้งซ่อม', BR_TH[STORE]||STORE, "openRep()") + `<main>
+    <div><label class="f">ห้อง / จุด</label><input type="text" value="${esc(f.place)}" oninput="F.place=this.value;saveDraft()" placeholder="เช่น ห้อง 203 / ห้องน้ำชั้น 2"></div>
+    <div><label class="f">หมวด</label><div class="chips">${BOOT.repCats.map((c,i)=>`<button class="${f.cat===c?'on':''}" onclick="F.cat=BOOT.repCats[${i}];saveDraft();drawRepForm()">${esc(c)}</button>`).join('')}</div></div>
+    <div><label class="f">อาการ</label><textarea oninput="F.what=this.value;saveDraft()">${esc(f.what)}</textarea></div>
+    <div><label class="f">ความเร่งด่วน</label><div class="seg">${BOOT.repUrg.map((c,i)=>`<button class="${f.urg===c?'on':''}" onclick="F.urg=BOOT.repUrg[${i}];saveDraft();drawRepForm()">${esc(c)}</button>`).join('')}</div></div>
+    <div><label class="f">ผู้แจ้ง</label><input type="text" value="${esc(f.by)}" oninput="F.by=this.value;saveDraft()" placeholder="ว่างไว้ = ${esc(ME.name)}"></div>
+    <button class="btn" onclick="saveRep(this)">ส่งแจ้งซ่อม</button></main>`;
+}
+async function saveRep(btn){
+  const f = F;
+  if (!f.place.trim() || !f.what.trim()) return toast('ใส่ห้อง/จุด และอาการ');
+  busy(btn, true);
+  try{ await api('repAdd', {cid: f.cid, store: STORE, place: f.place, cat: f.cat, what: f.what, urg: f.urg, by: f.by}); clearDraft(); F = null; toast('ส่งแจ้งซ่อมแล้ว'); openRep(); }
+  catch(e){ busy(btn, false); toast(e.message); }
+}
+
+/* ----- ล้างแอร์ / ซักผ้าม่าน ----- */
+let AIR = null, AIRK = 'air';
+function openAir(){
+  F = null; TAB = 'more'; SUB = 'air';
+  const st = STORE; loading('กำลังโหลด…');
+  swr('air_' + st, () => api('airLogs', {store: st}), d => { AIR = d; drawAir(); }, () => SUB === 'air' && !F && STORE === st, failBox('ล้างแอร์ / ซักผ้าม่าน', 'openAir()'));
+}
+function drawAir(){
+  const list = AIR[AIRK] || [];
+  $('app').innerHTML = head('ล้างแอร์ / ซักผ้าม่าน', '', "go('more')") + `<main>${brBar()}
+    <div class="seg"><button class="${AIRK==='air'?'on':''}" onclick="AIRK='air';drawAir()">❄️ ล้างแอร์</button><button class="${AIRK==='curtain'?'on':''}" onclick="AIRK='curtain';drawAir()">🪟 ซักผ้าม่าน</button></div>
+    <button class="btn" onclick="newAir()">＋ บันทึก${AIRK==='air'?'ล้างแอร์':'ซักผ้าม่าน'}</button>
+    ${list.length?`<div class="list">${list.map(x=>`<div class="row" style="cursor:default"><div style="min-width:0"><div class="nm">${thDate(x.day)} · ${esc(x.by)}</div><div class="mt">${esc(x.rooms)}</div>${x.problem?`<div class="mt" style="color:var(--warn)">${esc(x.problem)}</div>`:''}</div></div>`).join('')}</div>`:'<div class="card meta">ยังไม่มีบันทึก</div>'}
+  </main>`;
+}
+function newAir(){ F = {kind:'air', tab:'more', cid: hexId(), k: AIRK, day: todayBkk(), rooms:[], by:'', problem:'', note:''}; drawAirForm(); }
+FORMS.air = () => { if (!AIR) return openAir(); drawAirForm(); };
+function drawAirForm(){
+  const f = F, rooms = AIR.rooms || [];
+  $('app').innerHTML = head(f.k==='air'?'บันทึกล้างแอร์':'บันทึกซักผ้าม่าน', BR_TH[STORE]||STORE, "openAir()") + `<main>
+    <div class="grid2"><div><label class="f">วันที่</label><input type="date" value="${f.day}" max="${todayBkk()}" onchange="F.day=this.value;saveDraft()"></div>
+    <div><label class="f">${f.k==='air'?'ช่าง':'ผู้ซัก'}</label><input type="text" value="${esc(f.by)}" oninput="F.by=this.value;saveDraft()"></div></div>
+    <div><label class="f">ห้อง (เลือกแล้ว ${f.rooms.length})</label><div class="chips">${rooms.map((r,i)=>`<button class="${f.rooms.includes(r.room)?'on':''}" onclick="airTog(${i})">${esc(r.room)}</button>`).join('') || '<span class="meta">ไม่มีรายชื่อห้องของสาขานี้</span>'}</div></div>
+    <div><label class="f">ปัญหาที่พบ</label><input type="text" value="${esc(f.problem)}" oninput="F.problem=this.value;saveDraft()" placeholder="ไม่บังคับ"></div>
+    <button class="btn" onclick="saveAir(this)">บันทึก</button></main>`;
+}
+function airTog(i){ const r = AIR.rooms[i].room, k = F.rooms.indexOf(r); if (k >= 0) F.rooms.splice(k,1); else F.rooms.push(r); saveDraft(); const y = window.scrollY; drawAirForm(); window.scrollTo(0,y); }
+async function saveAir(btn){
+  const f = F;
+  if (!f.rooms.length) return toast('เลือกห้อง');
+  if (!f.by.trim()) return toast(f.k==='air'?'ใส่ชื่อช่าง':'ใส่ชื่อผู้ซัก');
+  busy(btn, true);
+  try{ await api('airAdd', {cid: f.cid, store: STORE, kind: f.k, day: f.day, rooms: f.rooms, by: f.by, problem: f.problem}); clearDraft(); AIRK = f.k; F = null; toast('บันทึกแล้ว'); openAir(); }
+  catch(e){ busy(btn, false); toast(e.message); }
+}
+
+/* ----- สรุปรายเดือน ----- */
+let RPM = '';
+function openReport(m){
+  F = null; TAB = 'more'; SUB = 'rp'; RPM = m || RPM || todayBkk().slice(0,7);
+  const st = STORE, mm = RPM; loading('กำลังสรุป…');
+  swr('rp_' + st + '_' + mm, () => api('report', {store: st, month: mm}), drawReport, () => SUB === 'rp' && !F && STORE === st && RPM === mm, failBox('สรุปการใช้ของ', 'openReport()'));
+}
+function drawReport(d){
+  const tv = (d.items||[]).reduce((s,x)=>s+(x.value||0),0);
+  $('app').innerHTML = head('สรุปการใช้ของ', BR_TH[STORE]||STORE, "go('more')") + `<main>
+    <input type="month" value="${d.month}" max="${todayBkk().slice(0,7)}" onchange="openReport(this.value)">
+    <div class="card"><h2>รายของ <small style="margin-left:auto;font-weight:400" class="meta">${d.items.length} รายการ${price()?` · ฿${baht(tv)}`:''}</small></h2>
+    ${d.items.length?`<table class="t"><tr><th>ของ</th><th>จำนวน</th>${price()?'<th>มูลค่า</th>':''}</tr>${d.items.map(x=>`<tr><td>${esc(x.name)}</td><td>${fmtN(x.qty)} ${esc(x.unit)}</td>${price()?`<td>${baht(x.value)}</td>`:''}</tr>`).join('')}</table>`:'<div class="meta">ไม่มีการเบิกในเดือนนี้</div>'}</div>
+    ${d.people?`<div class="card"><h2>รายคน / หน่วยงาน</h2><table class="t"><tr><th>เบิกให้</th><th>ครั้ง</th><th>มูลค่า</th></tr>${d.people.map(p=>`<tr><td>${esc(p.who||'-')}<div class="meta">${esc(p.to)}</div></td><td>${p.n}</td><td>${baht(p.value)}</td></tr>`).join('')}</table></div>`:''}
+  </main>`;
+}
+
+/* ----- ผู้ใช้ (แอดมิน) ----- */
+let USERS = null;
+async function openUsers(){
+  F = null; TAB = 'more'; SUB = 'users'; loading('กำลังโหลดผู้ใช้…');
+  try{ USERS = (await api('users')).users; drawUsers(); } catch(e){ failBox('ผู้ใช้', 'openUsers()')(e); }
+}
+function drawUsers(){
+  const st = {approved:['ใช้งาน','ok'], pending:['รออนุมัติ','warn'], blocked:['ปิดสิทธิ์','bad']};
+  const list = USERS.slice().sort((a,b) => (a.status==='pending'?0:1) - (b.status==='pending'?0:1));
+  $('app').innerHTML = head('ผู้ใช้ระบบเบิกของ', '', "go('more')") + `<main>
+    <div class="list">${list.map(u => { const s = st[u.status] || [u.status,'']; const i = USERS.indexOf(u); return `<div class="row" onclick="editUser(${i})"><div><div class="nm">${esc(u.name || u.lineName)}</div><div class="mt">${esc(u.role)} · ${esc(u.branch||'ทุกสาขา')}${u.price?' · ดูราคา':''}${u.src==='proc'?' · จากหน้าเว็บหัตถการ':''}${u.lineName&&u.lineName!==u.name?' · LINE '+esc(u.lineName):''}</div></div><span class="chip ${s[1]}">${s[0]}</span></div>`; }).join('')}</div>
+    <div class="meta">คนที่เปิดหน้านี้ครั้งแรกจะขึ้นเป็นรออนุมัติ CS และแอดมินในหน้าเว็บหัตถการเข้าได้เลย</div></main>`;
+}
+function editUser(i){
+  const u = USERS[i], brs = String(u.branch||'').split(/\s*,\s*/).filter(Boolean);
+  sheet(`<h3>${esc(u.name || u.lineName)}<button class="chip" onclick="closeSheet()">ปิด</button></h3>
+    <label class="f">ชื่อที่แสดง</label><input type="text" id="un" value="${esc(u.name)}">
+    <label class="f" style="margin-top:10px">บทบาท</label><div class="seg" id="ur">${['CS','แอดมิน'].map(r=>`<button class="${u.role===r?'on':''}" onclick="document.querySelectorAll('#ur button').forEach(b=>b.classList.toggle('on',b===this))">${r}</button>`).join('')}</div>
+    <label class="f" style="margin-top:10px">สาขา (ไม่เลือก = ทุกสาขา)</label><div class="chips" id="ub">${ME.storeAll.map(s=>`<button data-s="${esc(s)}" class="${brs.includes(s)?'on':''}" onclick="this.classList.toggle('on')">${esc(BR_TH[s]||s)}</button>`).join('')}</div>
+    <div class="toggle" style="margin-top:10px" onclick="this.querySelector('.sw').classList.toggle('on')"><div><b>ดูราคา</b><div class="meta">เห็นราคา ค่าใช้จ่ายคนไข้ และมูลค่า</div></div><div class="sw ${u.price?'on':''}" id="up"></div></div>
+    <div style="height:12px"></div>
+    <button class="btn" onclick="setUser(${i},'approved',this)">${u.status==='approved'?'บันทึก':'อนุมัติ'}</button><div style="height:8px"></div>
+    ${u.status!=='blocked'?`<button class="btn ghost" style="color:var(--bad)" onclick="setUser(${i},'blocked',this)">ปิดสิทธิ์</button>`:''}`);
+}
+async function setUser(i, status, btn){
+  const u = USERS[i], role = [...document.querySelectorAll('#ur button')].find(b => b.classList.contains('on'));
+  const branch = [...document.querySelectorAll('#ub button.on')].map(b => b.dataset.s).join(', ');
+  busy(btn, true);
+  try{ await api('setUser', {sub: u.sub, name: $('un').value.trim(), role: role ? role.textContent : 'CS', branch, status, price: $('up').classList.contains('on')}); closeSheet(); toast('บันทึกแล้ว'); openUsers(); }
+  catch(e){ busy(btn, false); toast(e.message); }
+}
+
+start();
+</script>
+</body>
+</html>

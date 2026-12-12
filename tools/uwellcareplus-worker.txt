@@ -39,8 +39,11 @@ const privacy = page('นโยบายความเป็นส่วนต�
 // The page itself is fetched from the same GitHub copy as the other link, so both stay identical.
 // It holds no resident data: data comes only from the Apps Script API after LINE sign-in
 // and only for accounts on the approved list (Feed_Users).
+// UWC Supply API (Apps Script) and its LIFF: filled in when the script is deployed
+const SUPPLY_API = 'SUPPLY_API_URL';
+const SUPPLY_LIFF = 'SUPPLY_LIFF_ID';
 const FEED_SRC = 'https://thitiwutvaltz-glitch.github.io/uwc-cupcheck/feed/index.html';
-const FEED_CONFIG = `window.FEED_CONFIG = { LIFF_ID: '2012605928-pUYZhsPN', API_URL: 'https://script.google.com/macros/s/AKfycbxXBgE2VyVepvo8bMj0PJfuS-3OuqC1MIMyTPbqGUl-_zrnJN8KfUi_mB35ANCu7GGY/exec' };`;
+const FEED_CONFIG = `window.FEED_CONFIG = { LIFF_ID: '2012605928-pUYZhsPN', API_URL: 'https://script.google.com/macros/s/AKfycbxXBgE2VyVepvo8bMj0PJfuS-3OuqC1MIMyTPbqGUl-_zrnJN8KfUi_mB35ANCu7GGY/exec' }; window.UWC_TABS_API = '${SUPPLY_API}';`;
 const SAFE = {
   'x-content-type-options': 'nosniff',
   'referrer-policy': 'no-referrer',
@@ -66,7 +69,7 @@ async function feed(path) {
 // and reads data only from the CupCheck Apps Script API after LINE sign-in, for accounts on Cup_LineUsers.
 // API_URL is a separate deployment (B) so the LINE page's own deployment stays unchanged.
 const MED_SRC = 'https://thitiwutvaltz-glitch.github.io/uwc-cupcheck/med/index.html';
-const MED_CONFIG = `window.CUPCHECK_CONFIG = { LIFF_ID: '2012605928-I2JCd3tZ', API_URL: 'https://script.google.com/macros/s/AKfycbxwvHNg8V5eOIS6ChueHOyggEq8qR28GnWPHbJpxdhTkKRgHnhy5Vom-62AjpxO5yuJcg/exec' };`;
+const MED_CONFIG = `window.CUPCHECK_CONFIG = { LIFF_ID: '2012605928-I2JCd3tZ', API_URL: 'https://script.google.com/macros/s/AKfycbxwvHNg8V5eOIS6ChueHOyggEq8qR28GnWPHbJpxdhTkKRgHnhy5Vom-62AjpxO5yuJcg/exec' }; window.UWC_TABS_API = '${SUPPLY_API}';`;
 
 async function med(path) {
   if (path === '/med/config.js') {
@@ -85,7 +88,7 @@ async function med(path) {
 // and reads/writes only through the UWC Physio API (Apps Script) after LINE sign-in, for accounts approved on Web_Users.
 // The physio AppSheet app keeps working alongside it on the same sheet.
 const PHYSIO_SRC = 'https://thitiwutvaltz-glitch.github.io/uwc-cupcheck/physio/index.html';
-const PHYSIO_CONFIG = `window.PHYSIO_CONFIG = { LIFF_ID: '2012605928-5kpsMw3i', API_URL: 'https://script.google.com/macros/s/AKfycbzwwkpTa31e3pWowDwjbPzBDXWxi-0f2Zqdu9IHU5YVMHIlQNfZxoaK6jxxUwD3t1Jy/exec' };`;
+const PHYSIO_CONFIG = `window.PHYSIO_CONFIG = { LIFF_ID: '2012605928-5kpsMw3i', API_URL: 'https://script.google.com/macros/s/AKfycbzwwkpTa31e3pWowDwjbPzBDXWxi-0f2Zqdu9IHU5YVMHIlQNfZxoaK6jxxUwD3t1Jy/exec' }; window.UWC_TABS_API = '${SUPPLY_API}';`;
 
 async function physio(path) {
   if (path === '/physio/config.js') {
@@ -104,7 +107,7 @@ async function physio(path) {
 // no resident data in the page, reads/writes only through the UWC Proc API (Apps Script) after LINE sign-in.
 // Nurses approved in the med system can enter; nurses never receive prices. The AppSheet app keeps working.
 const PROC_SRC = 'https://thitiwutvaltz-glitch.github.io/uwc-cupcheck/proc/index.html';
-const PROC_CONFIG = `window.PROC_CONFIG = { LIFF_ID: '2012605928-5TrehL12', API_URL: 'https://script.google.com/macros/s/AKfycbyQDrLNpWuvVrd9l-1_9mUakBJ_ufGV_yjcU0jZ-5qaCjM6t1PM1XD7wH1wCr-aNk5P/exec' };`;
+const PROC_CONFIG = `window.PROC_CONFIG = { LIFF_ID: '2012605928-5TrehL12', API_URL: 'https://script.google.com/macros/s/AKfycbyQDrLNpWuvVrd9l-1_9mUakBJ_ufGV_yjcU0jZ-5qaCjM6t1PM1XD7wH1wCr-aNk5P/exec' }; window.UWC_TABS_API = '${SUPPLY_API}';`;
 
 async function proc(path) {
   if (path === '/proc/config.js') {
@@ -112,6 +115,26 @@ async function proc(path) {
   }
   if (path === '/proc/' || path === '/proc/index.html') {
     const r = await fetch(PROC_SRC, { cf: { cacheTtl: 60 } });
+    if (!r.ok) return new Response('ชั่วคราวเปิดหน้าไม่ได้ กรุณาลองใหม่', { status: 502, headers: { ...SAFE, 'content-type': 'text/plain; charset=utf-8' } });
+    return new Response(await r.text(), { headers: { ...SAFE, 'content-type': 'text/html; charset=utf-8' } });
+  }
+  return null;
+}
+
+// ---- Supply requisition page /supply/ (12 Dec 2026) ----
+// CS supply requisitions (เบิกของ) on the web, same pattern as /proc/: page from the GitHub copy (supply/index.html),
+// no resident data in the page, reads/writes only through the UWC Supply API (Apps Script) after LINE sign-in.
+// Writes the same sheet tabs as the AppSheet app so the branch-app sync scripts keep working. Prices only for price viewers.
+// The same API answers which systems each LINE account may open (UWC_TABS_API, used by the switcher bar on every page).
+const SUPPLY_SRC = 'https://thitiwutvaltz-glitch.github.io/uwc-cupcheck/supply/index.html';
+const SUPPLY_CONFIG = `window.SUPPLY_CONFIG = { LIFF_ID: '${SUPPLY_LIFF}', API_URL: '${SUPPLY_API}' };`;
+
+async function supply(path) {
+  if (path === '/supply/config.js') {
+    return new Response(SUPPLY_CONFIG, { headers: { ...SAFE, 'content-type': 'application/javascript; charset=utf-8' } });
+  }
+  if (path === '/supply/' || path === '/supply/index.html') {
+    const r = await fetch(SUPPLY_SRC, { cf: { cacheTtl: 60 } });
     if (!r.ok) return new Response('ชั่วคราวเปิดหน้าไม่ได้ กรุณาลองใหม่', { status: 502, headers: { ...SAFE, 'content-type': 'text/plain; charset=utf-8' } });
     return new Response(await r.text(), { headers: { ...SAFE, 'content-type': 'text/html; charset=utf-8' } });
   }
@@ -140,6 +163,11 @@ export default {
     if (raw === '/proc') return Response.redirect(url.origin + '/proc/' + url.search, 301);
     if (raw.startsWith('/proc/')) {
       const r = await proc(raw);
+      return r || new Response('Not found', { status: 404, headers: SAFE });
+    }
+    if (raw === '/supply') return Response.redirect(url.origin + '/supply/' + url.search, 301);
+    if (raw.startsWith('/supply/')) {
+      const r = await supply(raw);
       return r || new Response('Not found', { status: 404, headers: SAFE });
     }
     const path = raw.replace(/\/+$/, '') || '/';
