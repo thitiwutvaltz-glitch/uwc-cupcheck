@@ -104,7 +104,7 @@ async function physio(path) {
 // no resident data in the page, reads/writes only through the UWC Proc API (Apps Script) after LINE sign-in.
 // Nurses approved in the med system can enter; nurses never receive prices. The AppSheet app keeps working.
 const PROC_SRC = 'https://thitiwutvaltz-glitch.github.io/uwc-cupcheck/proc/index.html';
-const PROC_CONFIG = `window.PROC_CONFIG = { LIFF_ID: 'PROC_LIFF_ID', API_URL: 'PROC_API_URL' };`;
+const PROC_CONFIG = `window.PROC_CONFIG = { LIFF_ID: '2012605928-5TrehL12', API_URL: 'https://script.google.com/macros/s/AKfycbyQDrLNpWuvVrd9l-1_9mUakBJ_ufGV_yjcU0jZ-5qaCjM6t1PM1XD7wH1wCr-aNk5P/exec' };`;
 
 async function proc(path) {
   if (path === '/proc/config.js') {
