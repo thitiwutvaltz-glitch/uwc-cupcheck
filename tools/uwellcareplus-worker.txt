@@ -80,6 +80,25 @@ async function med(path) {
   return null;
 }
 
+// ---- Physio page /physio/ (12 Dec 2026) ----
+// Same pattern as /med/: the page comes from the GitHub copy (physio/index.html), holds no resident data,
+// and reads/writes only through the UWC Physio API (Apps Script) after LINE sign-in, for accounts approved on Web_Users.
+// The physio AppSheet app keeps working alongside it on the same sheet.
+const PHYSIO_SRC = 'https://thitiwutvaltz-glitch.github.io/uwc-cupcheck/physio/index.html';
+const PHYSIO_CONFIG = `window.PHYSIO_CONFIG = { LIFF_ID: '2012605928-5kpsMw3i', API_URL: 'https://script.google.com/macros/s/AKfycbzwwkpTa31e3pWowDwjbPzBDXWxi-0f2Zqdu9IHU5YVMHIlQNfZxoaK6jxxUwD3t1Jy/exec' };`;
+
+async function physio(path) {
+  if (path === '/physio/config.js') {
+    return new Response(PHYSIO_CONFIG, { headers: { ...SAFE, 'content-type': 'application/javascript; charset=utf-8' } });
+  }
+  if (path === '/physio/' || path === '/physio/index.html') {
+    const r = await fetch(PHYSIO_SRC, { cf: { cacheTtl: 60 } });
+    if (!r.ok) return new Response('ชั่วคราวเปิดหน้าไม่ได้ กรุณาลองใหม่', { status: 502, headers: { ...SAFE, 'content-type': 'text/plain; charset=utf-8' } });
+    return new Response(await r.text(), { headers: { ...SAFE, 'content-type': 'text/html; charset=utf-8' } });
+  }
+  return null;
+}
+
 export default {
   async fetch(request) {
     const url = new URL(request.url);
@@ -92,6 +111,11 @@ export default {
     if (raw === '/med') return Response.redirect(url.origin + '/med/' + url.search, 301);
     if (raw.startsWith('/med/')) {
       const r = await med(raw);
+      return r || new Response('Not found', { status: 404, headers: SAFE });
+    }
+    if (raw === '/physio') return Response.redirect(url.origin + '/physio/' + url.search, 301);
+    if (raw.startsWith('/physio/')) {
+      const r = await physio(raw);
       return r || new Response('Not found', { status: 404, headers: SAFE });
     }
     const path = raw.replace(/\/+$/, '') || '/';
