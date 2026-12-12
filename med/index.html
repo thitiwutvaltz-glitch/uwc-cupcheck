@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ระบบยา · U Well Care</title>
+<meta name="robots" content="noindex">
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
+<script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<style>
+:root{--ink:#1c2230;--muted:#667085;--line:#e3e7ee;--bg:#f3f5f8;--ok:#12805c;--ok-bg:#e6f6ef;--bad:#c0362c;--bad-bg:#fdecea;--warn:#a15c00;--warn-bg:#fff4e0;--pri:#0f6b5c;--pri-2:#e8f4f1}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);font-family:"Sarabun",system-ui,sans-serif;color:var(--ink);font-size:16px}
+.app{max-width:480px;margin:0 auto;min-height:100vh;padding-bottom:180px}
+header{background:var(--pri);color:#fff;padding:12px 14px;position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px}
+header h1{font-size:18px;margin:0;flex:1;line-height:1.25}
+header .sub{font-size:13px;opacity:.85;font-weight:400}
+.me{background:rgba(255,255,255,.18);border-radius:20px;padding:3px 10px;font-size:13px;white-space:nowrap}
+.back{background:none;border:0;color:#fff;font-size:26px;padding:0 4px 0 0;cursor:pointer;line-height:1}
+.tabs{display:flex;gap:6px;padding:10px 12px 0}
+.brbar{margin:8px 12px 0;padding:6px 12px;border-radius:10px;background:#fff7e6;border:1px solid #f0c36d;font-size:14px;cursor:pointer;display:flex;gap:6px;align-items:center}.brbar span{margin-left:auto;color:var(--pri);font-weight:600;font-size:13px}
+.rxs{margin:10px 12px 0;position:relative}.rxs input{width:100%;box-sizing:border-box;border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;font:inherit;font-size:16px;background:#fff}
+.rxr{display:flex;align-items:center;gap:10px;background:#fff;margin:8px 12px;border:1px solid var(--line);border-radius:14px;padding:12px 14px;cursor:pointer}.rxr .nm{font-weight:700;font-size:17px}.rxr .mt{color:var(--muted);font-size:14px}
+.pill.warn{background:var(--warn-bg);color:var(--warn)}
+.rxm{background:#fff;margin:8px 12px;border:1.5px solid var(--line);border-radius:14px;padding:12px 14px}.rxm.low{border-color:#f0c36d}.rxm.on{border-color:var(--ok);background:#f6fbf8}
+.rxm .nm{font-weight:700;font-size:16px}.rxm .mt{color:var(--muted);font-size:14px;margin-top:2px}
+.rxq{display:flex;align-items:center;gap:6px;margin-top:10px}.rxq input{width:84px;text-align:center;font:inherit;font-size:22px;font-weight:800;border:1.5px solid var(--line);border-radius:10px;padding:6px}
+.rxq button{border:1.5px solid var(--line);background:#fff;border-radius:10px;font:inherit;font-weight:700;font-size:15px;padding:9px 10px;cursor:pointer}
+.rxx{display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap;font-size:14px}.rxx input[type=month]{font:inherit;font-size:15px;border:1.5px solid var(--line);border-radius:10px;padding:6px 8px}
+.rxp{display:flex;gap:8px;flex-wrap:wrap}.rxp .ph{width:72px;height:72px;border-radius:10px;background:#eef1f5 center/cover;position:relative}.rxp .ph b{position:absolute;inset:auto 0 0 0;font-size:11px;text-align:center;background:#0008;color:#fff;border-radius:0 0 10px 10px}
+.rxp label{width:72px;height:72px;border-radius:10px;border:2px dashed #b9c2cf;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:12px;color:var(--muted);cursor:pointer}.rxp label span{font-size:24px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chip{border:1.5px solid var(--line);background:#fff;border-radius:20px;padding:9px 13px;font:inherit;font-size:15px;color:var(--ink)}.chip.on{background:var(--pri);border-color:var(--pri);color:#fff;font-weight:600}.nmhit{cursor:pointer}.nmadd{width:100%;font-size:17px;padding:13px;border-style:dashed}
+.mtabs{display:flex;gap:5px;padding:8px 12px 0}.mtabs button{flex:1;border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:6px 2px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;line-height:1.25;color:var(--ink)}.mtabs button b{display:block;font-size:18px}.mtabs button.on{border-color:var(--pri);background:var(--pri);color:#fff}.mtabs button.rx.on{border-color:#2563a8;background:#2563a8}
+.rxmenu{display:flex;flex-direction:column;gap:10px;margin:12px}.rxmenu button{display:flex;align-items:center;gap:12px;border:0;border-radius:16px;padding:16px;font:inherit;text-align:left;cursor:pointer}.rxmenu button .ic{font-size:28px;width:36px;text-align:center}.rxmenu button b{display:block;font-size:18px}.rxmenu button small{font-size:14px;opacity:.85}.rxmenu .m1{background:#e3f4ec;color:#0b5c3f}.rxmenu .m2{background:#e6f0fb;color:#174a7c}.rxmenu .m3{background:#fdf1dc;color:#7a4b06}.rxmenu .m4{background:#f1f2f5;color:#3d4554}.rxmenu .cnt{margin-left:auto;background:#fff;border-radius:20px;padding:2px 9px;font-size:13px;font-weight:700}
+.lnk{background:none;border:0;color:var(--pri);font:inherit;font-size:14px;font-weight:600;padding:6px 0;cursor:pointer;text-decoration:underline}
+.upd{position:fixed;top:64px;right:12px;z-index:9;background:#fff;border:1px solid var(--line);border-radius:20px;padding:4px 10px;font-size:12px;color:var(--muted);box-shadow:0 2px 6px rgba(0,0,0,.08)}
+.rxn{width:100%;box-sizing:border-box;border:1.5px solid var(--line);border-radius:10px;padding:10px;font:inherit;font-size:15px}
+.phb{border:1.5px solid var(--line);background:#fff;border-radius:10px;font-size:18px;padding:6px 9px;margin-left:6px;cursor:pointer}
+.modebar{display:flex;gap:6px;padding:10px 12px 0}.modebar button{flex:1;border:1.5px solid var(--line);background:#fff;border-radius:10px;padding:9px 4px;font:inherit;font-size:14px;font-weight:600;cursor:pointer}.modebar button.on{border-color:var(--pri);background:var(--pri);color:#fff}.modebar .arr{align-self:center;color:#98a2b3;font-size:20px}.modebar.rxbar{padding-top:6px}.modebar.rxbar button.on{border-color:#2563a8;background:#2563a8}.modebar small{font-weight:400;font-size:12px}
+.tab{flex:1;background:#fff;border-radius:10px;padding:9px 4px;font:inherit;font-size:14px;color:var(--muted);cursor:pointer;border:1px solid var(--line)}
+.tab.on{background:var(--pri);color:#fff;border-color:var(--pri);font-weight:600}
+.list{padding:10px 12px;display:flex;flex-direction:column;gap:10px}
+.cup{background:#fff;border-radius:14px;padding:12px 14px;border:1px solid var(--line);display:flex;gap:10px;align-items:center}
+.cup.tap{cursor:pointer}
+.cup .info{flex:1;min-width:0}
+.nm{font-weight:700;font-size:16px}
+.meta{font-size:13px;color:var(--muted)}
+.pill{display:inline-block;font-size:12px;border-radius:20px;padding:1px 8px;margin-top:4px}
+.pill.bad{background:var(--bad-bg);color:var(--bad)}.pill.ok{background:var(--ok-bg);color:var(--ok)}
+.chev{color:#b4bcc8;font-size:24px}
+.round{font-size:14px;font-weight:700;color:var(--muted);margin:6px 2px -2px}
+.empty,.center{text-align:center;color:var(--muted);padding:40px 20px}
+.sec{background:#fff;margin:10px 12px;border-radius:14px;border:1px solid var(--line);padding:12px 14px}
+.sec h2{font-size:15px;margin:0 0 8px;color:var(--muted);font-weight:600}
+.drug{padding:10px 0;border-top:1px solid var(--line)}
+.drug:first-of-type{border-top:0}
+.dn{font-weight:700}
+.nums{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:8px}
+.nb{height:48px;border-radius:10px;border:1.5px solid var(--line);background:#fff;font:inherit;font-size:19px;font-weight:600;cursor:pointer;color:var(--ink)}
+.nb.on{background:var(--pri);border-color:var(--pri);color:#fff}
+.other{display:none;align-items:center;gap:10px;margin-top:8px}.other.show{display:flex}
+.step{width:48px;height:44px;border-radius:10px;border:1.5px solid var(--line);background:#fff;font-size:22px;cursor:pointer}
+.ov{font-size:22px;font-weight:700;min-width:50px;text-align:center}
+.photo{width:100%;max-height:320px;object-fit:cover;border-radius:12px;display:block;margin-bottom:8px}
+.btn{border:0;border-radius:12px;font:inherit;font-weight:700;font-size:17px;padding:13px 14px;cursor:pointer;display:block;text-align:center}
+.btn.sec2{background:var(--pri-2);color:var(--pri);width:100%}
+.btn.ghost{background:#fff;border:1.5px solid var(--line);color:var(--ink)}
+.btn.main{width:100%;background:var(--ok);color:#fff;font-size:19px}
+.btn.main:disabled{background:#c7ced8}
+.bottom{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:100%;max-width:480px;background:#fff;border-top:1px solid var(--line);padding:10px 12px calc(14px + env(safe-area-inset-bottom));z-index:6}
+.hint{font-size:13px;color:var(--warn);text-align:center;margin-bottom:6px;min-height:18px}
+.res{margin:14px 12px;border-radius:16px;padding:20px 16px;text-align:center}
+.res.ok{background:var(--ok-bg);color:var(--ok)}.res.bad{background:var(--bad-bg);color:var(--bad)}
+.res .big{font-size:42px;line-height:1}.res h2{margin:8px 0 4px;font-size:22px}.res p{margin:4px 0;color:var(--ink)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left}
+th{font-size:13px;color:var(--muted);font-weight:600}td.n{text-align:center;font-weight:700}
+tr.x td{background:var(--bad-bg)}
+.note{font-size:13px;color:var(--muted);margin:8px 14px}
+.names{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.names button{border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:14px 8px;font:inherit;font-size:16px;font-weight:600;cursor:pointer}
+.names button.on{border-color:var(--pri);background:var(--pri-2);color:var(--pri)}
+.modal{position:fixed;inset:0;background:rgba(15,20,30,.45);display:none;align-items:flex-end;justify-content:center;z-index:20}
+.modal.show{display:flex}
+.sheet{background:#fff;width:100%;max-width:480px;border-radius:18px 18px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
+.sheet h3{margin:0 0 6px}.acts{display:flex;gap:8px;margin-top:14px}.acts .btn{flex:1}
+.err{background:var(--bad-bg);color:var(--bad);border-radius:10px;padding:10px 12px;margin:10px 12px;font-size:14px}
+.spin{width:28px;height:28px;border:3px solid var(--line);border-top-color:var(--pri);border-radius:50%;animation:s 1s linear infinite;margin:0 auto 10px}
+@keyframes s{to{transform:rotate(360deg)}}
+.pd{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line);cursor:pointer}
+.pd:first-of-type{border-top:0}
+.pd .q{min-width:64px;height:56px;border-radius:12px;background:var(--pri-2);color:var(--pri);font-size:26px;font-weight:800;display:flex;align-items:center;justify-content:center}
+.pd .q small{font-size:12px;font-weight:600;margin-left:3px}
+.pd .t{flex:1;min-width:0}.pd .ck{width:34px;height:34px;border-radius:50%;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:20px;color:#fff}
+.pd.on .ck{background:var(--ok);border-color:var(--ok)}.pd.on .q{background:var(--ok-bg);color:var(--ok)}
+.pd .fix{font-size:13px;color:var(--bad);background:var(--bad-bg);border-radius:8px;padding:3px 8px;margin-top:4px;display:inline-block}
+.rxr{gap:12px}.rxr .rm{width:52px;height:52px;border-radius:12px;background:var(--pri-2);color:var(--pri);display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:800;font-size:17px;line-height:1.1;flex:none}.rxr .rm small{font-size:10px;font-weight:600}
+.rxr .lowb{background:var(--warn-bg);color:var(--warn);font-size:13px;font-weight:700;border-radius:20px;padding:3px 9px;white-space:nowrap}.rxr .chev{font-size:24px;color:#98a2b3}
+.rxf{display:flex;gap:8px;margin:10px 12px 0}.rxf button{flex:1;border:1.5px solid var(--line);background:#fff;border-radius:20px;padding:8px 6px;font:inherit;font-size:14px;font-weight:600;cursor:pointer}.rxf button.on{background:var(--pri);border-color:var(--pri);color:#fff}.rxf button.on.warn{background:var(--warn);border-color:var(--warn)}
+.rxst{display:flex;margin:10px 12px 0;background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px}.rxst div{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;font-size:14px;color:var(--muted);font-weight:600}.rxst i{font-style:normal;width:22px;height:22px;border-radius:50%;border:1.5px solid #c4ccd8;display:flex;align-items:center;justify-content:center;font-size:12px}.rxst .done{color:var(--ok)}.rxst .done i{background:var(--ok);border-color:var(--ok);color:#fff}
+.rxg{margin:14px 16px 0;font-size:14px;font-weight:700;color:var(--muted)}.rxg.warn{color:var(--warn)}
+.rxh{display:flex;gap:10px;align-items:flex-start}
+.bal{min-width:86px;border-radius:12px;padding:6px 8px;text-align:center;display:flex;flex-direction:column;line-height:1.15;flex:none}.bal b{font-size:26px;font-weight:800}.bal small{font-size:11.5px;font-weight:600}
+.bal.ok{background:var(--ok-bg);color:var(--ok)}.bal.warn{background:var(--warn-bg);color:var(--warn)}.bal.bad{background:var(--bad-bg);color:var(--bad)}.bal.na{background:#f1f3f6;color:var(--muted)}
+.rxq .lb{font-size:14px;color:var(--muted);font-weight:600;margin-right:2px}.rxq .pm{width:44px;height:44px;font-size:22px;padding:0;line-height:1}.rxq input{height:44px}.rxq .un{color:var(--muted)}
+.rxc{display:flex;gap:6px;margin-top:8px}.rxc button{flex:1;border:1.5px solid var(--line);background:#fff;border-radius:10px;font:inherit;font-weight:700;font-size:15px;padding:8px 4px;cursor:pointer}.rxc .clr{color:var(--bad);flex:.8}
+.rxa{margin-top:10px;background:var(--ok-bg);color:var(--ok);border-radius:10px;padding:8px 10px;font-size:15px}.rxa small{color:var(--muted)}
+.btn.cam{display:block;background:var(--pri)}
+.wvg{margin:14px 16px 4px;font-size:14px;font-weight:700;color:var(--muted)}
+.wvc{background:#fff;margin:8px 12px;border:1px solid var(--line);border-radius:14px;padding:10px 14px}.wvc .nm{font-weight:700;font-size:16px}.wvc .mt{color:var(--muted);font-size:14px;margin-top:2px;line-height:1.5}.wvc .rt{float:right;text-align:right;margin-left:8px}
+.wvb{display:flex;align-items:center;width:calc(100% - 24px);margin:6px 12px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:13px 14px;font:inherit;font-size:16px;font-weight:600;text-align:left;cursor:pointer;color:var(--ink)}.wvb span{margin-left:auto;color:#98a2b3;font-size:22px}
+</style>
+</head>
+<body>
+<div class="app" id="app"><div class="center"><div class="spin"></div>กำลังเปิด…</div></div>
+<div class="modal" id="modal"><div class="sheet" id="sheet"></div></div>
+<script src="/med/config.js?v=1"></script>
+<script>
+const C = window.CUPCHECK_CONFIG || {};
+const QS = new URLSearchParams(location.search); (()=>{ const st = QS.get('liff.state'); if (st){ try{ new URLSearchParams(decodeURIComponent(st).replace(/^[^?]*\?/,'')).forEach((v,k)=>{ if(!QS.has(k)) QS.set(k,v); }); }catch(e){} } })(); const BR_TH = {Srinakarin:'ศรีนครินทร์', Victory:'อนุสาวรีย์', Rama3:'พระราม 3'};
+let BRANCH = BR_TH[QS.get('b')] ? QS.get('b') : null;
+const BTH = () => BR_TH[BRANCH] || BR_TH.Srinakarin;
+let PREP = QS.get('m')==='prep'; let RX = QS.get('m')==='rx'; let RXR = [], rxQ = ''; let RECV = QS.get('m')==='receive'; if (PREP) document.title = '① จัดยาใส่ถ้วย · U Well Care'; if (RX) document.title = 'รับยาจากญาติ · U Well Care'; if (RECV) document.title = '③ กระดานรับถ้วยยา · U Well Care'; const WEB = QS.get('k') ? {key:QS.get('k'), by:QS.get('by')||'', cup:QS.get('cup')||''} : null;
+let NURSE = null, ME = null, NA = null, STAFF = [], cups = [], view = {screen:'list', tab:'รอตรวจ'}, work = null, busy = false, lastErr = '';
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
+const fmt = n => { const w = Math.floor(n), f = Math.round((n - w) * 100) / 100, q = {0.25:'¼', 0.5:'½', 0.75:'¾'}[f]; return q ? (w ? w + q : q) : String(n); };
+// ขั้น +/− ของจำนวนเม็ด: ไม่เกิน 1 เม็ดทีละ ¼ เกิน 1 เม็ดทีละ ½ (มีคนไข้ทาน ¼ เม็ด — แจ้ง 26/11/2569)
+const qStep = (v, dir) => dir > 0 ? (v < 1 ? 0.25 : 0.5) : (v <= 1 ? -0.25 : -0.5);
+
+async function api(action, data){
+  const auth = WEB ? {key:WEB.key, by:WEB.by} : {idToken: liff.getIDToken()};
+  const r = await fetch(C.API_URL, {method:'POST', body: JSON.stringify(Object.assign({action, branch: BRANCH || 'Srinakarin'}, auth, data||{}))});
+  const j = await r.json();
+  if (!j.ok) throw new Error(j.error || 'ระบบขัดข้อง');
+  return j;
+}
+function loading(t){ $('app').innerHTML = `<div class="center"><div class="spin"></div>${t||'กำลังโหลด…'}</div>`; }
+function head(title, sub, back){ return `<header>${back?'<button class="back" onclick="goList()" aria-label="กลับ">‹</button>':''}<h1>${title}<div class="sub">${sub||''}</div></h1>${ME?`<span class="me" ${RECV?'onclick="pickNA()" style="cursor:pointer"':''}>👤 ${esc(ME)}${RECV?' ▾':''}</span>`:''}</header>`; }
+function modeBar(){ if (WEB) return ''; const T = (on, m, n, t, c) => `<button class="${c||''} ${on?'on':''}" onclick="setMode('${m}')"><b>${n}</b>${t}</button>`;
+  return `<div class="brbar" onclick="changeBranch()">📍 <b>${esc(BTH())}</b> <span>เปลี่ยนสาขา ▾</span></div><div class="mtabs">${T(PREP&&!RX,'prep','①','จัดยา')}${T(!PREP&&!RX&&!RECV,'check','②','ตรวจนับ')}${T(RECV,'recv','③','รับถ้วย')}${T(RX,'rx','💊','ยาจากญาติ','rx')}</div>`; }
+/* ---------- 0 · คู่มือการใช้งาน ---------- */
+function showGuide(){
+  const g = (icon, title, who, steps, tips) => `<div class="sec"><h2 style="margin:0 0 2px">${icon} ${title}</h2><p class="meta" style="margin:0 0 8px">${who}</p><ol style="margin:0;padding-left:20px;line-height:1.7">${steps.map(x=>`<li>${x}</li>`).join('')}</ol>${tips?`<div class="meta" style="margin-top:8px;background:#f6f8fb;border-radius:10px;padding:8px 10px;line-height:1.6">${tips}</div>`:''}</div>`;
+  $('app').innerHTML = head('📖 คู่มือการใช้งาน', 'ระบบถ้วยยา · LINE') +
+  `<div class="sec" style="background:#eef5fc;border-color:#cfe0f3"><b>ลำดับของแต่ละมื้อ</b><br>① พยาบาลคนที่ 1 จัดยาใส่ถ้วย → ② พยาบาลคนที่ 2 ตรวจนับ → ③ NA รับถ้วยไปให้ยา<br><span class="meta">💊 ยาจากญาติ (เติมยา · ยาใหม่ · หมอเปลี่ยนวิธีกิน) ทำได้ทุกเวลา แยกจากรอบถ้วย</span></div>
+  <div class="sec"><h2 style="margin:0 0 6px">เริ่มใช้ครั้งแรก</h2><ol style="margin:0;padding-left:20px;line-height:1.7"><li>กดลิงก์ที่ปักหมุดในกลุ่ม RN</li><li>เลือกสาขา (เครื่องจะจำไว้ เปลี่ยนได้ที่แถบเหลือง 📍)</li><li>เลือกชื่อตัวเอง ทำครั้งเดียว ใช้ได้ทันที</li></ol><p class="meta" style="margin:8px 0 0">ถ้าไม่เจอชื่อตัวเอง หรือขึ้น "รอแอดมินอนุมัติ" แจ้งแอดมิน</p></div>` +
+  g('①','จัดยาใส่ถ้วย','พยาบาลคนที่ 1',[
+    'กด ① จัดยาใส่ถ้วย → เลือกคนไข้จากแท็บ <b>รอจัด</b> (เรียงตามมื้อ)',
+    'ใส่ยาลงถ้วยตามจำนวนที่ขึ้น แล้ว<b>แตะติ๊กทีละตัว</b>',
+    'กด 📷 ถ่ายรูปถ้วยหลังจัด (ถ่ายเฉพาะเม็ดยา ห้ามติดหน้าหรือชื่อคนไข้)',
+    'กด <b>✅ จัดเสร็จ ส่งตรวจ</b> → กด <b>คนถัดไป</b> ได้เลย'],
+    'แท็บ <b>ถูกส่งกลับ</b> = ถ้วยที่ตรวจแล้วนับไม่ตรง หรือ NA แจ้งว่าไม่ตรง ต้องจัดใหม่ก่อน<br>ยาที่เพิ่มในแอประบบยาระหว่างวัน จะเข้าถ้วยที่ยังไม่จัดเอง ภายในไม่กี่วินาทีหลังเปิดหน้านี้') +
+  g('②','ตรวจนับถ้วยยา','พยาบาลคนที่ 2 (ควรเป็นคนละคนกับคนจัด)',[
+    'กด ② ตรวจนับถ้วยยา → เลือกถ้วยจากแท็บ <b>รอตรวจ</b>',
+    '<b>นับเม็ดในถ้วยเอง</b> แล้วกดตัวเลขให้ตรงกับที่นับได้ (หน้าจอไม่บอกจำนวนที่จัด เพื่อให้นับจริง)',
+    'กด 📷 ถ่ายรูปถ้วย',
+    'กด <b>ตรวจนับเสร็จ</b> → ระบบเทียบให้: ตรง = ✅ ตรวจแล้ว · ไม่ตรง = ส่งกลับไปจัดใหม่'],
+    '<b>ทำงานคนเดียว:</b> ถ้าคุณเป็นคนจัดถ้วยนั้นเอง ระบบจะถามยืนยัน "ตรวจคนเดียว" และขึ้นป้าย ⚠️ ให้ NA เห็น ให้ดูละเอียดเป็นพิเศษ') +
+  g('③','รับถ้วยไปให้ยา','NA',[
+    'กด ③ รับถ้วยไปให้ยา → เลือกชื่อตัวเอง (ครั้งแรก)',
+    'เลือกถ้วยที่ ✅ ตรวจแล้ว → ดูยาในถ้วยให้ตรงรายการ แล้ว<b>แตะติ๊กทีละตัว</b>',
+    'กด 📷 ถ่ายรูปถ้วยตอนรับ',
+    'ตรง → กด <b>✅ รับถ้วยแล้ว</b> แล้วไปให้ยาตามปกติ (บันทึกให้ยาในข้อ 6 แอปสาขาเหมือนเดิม)',
+    'ไม่ตรง → กด <b>⚠️ ยาไม่ตรง แจ้งพยาบาล</b> ใส่สั้น ๆ ว่าไม่ตรงอย่างไร <b>ห้ามให้ยาจากถ้วยนั้น</b>'],
+    'ถ้วยที่มีป้าย ⚠️ พยาบาลตรวจคนเดียว ให้ดูยาละเอียดเป็นพิเศษ') +
+  g('💊','ยาจากญาติ','พยาบาลทุกคน · ทำได้ทุกเวลา',[
+    'กด 💊 ยาจากญาติ → ค้นชื่อหรือห้อง เลือกคนไข้ (ป้ายเหลือง = มียาใกล้หมด)',
+    'ระบบถาม <b>วันนี้จะทำอะไร</b> เลือก 1 ใน 4 ปุ่ม: 📦 ญาตินำยามาเติม · ➕ ยาใหม่ · ✏️ หมอเปลี่ยนวิธีกิน/ขนาด · ↩️ แก้รายการที่บันทึกผิด',
+    'ดูยาทั้งหมด + ยอดคงเหลือ กด <b>💊 ดูยาทั้งหมด</b> ล่างสุด'],
+    'ยอดคงเหลือในแอประบบยาอัปเดตภายใน 15 นาที') +
+  g('📦','ญาตินำยามาเติม (ยาเดิม)','',[
+    'ใส่จำนวน<b>เฉพาะยาที่ญาตินำมา</b> ตัวอื่นเว้นว่าง (ปุ่ม + − / +10 / +14 / +30)',
+    'ใส่วันหมดอายุ (ถ้ามี)',
+    'ถ่ายรูปยาให้เห็นฉลาก (กี่รูปก็ได้) → กด <b>✅ บันทึกรับยา</b>']) +
+  g('➕','ยาใหม่ (ยังไม่มีในรายการ)','',[
+    '① <b>เลือกยา</b>: พิมพ์ชื่อ (ไทย/อังกฤษ) แตะยาที่ขึ้น · ไม่มีในรายการ กด ✏️ ใช้ชื่อที่พิมพ์ → เลือกความแรง หน่วย และ ยาประจำ / PRN',
+    '② <b>วิธีกิน</b>: แตะตามฉลาก ไม่เจอกด <b>แบบอื่น ▾</b> (คนไข้ฟีดขึ้นเวลาแบบฟีดให้เอง · ยาฉีดเลือกเวลาฉีดได้) → ครั้งละกี่เม็ด (+/− ทีละ ¼ จนถึง 1 เม็ด เกินนั้นทีละ ½) → เก็บที่ตลับจัดยา/หัวเตียง',
+    'ใส่จำนวนที่ญาตินำมา + ถ่ายรูปฉลาก (ยังไม่ได้รับยา ใส่ 0 ได้)',
+    '③ <b>ยืนยัน</b>: ตรวจสรุป → ✅ บันทึกยาใหม่'
+  ], 'ยาประจำเข้าถ้วยที่ยังรอจัดของวันนี้ทันที (มื้อที่จัดไปแล้วไม่เปลี่ยน)') +
+  g('✏️','หมอเปลี่ยนวิธีกิน / ขนาด (ยาเดิม)','',[
+    'แตะยาที่หมอสั่งเปลี่ยน → เลือกวิธีกินใหม่ + ครั้งละใหม่ (ใส่หมายเหตุได้ เช่น หมอนัดวันไหน)',
+    'ตรวจสรุป เดิม → ใหม่ → กด <b>✅ บันทึกการเปลี่ยน</b>'
+  ], 'ระบบหยุดยาตัวเดิม (เก็บประวัติไว้) แล้วสร้างตัวใหม่ · ยอดคงเหลือย้ายตามไป · ถ้วยวันนี้ที่ยังรอจัดเปลี่ยนทันที') +
+  `<div class="sec" style="border-color:#f0c36d;background:#fffaf0"><h2 style="margin:0 0 4px">↩️ แก้รายการที่บันทึกผิด</h2><p class="meta" style="margin:0 0 8px">เช่น ใส่จำนวนผิด · เลือกคนไข้ผิด · เพิ่มยาผิด · เปลี่ยนวิธีกินผิด</p><ol style="margin:0;padding-left:20px;line-height:1.7"><li>กด 💊 ยาจากญาติ → เลือก<b>คนไข้ที่บันทึกผิด</b> → กด <b>↩️ แก้รายการที่บันทึกผิด</b></li><li><b>รับยาผิด:</b> กล่อง 🕘 รับยาล่าสุด กด 📷 ดูรูปเทียบ แล้วกด <b>ยกเลิก</b></li><li><b>เพิ่มยาใหม่ผิด:</b> กล่อง 🆕 กด <b>หยุดยานี้</b> · <b>เปลี่ยนวิธีกินผิด:</b> กด <b>ยกเลิกการเปลี่ยน</b> (กลับไปใช้ยาเดิม)</li><li>ใส่เหตุผล (บังคับ) → ยืนยัน</li><li>ถ้าต้องทำใหม่ กลับเมนูคนไข้แล้วทำให้ถูก (ถ้าเลือกคนไข้ผิด ให้ไปบันทึกที่คนไข้ที่ถูก)</li></ol><div class="meta" style="margin-top:8px;background:#fff;border-radius:10px;padding:8px 10px;line-height:1.6">รายการไม่ถูกลบ จะขึ้นว่า "ยกเลิกแล้ว" และเก็บชื่อคนยกเลิกกับเหตุผลไว้ · ยกเลิกได้ภายใน 14 วัน · ยอดคงเหลือในแอประบบยาอัปเดตภายใน 15 นาที · ถ้านับยืนยันยอดในแอปไปแล้วหลังรับ ระบบยึดยอดที่นับ</div></div>
+  <div class="sec"><h2 style="margin:0 0 6px">📷 ดูรูปย้อนหลัง</h2><ul style="margin:0;padding-left:20px;line-height:1.7"><li><b>ถ้วยยา:</b> ถ้วยที่ทำไปแล้วมีปุ่ม 📷 ในรายชื่อ กดดูรูปตอนจัด ตอนตรวจ และตอน NA รับ พร้อมชื่อคนทำและเวลา</li><li><b>ยาจากญาติ:</b> เมนู ↩️ แก้รายการที่บันทึกผิด → กล่อง 🕘 รับยาล่าสุด กด 📷 ดูรูปยาที่ถ่ายตอนรับ ถ้าจำนวนไม่ตรงกับรูป กด "รับผิด · ยกเลิก" ได้จากตรงนั้น</li><li>แตะรูปเพื่อขยายเต็มจอ</li></ul></div>
+  <div class="sec"><h2 style="margin:0 0 6px">ติดปัญหา</h2><ul style="margin:0;padding-left:20px;line-height:1.7"><li>หน้าค้าง/ข้อมูลไม่ขึ้น → กด ↻ โหลดใหม่ หรือปิด LINE แล้วเปิดลิงก์ใหม่</li><li>คนไข้ผิดสาขา → กดแถบเหลือง 📍 เปลี่ยนสาขา</li><li>ขึ้นกรอบแดง → แคปหน้าจอส่งแอดมิน</li></ul></div><div style="height:90px"></div>
+  <div class="bottom"><button class="btn main" onclick="pickMode()">‹ กลับเมนู</button></div>`;
+  window.scrollTo(0,0);
+}
+function pickMode(){ $('app').innerHTML = head('ระบบยา U Well Care', BTH() + ' · วันนี้') + `<div class="sec"><button class="btn ghost" style="width:100%;margin-bottom:12px" onclick="showGuide()">📖 0 · คู่มือการใช้งาน</button><h2>รอบถ้วยยา (ทำตามลำดับ)</h2><button class="btn main" style="margin-bottom:10px" onclick="setMode('prep',1)">① จัดยาใส่ถ้วย <small style="font-weight:400">· พยาบาลคนที่ 1</small></button><button class="btn main" style="margin-bottom:6px" onclick="setMode('check',1)">② ตรวจนับถ้วยยา <small style="font-weight:400">· พยาบาลคนที่ 2</small></button><button class="btn main" style="margin:4px 0 14px" onclick="setMode('recv',1)">③ รับถ้วยไปให้ยา <small style="font-weight:400">· NA</small></button><h2>งานอื่น</h2><button class="btn main" style="background:#2563a8" onclick="setMode('rx',1)">💊 ยาจากญาติ <small style="font-weight:400">· เติมยา · ยาใหม่ · หมอเปลี่ยนวิธีกิน</small></button><h2 style="margin-top:16px">ดูข้อมูล (เมนูจากแอประบบยา)</h2><button class="btn ghost" style="width:100%" onclick="openViews()">📊 ยาใกล้หมด · ยอดไม่ตรง · กลับจาก รพ. · ADL · อื่นๆ</button><p class="meta">สลับได้ตลอดจากปุ่มด้านบนของรายชื่อ</p></div>`; }
+async function changeBranch(){ if (busy) return; const nb = await pickBranch(); BRANCH = nb; lsSet('uwc_branch', nb); cups = []; RXR = []; lastErr = ''; view = {screen:'list', tab: PREP?'รอจัด':RECV?'ตรวจแล้ว':'รอตรวจ'}; if (RECV){ NA = lsGet('uwc_na_' + BRANCH); ME = NA || 'เลือกชื่อ'; } loadList(); }
+function setMode(m, force){ const cur = RX?'rx':PREP?'prep':RECV?'recv':'check'; if ((m===cur && !force) || busy) return; PREP = m==='prep'; RX = m==='rx'; RECV = m==='recv'; cups = []; RXR = []; lastErr = ''; view = {screen:'list', tab: PREP?'รอจัด':RECV?'ตรวจแล้ว':'รอตรวจ'}; if (RECV){ NA = lsGet('uwc_na_' + BRANCH); ME = NA || 'เลือกชื่อ'; } else if (NURSE) ME = NURSE; document.title = (RX ? 'รับยาจากญาติ' : PREP ? '① จัดยาใส่ถ้วย' : RECV ? '③ กระดานรับถ้วยยา' : '② ตรวจนับถ้วยยา') + ' · U Well Care'; loadList().then(()=>{ if (RECV && !NA) pickNA(); }); }
+/* ---------- 💊 รับยาจากญาติ (เติมยาเดิม) ---------- */
+async function rxLoad(){ const key = 'R:' + BRANCH, c = cGet(key);
+  if (c){ RXR = c; lastErr=''; renderRxList(); upd(true); } else loading();
+  try{ const r = await api('rxResidents'); RXR = r.residents; cSet(key, RXR); lastErr=''; }catch(e){ lastErr = e.message; }
+  upd(false); if (RX && !work) renderRxList(); }
+let rxF = 'all';
+function rxRowHtml(r){ return `<div class="rxr" onclick="openRx('${esc(r.id)}')"><div class="rm"><small>ห้อง</small>${esc(r.room||'-')}</div><div style="flex:1;min-width:0"><div class="nm">${esc(r.name)}</div><div class="mt">ยา ${r.n} ตัว</div></div>${r.low?`<span class="lowb">⚠️ ใกล้หมด ${r.low}</span>`:''}<span class="chev">›</span></div>`; }
+function rxFilter(){ const q = rxQ.trim().toLowerCase(); return RXR.filter(r=>(!q || (r.name+' '+r.room).toLowerCase().includes(q)) && (rxF!=='low' || r.low)); }
+function renderRxList(){
+  const nLow = RXR.filter(r=>r.low).length;
+  $('app').innerHTML = head('💊 ยาจากญาติ', BTH() + ' · เลือกคนไข้') + modeBar() + errBox() +
+    `<div class="rxs"><input id="rxq" type="search" placeholder="🔎 พิมพ์ชื่อหรือเลขห้อง" value="${esc(rxQ)}" oninput="rxQ=this.value;rxRows()"></div>
+     <div class="rxf"><button class="${rxF==='all'?'on':''}" onclick="rxF='all';renderRxList()">ทั้งหมด ${RXR.length}</button><button class="${rxF==='low'?'on warn':''}" onclick="rxF='low';renderRxList()">⚠️ มียาใกล้หมด ${nLow}</button></div>
+     <p class="meta" style="margin:8px 16px 0">แตะชื่อคนไข้ → เลือกว่าจะเติมยา เพิ่มยาใหม่ หรือเปลี่ยนวิธีกิน</p><div id="rxrows"></div><div style="height:90px"></div>` +
+    `<div class="bottom"><button class="btn ghost" style="width:100%" onclick="rxLoad()">↻ โหลดใหม่</button></div>`;
+  rxRows();
+}
+function rxRows(){ const el = $('rxrows'); if (!el) return; el.innerHTML = rxFilter().map(rxRowHtml).join('') || '<p class="meta" style="text-align:center;padding:20px">ไม่พบคนไข้</p>'; }
+async function openRx(id, view){ const key = 'M:' + BRANCH + ':' + id, c = cGet(key);
+  const mk = d => ({rx:true, view:view||'menu', res:d.resident, meds:d.meds, qty:{}, exp:{}, dose:{}, photos:[], up:0, note:'', recent:d.recent||null, newMeds:d.newMeds||[]});
+  if (c){ work = mk(c); lastErr=''; renderRx(); window.scrollTo(0,0); upd(true); } else loading();
+  try{ const r = await api('rxMeds',{residentId:id, withRecent:true}); cSet(key, {resident:r.resident, meds:r.meds, recent:r.recent, newMeds:r.newMeds});
+    if (!c){ work = mk(r); lastErr=''; renderRx(); window.scrollTo(0,0); }
+    if (r.recent===undefined && work && work.res.id===id) rxLoadRecent();
+    else if (work && work.rx && work.res.id===id){ work.meds = r.meds; work.recent = r.recent||[]; work.newMeds = r.newMeds||[]; if (!busy && (work.view!=='recv' || !Object.keys(work.qty).length)) renderRx(); }
+  }catch(e){ if (!c){ lastErr = e.message; renderRxList(); } }
+  upd(false); }
+function rxSet(id, v){ v = Math.max(0, Math.min(5000, Math.round(Number(v)||0))); if (v) work.qty[id] = v; else delete work.qty[id]; renderRx(); }
+function rxAdd(id, d){ rxSet(id, (work.qty[id]||0) + d); }
+function rxCount(){ return Object.keys(work.qty).length; }
+function rxBalBox(m){
+  if (m.bal===null) return `<div class="bal na"><b>–</b><small>ยังไม่มียอด</small></div>`;
+  if (m.bal < 0) return `<div class="bal bad"><small>ยอดติดลบ</small><b>${fmt(m.bal)}</b><small>นับยืนยันในแอป</small></div>`;
+  if (m.bal === 0) return `<div class="bal bad"><small>คงเหลือ</small><b>0</b><small>หมดแล้ว</small></div>`;
+  return `<div class="bal ${m.low?'warn':'ok'}"><small>คงเหลือ</small><b>${fmt(m.bal)}</b><small>${esc(m.unit)}${m.days!==null && m.daily>0?' · ~'+m.days+' วัน':''}</small></div>`;
+}
+function rxMedHtml(m){ const w = work, q = w.qty[m.id]||0;
+  const after = m.bal===null ? null : m.bal + q, days = after!==null && after>0 && m.daily>0 ? Math.floor(after/m.daily) : null;
+  return `<div class="rxm ${q?'on':m.low?'low':''}"><div class="rxh"><div style="flex:1;min-width:0"><div class="nm">${esc(m.name)}</div><div class="mt">${esc(m.dose||'')}${m.storage==='หัวเตียง'?' · <b>หัวเตียง</b>':''}</div></div>${rxBalBox(m)}</div>
+    <div class="rxq"><span class="lb">รับมา</span><button class="pm" onclick="rxAdd('${m.id}',-1)" aria-label="ลด">−</button><input type="number" inputmode="numeric" min="0" value="${q||''}" placeholder="0" onchange="rxSet('${m.id}',this.value)"><button class="pm" onclick="rxAdd('${m.id}',1)" aria-label="เพิ่ม">+</button><span class="un">${esc(m.unit)}</span></div>
+    <div class="rxc"><button onclick="rxAdd('${m.id}',10)">+10</button><button onclick="rxAdd('${m.id}',14)">+14</button><button onclick="rxAdd('${m.id}',30)">+30</button>${q?`<button class="clr" onclick="rxSet('${m.id}',0)">ล้าง</button>`:''}</div>
+    ${q?`<div class="rxa">${after!==null?`ยอดใหม่ ${fmt(m.bal)} → <b>${fmt(after)} ${esc(m.unit)}</b>${days!==null?` · พอใช้ ~${days} วัน`:''}`:`รับ <b>${fmt(q)} ${esc(m.unit)}</b>`}${m.bal!==null&&m.bal<0?'<br><small>ยอดเดิมติดลบ ควรนับยืนยันในแอป</small>':''}</div>
+    <div class="rxx"><label>หมดอายุ <input type="month" value="${esc(w.exp[m.id]||'')}" onchange="work.exp['${m.id}']=this.value"></label><label><input type="checkbox" ${w.dose[m.id]?'checked':''} onchange="work.dose['${m.id}']=this.checked"> หมอเปลี่ยนขนาดยา</label></div>`:''}
+  </div>`; }
+function rxHead(title, sub){ const w = work; return `<header><button class="back" onclick="rxBack()" aria-label="กลับ">‹</button><h1>${title}<div class="sub">${sub||''}</div></h1>${ME?`<span class="me">👤 ${esc(ME)}</span>`:''}</header>`; }
+function rxBack(){ const w = work; if (busy) return; if (w && w.view && w.view!=='menu'){ w.view = w.view==='pick2' ? 'pick' : 'menu'; lastErr=''; renderRx(); window.scrollTo(0,0); } else goList(); }
+function rxGo(v){ work.view = v; lastErr=''; renderRx(); window.scrollTo(0,0); }
+function renderRx(){ const w = work; if (!w || !w.rx) return; const v = w.view||'menu';
+  if (v==='recv') return renderRxRecv(); if (v==='fix') return renderRxFix(); if (v==='all') return renderRxAll(); if (v==='pick') return renderRxPick();
+  const low = w.meds.filter(m=>m.low).length, nFix = (w.recent||[]).filter(t=>!t.cancelled).length + (w.newMeds||[]).length;
+  $('app').innerHTML = rxHead(esc(w.res.name), `ห้อง ${esc(w.res.room||'-')} · ยา ${w.meds.length} ตัว${low?` · <b>⚠️ ใกล้หมด ${low}</b>`:''}`) + errBox() +
+    `<p style="margin:14px 16px 0;font-weight:700;font-size:17px">วันนี้จะทำอะไร</p><div class="rxmenu">
+      <button class="m1" onclick="rxGo('recv')"><span class="ic">📦</span><span><b>ญาตินำยามาเติม</b><small>ยาเดิมที่มีในรายการแล้ว</small></span></button>
+      <button class="m2" onclick="nmOpen()"><span class="ic">➕</span><span><b>ยาใหม่</b><small>ยาที่ยังไม่มีในรายการ</small></span></button>
+      <button class="m3" onclick="rxGo('pick')"><span class="ic">✏️</span><span><b>หมอเปลี่ยนวิธีกิน / ขนาด</b><small>ยาเดิม เปลี่ยนมื้อหรือจำนวน</small></span></button>
+      <button class="m4" onclick="rxGo('fix')"><span class="ic">↩️</span><span><b>แก้รายการที่บันทึกผิด</b><small>ยกเลิกรับยา · หยุดยาที่เพิ่มผิด · ดูรูป</small></span>${nFix?`<span class="cnt">${nFix}</span>`:''}</button>
+    </div><div class="sec" style="cursor:pointer;display:flex;align-items:center" onclick="rxGo('all')"><div style="flex:1"><b>💊 ดูยาทั้งหมด</b><div class="meta">${w.meds.length} ตัว · วิธีกิน · ยอดคงเหลือ</div></div><span style="font-size:24px;color:#98a2b3">›</span></div><div style="height:30px"></div>`; }
+function rxMedLine(m, js){ return `<div class="rxm${m.low?' low':''}"${js?` style="cursor:pointer" onclick="${js}"`:''}><div class="rxh"><div style="flex:1;min-width:0"><div class="nm">${esc(m.name)}</div><div class="mt">${esc(m.dose||'')}${m.storage==='หัวเตียง'?' · <b>หัวเตียง</b>':''}${m.type==='PRN'?' · PRN':''}</div></div>${js?'<span style="font-size:24px;color:#98a2b3;align-self:center">›</span>':rxBalBox(m)}</div></div>`; }
+function renderRxAll(){ const w = work;
+  $('app').innerHTML = rxHead('💊 ยาทั้งหมด', `${esc(w.res.name)} · ${w.meds.length} ตัว`) + errBox() + (w.meds.map(m=>rxMedLine(m)).join('') || '<div class="sec">ยังไม่มียาในรายการ</div>') + '<div style="height:30px"></div>'; }
+function renderRxPick(){ const w = work;
+  $('app').innerHTML = rxHead('✏️ หมอเปลี่ยนวิธีกิน', esc(w.res.name)) + errBox() + `<p class="meta" style="margin:10px 16px 0">แตะยาที่หมอสั่งเปลี่ยน</p>` +
+    (w.meds.map(m=>rxMedLine(m, `nmOpenChange('${esc(m.id)}')`)).join('') || '<div class="sec">ยังไม่มียาในรายการ</div>') +
+    `<div class="sec" style="background:#eef5fc;border-color:#cfe0f3;font-size:14px">ℹ️ ระบบจะหยุดยาตัวเดิม (เก็บประวัติไว้) แล้วสร้างตัวใหม่ตามคำสั่งใหม่ ยอดคงเหลือย้ายตามไปด้วย</div><div style="height:30px"></div>`; }
+function renderRxFix(){ const w = work;
+  $('app').innerHTML = rxHead('↩️ แก้รายการที่บันทึกผิด', esc(w.res.name)) + errBox() + nmListHtml() + rxRecentHtml() + '<div style="height:30px"></div>'; }
+function renderRxRecv(){
+  const w = work, n = rxCount(), up = w.up > 0, nPh = w.photos.filter(p=>p.file).length, ok = n && nPh && !up;
+  const low = w.meds.filter(m=>m.low), rest = w.meds.filter(m=>!m.low);
+  const ph = w.photos.map((p,i)=>`<div class="ph" style="background-image:url(${p.thumb})">${p.file?'':`<b>${p.err?'⚠️ ลองใหม่':'กำลังส่ง…'}</b>`}</div>`).join('');
+  const cam = (cls, txt) => `<label class="${cls}">${txt}<input type="file" accept="image/*" capture="environment" style="display:none" onchange="rxPhoto(this)"></label>`;
+  const st = (on, i, t) => `<div class="${on?'done':''}"><i>${on?'✓':i}</i>${t}</div>`;
+  const btn = !n ? `<button class="btn main" disabled>ใส่จำนวนยาที่ญาตินำมาก่อน</button>`
+    : !nPh && !up ? cam('btn main cam', '📷 ถ่ายรูปยาที่รับ')
+    : `<button class="btn main" ${ok?'':'disabled'} onclick="rxSave()">${up?'กำลังส่งรูป…':'✅ บันทึกรับยา '+n+' รายการ'}</button>`;
+  $('app').innerHTML = rxHead('📦 ญาตินำยามาเติม', `${esc(w.res.name)} · ห้อง ${esc(w.res.room||'-')}`) + errBox() +
+    `<div class="rxst">${st(n,1,'ใส่จำนวน')}${st(nPh,2,'ถ่ายรูป')}${st(false,3,'บันทึก')}</div>
+    <p class="meta" style="margin:8px 16px 0">ใส่จำนวนเฉพาะยาที่ญาตินำมา ตัวอื่นเว้นว่างไว้ · ยาที่ไม่มีในรายการ <button class="lnk" onclick="nmOpen()">➕ เพิ่มเป็นยาใหม่</button></p>
+    ${low.length?`<div class="rxg warn">⚠️ ใกล้หมด / หมดแล้ว (${low.length})</div>${low.map(rxMedHtml).join('')}`:''}
+    ${rest.length?`<div class="rxg">${low.length?'ยาอื่น ๆ':'รายการยา'} (${rest.length})</div>${rest.map(rxMedHtml).join('')}`:''}
+    ${w.meds.length?'':'<div class="sec">คนไข้นี้ยังไม่มียาในรายการ</div>'}
+    <div class="sec"><h2 style="margin:0 0 8px">📷 รูปยาที่รับ ${nPh?`(${nPh})`:''}</h2><div class="rxp">${ph}${cam('', '<span>📷</span>ถ่ายรูป')}</div>
+      <p class="meta" style="margin:8px 0">ถ่ายได้หลายรูป ให้เห็นฉลากยา</p><input class="rxn" placeholder="หมายเหตุ เช่น ญาติที่นำยามา" value="${esc(w.note)}" oninput="work.note=this.value"></div>
+    <p class="meta" style="margin:4px 16px">บันทึกผิด? กลับไปเมนูคนไข้ → ↩️ แก้รายการที่บันทึกผิด</p><div style="height:110px"></div>
+    <div class="bottom"><div class="hint">${n?`ใส่จำนวนแล้ว ${n} รายการ`:'ยังไม่ได้ใส่จำนวน'} · ${nPh?`รูป ${nPh} รูป`:'ยังไม่ถ่ายรูป'}</div>${btn}</div>`;
+}
+function rxPhoto(inp){
+  const f = inp.files && inp.files[0]; if (!f) return; const w = work;
+  const img = new Image(); img.onload = () => {
+    const s = Math.min(1, 1280/Math.max(img.width,img.height)); const cv = document.createElement('canvas');
+    cv.width = Math.round(img.width*s); cv.height = Math.round(img.height*s); cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
+    const p = {thumb: cv.toDataURL('image/jpeg', 0.5), data: cv.toDataURL('image/jpeg', 0.75), file:null};
+    w.photos.push(p); URL.revokeObjectURL(img.src); rxUp(p); renderRx();
+  }; img.src = URL.createObjectURL(f);
+}
+async function rxUp(p){ const w = work; w.up++; p.err = false;
+  try{ const kind = w.photos.indexOf(p)===0 ? 'batch' : 'extra';
+    const r = await api('rxPhoto',{photo:p.data, kind}); p.file = r.file; p.data = null; }
+  catch(e){ p.err = true; lastErr = 'ส่งรูปไม่สำเร็จ แตะถ่ายรูปใหม่อีกครั้ง'; w.photos = w.photos.filter(x=>x!==p); }
+  w.up--; if (work===w) renderRx(); }
+/* ---------- ยกเลิกรายการรับยาที่บันทึกผิด ---------- */
+async function rxLoadRecent(){ const w = work; try{ const r = await api('rxRecent',{residentId:w.res.id}); w.recent = r.items; w.newMeds = r.newMeds || []; }catch(e){ w.recent = []; w.recentErr = e.message; } if (work===w && !busy) renderRx(); }
+function rxRecentHtml(){ const w = work; if (!w || !w.rx) return '';
+  const body = w.recent===null ? '<p class="meta">กำลังโหลด…</p>' : !w.recent.length ? '<p class="meta">ไม่มีรายการรับยาใน 14 วัน</p>'
+    : w.recent.map(t=>`<div class="drug" style="display:flex;gap:8px;align-items:center${t.cancelled?';opacity:.5':''}"><div style="flex:1"><b>${esc(t.name)}</b><div class="meta">${esc(t.at)} · รับ ${fmt(t.qty)} · ${esc(t.by)}</div></div>${(t.photos||[]).length?`<button class="btn ghost" style="font-size:14px;padding:8px 10px" onclick="rxShowPhotos('${esc(t.id)}')">📷 ${t.photos.length}</button>`:''}${t.cancelled?'<span class="pill bad">ยกเลิกแล้ว</span>':`<button class="btn ghost" style="font-size:14px;padding:8px 10px" onclick="rxAskCancel('${esc(t.id)}')">ยกเลิก</button>`}</div>`).join('');
+  return `<div class="sec"><h2 style="margin:0 0 4px">🕘 รับยาล่าสุด (14 วัน)</h2><p class="meta" style="margin:0 0 6px">บันทึกผิด กด "ยกเลิก" แล้วรับใหม่ให้ถูก · ยอดในแอปอัปเดตภายใน 15 นาที</p>${body}</div>`; }
+function nmListHtml(){ const w = work; if (!w || !(w.newMeds||[]).length) return '';
+  return `<div class="sec"><h2 style="margin:0 0 4px">🆕 ยาใหม่ / เปลี่ยนวิธีกิน (14 วัน)</h2><p class="meta" style="margin:0 0 6px">เพิ่มยาผิด กด "หยุดยานี้" · เปลี่ยนผิด กด "ยกเลิกการเปลี่ยน" (กลับไปใช้ยาเดิม)</p>${w.newMeds.map(m=>`<div class="drug" style="display:flex;gap:8px;align-items:center"><div style="flex:1"><b>${esc(m.name)}</b>${m.change?' <span class="pill warn">เปลี่ยนวิธีกิน</span>':' <span class="pill ok">ยาใหม่</span>'}<div class="meta">${esc(m.freq)} · ครั้งละ ${fmt(m.dose)} ${esc(m.unit)} · ${esc(m.by)}</div></div><button class="btn ghost" style="font-size:14px;padding:8px 10px;width:auto" onclick="nmAskStop('${esc(m.medId)}')">${m.change?'ยกเลิกการเปลี่ยน':'หยุดยานี้'}</button></div>`).join('')}</div>`; }
+function rxAskCancel(id){ const t = (work.recent||[]).find(x=>x.id===id); if (!t) return;
+  openModal(`<h3>ยกเลิกรายการรับยานี้?</h3><p><b>${esc(t.name)}</b><br>${esc(t.at)} · รับ ${fmt(t.qty)} · ${esc(t.by)}</p><input id="rxreason" class="rxn" placeholder="เหตุผล เช่น ใส่จำนวนผิด / เลือกคนไข้ผิด"><div class="err" id="rxcerr" style="display:none;margin:8px 0 0"></div><div class="acts"><button class="btn ghost" onclick="closeModal()">ไม่ยกเลิก</button><button class="btn main" style="width:auto;background:var(--bad)" onclick="rxDoCancel('${esc(id)}')">ยืนยันยกเลิก</button></div>`); }
+async function rxDoCancel(id){ const reason = ($('rxreason').value||'').trim(); const er = $('rxcerr');
+  if (!reason){ er.textContent = 'กรุณาใส่เหตุผล'; er.style.display='block'; return; }
+  try{ await api('rxCancel',{txnId:id, reason}); cDelRes(work.res.id); closeModal(); const t = work.recent.find(x=>x.id===id); if (t) t.cancelled = true; renderRx(); rxLoadRecent(); }
+  catch(e){ er.textContent = e.message; er.style.display='block'; } }
+async function rxSave(){
+  if (busy) return; const w = work; busy = true;
+  const items = Object.keys(w.qty).map(id=>({medId:id, qty:w.qty[id], expiry: w.exp[id] ? w.exp[id] + '-01' : '', doseChanged: !!w.dose[id]}));
+  loading('กำลังบันทึก…');
+  try{ const r = await api('rxSave',{residentId:w.res.id, items, photos:w.photos.map(p=>p.file).filter(Boolean), note:w.note});
+    busy = false; lastErr = ''; cDelRes(w.res.id); const rr = RXR.find(x=>x.id===w.res.id); if (rr) rr.low = Math.max(0, rr.low - r.items.length);
+    $('app').innerHTML = rxHead(esc(w.res.name), `ห้อง ${esc(w.res.room||'-')}`) +
+      `<div class="sec"><div class="res ok"><div class="big">✅</div><h2>รับยาแล้ว ${r.items.length} รายการ</h2></div>` +
+      r.items.map(i=>`<div class="drug"><b>${esc(i.name)}</b><div class="meta">รับ ${fmt(i.qty)} · ${fmt(i.before)} → <b style="color:var(--ok)">${fmt(i.after)}</b>${i.days!==null?' · พอใช้ ~'+i.days+' วัน':''}</div></div>`).join('') +
+      `<p class="meta">ยอดในแอประบบยาจะอัปเดตภายใน 15 นาที</p></div><div class="sec"><button class="btn main" onclick="goList()">รับยาคนไข้คนถัดไป</button><button class="btn ghost" style="width:100%;margin-top:8px" onclick="openRx('${esc(w.res.id)}')">กลับเมนูคนไข้นี้</button></div>`;
+    window.scrollTo(0,0);
+  }catch(e){ busy = false; lastErr = e.message; renderRx(); }
+}
+/* ---------- ➕ เพิ่มยาใหม่ (ยาที่ยังไม่มีในรายการ) + หยุดยาที่เพิ่มผิด ---------- */
+let CAT = null; const NM_COMMON = ['OD pc','bid pc','tid pc','hs','OD ac','bid ac','tid ac','OD pc เย็น'];
+async function nmOpen(){ const res = work.res; work = {nm:true, res, step:1, q:'', drug:null, name:'', strength:'', unit:'', type:'ประจำ', freq:'', more:false, ftime:'', dose:1, storage:'ตลับจัดยา', instr:'', qty:0, exp:'', photos:[], up:0, note:'', fi:null};
+  loading('กำลังโหลดรายชื่อยา…');
+  try{ const [c, f] = await Promise.all([api('rxCatalog'), api('rxFreq',{residentId:res.id})]); CAT = c.items; work.fi = f; lastErr=''; renderNm(); window.scrollTo(0,0); }
+  catch(e){ lastErr = e.message; openRx(res.id); } }
+function nmBack(){ const w = work; if (busy) return; if (w.step > (w.change?2:1)){ w.step--; lastErr=''; renderNm(); window.scrollTo(0,0); } else openRx(w.res.id, w.change?'pick':'menu'); }
+async function nmOpenChange(id){ const old = work.meds.find(m=>m.id===id); if (!old) return; const res = work.res, raw = old.raw||{};
+  loading('กำลังโหลด…');
+  try{ const f = await api('rxFreq',{residentId:res.id}); const list = (old.type==='PRN' ? f.prn : f.freq);
+    work = {nm:true, change:old, res, step:2, q:'', drug:null, name:raw.n||old.name, strength:raw.s||'', unit:old.unit||'เม็ด', type:old.type==='PRN'?'PRN':'ประจำ', freq: list.includes(raw.f) ? raw.f : '', more:false, dose: raw.q || (()=>{ const m = String(old.dose||'').match(/(\d+(?:\.\d+)?)/); return m ? Math.max(0.25, Number(m[1])) : 1; })(), ftime: raw.ft||'', storage: old.storage==='หัวเตียง'?'หัวเตียง':'ตลับจัดยา', instr: raw.ins||'', qty:0, exp:'', photos:[], up:0, note:'', fi:f};
+    lastErr=''; renderNm(); window.scrollTo(0,0); }
+  catch(e){ lastErr = e.message; openRx(res.id, 'pick'); } }
+function nmHead(){ const w = work; return `<header><button class="back" onclick="nmBack()" aria-label="กลับ">‹</button><h1>${w.change?'✏️ เปลี่ยนวิธีกิน / ขนาด':'➕ เพิ่มยาใหม่'}<div class="sub">${esc(w.res.name)} · ห้อง ${esc(w.res.room||'-')}</div></h1></header>`; }
+const nmChip = (on, txt, js) => `<button class="chip${on?' on':''}" onclick="${js}">${txt}</button>`;
+function nmSet(k, v){ work[k] = v; if (k==='type'){ work.freq = ''; work.more = false; } if (k==='freq') work.ftime = nmFtDefault(v); renderNm(); }
+const nmFtOpts = f => /^ฉีด q 24 hr/.test(f) ? [['10:00','10 น.'],['22:00','22 น.']] : /^ฉีด q 12 hr/.test(f) ? [['06:00','6 น. และ 18 น.'],['10:00','10 น. และ 22 น.']] : null;
+function nmFtDefault(f){ const o = nmFtOpts(f); return o ? (o.some(x=>x[0]===work.ftime) ? work.ftime : '10:00') : ''; }
+function nmPick(i){ const d = nmHits()[i]; if (!d) return; const w = work; w.drug = d; w.name = d.n; const ss = nmStrengths(d); w.strength = ss.length===1 ? ss[0] : ''; w.unit = d.u || w.unit; renderNm(); }
+function nmTyped(){ const w = work; w.drug = null; w.name = w.q.trim(); w.strength = ''; renderNm(); }
+function nmClear(){ const w = work; w.drug = null; w.name = ''; w.strength = ''; w.q = ''; renderNm(); setTimeout(()=>{ const e = $('nmq'); if (e) e.focus(); }, 30); }
+function nmHits(){ const q = work.q.trim().toLowerCase(); if (q.length < 2) return []; return CAT.filter(d=>(d.n+' '+d.t+' '+d.c).toLowerCase().includes(q)).slice(0,8); }
+const nmStrengths = d => String(d && d.s || '').split(',').map(s=>s.trim()).filter(Boolean);
+function nmQ(v){ work.q = v; const el = $('nmhits'); if (el) el.innerHTML = nmHitsHtml(); }
+function nmHitsHtml(){ const w = work, h = nmHits(), q = w.q.trim();
+  return h.map((d,i)=>`<div class="drug nmhit" onclick="nmPick(${i})"><b>${esc(d.n)}</b>${d.t?` <span class="meta">${esc(d.t)}</span>`:''}<div class="meta">${esc(d.s||'')}${d.u?' · '+esc(d.u):''}</div></div>`).join('') +
+    (q.length>=2 ? `<div class="drug nmhit" onclick="nmTyped()">✏️ ไม่มีในรายการ ใช้ชื่อที่พิมพ์: <b>${esc(q)}</b></div>` : '<p class="meta">พิมพ์ชื่อยาอย่างน้อย 2 ตัวอักษร (ไทยหรืออังกฤษ)</p>'); }
+function nmFreqs(){ const w = work; return w.type==='PRN' ? w.fi.prn : w.fi.freq; }
+const nmShort = f => String(f).split(' — ')[1] || f;
+function nmStep1(){ const w = work;
+  if (!w.name) return `<div class="sec"><h2 style="margin:0 0 8px">1 · ค้นหายา</h2><input id="nmq" class="rxn" placeholder="เช่น amlo, พารา, metformin" value="${esc(w.q)}" oninput="nmQ(this.value)" autocomplete="off"><div id="nmhits" style="margin-top:6px">${nmHitsHtml()}</div></div>`;
+  const ss = nmStrengths(w.drug), units = w.fi.units.slice(); if (w.unit && !units.includes(w.unit)) units.unshift(w.unit);
+  return `<div class="sec"><div style="display:flex;align-items:center;gap:8px"><div style="flex:1"><div class="meta">ยาที่เลือก</div><b style="font-size:18px">${esc(w.name)}</b>${w.drug?'':' <span class="pill">พิมพ์เอง</span>'}</div><button class="btn ghost" style="width:auto;font-size:14px;padding:8px 10px" onclick="nmClear()">เปลี่ยนยา</button></div></div>
+    <div class="sec"><h2 style="margin:0 0 8px">ความแรง</h2>${ss.length?`<div class="chips">${ss.map(s=>nmChip(w.strength===s, esc(s), `nmSet('strength',${esc(JSON.stringify(s))})`)).join('')}</div>`:''}
+      <input class="rxn" style="margin-top:8px" placeholder="หรือพิมพ์ เช่น 5 mg" value="${esc(w.strength)}" onchange="work.strength=this.value.trim()"></div>
+    <div class="sec"><h2 style="margin:0 0 8px">หน่วย</h2><div class="chips">${units.map(u=>nmChip(w.unit===u, esc(u), `nmSet('unit',${esc(JSON.stringify(u))})`)).join('')}</div></div>
+    <div class="sec"><h2 style="margin:0 0 8px">ประเภท</h2><div class="chips">${nmChip(w.type==='ประจำ','ยาประจำ (ให้ตามมื้อ)',"nmSet('type','ประจำ')")}${nmChip(w.type==='PRN','PRN (เมื่อมีอาการ)',"nmSet('type','PRN')")}</div></div>`; }
+function nmStep2(){ const w = work, all = nmFreqs();
+  const common = w.type==='PRN' ? all : NM_COMMON.map(k=>all.find(f=>f.split(' — ')[0]===k)).filter(Boolean);
+  const showMore = w.more || (w.freq && !common.includes(w.freq));
+  const ph = w.photos.map(p=>`<div class="ph" style="background-image:url(${p.thumb})">${p.file?'':`<b>${p.err?'⚠️':'กำลังส่ง…'}</b>`}</div>`).join('');
+  const ft = nmFtOpts(w.freq);
+  return (w.change ? `<div class="sec" style="background:#fdf6e9;border-color:#f0c36d"><div class="meta">ยาเดิม</div><b style="font-size:17px">${esc(w.change.name)}</b><div class="meta">ตอนนี้: ${esc(w.change.dose||'-')}${w.change.bal!==null&&w.change.bal!==undefined?` · เหลือ ${fmt(w.change.bal)} ${esc(w.unit)}`:''}</div></div>` : '') + `<div class="sec"><h2 style="margin:0 0 4px">${w.change?'วิธีกินใหม่':'วิธีกิน'} ${w.fi.feed&&w.type!=='PRN'?'<span class="pill">คนไข้ฟีด</span>':''}</h2><p class="meta" style="margin:0 0 8px">เลือกตามฉลาก/คำสั่งแพทย์</p>
+      <div class="chips">${common.map(f=>nmChip(w.freq===f, esc(w.type==='PRN'?f:nmShort(f)), `nmSet('freq',${esc(JSON.stringify(f))})`)).join('')}${w.type==='PRN'?'':nmChip(showMore, 'แบบอื่น ▾', "nmSet('more',true)")}</div>
+      ${showMore && w.type!=='PRN' ? `<select class="rxn" style="margin-top:8px" onchange="nmSet('freq',this.value)"><option value="">— เลือกวิธีกินแบบอื่น —</option>${all.map(f=>`<option ${w.freq===f?'selected':''} value="${esc(f)}">${esc(f)}</option>`).join('')}</select>` : ''}
+      ${w.freq?`<div class="rxa" style="margin-top:8px">✓ ${esc(w.freq)}</div>`:''}
+      ${ft?`<h2 style="margin:12px 0 8px">เวลาฉีด</h2><div class="chips">${ft.map(o=>nmChip(w.ftime===o[0], esc(o[1]), `nmSet('ftime','${o[0]}')`)).join('')}</div>`:''}</div>
+    <div class="sec"><h2 style="margin:0 0 8px">ครั้งละ</h2><div class="rxq"><button class="pm" onclick="nmDose(-1)" aria-label="ลด">−</button><input type="number" inputmode="decimal" min="0.25" max="100" step="0.25" value="${w.dose}" onchange="nmDoseSet(this.value)" style="font-size:22px;font-weight:700;width:80px;text-align:center"><button class="pm" onclick="nmDose(1)" aria-label="เพิ่ม">+</button><span class="un">${esc(w.unit)}</span></div></div>
+    <div class="sec"><h2 style="margin:0 0 8px">เก็บยาที่</h2><div class="chips">${nmChip(w.storage==='ตลับจัดยา','ตลับจัดยา',"nmSet('storage','ตลับจัดยา')")}${nmChip(w.storage==='หัวเตียง','หัวเตียง',"nmSet('storage','หัวเตียง')")}</div>
+      <input class="rxn" style="margin-top:8px" placeholder="คำแนะนำเพิ่มเติม (ถ้ามี) เช่น เคี้ยวก่อนกลืน" value="${esc(w.instr)}" onchange="work.instr=this.value"></div>
+    ${w.change ? `<div class="sec"><h2 style="margin:0 0 8px">ประเภท</h2><div class="chips">${nmChip(w.type==='ประจำ','ยาประจำ',"nmSet('type','ประจำ')")}${nmChip(w.type==='PRN','PRN (เมื่อมีอาการ)',"nmSet('type','PRN')")}</div><input class="rxn" style="margin-top:10px" placeholder="หมายเหตุ เช่น หมอนัด 16/11 สั่งเพิ่มขนาด" value="${esc(w.note)}" onchange="work.note=this.value"></div>` : `<div class="sec"><h2 style="margin:0 0 8px">💊 ญาตินำมากี่${esc(w.unit)}</h2><div class="rxq"><span class="lb">รับมา</span><button class="pm" onclick="nmQty(-1)" aria-label="ลด">−</button><input type="number" inputmode="numeric" min="0" value="${w.qty||''}" placeholder="0" onchange="nmQtySet(this.value)"><button class="pm" onclick="nmQty(1)" aria-label="เพิ่ม">+</button><span class="un">${esc(w.unit)}</span></div>
+      <div class="rxc"><button onclick="nmQty(10)">+10</button><button onclick="nmQty(14)">+14</button><button onclick="nmQty(30)">+30</button></div>
+      <div class="rxx"><label>หมดอายุ <input type="month" value="${esc(w.exp)}" onchange="work.exp=this.value"></label></div>
+      <h2 style="margin:12px 0 8px">📷 รูปยา/ฉลาก ${w.qty?'<small style="color:var(--bad)">(ต้องมี)</small>':''}</h2><div class="rxp">${ph}<label><span>📷</span>ถ่ายรูป<input type="file" accept="image/*" capture="environment" style="display:none" onchange="nmPhoto(this)"></label></div>
+      <input class="rxn" style="margin-top:8px" placeholder="หมายเหตุ เช่น ญาติที่นำยามา" value="${esc(w.note)}" onchange="work.note=this.value"></div>`}`; }
+function nmDose(dir){ const w = work, v = w.dose, st = v >= 10 && (dir > 0 || v > 10) ? 5 * dir : qStep(v, dir);   // ≥10 (เช่นยาน้ำ ml) ขยับทีละ 5 · สูงสุด 100 (11/12/2569)
+  w.dose = Math.max(0.25, Math.min(100, Math.round((v + st) * 4) / 4)); renderNm(); }
+function nmDoseSet(v){ const n = Math.round(Number(v) * 4) / 4; if (n > 0) work.dose = Math.min(100, n); renderNm(); }
+function nmQty(d){ nmQtySet((work.qty||0) + d); }
+function nmQtySet(v){ work.qty = Math.max(0, Math.min(5000, Math.round(Number(v)||0))); renderNm(); }
+function nmStep3(){ const w = work, nPh = w.photos.filter(p=>p.file).length;
+  const row = (k, v) => `<div style="display:flex;gap:10px;padding:7px 0;border-bottom:1px solid var(--line)"><span class="meta" style="width:90px;flex:none">${k}</span><b style="flex:1">${v}</b></div>`;
+  const ftl = (nmFtOpts(w.freq)||[]).find(o=>o[0]===w.ftime);
+  if (w.change) return `<div class="sec"><h2 style="margin:0 0 8px">ตรวจก่อนบันทึก</h2>${row('ยา', esc(w.change.name))}<div style="display:flex;gap:10px;padding:7px 0;border-bottom:1px solid var(--line)"><span class="meta" style="width:90px;flex:none">เดิม</span><span style="flex:1;text-decoration:line-through;color:var(--muted)">${esc(w.change.dose||'-')}</span></div>${row('ใหม่', esc(w.freq) + (ftl?' · ฉีด '+esc(ftl[1]):''))}${row('ครั้งละ', fmt(w.dose)+' '+esc(w.unit))}${row('ประเภท', w.type==='PRN'?'PRN':'ยาประจำ')}${row('เก็บที่', esc(w.storage))}${w.note?row('หมายเหตุ', esc(w.note)):''}</div>
+    <div class="sec" style="background:#eef5fc;border-color:#cfe0f3;font-size:14px">ℹ️ ยาเดิมจะหยุด (เก็บประวัติไว้) · ยอดคงเหลือย้ายไปตัวใหม่ · ถ้วยวันนี้ที่ยังรอจัดเปลี่ยนตามทันที (ที่จัดไปแล้วไม่เปลี่ยน) · เปลี่ยนผิด กด "ยกเลิกการเปลี่ยน" ในเมนู ↩️ แก้รายการที่บันทึกผิด</div>`;
+  return `<div class="sec"><h2 style="margin:0 0 8px">ตรวจก่อนบันทึก</h2>${row('ยา', esc(w.name + (w.strength?' '+w.strength:'')))}${row('ประเภท', w.type==='PRN'?'PRN (เมื่อมีอาการ)':'ยาประจำ')}${row('วิธีกิน', esc(w.freq))}${row('ครั้งละ', fmt(w.dose)+' '+esc(w.unit))}${row('เก็บที่', esc(w.storage))}${w.instr?row('คำแนะนำ', esc(w.instr)):''}${row('รับมา', w.qty ? fmt(w.qty)+' '+esc(w.unit)+(w.exp?' · หมดอายุ '+esc(w.exp):'') : 'ยังไม่รับยา (เพิ่มแค่รายการ)')}${row('รูป', nPh+' รูป')}</div>
+    <div class="sec" style="background:#eef5fc;border-color:#cfe0f3;font-size:14px">ℹ️ ${w.type==='PRN'?'ยา PRN ไม่ใส่ถ้วยประจำมื้อ':'บันทึกแล้วยาจะเข้าถ้วยที่ยังรอจัดของวันนี้ทันที (มื้อที่จัดไปแล้วไม่เปลี่ยน)'} · เพิ่มผิดกด "หยุดยานี้" ในหน้าคนไข้ได้</div>`; }
+function nmOk(){ const w = work; if (w.step===1) return w.name && w.unit ? '' : (!w.name ? 'เลือกหรือพิมพ์ชื่อยาก่อน' : 'เลือกหน่วยยาก่อน');
+  if (w.step===2){ if (!w.freq) return 'เลือกวิธีกินก่อน'; if (w.up) return 'กำลังส่งรูป…'; if (w.qty && !w.photos.some(p=>p.file)) return 'ถ่ายรูปยาก่อน'; } return ''; }
+function renderNm(){ const w = work; if (!w || !w.nm) return; const bad = nmOk();
+  const st = (i, t) => `<div class="${w.step>i?'done':''}"><i>${w.step>i?'✓':(w.change?i-1:i)}</i>${t}</div>`;
+  const btn = w.step<3 ? `<button class="btn main" ${bad?'disabled':''} onclick="nmNext()">${bad||'ถัดไป ›'}</button>` : `<button class="btn main" onclick="${w.change?'nmChange()':'nmSave()'}">${w.change?'✅ บันทึกการเปลี่ยน':'✅ บันทึกยาใหม่'}</button>`;
+  $('app').innerHTML = nmHead() + errBox() + `<div class="rxst">${w.change ? st(2,'วิธีกินใหม่')+st(3,'ยืนยัน') : st(1,'เลือกยา')+st(2,'วิธีกิน+รับยา')+st(3,'ยืนยัน')}</div>` + (w.step===1?nmStep1():w.step===2?nmStep2():nmStep3()) + `<div style="height:110px"></div><div class="bottom">${btn}</div>`; }
+function nmNext(){ const w = work; if (nmOk()) return; w.strength = (w.strength||'').trim(); w.step++; lastErr=''; renderNm(); window.scrollTo(0,0); }
+function nmPhoto(inp){ const f = inp.files && inp.files[0]; if (!f) return; const w = work;
+  const img = new Image(); img.onload = () => { const s = Math.min(1, 1280/Math.max(img.width,img.height)); const cv = document.createElement('canvas');
+    cv.width = Math.round(img.width*s); cv.height = Math.round(img.height*s); cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
+    const p = {thumb: cv.toDataURL('image/jpeg', 0.5), data: cv.toDataURL('image/jpeg', 0.75), file:null}; w.photos.push(p); URL.revokeObjectURL(img.src); nmUp(p); renderNm(); };
+  img.src = URL.createObjectURL(f); }
+async function nmUp(p){ const w = work; w.up++;
+  try{ const r = await api('rxPhoto',{photo:p.data, kind: w.photos.indexOf(p)===0 ? 'batch' : 'extra'}); p.file = r.file; p.data = null; }
+  catch(e){ lastErr = 'ส่งรูปไม่สำเร็จ ถ่ายใหม่อีกครั้ง'; w.photos = w.photos.filter(x=>x!==p); }
+  w.up--; if (work===w) renderNm(); }
+async function nmSave(){ const w = work; if (busy) return; busy = true; loading('กำลังบันทึกยาใหม่…');
+  try{ const r = await api('rxAddMed',{residentId:w.res.id, drugName:w.name, strength:w.strength, unit:w.unit, drugCode:w.drug?w.drug.c:'', type:w.type, frequency:w.freq, freqTime:w.ftime||'', doseQty:w.dose, storage:w.storage, instruction:w.instr, qty:w.qty, expiry:w.exp?w.exp+'-01':'', photos:w.photos.map(p=>p.file).filter(Boolean), note:w.note});
+    busy = false; lastErr = ''; cDelRes(w.res.id); const rr = RXR.find(x=>x.id===w.res.id); if (rr) rr.n++;
+    $('app').innerHTML = nmHead() + `<div class="sec"><div class="res ok"><div class="big">✅</div><h2>เพิ่มยาใหม่แล้ว</h2></div><div class="drug"><b>${esc(w.name+(w.strength?' '+w.strength:''))}</b><div class="meta">${esc(w.freq)} · ครั้งละ ${fmt(w.dose)} ${esc(w.unit)}${w.qty?' · รับ '+fmt(w.qty):''}</div></div>
+      <p class="meta">${w.type==='PRN'?'ยา PRN ไม่ใส่ถ้วยประจำมื้อ':r.sync&&r.sync.ok?'ยาเข้าถ้วยที่ยังรอจัดของวันนี้แล้ว':'ยาจะเข้าถ้วยภายใน 30 นาที'} · ยอดคงเหลือในแอปอัปเดตภายใน 15 นาที</p></div>
+      <div class="sec"><button class="btn main" onclick="openRx('${esc(w.res.id)}')">กลับเมนูคนไข้</button></div>`; window.scrollTo(0,0);
+  }catch(e){ busy = false; const m = String(e.message||''); lastErr = m.replace(/^DUP:\s*/,''); if (/^DUP:/.test(m)) w.step = 1; renderNm(); window.scrollTo(0,0); } }
+async function nmChange(){ const w = work; if (busy) return; busy = true; loading('กำลังบันทึก…');
+  try{ const r = await api('rxChangeMed',{medId:w.change.id, type:w.type, frequency:w.freq, freqTime:w.ftime||'', doseQty:w.dose, storage:w.storage, instruction:w.instr, note:w.note});
+    busy = false; lastErr = ''; cDelRes(w.res.id);
+    $('app').innerHTML = nmHead() + `<div class="sec"><div class="res ok"><div class="big">✅</div><h2>เปลี่ยนวิธีกินแล้ว</h2></div><div class="drug"><b>${esc(w.change.name)}</b><div class="meta" style="text-decoration:line-through">${esc(w.change.dose||'')}</div><div class="meta">→ <b>${esc(w.freq)} · ครั้งละ ${fmt(w.dose)} ${esc(w.unit)}</b></div></div>
+      <p class="meta">${r.carry?`ย้ายยอดคงเหลือ ${fmt(r.carry)} ${esc(w.unit)} มาที่ตัวใหม่ · `:''}${w.type==='PRN'?'':r.sync&&r.sync.ok?'ถ้วยวันนี้ที่ยังรอจัดเปลี่ยนแล้ว':'ถ้วยจะอัปเดตภายใน 30 นาที'}</p></div>
+      <div class="sec"><button class="btn main" onclick="openRx('${esc(w.res.id)}')">กลับเมนูคนไข้</button></div>`; window.scrollTo(0,0);
+  }catch(e){ busy = false; lastErr = e.message; renderNm(); window.scrollTo(0,0); } }
+function nmAskStop(id){ const m = (work.newMeds||[]).find(x=>x.medId===id); if (!m) return; const ch = !!m.change;
+  openModal(`<h3>${ch?'ยกเลิกการเปลี่ยนวิธีกิน?':'หยุดยานี้ (เพิ่มผิด)?'}</h3><p><b>${esc(m.name)}</b><br>${esc(m.freq)} · ครั้งละ ${fmt(m.dose)} ${esc(m.unit)}</p><p class="meta">${ch?'กลับไปใช้ยาตัวเดิมตามวิธีกินเดิม · ยอดที่ย้ายมาถูกยกเลิก · ถ้วยวันนี้ที่ยังรอจัดกลับเป็นแบบเดิม':'ยาจะถูกหยุด · รายการรับยาตอนเพิ่มจะถูกยกเลิก · เอาออกจากถ้วยที่ยังรอจัดวันนี้'}</p><input id="nmreason" class="rxn" placeholder="${ch?'เหตุผล เช่น เลือกยาผิดตัว / ใส่ขนาดผิด':'เหตุผล เช่น เลือกยาผิด / ผิดคนไข้'}"><div class="err" id="nmserr" style="display:none;margin:8px 0 0"></div><div class="acts"><button class="btn ghost" onclick="closeModal()">ไม่ทำ</button><button class="btn main" style="width:auto;background:var(--bad)" onclick="nmDoStop('${esc(id)}')">${ch?'ยืนยันยกเลิก':'ยืนยันหยุดยา'}</button></div>`); }
+async function nmDoStop(id){ const reason = ($('nmreason').value||'').trim(), er = $('nmserr');
+  if (!reason){ er.textContent = 'กรุณาใส่เหตุผล'; er.style.display='block'; return; }
+  try{ const r = await api('rxStopMed',{medId:id, reason}); cDelRes(work.res.id); closeModal(); const rr = RXR.find(x=>x.id===work.res.id); if (rr && rr.n && !r.restored) rr.n--; openRx(work.res.id, 'fix'); }
+  catch(e){ er.textContent = e.message; er.style.display='block'; } }
+/* ---------- ดูรูปย้อนหลัง ---------- */
+function phBtn(c){ return c.status==='รอจัด' ? '' : `<button class="phb" aria-label="ดูรูปถ้วย" onclick="event.stopPropagation();cupPhotos('${esc(c.id)}')">📷</button>`; }
+const PHC = {};
+async function phLoad(){ const imgs = document.querySelectorAll('#sheet img[data-p]');
+  for (const im of imgs){ const p = im.dataset.p; try{ if (!PHC[p]) PHC[p] = (await api('photoGet',{path:p})).data; if (im.isConnected){ im.src = PHC[p]; im.removeAttribute('data-p'); im.style.minHeight=''; } }catch(e){ if (im.isConnected){ const d = document.createElement('div'); d.className='meta'; d.textContent='โหลดรูปไม่ได้: '+e.message; im.replaceWith(d); } } } }
+const phImg = p => `<img class="photo" data-p="${esc(p)}" alt="รูป" style="min-height:160px;background:#eef1f5;width:100%;border-radius:10px;margin-top:6px" onclick="window.open(this.src)">`;
+async function cupPhotos(id){ const c = cups.find(x=>x.id===id) || {name:'', round:''};
+  openModal(`<h3>📷 ${esc(c.name)} · ${esc(c.round||'')}</h3><div class="center"><div class="spin"></div>กำลังโหลด…</div>`);
+  try{ const r = await api('cupPhotos',{cupId:id});
+    $('sheet').innerHTML = `<h3>📷 ${esc(c.name)} · ${esc(c.round||'')}</h3><div style="max-height:70vh;overflow:auto">` +
+      r.steps.map(s=>`<div style="margin:10px 0"><b>${esc(s.k)}</b> <span class="meta">${s.by?esc(String(s.by).split('@')[0])+' · '+esc(s.at):'ยังไม่ได้ทำ'}</span>${s.photo?phImg(s.photo):(s.by?'<div class="meta">ไม่มีรูป</div>':'')}</div>`).join('') +
+      (r.note?`<div class="meta" style="margin-top:6px">${esc(r.note)}</div>`:'') + `</div><div class="acts"><button class="btn ghost" onclick="closeModal()">ปิด</button></div>`;
+    phLoad();
+  }catch(e){ $('sheet').innerHTML = `<div class="err">⚠️ ${esc(e.message)}</div><div class="acts"><button class="btn ghost" onclick="closeModal()">ปิด</button></div>`; } }
+function rxShowPhotos(id){ const t = (work.recent||[]).find(x=>x.id===id); if (!t) return;
+  openModal(`<h3>📷 ${esc(t.name)}</h3><p class="meta" style="margin:0">${esc(t.at)} · รับ ${fmt(t.qty)} · ${esc(t.by)}${t.cancelled?' · ยกเลิกแล้ว':''}</p><div style="max-height:65vh;overflow:auto">${t.photos.map(phImg).join('')}</div>
+   <div class="acts"><button class="btn ghost" onclick="closeModal()">ปิด</button>${t.cancelled?'':`<button class="btn main" style="width:auto;background:var(--bad)" onclick="closeModal();rxAskCancel('${esc(id)}')">รับผิด · ยกเลิก</button>`}</div>`);
+  phLoad(); }
+function errBox(){ return lastErr ? `<div class="err">⚠️ ${esc(lastErr)}</div>` : ''; }
+
+function pickBranch(){
+  return new Promise(res=>{ window.__brRes = res;
+    $('app').innerHTML = head('เลือกสาขา','ระบบถ้วยยา') + `<div class="sec"><h2>เครื่องนี้ใช้ที่สาขาไหน</h2><div class="names">${Object.keys(BR_TH).map(k=>`<button onclick="window.__brRes('${k}')">${BR_TH[k]}</button>`).join('')}</div><p class="meta">เครื่องจะจำไว้</p></div>`; });
+}
+async function start(){
+  try{
+    if (!BRANCH){ BRANCH = BR_TH[lsGet('uwc_branch')] ? lsGet('uwc_branch') : await pickBranch(); }
+    if (BRANCH) lsSet('uwc_branch', BRANCH);
+    if (WEB && RECV){ view = {screen:'list', tab:'ตรวจแล้ว'}; NA = lsGet('uwc_na_' + BRANCH); ME = NA || 'เลือกชื่อ'; await loadList(); if (!NA) pickNA(); return; }
+    if (WEB && PREP){ ME = WEB.by ? WEB.by.split('@')[0] : 'เครื่องเวร'; view = {screen:'list', tab:'รอจัด'}; await loadList();
+      if (WEB.cup){ const c=cups.find(x=>x.id===WEB.cup); if (c && ['รอจัด','ไม่ตรง'].includes(c.status)) openPrep(WEB.cup); else { lastErr = c ? 'ถ้วยนี้สถานะ "'+c.status+'" แล้ว' : 'ไม่พบถ้วยนี้ในวันนี้'; renderList(); } }
+      return; }
+    if (WEB){ ME = WEB.by ? WEB.by.split('@')[0] : 'เครื่องเวร'; await loadList();
+      if (WEB.cup){ if (cups.find(c=>c.id===WEB.cup && c.status==='รอตรวจ')) openCup(WEB.cup); else { const c=cups.find(x=>x.id===WEB.cup); lastErr = c ? 'ถ้วยนี้สถานะ "'+c.status+'" แล้ว' : 'ไม่พบถ้วยนี้ในวันนี้'; renderList(); } }
+      return; }
+    if (!C.LIFF_ID || !C.API_URL) throw new Error('ยังไม่ได้ตั้งค่า LIFF_ID / API_URL');
+    if (!window.__liffReady){ await liff.init({liffId: C.LIFF_ID}); window.__liffReady = true; }
+    if (!liff.isLoggedIn()){ liff.login({redirectUri: location.href}); return; }
+    // โหลดเร็ว: ถ้าเครื่องนี้เคยยืนยันว่าอนุมัติแล้ว เข้าหน้าใช้งานทันที แล้วตรวจสถานะจริงเบื้องหลัง (ทุกคำขอยังตรวจสิทธิ์ที่ระบบอีกชั้น)
+    let sub = ''; try{ sub = (liff.getDecodedIDToken()||{}).sub || ''; }catch(e){}
+    const mk = 'uwc_me_' + sub, meP = api('me'); let cm = null; try{ cm = JSON.parse(lsGet(mk) || 'null'); }catch(e){}
+    let me;
+    if (sub && cm && cm.status === 'approved' && cm.name){ me = cm;
+      meP.then(m => { if (m.status === 'approved'){ lsSet(mk, JSON.stringify({status:'approved', name:m.name})); if (m.name !== cm.name){ NURSE = m.name; if (ME === cm.name) ME = m.name; } } else { lsSet(mk, ''); location.reload(); } }).catch(()=>{}); }
+    else { me = await meP; if (sub && me.status === 'approved') lsSet(mk, JSON.stringify({status:'approved', name:me.name})); }
+    if (me.status === 'approved'){ ME = NURSE = me.name; if (!QS.get('m')) return pickMode(); view = {screen:'list', tab: PREP?'รอจัด':RECV?'ตรวจแล้ว':'รอตรวจ'}; if (RECV){ NA = lsGet('uwc_na_' + BRANCH); ME = NA || 'เลือกชื่อ'; } await loadList(); if (RECV && !NA) pickNA(); }
+    else if (me.status === 'pending') showPending(me.name);
+    else if (me.status === 'new' && Array.isArray(me.nurses)) showRegister(me);
+    else throw new Error('สถานะบัญชี LINE ไม่ถูกต้อง (' + JSON.stringify(me).slice(0,160) + ') กรุณาแคปหน้านี้ส่งแอดมิน');
+  }catch(e){ $('app').innerHTML = head('ตรวจนับถ้วยยา',BTH()) + `<div class="err">⚠️ ${esc(e.message)}<br><small>${esc(String(e.stack||'').split('\n')[0])}</small></div><div class="sec"><button class="btn sec2" onclick="location.reload()">ลองใหม่</button></div>`; }
+}
+
+
+/* ---------- ดูข้อมูล: เมนูจากแอป AppSheet ระบบยา (อ่านอย่างเดียว · เพิ่ม 12/12/2569) ---------- */
+let WVM = null, WVI = null;
+function vHead(title, sub, back){ return `<header><button class="back" onclick="${back}" aria-label="กลับ">‹</button><h1>${title}<div class="sub">${sub||''}</div></h1>${ME?`<span class="me">👤 ${esc(ME)}</span>`:''}</header>`; }
+async function vBranch(id){ if (busy) return; const nb = await pickBranch(); BRANCH = nb; lsSet('uwc_branch', nb); id ? openView(id) : openViews(); }
+async function openViews(){ loading(); try{ if (!WVM) WVM = await api('webView',{view:'menu'}); lastErr=''; }catch(e){ lastErr = e.message; }
+  const g = {}; ((WVM||{}).views||[]).forEach(v=>{ (g[v.group] = g[v.group] || []).push(v); });
+  $('app').innerHTML = vHead('ดูข้อมูลระบบยา', BTH(), 'pickMode()') + `<div class="brbar" onclick="vBranch()">📍 <b>${esc(BTH())}</b> <span>เปลี่ยนสาขา ▾</span></div>` + errBox() +
+    Object.keys(g).map(k=>`<div class="wvg">${esc(k)}</div>` + g[k].map(v=>`<button class="wvb" onclick="openView('${esc(v.id)}')">${esc(v.name)}<span>›</span></button>`).join('')).join('') +
+    `<p class="meta" style="margin:14px 16px">ข้อมูลชุดเดียวกับแอประบบยา · หน้านี้ดูได้อย่างเดียว การแก้ไขยังทำในแอปเดิม</p>`; window.scrollTo(0,0); }
+const vN = x => (x===''||x==null) ? '-' : esc(x);
+const VT = {
+  low: i => `<div class="wvc"><div class="rt"><span class="pill ${Number(i.days)<=0?'bad':'warn'}">${esc(i.status)}</span><div class="meta">เหลือ ${vN(i.bal)} · ${vN(i.days)} วัน</div></div><div class="nm">${esc(i.drug)}</div><div class="mt">${esc(i.res)} · ห้อง ${vN(i.room)}${i.runout?' · หมดราว '+esc(i.runout):''}</div></div>`,
+  mismatch: i => `<div class="wvc"><div class="rt"><span class="pill bad">ต่าง ${esc(i.diff)}</span></div><div class="nm">${esc(i.drug)}</div><div class="mt">${esc(i.res)} · ห้อง ${vN(i.room)}<br>นับได้ ${vN(i.qty)} · ระบบคาด ${vN(i.expected)} · ${esc(i.at)} · ${esc(i.by||'')}</div></div>`,
+  recon: i => `<div class="wvc"><div class="rt"><span class="pill ${i.status==='รอตรวจ'?'warn':'ok'}">${esc(i.status||'-')}</span></div><div class="nm">${esc(i.res||'-')} · ห้อง ${vN(i.room)}</div><div class="mt">${esc(i.date)} ${esc(i.hospital||'')}<br>${esc(i.changes||'')}<br>บันทึก: ${vN(i.checkedBy)}${i.verifiedBy?' · ตรวจ: '+esc(i.verifiedBy):''}</div></div>`,
+  watch: i => `<div class="wvc"><div class="nm">${esc(i.drug)}</div><div class="mt">${esc(i.res)} · ห้อง ${vN(i.room)} · ${esc(i.type||'')}${i.instr?'<br>'+esc(i.instr):''}</div></div>`,
+  bedside: i => `<div class="wvc"><div class="nm">ห้อง ${vN(i.room)} · ${esc(i.res)}</div><div class="mt" style="white-space:pre-line">${esc(i.items)}</div></div>`,
+  recvWeek: i => `<div class="wvc"><div class="rt"><b>+${esc(i.qty)}</b></div><div class="nm">${esc(i.drug)}</div><div class="mt">${esc(i.res)} · ห้อง ${vN(i.room)} · ${esc(i.at)} · ${esc(i.by||'')}</div></div>`,
+  adl: i => `<div class="wvc"><div class="rt"><span class="pill ${i.status==='ใกล้ครบรอบ'?'warn':'bad'}">${esc(i.status)}</span></div><div class="nm">${esc(i.res)} · ห้อง ${vN(i.room)}</div><div class="mt">${i.last?'ประเมินล่าสุด '+esc(i.last)+' · ครบรอบ '+esc(i.due)+(i.score!==''?' · คะแนน '+esc(i.score):'')+(i.group?' · '+esc(i.group):''):'ยังไม่มีผลประเมิน'}</div></div>`,
+  lost: i => `<div class="wvc"><div class="rt"><span class="pill warn">${esc(i.type)}</span></div><div class="nm">${esc(i.drug)}</div><div class="mt">${esc(i.res)} · ห้อง ${vN(i.room)} · ${vN(i.qty)}<br>${esc(i.at)} · ${esc(i.by||'')}${i.note?' · '+esc(i.note):''}</div></div>`,
+  purchases: i => `<div class="wvc"><div class="rt"><b>${vN(i.amount)} ฿</b></div><div class="nm">${esc(i.drug)} ×${vN(i.qty)} ${esc(i.unit||'')}</div><div class="mt">${esc(i.res||'-')} · ห้อง ${vN(i.room)} · ${esc(i.date)} · ${esc(i.by||'')}</div></div>`,
+  billing: i => `<div class="wvc"><div class="rt"><b>${vN(i.total)} ฿</b><div class="meta">${esc(i.month)}</div></div><div class="nm">ห้อง ${vN(i.room)} · ${esc(i.res)}</div><div class="mt" style="white-space:pre-line">${esc(i.items)}</div></div>`,
+  central: i => `<div class="wvc"><div class="rt"><span class="pill ${i.status==='ปกติ'?'ok':'warn'}">${esc(i.status||'-')}</span><div class="meta">เหลือ ${vN(i.bal)} · สั่งเมื่อ ≤ ${vN(i.reorder)}</div></div><div class="nm">${esc(i.drug)}</div><div class="mt">${esc(i.code)}${i.expiry?' · ล็อตใกล้หมดอายุ '+esc(i.expiry):''}</div></div>`,
+  centralTxn: i => `<div class="wvc"><div class="rt"><b>${vN(i.qty)}</b></div><div class="nm">${esc(i.drug)} · ${esc(i.type)}</div><div class="mt">${esc(i.at)} · ${esc(i.by||'')}${i.res?' · ให้ '+esc(i.res):''}${i.lot?' · ล็อต '+esc(i.lot):''}</div></div>`,
+  review: i => `<div class="wvc"><div class="rt"><span class="pill ${Number(i.overdue)>0?'bad':'warn'}">${Number(i.overdue)>0?'เลย '+esc(i.overdue)+' วัน':'ครบ '+esc(i.next)}</span></div><div class="nm">${esc(i.res)}</div><div class="mt">${esc(i.reasons||'')}</div></div>`
+};
+const VG = {low:'status', watch:'group', billing:'month', bedside:'zone', adl:'status'};
+async function openView(id){ const v = ((WVM||{}).views||[]).find(x=>x.id===id) || {name:id}; loading(); let items = [];
+  try{ const r = await api('webView',{view:id}); items = r.items||[]; lastErr=''; }catch(e){ lastErr = e.message; }
+  WVI = {id, items}; const gk = VG[id], t = VT[id]; let last = null, html = '';
+  items.forEach(i=>{ if (gk && i[gk]!==last){ last = i[gk]; html += `<div class="wvg">${esc(last||'-')}</div>`; } html += t(i); });
+  $('app').innerHTML = vHead(esc(v.name), BTH() + ' · ' + items.length + ' รายการ', 'openViews()') + `<div class="brbar" onclick="vBranch('${esc(id)}')">📍 <b>${esc(BTH())}</b> <span>เปลี่ยนสาขา ▾</span></div>` + errBox() +
+    (html || (lastErr?'':'<p class="meta" style="text-align:center;padding:24px">ไม่มีรายการ</p>')) + `<div class="sec"><button class="btn sec2" onclick="openView('${esc(id)}')">↻ โหลดใหม่</button></div>`; window.scrollTo(0,0); }
+
+/* ---------- ลงทะเบียน ---------- */
+let regSel = null, regData = null;
+function showRegister(me){
+  regData = me || regData;
+  $('app').innerHTML = head('ลงทะเบียนครั้งแรก','ตรวจนับถ้วยยา · ' + BTH()) + errBox() +
+  `<div class="sec"><h2>บัญชี LINE: ${esc(regData.lineName)}</h2><p style="margin:0 0 12px">เลือกชื่อของคุณ ทำครั้งเดียว ใช้งานได้ทันที ไม่ต้องใส่รหัส</p>
+  <div class="names">${(regData.nurses||[]).map(n=>`<button class="${regSel===n.id?'on':''}" onclick="regSel='${esc(n.id)}';showRegister()">${esc(n.name)}</button>`).join('')}</div>
+  <button class="btn main" style="margin-top:14px" ${regSel?'':'disabled'} onclick="doRegister()">ส่งคำขอลงทะเบียน</button></div>`;
+}
+async function doRegister(){ try{ loading('กำลังส่ง…'); const r = await api('register',{staffId:regSel}); lastErr=''; if (r.status==='approved') return start(); showPending(r.name); }catch(e){ lastErr=e.message; showRegister(); } }
+function showPending(name){
+  $('app').innerHTML = head('รอแอดมินอนุมัติ','ตรวจนับถ้วยยา · ' + BTH()) +
+  `<div class="sec"><div class="center" style="padding:16px 0"><div style="font-size:40px">⏳</div><p>ส่งคำขอในชื่อ <b>${esc(name)}</b> แล้ว<br>เมื่อแอดมินอนุมัติ กดปุ่มด้านล่างเพื่อเข้าใช้งาน</p></div>
+  <button class="btn sec2" onclick="loading();start()">ตรวจสถานะอีกครั้ง</button></div>`;
+}
+
+/* ---------- รายการถ้วย ---------- */
+async function loadList(){ if (RX) return rxLoad(); const mode = PREP?'prep':RECV?'receive':'check', key = 'L:' + BRANCH + ':' + mode, c0 = cGet(key), c = c0 && Array.isArray(c0.cups) ? c0 : null, same = () => (PREP?'prep':RECV?'receive':'check')===mode && !RX;
+  if (c){ cups = c.cups; if (c.staff) STAFF = c.staff; lastErr=''; renderList(); upd(true); } else loading();
+  try{ const r = await api('list', mode==='prep'?{mode:'prep'}:mode==='receive'?{mode:'receive'}:{}); if (!Array.isArray(r.cups)) throw new Error('โหลดรายการถ้วยไม่สำเร็จ กด ↻ โหลดใหม่'); cSet(key, {cups:r.cups, staff:r.staff||null});
+    if (same()){ if (r.staff) STAFF = r.staff; cups = r.cups; lastErr=''; if (!c || view.screen==='list') renderList(); } }
+  catch(e){ if (same()){ lastErr = e.message; if (!c || view.screen==='list') renderList(); } }
+  upd(false); if (PREP && same()) cupSync(); }
+// ยาที่เพิ่มในแอประบบยาระหว่างวัน: สั่งเติมเข้าถ้วยที่ยังไม่จัดเบื้องหลัง แล้วโหลดรายชื่อใหม่ถ้ามีการเปลี่ยน
+let syncAt = 0, syncing = false;
+async function cupSync(){ if (syncing || Date.now()-syncAt < 45000) return; syncing = true; syncAt = Date.now();
+  try{ const r = await api('cupSync'); if ((r.cups||r.filled) && PREP && view.screen==='list'){ const l = await api('list',{mode:'prep'}); if (PREP && view.screen==='list' && Array.isArray(l.cups)){ cups = l.cups; renderList(); } } }catch(e){}
+  syncing = false; }
+function goList(){ if (RX){ work = null; if (RXR.length){ lastErr=''; renderRxList(); window.scrollTo(0,0); } else rxLoad(); return; } view = {screen:'list', tab:view.tab||(PREP?'รอจัด':RECV?'ตรวจแล้ว':'รอตรวจ'), by:view.by, q:view.q}; if ((PREP||RECV) && cups.length){ lastErr=''; renderList(); window.scrollTo(0,0); } else loadList(); }
+function renderList(){ if (!Array.isArray(cups)) cups = []; if (RX) return renderRxList(); if (PREP) return renderPrepList(); if (RECV) return renderRecvList();
+  const n = s => cups.filter(c=>c.status===s).length;
+  const items = cups.filter(c=>c.status===view.tab);
+  let body = '', lastRound = '';
+  items.forEach(c=>{
+    if (c.round!==lastRound){ body += `<div class="round">มื้อ${esc(c.round)}</div>`; lastRound = c.round; }
+    const tag = c.status==='ไม่ตรง' ? `<span class="pill bad">❌ ${esc(c.note||'นับไม่ตรง')}</span>` : c.status==='ตรวจแล้ว' ? `<span class="pill ok">✅ ตรวจโดย ${esc(c.checkBy)}</span>` : '';
+    body += `<div class="cup ${c.status==='รอตรวจ'?'tap':''}" ${c.status==='รอตรวจ'?`onclick="openCup('${esc(c.id)}')"`:''}><div class="info">
+      <div class="nm">${esc(c.name)}</div><div class="meta">ห้อง ${esc(c.room)} · ${esc(c.timing)} · ${c.drugs.length} ตัวยา${c.prepAt?' · จัด '+esc(c.prepAt)+' น.':''}</div>${tag}</div>
+      ${phBtn(c)}${c.status==='รอตรวจ'?'<span class="chev">›</span>':''}</div>`;
+  });
+  if (!items.length) body = `<div class="empty">${view.tab==='รอตรวจ'?'ไม่มีถ้วยรอตรวจตอนนี้':'ไม่มีรายการ'}</div>`;
+  $('app').innerHTML = head('② ตรวจนับถ้วยยา',BTH() + ' · วันนี้') + modeBar() + errBox() +
+   `<div class="tabs">${['รอตรวจ','ไม่ตรง','ตรวจแล้ว'].map(t=>`<button class="tab ${view.tab===t?'on':''}" onclick="view.tab='${t}';renderList()">${t==='ไม่ตรง'?'ส่งกลับ':t} (${n(t)})</button>`).join('')}</div>
+   <div class="list">${body}</div><div class="bottom"><button class="btn ghost" style="width:100%" onclick="loadList()">↻ โหลดใหม่</button></div>`;
+}
+
+/* ---------- หน้าตรวจ ---------- */
+function openCup(id){ view = {screen:'check', cupId:id, tab:'รอตรวจ'}; work = {counts:{}, other:{}, photo:null, up:null, file:null, upErr:''}; renderCheck(true); }
+function renderCheck(top){
+  const c = cups.find(x=>x.id===view.cupId), y = window.scrollY;
+  const preset = [0,0.25,0.5,1,2,3];
+  const drugs = c.drugs.map(d=>{ const v = work.counts[d.id]; const isO = v!==undefined && !preset.includes(v);
+    return `<div class="drug"><div class="dn">${esc(d.n)}</div>
+     <div class="nums">${preset.map(p=>`<button class="nb ${v===p?'on':''}" onclick="setC('${esc(d.id)}',${p})">${fmt(p)}</button>`).join('')}
+     <button class="nb ${isO||work.other[d.id]?'on':''}" onclick="togO('${esc(d.id)}')">${isO?fmt(v):'อื่น'}</button></div>
+     <div class="other ${work.other[d.id]?'show':''}"><button class="step" onclick="stepC('${esc(d.id)}',-1)">−</button><span class="ov">${v===undefined?'–':fmt(v)}</span><button class="step" onclick="stepC('${esc(d.id)}',1)">+</button><span class="meta">ทีละ ¼ / ½ เม็ด</span></div></div>`; }).join('');
+  const left = c.drugs.filter(d=>work.counts[d.id]===undefined).length;
+  const hint = [left?`ยังไม่ได้นับ ${left} ตัวยา`:'', !work.photo?'ยังไม่ถ่ายรูป':''].filter(Boolean).join(' · ');
+  $('app').innerHTML = head(esc(c.name), `ห้อง ${esc(c.room)} · ${esc(c.round)} ${esc(c.timing)}`, true) + errBox() +
+   `<div class="sec"><h2>นับเม็ดยาในถ้วยจริง แล้วแตะตัวเลข</h2>${drugs}</div>
+    <div class="sec"><h2>รูปถ้วยตอนตรวจ</h2>${work.photo?`<img class="photo" src="${work.photo}" alt="รูปถ้วย">`:''}
+     <label class="btn sec2">📷 ${work.photo?'ถ่ายใหม่':'ถ่ายรูป'}<input type="file" accept="image/*" capture="environment" style="display:none" onchange="gotPhoto(this)"></label>${photoState()}
+     <div class="meta" style="margin-top:6px">ถ่ายเฉพาะเม็ดยาในถ้วย ห้ามติดหน้าหรือชื่อคนไข้</div></div>
+    <div class="note">จำนวนที่ RN คนที่ 1 จัด จะเห็นหลังกดตรวจนับเสร็จ เพื่อให้นับเองจริง ๆ</div>
+    <div class="bottom"><div class="hint">${hint}</div><button class="btn main" ${hint||busy?'disabled':''} onclick="askSubmit()">✅ ตรวจนับเสร็จ</button></div>`;
+  window.scrollTo(0, top?0:y);
+}
+function setC(id,v){ work.counts[id]=v; work.other[id]=false; renderCheck(); }
+function togO(id){ work.other[id]=!work.other[id]; if (work.other[id] && work.counts[id]===undefined) work.counts[id]=4; renderCheck(); }
+function stepC(id,dir){ const v = work.counts[id]??4; work.counts[id]=Math.max(0, Math.round((v + qStep(v, dir)) * 4) / 4); renderCheck(); }
+function gotPhoto(inp){
+  const f = inp.files && inp.files[0]; if (!f) return;
+  const img = new Image(); img.onload = () => {
+    const s = Math.min(1, 1024/Math.max(img.width,img.height)); const cv = document.createElement('canvas');
+    cv.width = Math.round(img.width*s); cv.height = Math.round(img.height*s); cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
+    work.photo = cv.toDataURL('image/jpeg', 0.7); URL.revokeObjectURL(img.src); upload(); rerender();
+  }; img.src = URL.createObjectURL(f);
+}
+// อัปโหลดรูปทันทีที่ถ่าย ระหว่างที่ยังนับยาอยู่ — ตอนกดตรวจนับเสร็จจะได้ไม่ต้องรอรูป
+function upload(){
+  const w = work, photo = w.photo; w.file = null; w.upErr = '';
+  const p = api('photo', {cupId:view.cupId, photo, kind:w.kind||'check'}).then(r => { if (w.photo===photo){ w.file = r.file; } return r.file; })
+    .catch(e => { if (w.photo===photo){ w.upErr = e.message; } throw e; })
+    .finally(() => { if (work===w) rerender(); });
+  w.up = p; p.catch(()=>{});
+}
+function photoState(){
+  if (!work.photo) return '';
+  if (work.file) return '<div class="meta" style="margin-top:6px;color:var(--ok)">✓ บันทึกรูปแล้ว</div>';
+  if (work.upErr) return '<div class="meta" style="margin-top:6px;color:var(--bad)">อัปโหลดรูปไม่สำเร็จ จะลองใหม่ตอนกดตรวจนับเสร็จ</div>';
+  return '<div class="meta" style="margin-top:6px">กำลังบันทึกรูป… นับยาต่อได้เลย</div>';
+}
+function isSolo(c){ const me = WEB ? WEB.by : ME; return !!c.prepBy && !!me && String(c.prepBy).trim() === String(me).trim(); }
+function askSubmit(){
+  const c = cups.find(x=>x.id===view.cupId);
+  if (isSolo(c)) return askSolo();
+  openModal(`<h3>ยืนยันตรวจนับเสร็จ?</h3><p>หลังยืนยันจะแก้ตัวเลขไม่ได้ ระบบจะเทียบกับที่ RN คนที่ 1 จัดทันที</p>
+   <div class="acts"><button class="btn ghost" onclick="closeModal()">กลับไปนับ</button><button class="btn main" style="width:auto" onclick="closeModal();doSubmit()">ยืนยัน</button></div>`);
+}
+function askSolo(){
+  openModal(`<h3>⚠️ คุณเป็นคนจัดถ้วยนี้เอง</h3><p>ปกติต้องให้พยาบาลอีกคนตรวจนับ ถ้าตอนนี้ทำงานคนเดียว กดยืนยันได้ ระบบจะติดป้าย <b>"ตรวจคนเดียว"</b> ไว้ที่ถ้วยนี้ ให้ NA และหัวหน้าเห็น</p>
+   <p class="meta">นับใหม่อีกรอบให้ละเอียดก่อนยืนยัน</p>
+   <div class="acts"><button class="btn ghost" onclick="closeModal()">กลับไปนับ</button><button class="btn main" style="width:auto;background:var(--warn)" onclick="closeModal();work.solo=true;doSubmit()">ยืนยัน ตรวจคนเดียว</button></div>`);
+}
+async function doSubmit(){
+  const c = cups.find(x=>x.id===view.cupId); busy = true; loading(work.file ? 'กำลังบันทึกผล…' : 'กำลังบันทึกผลและรูป…');
+  try{
+    let file = work.file;
+    if (!file && work.up){ try{ file = await work.up; }catch(e){ file = null; } }
+    const base = {cupId:c.id, counts:work.counts, solo:!!work.solo};
+    const r = await api('submit', file ? Object.assign(base,{photoFile:file}) : Object.assign(base,{photo:work.photo})); lastErr=''; busy=false;
+    view = {screen:'result', cupId:c.id, tab:'รอตรวจ', r};
+    renderResult(c, r); notifyChat(c, r);
+  }catch(e){ busy=false; if (String(e.message).startsWith('SAME_PERSON')){ lastErr=''; renderCheck(true); return askSolo(); } lastErr = e.message; renderCheck(true); }
+}
+function renderResult(c, r){
+  const rows = r.items.map(i=>`<tr class="${i.ok?'':'x'}"><td>${esc(i.n)}</td><td class="n">${fmt(i.prep)}</td><td class="n">${fmt(i.count)}${i.ok?'':' ❌'}</td></tr>`).join('');
+  $('app').innerHTML = head(esc(c.name), `ห้อง ${esc(c.room)} · ${esc(c.round)} ${esc(c.timing)}`, true) +
+   (r.match ? `<div class="res ok"><div class="big">✅</div><h2>นับตรงทุกตัวยา</h2><p>${fmt(r.total)} เม็ด · ส่งต่อให้ NA ได้</p></div>`
+            : `<div class="res bad"><div class="big">❌</div><h2>นับไม่ตรง ${r.bad} ตัวยา</h2><p>RN จัด ${fmt(r.prepTotal)} เม็ด · คุณนับได้ ${fmt(r.total)} เม็ด</p><p><b>ห้ามส่งถ้วยนี้ให้ NA</b> ถ้วยถูกส่งกลับไปขั้นจัดยาแล้ว</p></div>`) +
+   `<div class="sec"><h2>เทียบรายตัวยา</h2><table><tr><th>ยา</th><th style="text-align:center">RN จัด</th><th style="text-align:center">คุณนับ</th></tr>${rows}</table></div>
+    ${work && work.solo ? '<div class="note" style="color:var(--warn)">⚠️ บันทึกเป็น "ตรวจคนเดียว" แล้ว</div>' : ''}<div class="note" id="chatnote"></div>
+    <div class="bottom"><button class="btn main" style="background:var(--pri)" onclick="goList()">กลับหน้ารายการ</button></div>`;
+}
+async function notifyChat(c, r){
+  // ส่งข้อความในนามพยาบาลเข้าห้องแชทที่เปิดหน้านี้ (ไม่กินโควตา OA) — ทำได้เฉพาะเปิดจากในแชท
+  const note = $('chatnote');
+  if (WEB){ if (note) note.textContent = 'บันทึกผลในระบบแล้ว · ปิดหน้านี้เพื่อกลับแอประบบยา'; return; }
+  try{
+    const ctx = liff.getContext();
+    if (!ctx || !['group','room','utou'].includes(ctx.type)) { if (note) note.textContent = 'เปิดจากนอกห้องแชท จึงไม่ได้แจ้งในกลุ่ม'; return; }
+    const txt = r.match ? `✅ ตรวจนับถ้วยแล้ว นับตรง\n${c.name} · ${c.round} ${c.timing}\nตรวจโดย ${ME}`
+                        : `❌ นับไม่ตรง ${r.bad} ตัวยา ส่งกลับจัดใหม่\n${c.name} · ${c.round} ${c.timing}\n${r.items.filter(i=>!i.ok).map(i=>`${i.n}: จัด ${fmt(i.prep)} / นับ ${fmt(i.count)}`).join('\n')}\nห้ามส่งให้ NA · ตรวจโดย ${ME}`;
+    await liff.sendMessages([{type:'text', text:txt}]);
+    if (note) note.textContent = 'แจ้งผลในกลุ่ม LINE แล้ว';
+  }catch(e){ if (note) note.textContent = 'แจ้งในกลุ่มไม่สำเร็จ (บันทึกผลในระบบแล้ว)'; }
+}
+
+/* ---------- โหมดจัดยา (RN คนที่ 1) ---------- */
+function renderPrepList(){
+  const n = s => cups.filter(c=>c.status===s).length;
+  const can = s => s==='รอจัด'||s==='ไม่ตรง';
+  if (!view.by){ try{ view.by = localStorage.getItem('uwc_prepBy') || 'round'; }catch(e){ view.by = 'round'; } }
+  const q = String(view.q||'').trim().toLowerCase();
+  const RO = {'เช้า':0,'กลางวัน':1,'เย็น':2,'ก่อนนอน':3};
+  let items = cups.filter(c=>c.status===view.tab && (!q || (c.name+' '+c.room).toLowerCase().includes(q)));
+  if (view.by==='person') items = items.slice().sort((a,b)=>String(a.room).localeCompare(String(b.room),'th',{numeric:true}) || String(a.name).localeCompare(String(b.name)) || (RO[a.round]-RO[b.round]));
+  const card = (c, sub) => {
+    const tag = c.status==='ไม่ตรง' ? `<span class="pill bad">❌ ตรวจนับไม่ตรง ต้องจัดใหม่</span>` : c.status==='รอตรวจ' ? `<span class="pill ok">ส่งตรวจแล้ว${c.prepAt?' '+esc(c.prepAt)+' น.':''}</span>` : '';
+    return `<div class="cup ${can(c.status)?'tap':''}" ${can(c.status)?`onclick="openPrep('${esc(c.id)}')"`:''}><div class="info">
+      <div class="nm">${sub ? 'มื้อ' + esc(c.round) : esc(c.name)}</div><div class="meta">${sub ? '' : 'ห้อง ' + esc(c.room) + ' · '}${esc(c.timing)} · ${c.drugs.length} ตัวยา</div>${tag}</div>
+      ${phBtn(c)}${can(c.status)?'<span class="chev">›</span>':''}</div>`;
+  };
+  let body = '', last = '';
+  items.forEach(c=>{
+    if (view.by==='person'){
+      const k = c.name + '|' + c.room;
+      if (k!==last){ const m = items.filter(x=>x.name===c.name && x.room===c.room).length; body += `<div class="round">${esc(c.name)} · ห้อง ${esc(c.room)} · ${m} ถ้วย</div>`; last = k; }
+      body += card(c, true);
+    } else {
+      if (c.round!==last){ body += `<div class="round">มื้อ${esc(c.round)}</div>`; last = c.round; }
+      body += card(c, false);
+    }
+  });
+  if (!items.length) body = `<div class="empty">${q ? 'ไม่พบชื่อ/ห้องที่ค้น' : 'ไม่มีรายการ'}</div>`;
+  const tg = (k,l) => `<button class="tab ${view.by===k?'on':''}" onclick="view.by='${k}';try{localStorage.setItem('uwc_prepBy','${k}')}catch(e){};renderList()">${l}</button>`;
+  $('app').innerHTML = head('① จัดยาใส่ถ้วย',BTH() + ' · วันนี้') + modeBar() + errBox() +
+   `<div class="tabs">${['รอจัด','ไม่ตรง','รอตรวจ'].map(t=>`<button class="tab ${view.tab===t?'on':''}" onclick="view.tab='${t}';renderList()">${t==='ไม่ตรง'?'ถูกส่งกลับ':t==='รอตรวจ'?'ส่งตรวจแล้ว':t} (${n(t)})</button>`).join('')}</div>
+   <div class="tabs" style="margin-top:0">${tg('round','🕒 เรียงตามมื้อ')}${tg('person','👤 เรียงตามคนไข้')}</div>
+   <div style="padding:0 12px 6px"><input id="pq" placeholder="🔎 ค้นชื่อ / ห้อง" value="${esc(view.q||'')}" oninput="view.q=this.value;renderList();const i=$('pq');i.focus();i.setSelectionRange(i.value.length,i.value.length)" style="width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid #d6dee0;border-radius:10px;font:inherit;font-size:16px"></div>
+   <div class="list">${body}</div><div class="bottom"><button class="btn ghost" style="width:100%" onclick="loadList()">↻ โหลดใหม่</button></div>`;
+}
+function openPrep(id){ view = {screen:'prep', cupId:id, tab:view.tab||'รอจัด', by:view.by, q:view.q}; work = {done:{}, photo:null, up:null, file:null, upErr:'', kind:'prep'}; renderPrep(true); }
+function renderPrep(top){
+  const c = cups.find(x=>x.id===view.cupId), y = window.scrollY;
+  const drugs = c.drugs.map(d=>`<div class="pd ${work.done[d.id]?'on':''}" onclick="work.done['${esc(d.id)}']=!work.done['${esc(d.id)}'];renderPrep()">
+     <div class="q">${fmt(d.q)}<small>เม็ด</small></div><div class="t"><div class="dn">${esc(d.n)}</div>
+     ${d.bad?`<span class="fix">ตรวจนับได้ ${d.c===null?'–':fmt(d.c)} เม็ด · ต้องเป็น ${fmt(d.q)} เม็ด</span>`:''}</div><div class="ck">✓</div></div>`).join('');
+  const left = c.drugs.filter(d=>!work.done[d.id]).length;
+  const hint = [left?`ยังไม่ได้ติ๊ก ${left} ตัวยา`:'', !work.photo?'ยังไม่ถ่ายรูป':''].filter(Boolean).join(' · ');
+  $('app').innerHTML = head(esc(c.name), `ห้อง ${esc(c.room)} · ${esc(c.round)} ${esc(c.timing)}`, true) + errBox() +
+   (c.status==='ไม่ตรง' ? `<div class="err">❌ ถ้วยนี้ถูกส่งกลับ ${c.drugs.some(d=>d.bad) ? 'ตรวจนับไม่ตรง ' + c.drugs.filter(d=>d.bad).length + ' ตัวยา (ดูช่องสีแดง)' : esc(c.note||'')}${c.checkBy?' · ตรวจโดย '+esc(String(c.checkBy).split('@')[0]):''}<br>แก้ยาในถ้วยให้ตรงจำนวน แล้วถ่ายรูปใหม่</div>` : '') +
+   `<div class="sec"><h2>ใส่ยาตามจำนวน แล้วแตะติ๊กทีละตัว</h2>${drugs}</div>
+    <div class="sec"><h2>รูปถ้วยหลังจัด</h2>${work.photo?`<img class="photo" src="${work.photo}" alt="รูปถ้วย">`:''}
+     <label class="btn sec2">📷 ${work.photo?'ถ่ายใหม่':'ถ่ายรูป'}<input type="file" accept="image/*" capture="environment" style="display:none" onchange="gotPhoto(this)"></label>${photoState()}
+     <div class="meta" style="margin-top:6px">ถ่ายเฉพาะเม็ดยาในถ้วย ห้ามติดหน้าหรือชื่อคนไข้</div></div>
+    <div class="bottom"><div class="hint">${hint}</div><button class="btn main" ${hint||busy?'disabled':''} onclick="doPrep()">✅ จัดเสร็จ ส่งตรวจ</button></div>`;
+  window.scrollTo(0, top?0:y);
+}
+async function doPrep(){
+  const c = cups.find(x=>x.id===view.cupId); busy = true; loading(work.file ? 'กำลังส่งตรวจ…' : 'กำลังบันทึกรูปและส่งตรวจ…');
+  try{
+    let file = work.file;
+    if (!file && work.up){ try{ file = await work.up; }catch(e){ file = null; } }
+    const r = await api('prepDone', file ? {cupId:c.id, photoFile:file} : {cupId:c.id, photo:work.photo}); lastErr=''; busy=false;
+    c.status = 'รอตรวจ'; c.prepAt = new Date().toTimeString().slice(0,5);
+    const same = nextSame(c), nx = nextPrep(c.id, c);
+    view = {screen:'done', cupId:c.id, tab:view.tab||'รอจัด', by:view.by, q:view.q};
+    const leftN = cups.filter(x=>x.status==='รอจัด'||x.status==='ไม่ตรง').length;
+    $('app').innerHTML = head(esc(c.name), `ห้อง ${esc(c.room)} · ${esc(c.round)} ${esc(c.timing)}`, true) +
+      `<div class="res ok"><div class="big">📤</div><h2>ส่งตรวจแล้ว</h2><p>${c.drugs.length} ตัวยา · ${fmt(r.total)} เม็ด</p><p>${WEB ? 'ให้ RN อีกคนตรวจนับในเมนู 2️⃣' : 'ให้ RN อีกคนตรวจนับ (แท็บ 🔍 ตรวจนับ)'}</p><p class="meta">ถ้าเวรนี้มีพยาบาลคนเดียว ตรวจนับเองได้ในเมนู ② (ระบบจะติดป้าย ⚠️ ตรวจคนเดียว)</p></div>
+       <div class="note">${same ? esc(c.name) + ' ยังเหลืออีก ' + cups.filter(x=>x.name===c.name&&x.room===c.room&&(x.status==='รอจัด'||x.status==='ไม่ตรง')).length + ' ถ้วย · ' : ''}${leftN ? 'รอจัดทั้งหมด ' + leftN + ' ถ้วย' : '🎉 จัดครบทุกถ้วยแล้ว'}</div>
+       <div class="bottom">${same ? `<button class="btn main" onclick="openPrep('${esc(same.id)}')">➡️ คนเดิม มื้อ${esc(same.round)} (${same.drugs.length} ตัวยา)</button>` : ''}
+        ${nx ? `<button class="btn ${same?'ghost':'main'}" style="width:100%;margin-top:8px" onclick="openPrep('${esc(nx.id)}')">👤 คนถัดไป: ${esc(nx.name)} · ${esc(nx.round)}</button>` : ''}
+        <button class="btn ghost" style="width:100%;margin-top:8px" onclick="goList()">กลับหน้ารายชื่อ</button></div>`;
+  }catch(e){ busy=false; lastErr = e.message; renderPrep(true); }
+}
+function nextSame(c){ // ถ้วยถัดไปของคนไข้คนเดิม (เรียงมื้อ) — จัดรายบุคคลต่อเนื่อง
+  const RO = {'เช้า':0,'กลางวัน':1,'เย็น':2,'ก่อนนอน':3};
+  return cups.filter(x=>x.id!==c.id && x.name===c.name && x.room===c.room && (x.status==='รอจัด'||x.status==='ไม่ตรง'))
+    .sort((a,b)=>(RO[a.round]-RO[b.round]))[0] || null;
+}
+function nextPrep(id, c){ // คนถัดไป (ข้ามคนเดิม) ตามลำดับที่เห็นในหน้ารายชื่อ
+  const open = x => (x.status==='รอจัด' || x.status==='ไม่ตรง') && !(c && x.name===c.name && x.room===c.room);
+  const RO = {'เช้า':0,'กลางวัน':1,'เย็น':2,'ก่อนนอน':3};
+  const list = view.by==='person' ? cups.slice().sort((a,b)=>String(a.room).localeCompare(String(b.room),'th',{numeric:true}) || String(a.name).localeCompare(String(b.name)) || (RO[a.round]-RO[b.round])) : cups;
+  const i = list.findIndex(x=>x.id===id);
+  const after = list.slice(i+1).concat(list.slice(0, Math.max(i,0)));
+  return after.find(x=>x.status==='ไม่ตรง' && open(x)) || after.find(open) || null;
+}
+
+/* ---------- โหมด NA รับถ้วย (กระดานรับถ้วยยา) ---------- */
+/* ---------- โหลดเร็ว: แสดงข้อมูลล่าสุดในเครื่องทันที แล้วอัปเดตจากระบบเบื้องหลัง ---------- */
+const dayKey = () => { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth()+1) + '-' + d.getDate(); };
+function cGet(k){ try{ const v = JSON.parse(lsGet('uwc$' + k) || 'null'); return v && v.d===dayKey() ? v.v : null; }catch(e){ return null; } }
+function cDel(k){ try{ localStorage.removeItem('uwc$' + k); }catch(e){} }
+const cDelRes = id => cDel('M:' + BRANCH + ':' + id);
+function cSet(k, v){ try{ lsSet('uwc$' + k, JSON.stringify({d:dayKey(), v})); }catch(e){} }
+function upd(on){ let el = document.getElementById('upd'); if (!on){ if (el) el.remove(); return; } if (!el){ el = document.createElement('div'); el.id = 'upd'; el.className = 'upd'; el.textContent = '⟳ กำลังอัปเดต…'; document.body.appendChild(el); } }
+function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+function lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
+function pickNA(){
+  const na = STAFF.filter(s=>s.p==='NA'), other = STAFF.filter(s=>s.p!=='NA');
+  const btns = a => a.map(s=>`<button class="${NA===s.n?'on':''}" onclick="setNA('${esc(s.n).replace(/'/g,"\\'")}')">${esc(s.n)}</button>`).join('');
+  openModal(`<h3>เลือกชื่อผู้รับถ้วย</h3><p class="meta" style="margin:0 0 10px">ชื่อจากรายชื่อพนักงานในแอปสาขา · เครื่องนี้จะจำไว้</p>
+    <div style="max-height:55vh;overflow:auto"><div class="names">${btns(na)}</div>${other.length?`<div class="round" style="margin:12px 2px 6px">ตำแหน่งอื่น</div><div class="names">${btns(other)}</div>`:''}</div>
+    ${NA?'<div class="acts"><button class="btn ghost" onclick="closeModal()">ปิด</button></div>':''}`);
+}
+function setNA(n){ NA = n; ME = n; lsSet('uwc_na_' + BRANCH, n); closeModal(); if (view.screen==='recv') renderRecv(); else renderList(); }
+function renderRecvList(){
+  const n = s => cups.filter(c=>c.status===s).length;
+  const items = cups.filter(c=>c.status===view.tab);
+  let body = '', lastRound = '';
+  items.forEach(c=>{
+    if (c.round!==lastRound){ body += `<div class="round">มื้อ${esc(c.round)}</div>`; lastRound = c.round; }
+    const can = c.status==='ตรวจแล้ว';
+    const solo = c.solo ? `<span class="pill" style="background:var(--warn-bg);color:var(--warn)">⚠️ พยาบาลตรวจคนเดียว</span> ` : '';
+    const tag = solo + (c.status==='รับแล้ว' ? `<span class="pill ok">✅ รับโดย ${esc(c.receiveBy)}${c.receiveAt?' '+esc(c.receiveAt)+' น.':''}</span>` : '');
+    body += `<div class="cup ${can?'tap':''}" ${can?`onclick="openRecv('${esc(c.id)}')"`:''}><div class="info">
+      <div class="nm">${esc(c.name)}</div><div class="meta">ห้อง ${esc(c.room)} · ${esc(c.timing)} · ${c.drugs.length} ตัวยา · ${fmt(c.drugs.reduce((a,d)=>a+d.q,0))} เม็ด</div>${tag}</div>
+      ${phBtn(c)}${can?'<span class="chev">›</span>':''}</div>`;
+  });
+  if (!items.length) body = `<div class="empty">${view.tab==='ตรวจแล้ว'?'ยังไม่มีถ้วยที่พยาบาลตรวจเสร็จ':'ไม่มีรายการ'}</div>`;
+  $('app').innerHTML = head('③ กระดานรับถ้วยยา',BTH() + ' · วันนี้') + modeBar() + errBox() +
+   `<div class="tabs">${['ตรวจแล้ว','รับแล้ว'].map(t=>`<button class="tab ${view.tab===t?'on':''}" onclick="view.tab='${t}';renderList()">${t==='ตรวจแล้ว'?'รอรับ':t} (${n(t)})</button>`).join('')}</div>
+   <div class="list">${body}</div><div class="bottom"><button class="btn ghost" style="width:100%" onclick="loadList()">↻ โหลดใหม่</button></div>`;
+}
+function openRecv(id){ if (!NA) return pickNA(); view = {screen:'recv', cupId:id, tab:'ตรวจแล้ว'}; work = {done:{}, photo:null, up:null, file:null, upErr:'', kind:'receive'}; renderRecv(true); }
+function renderRecv(top){
+  const c = cups.find(x=>x.id===view.cupId), y = window.scrollY;
+  const drugs = c.drugs.map(d=>`<div class="pd ${work.done[d.id]?'on':''}" onclick="work.done['${esc(d.id)}']=!work.done['${esc(d.id)}'];renderRecv()">
+     <div class="q">${fmt(d.q)}<small>เม็ด</small></div><div class="t"><div class="dn">${esc(d.n)}</div></div><div class="ck">✓</div></div>`).join('');
+  const left = c.drugs.filter(d=>!work.done[d.id]).length;
+  const hint = [left?`ยังไม่ได้ติ๊ก ${left} ตัวยา`:'', !work.photo?'ยังไม่ถ่ายรูป':''].filter(Boolean).join(' · ');
+  $('app').innerHTML = head(esc(c.name), `ห้อง ${esc(c.room)} · ${esc(c.round)} ${esc(c.timing)}`, true) + errBox() +
+   `<div class="sec"><h2>ดูยาในถ้วยว่าตรงกับรายการ แล้วแตะติ๊กทีละตัว</h2>${drugs}
+     ${c.solo?'<div class="err" style="margin:10px 0 0">⚠️ ถ้วยนี้พยาบาลจัดและตรวจคนเดียว ดูยาให้ละเอียดเป็นพิเศษ</div>':''}
+     <div class="meta" style="margin-top:8px">รวม ${fmt(c.drugs.reduce((a,d)=>a+d.q,0))} เม็ด · พยาบาลตรวจแล้ว${c.checkBy?' ('+esc(String(c.checkBy).split('@')[0])+')':''}</div></div>
+    <div class="sec"><h2>รูปถ้วยตอนรับ</h2>${work.photo?`<img class="photo" src="${work.photo}" alt="รูปถ้วย">`:''}
+     <label class="btn sec2">📷 ${work.photo?'ถ่ายใหม่':'ถ่ายรูป'}<input type="file" accept="image/*" capture="environment" style="display:none" onchange="gotPhoto(this)"></label>${photoState()}</div>
+    <div class="bottom"><div class="hint">${hint}</div>
+     <button class="btn main" ${hint||busy?'disabled':''} onclick="doRecv(true)">✅ รับถ้วยแล้ว</button>
+     <button class="btn ghost" style="width:100%;margin-top:8px;color:var(--bad)" ${!work.photo||busy?'disabled':''} onclick="askBad()">⚠️ ยาไม่ตรง แจ้งพยาบาล</button></div>`;
+  window.scrollTo(0, top?0:y);
+}
+function askBad(){
+  openModal(`<h3>ยาในถ้วยไม่ตรง?</h3><p>ถ้วยจะถูกส่งกลับให้พยาบาลจัดใหม่ <b>ห้ามให้ยาจากถ้วยนี้</b></p>
+   <textarea id="badnote" rows="3" style="width:100%;font:inherit;padding:8px;border-radius:10px;border:1.5px solid var(--line)" placeholder="บอกสั้น ๆ เช่น เม็ดขาวขาด 1 เม็ด"></textarea>
+   <div class="acts"><button class="btn ghost" onclick="closeModal()">ยกเลิก</button><button class="btn main" style="width:auto;background:var(--bad)" onclick="const t=$('badnote').value;closeModal();doRecv(false,t)">ส่งกลับ</button></div>`);
+}
+async function doRecv(ok, note){
+  const c = cups.find(x=>x.id===view.cupId); busy = true; loading('กำลังบันทึก…');
+  try{
+    let file = work.file;
+    if (!file && work.up){ try{ file = await work.up; }catch(e){ file = null; } }
+    const base = {cupId:c.id, ok:!!ok, note:note||'', na:NA};
+    await api('receive', file ? Object.assign(base,{photoFile:file}) : Object.assign(base,{photo:work.photo})); lastErr=''; busy=false;
+    c.status = ok ? 'รับแล้ว' : 'ไม่ตรง'; c.receiveBy = NA; c.receiveAt = new Date().toTimeString().slice(0,5);
+    if (!ok) cups = cups.filter(x=>x.id!==c.id);
+    const nx = cups.find(x=>x.status==='ตรวจแล้ว' && x.round===c.round) || cups.find(x=>x.status==='ตรวจแล้ว');
+    view = {screen:'done', cupId:c.id, tab:'ตรวจแล้ว'};
+    $('app').innerHTML = head(esc(c.name), `ห้อง ${esc(c.room)} · ${esc(c.round)} ${esc(c.timing)}`, true) +
+      (ok ? `<div class="res ok"><div class="big">✅</div><h2>รับถ้วยแล้ว</h2><p>ไปให้ยาได้เลย แล้วบันทึกในข้อ 6 ตามปกติ</p></div>`
+          : `<div class="res bad"><div class="big">↩️</div><h2>ส่งกลับให้พยาบาลแล้ว</h2><p><b>ห้ามให้ยาจากถ้วยนี้</b> รอพยาบาลจัดใหม่</p></div>`) +
+      `<div class="bottom">${nx ? `<button class="btn main" onclick="openRecv('${esc(nx.id)}')">➡️ ถ้วยถัดไป: ${esc(nx.name)} · ${esc(nx.round)}</button>
+        <button class="btn ghost" style="width:100%;margin-top:8px" onclick="goList()">กลับกระดาน</button>`
+        : `<button class="btn main" style="background:var(--pri)" onclick="goList()">กลับกระดาน</button>`}</div>`;
+  }catch(e){ busy=false; lastErr = e.message; renderRecv(true); }
+}
+function rerender(){ if (view.screen==='recv') return renderRecv(); if (view.screen==='prep') renderPrep(); else if (view.screen==='check') renderCheck(); }
+function openModal(h){ $('sheet').innerHTML = h; $('modal').classList.add('show'); }
+function closeModal(){ $('modal').classList.remove('show'); }
+start();
+</script>
+</body>
+</html>

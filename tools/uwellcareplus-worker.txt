@@ -1,4 +1,4 @@
-// uwellcareplus.com – home page, privacy policy, and the nutritionist Feed page (LINE sign-in)
+// uwellcareplus.com – home page, privacy policy, the nutritionist Feed page and the med page (LINE sign-in)
 // Served by a Cloudflare Worker. CONTACT_EMAIL is filled in before publishing.
 const CONTACT_EMAIL = 'uwellcarehome@gmail.com';
 const UPDATED = '11 ธันวาคม 2569 (11 December 2026)';
@@ -61,6 +61,25 @@ async function feed(path) {
   return null;
 }
 
+// ---- Med page /med/ (12 Dec 2026) ----
+// Same idea as Feed: the page comes from the GitHub copy (med/index.html), holds no resident data,
+// and reads data only from the CupCheck Apps Script API after LINE sign-in, for accounts on Cup_LineUsers.
+// API_URL is a separate deployment (B) so the LINE page's own deployment stays unchanged.
+const MED_SRC = 'https://thitiwutvaltz-glitch.github.io/uwc-cupcheck/med/index.html';
+const MED_CONFIG = `window.CUPCHECK_CONFIG = { LIFF_ID: '2012605928-I2JCd3tZ', API_URL: 'https://script.google.com/macros/s/AKfycbxwvHNg8V5eOIS6ChueHOyggEq8qR28GnWPHbJpxdhTkKRgHnhy5Vom-62AjpxO5yuJcg/exec' };`;
+
+async function med(path) {
+  if (path === '/med/config.js') {
+    return new Response(MED_CONFIG, { headers: { ...SAFE, 'content-type': 'application/javascript; charset=utf-8' } });
+  }
+  if (path === '/med/' || path === '/med/index.html') {
+    const r = await fetch(MED_SRC, { cf: { cacheTtl: 60 } });
+    if (!r.ok) return new Response('ชั่วคราวเปิดหน้าไม่ได้ กรุณาลองใหม่', { status: 502, headers: { ...SAFE, 'content-type': 'text/plain; charset=utf-8' } });
+    return new Response(await r.text(), { headers: { ...SAFE, 'content-type': 'text/html; charset=utf-8' } });
+  }
+  return null;
+}
+
 export default {
   async fetch(request) {
     const url = new URL(request.url);
@@ -68,6 +87,11 @@ export default {
     if (raw === '/feed') return Response.redirect(url.origin + '/feed/' + url.search, 301);
     if (raw.startsWith('/feed/')) {
       const r = await feed(raw);
+      return r || new Response('Not found', { status: 404, headers: SAFE });
+    }
+    if (raw === '/med') return Response.redirect(url.origin + '/med/' + url.search, 301);
+    if (raw.startsWith('/med/')) {
+      const r = await med(raw);
       return r || new Response('Not found', { status: 404, headers: SAFE });
     }
     const path = raw.replace(/\/+$/, '') || '/';
