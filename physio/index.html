@@ -213,25 +213,42 @@ function renderHomeList(){ const q = Q.trim().toLowerCase(); const el = $('hl');
   el.innerHTML = homeRows(DATA.patients.filter(p => !q || p.key.toLowerCase().includes(q)).sort((a,b)=>a.name.localeCompare(b.name,'th'))); }
 
 /* ---------------- ผู้ป่วยรายคน ---------------- */
+// patient pages kept on the phone (last 30), so a page opened before shows at once
+const PT_LS = 'uwc_physio_boot_pt';
+function ptLocal(key){ try{ const m = JSON.parse(lsGet(PT_LS)||'{}'); return m[key] ? Object.assign(m[key], {at:0}) : null; }catch(e){ return null; } }
+function ptSave(key, p){ try{ const m = JSON.parse(lsGet(PT_LS)||'{}'); m[key] = Object.assign({}, p, {saved: Date.now()}); const ks = Object.keys(m).sort((a,b)=>m[b].saved-m[a].saved); ks.slice(30).forEach(k=>delete m[k]); lsSet(PT_LS, JSON.stringify(m)); }catch(e){} }
+function ptDrop(key){ try{ const m = JSON.parse(lsGet(PT_LS)||'{}'); delete m[key]; lsSet(PT_LS, JSON.stringify(m)); }catch(e){} }
+let PT_SHOWN = '';
 async function openPatient(key, force){
   TAB = 'home'; nav();
-  const c = PCACHE[key];
-  if (!c || force) loading('กำลังโหลดข้อมูลผู้ป่วย…');
-  let p = c, err = '';
-  try{ if (!c || force || Date.now()-c.at > 60000){ p = await api('patient', {key}); p.at = Date.now(); PCACHE[key] = p; } }catch(e){ err = errHtml(e); if (!p){ $('app').innerHTML = head(esc(nameOf(key)), '', "go('home')") + `<main>${err}</main>`; return; } }
+  let c = PCACHE[key];
+  if (!c && !force){ c = ptLocal(key); if (c) PCACHE[key] = c; }   // at:0, so it is refreshed below
+  const fresh = c && !force && Date.now()-c.at < 60000;
+  paintPatient(key, c || null, '', !fresh);
+  window.scrollTo(0,0);
+  if (fresh) return;
+  let p = null, err = '';
+  try{ p = await api('patient', {key}); p.at = Date.now(); PCACHE[key] = p; ptSave(key, p); }catch(e){ err = errHtml(e); }
+  if (PT_SHOWN !== key || !$('ptv')) return;   // they moved on
+  paintPatient(key, p || c || null, err, false);
+}
+function paintPatient(key, p, err, loadingMore){
+  PT_SHOWN = key;
   const pt = (DATA && DATA.patients.find(x=>x.key===key)) || {};
   const s = DATA ? statusOf(pt, DATA.logs) : null;
-  const plan = p.plan;
-  $('app').innerHTML = head(esc(nameOf(key)), esc(BR_TH[key.split(' · ').pop()]||'') + (pt.admit?` · เข้าพัก ${thDate(pt.admit)}`:''), "go('home')") + `<main>${err}
+  const top = head(esc(nameOf(key)), esc(BR_TH[key.split(' · ').pop()]||'') + (pt.admit?` · เข้าพัก ${thDate(pt.admit)}`:''), "go('home')") + `<main id="ptv">${err}
     ${s?`<div><span class="chip ${s.c}">${s.t}</span> <span class="meta">${esc(s.sub)}</span></div>`:''}
-    <button class="btn" onclick="openRecord('${esc(key)}')">＋ บันทึกกายภาพคนนี้</button>
+    <button class="btn" onclick="openRecord('${esc(key)}')">＋ บันทึกกายภาพคนนี้</button>`;
+  if (!p){ $('app').innerHTML = top + (err ? '' : `<div class="center"><div class="spin"></div>กำลังโหลดแผนและบันทึก…</div>`) + `</main>`; return; }
+  const plan = p.plan;
+  $('app').innerHTML = top + `
+    ${loadingMore ? `<p class="meta" style="text-align:center;margin:0">⏳ กำลังอัปเดตข้อมูลล่าสุด…</p>` : ''}
     <div class="card"><h2>📋 แผนกายภาพ <span style="margin-left:auto"><button class="chip pri" style="border:0;cursor:pointer" onclick="editPlan('${esc(key)}')">${plan?'แก้ไข':'เพิ่มแผน'}</button></span></h2>
       ${plan ? `<dl class="kv">${PLAN_FIELDS.filter(k=>plan[k]).map(k=>`<dt>${k}</dt><dd>${esc(plan[k])}</dd>`).join('')}</dl><div class="meta" style="margin-top:8px">อัปเดตล่าสุด ${esc(plan.updated)}</div>` : '<div class="meta">ยังไม่มีแผนกายภาพ</div>'}</div>
     ${p.courses.length ? `<div class="card"><h2>🎫 คอร์ส</h2>${p.courses.map(cs=>`<div class="row" style="padding:8px 0"><div><div class="nm">เหลือ ${esc(cs.left)} ครั้ง</div><div class="mt">แจ้ง ${thDate(cs.date)}${cs.end?' · คาดว่าหมด '+thDate(cs.end):''}${cs.note?' · '+esc(cs.note):''}</div></div><span class="chip ${cs.renewed?'ok':'warn'}">${cs.renewed?'ต่อแล้ว':'ยังไม่ต่อ'}</span></div>`).join('')}</div>` : ''}
     <div class="card"><h2>🗓 บันทึก 90 วัน <span class="meta" style="margin-left:auto;font-weight:400">${p.logs.length} ครั้ง</span></h2>${p.logs.length ? p.logs.map(l=>logHtml(l, key)).join('') : '<div class="meta">ยังไม่มีบันทึกใน 90 วัน</div>'}</div>
     ${p.groups.length ? `<div class="card"><h2>👥 กิจกรรมกลุ่ม 90 วัน</h2>${p.groups.map(g=>`<div class="meta" style="padding:3px 0">${thDate(g.date)} · ${esc(g.title)}</div>`).join('')}</div>` : ''}
   </main>`;
-  window.scrollTo(0,0);
 }
 function canEdit(l){ return ME.role !== 'นักกายภาพ' || (DATA && l.date === DATA.today); }
 function logHtml(l, key){
@@ -265,7 +282,7 @@ function editPlan(key){
 async function savePlan(key){
   const fields = {}; PLAN_FIELDS.forEach((k,i)=>fields[k] = $('pf'+i).value);
   $('psave').disabled = true; $('psave').textContent = 'กำลังบันทึก…';
-  try{ await api('savePlan', {key, fields}); delete PCACHE[key]; if (DATA) DATA.at = 0; toast('บันทึกแผนแล้ว'); openPatient(key, true); }
+  try{ await api('savePlan', {key, fields}); delete PCACHE[key]; ptDrop(key); if (DATA) DATA.at = 0; toast('บันทึกแผนแล้ว'); openPatient(key, true); }
   catch(e){ $('perr').innerHTML = errHtml(e); $('psave').disabled = false; $('psave').textContent = 'บันทึกแผน'; }
 }
 
@@ -395,7 +412,7 @@ async function submitRecord(){
     progress('กำลังบันทึกข้อมูล…', 100);
     const body = {id:F.id, patient:F.patient, date:F.date, kind:F.kind, fmt:F.fmt, msg:F.msg, send:F.send, photos, videos};
     await api(F.mode==='edit'?'editLog':'saveLog', body);
-    const key = F.patient; F = null; lsSet('uwc_physio_draft', null); delete PCACHE[key]; if (DATA) DATA.at = 0;
+    const key = F.patient; F = null; lsSet('uwc_physio_draft', null); delete PCACHE[key]; ptDrop(key); if (DATA) DATA.at = 0;
     toast('บันทึกแล้ว ✅'); openPatient(key, true);
   }catch(e){ $('ferr').innerHTML = errHtml(e); $('fprog').innerHTML = ''; btn.disabled = false; btn.textContent = 'ลองบันทึกอีกครั้ง'; }
 }
