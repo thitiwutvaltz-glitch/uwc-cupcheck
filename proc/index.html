@@ -101,6 +101,26 @@ const attr = s => esc(s).replace(/\\/g,'\\\\');
 const lsGet = k => { try{ return localStorage.getItem(k); }catch(e){ return null; } };
 const lsSet = (k,v) => { try{ v==null ? localStorage.removeItem(k) : localStorage.setItem(k,v); }catch(e){} };
 const LSP = 'uwc_proc_';
+/* หน้าที่เคยเปิด: เก็บผลล่าสุดในเครื่อง เปิดซ้ำแสดงทันที แล้วค่อยอัปเดตจากระบบ */
+const viewKey = k => LSP + 'v_' + ((ME && ME.sub) || '') + '_' + ((ME && ME.role) || '') + '_' + k;
+const dropView = k => lsSet(viewKey(k), null);
+function viewPut(k, d){
+  const v = JSON.stringify({d, at: Date.now()});
+  try{ localStorage.setItem(viewKey(k), v); }
+  catch(e){ try{ Object.keys(localStorage).filter(x=>x.indexOf(LSP+'v_')===0).forEach(x=>localStorage.removeItem(x)); localStorage.setItem(viewKey(k), v); }catch(e2){} }
+}
+/* key: ชื่อหน้า, fetcher: ดึงจากระบบ, draw(d): วาด, alive(): ยังอยู่หน้านี้ไหม, fail(e): แสดงข้อผิดพลาดเมื่อไม่มีของเดิม */
+async function swr(key, fetcher, draw, alive, fail){
+  let c = null; try{ c = JSON.parse(lsGet(viewKey(key)) || 'null'); }catch(e){}
+  if (c && c.d && alive()) draw(c.d, true);
+  try{
+    const d = await fetcher();
+    const same = c && JSON.stringify(c.d) === JSON.stringify(d);
+    viewPut(key, d);
+    if (!same && alive()) draw(d, false);
+    return d;
+  }catch(e){ if (!alive()) return null; if (c && c.d) toast(e.message); else fail(e); return null; }
+}
 const dropBoot = () => { try{ Object.keys(localStorage).filter(k=>k.indexOf(LSP+'boot_')===0).forEach(k=>localStorage.removeItem(k)); }catch(e){} };
 const TH_M = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
 const thDate = ymd => { const m = String(ymd||'').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${+m[3]} ${TH_M[+m[2]-1]} ${(+m[1]+543)%100}` : ''; };
@@ -115,7 +135,7 @@ const baht = n => (n === '' || n == null) ? '—' : Number(n).toLocaleString('th
 const lvlCls = l => /ด่วน/.test(l) ? 'lvl-u' : /Admit/.test(l) ? 'lvl-a' : 'lvl-w';
 
 let ME = null, BRANCH = '', DATA = null, TAB = 'home', Q = '';
-let PCACHE = {};
+let PCACHE = {}, CURP = '';
 const money = () => ME && (ME.role === 'CS' || ME.role === 'แอดมิน');
 const isAdmin = () => ME && ME.role === 'แอดมิน';
 const isCS = () => ME && ME.role === 'CS';
@@ -230,7 +250,13 @@ function bootLocal(){
   let c = null; try{ c = JSON.parse(lsGet(LSP+'boot_' + BRANCH) || 'null'); }catch(e){}
   return c && c.today === todayBkk() && Array.isArray(c.patients) && c.me && c.me.role === ME.role ? Object.assign(c, {branch: BRANCH, at: 0, stale: true}) : null;
 }
-async function ensureBoot(){ if (!DATA || DATA.branch !== BRANCH){ const c = bootLocal(); if (c) DATA = c; } if (!DATA || DATA.branch !== BRANCH || !DATA.at) { try{ await loadBoot(true); }catch(e){ if (!DATA) throw e; } } return DATA; }
+let BOOTP = null;
+function bootBg(){ if (!BOOTP) BOOTP = loadBoot(true).catch(()=>{}).finally(()=>{ BOOTP = null; }); return BOOTP; }
+async function ensureBoot(){
+  if (!DATA || DATA.branch !== BRANCH){ const c = bootLocal(); if (c) DATA = c; }
+  if (DATA && DATA.branch === BRANCH){ if (!DATA.at || Date.now() - DATA.at > 60000) bootBg(); return DATA; }
+  await loadBoot(true); return DATA;
+}
 const ptOf = key => (DATA && DATA.patients.find(p=>p.key===key)) || {key, name: nameOf(key)};
 
 /* รูป: ย่อในเครื่องก่อนส่ง */
@@ -308,13 +334,13 @@ let DAY = '';
 async function openDay(date){
   DAY = date || DAY || todayBkk();
   $('app').innerHTML = head('หัตถการรายวัน', '', `go('${TAB}')`) + `<main>${brBar()}<div class="grid2"><input type="date" id="dd" value="${DAY}" max="${todayBkk()}" onchange="openDay(this.value)"><button class="btn ghost sm" onclick="openDay(addDays(DAY,-1))">‹ วันก่อน</button></div><div id="dayl"><div class="center"><div class="spin"></div></div></div></main>`;
-  try{
-    const r = await api('day', {branch: BRANCH, date: DAY});
+  const date0 = DAY, br0 = BRANCH;
+  await swr('d_' + br0 + '_' + date0, () => api('day', {branch: br0, date: date0}), r => {
     const by = {}; r.items.forEach(x => (by[x.patient] = by[x.patient] || []).push(x));
     const total = r.items.reduce((s,x)=>s+(+x.fee||0),0);
     $('dayl').innerHTML = `<div class="meta" style="margin-bottom:8px">${thDate(r.date)} · ${r.items.length} รายการ · ${Object.keys(by).length} คน${money()?` · รวม <span class="money">${baht(total)}</span> บาท`:''}</div>` +
       (Object.keys(by).length ? `<div class="list">${Object.keys(by).sort().map(k=>`<div class="row" onclick="openPatient('${attr(k)}')"><div><div class="nm">${esc(ptOf(k).name)}</div><div class="mt">${esc(by[k].map(x=>x.item+(x.qty>1?' ×'+x.qty:'')).join(', '))}</div><div class="mt">${esc([...new Set(by[k].map(x=>x.nurse))].join(', '))}</div></div>${money()?`<span class="money">${baht(by[k].reduce((s,x)=>s+(+x.fee||0),0))}</span>`:''}</div>`).join('')}</div>` : '<div class="card meta">ไม่มีบันทึกวันนี้</div>');
-  }catch(e){ $('dayl').innerHTML = errHtml(e); }
+  }, () => $('dayl') && DAY === date0 && BRANCH === br0, e => { $('dayl').innerHTML = errHtml(e); });
 }
 
 /* ---------------- บันทึกหัตถการ ---------------- */
@@ -388,7 +414,7 @@ async function saveVisit(){
   const b = $('fsave'); b.disabled = true; b.textContent = 'กำลังบันทึก…'; $('ferr').innerHTML = '';
   try{
     await api('saveVisit', {visit: F.visit, patient: F.patient, nurse: F.nurse, date: F.date, note: F.note, items: F.items.map(x=>({id:x.id, item:x.item, qty:x.qty, rel:x.rel, charge:x.charge, note:x.note, photos:x.photos}))});
-    clearDraft(); toast('บันทึกแล้ว'); const pk = F.patient; F = null; DATA.at = 0; dropBoot();
+    clearDraft(); toast('บันทึกแล้ว'); const pk = F.patient; F = null; DATA.at = 0; dropBoot(); delete PCACHE[pk]; dropView('p_' + pk); dropView('d_' + BRANCH + '_' + todayBkk());
     go('home');
   }catch(e){ $('ferr').innerHTML = errHtml(e); b.disabled = false; b.textContent = 'บันทึก'; }
 }
@@ -423,10 +449,10 @@ function filterPeople(q){ q = q.trim().toLowerCase(); document.querySelectorAll(
 async function openPatient(key){
   const p = ptOf(key);
   $('app').innerHTML = head(esc(p.name), esc([p.zone?'Zone '+p.zone:'', p.uwc].filter(Boolean).join(' · ')), `go('${TAB}')`) + `<main id="pm"><div class="center"><div class="spin"></div></div></main>`;
-  try{
-    const r = PCACHE[key] && Date.now() - PCACHE[key].at < 60000 ? PCACHE[key] : Object.assign(await api('patient', {key}), {at: Date.now()});
-    PCACHE[key] = r; drawPatient(key, r);
-  }catch(e){ $('pm').innerHTML = errHtml(e); }
+  CURP = key;
+  if (PCACHE[key] && Date.now() - PCACHE[key].at < 60000){ drawPatient(key, PCACHE[key]); return; }
+  await swr('p_' + key, () => api('patient', {key}), r => { PCACHE[key] = Object.assign({}, r, {at: Date.now()}); drawPatient(key, r); },
+    () => $('pm') && CURP === key, e => { $('pm').innerHTML = errHtml(e); });
 }
 function drawPatient(key, r){
   const days = {}; r.items.forEach(x => (days[x.date] = days[x.date] || []).push(x));
@@ -470,7 +496,7 @@ function drawEdit(){
 async function editPhoto(s){ s = Math.min(s, F.photos.length); try{ toast('กำลังส่งรูป…'); const p = await uploadPhoto('log', F.id, s+1); if (p){ F.photos[s] = p; saveDraft(); drawEdit(); } }catch(e){ toast(e.message); } }
 async function saveEdit(){
   const b = $('fsave'); b.disabled = true; b.textContent = 'กำลังบันทึก…';
-  try{ await api('editItem', {id:F.id, qty:F.qty, rel:F.rel, charge:F.charge, note:F.note, photos:F.photos}); const k = F.patient; clearDraft(); F = null; delete PCACHE[k]; DATA && (DATA.at = 0); dropBoot(); toast('แก้ไขแล้ว'); openPatient(k); }
+  try{ await api('editItem', {id:F.id, qty:F.qty, rel:F.rel, charge:F.charge, note:F.note, photos:F.photos}); const k = F.patient; clearDraft(); F = null; delete PCACHE[k]; dropView('p_' + k); DATA && (DATA.at = 0); dropBoot(); toast('แก้ไขแล้ว'); openPatient(k); }
   catch(e){ $('ferr').innerHTML = errHtml(e); b.disabled = false; b.textContent = 'บันทึกการแก้ไข'; }
 }
 
@@ -486,15 +512,15 @@ function roundItem(x){
 async function renderRounds(){
   try{ await ensureBoot(); }catch(e){}
   $('app').innerHTML = head('เยี่ยมไข้', '3 วันล่าสุด') + `<main>${brBar()}${isCS()?'':`<button class="btn" onclick="newRound()">＋ บันทึกเยี่ยมไข้</button>`}<div id="rl"><div class="center"><div class="spin"></div></div></div></main>`;
-  try{
-    const r = await api('rounds', {branch: BRANCH, days: 3}); RCACHE = r;
+  const br0 = BRANCH;
+  await swr('r_' + br0, () => api('rounds', {branch: br0, days: 3}), r => { RCACHE = r;
     const by = {}; r.rounds.forEach(x => (by[x.patient] = by[x.patient] || []).push(x));
     const keys = Object.keys(by).sort((a,b)=>{ const u = k => /ด่วน|Admit/.test(by[k][0].level) ? 0 : 1; return u(a)-u(b) || (by[a][0].saved < by[b][0].saved ? 1 : -1); });
     const watchNow = keys.filter(k => by[k][0].watch.length || /ด่วน|Admit/.test(by[k][0].level));
     $('rl').innerHTML = (keys.length ? keys.map(k=>`<div class="card"><h2 onclick="openPatient('${attr(k)}')" style="cursor:pointer">${esc(ptOf(k).name)} <span class="meta" style="margin-left:auto;font-weight:400">›</span></h2>${by[k].slice(0,3).map(roundItem).join('')}</div>`).join('') : '<div class="card meta">ยังไม่มีบันทึกเยี่ยมไข้ 3 วันนี้</div>')
       + (watchNow.length ? `<button class="btn line" onclick="shareWatch()">ส่งรายชื่อเฝ้าระวังเข้า LINE</button>` : '');
     loadThumbs();
-  }catch(e){ $('rl').innerHTML = errHtml(e); }
+  }, () => $('rl') && TAB === 'round' && BRANCH === br0, e => { $('rl').innerHTML = errHtml(e); });
 }
 function shareWatch(){
   const by = {}; (RCACHE.rounds||[]).forEach(x => { if (!by[x.patient]) by[x.patient] = x; });
@@ -526,7 +552,7 @@ function togWatch(i){ const w = WATCH[i], k = F.watch.indexOf(w); k >= 0 ? F.wat
 async function roundPhoto(){ try{ toast('กำลังส่งรูป…'); const p = await uploadPhoto('visit', F.id, 1); if (p){ F.photo = p; saveDraft(); drawRoundForm(); } }catch(e){ toast(e.message); } }
 async function saveRound(){
   const b = $('fsave'); b.disabled = true; b.textContent = 'กำลังบันทึก…'; $('ferr').innerHTML = '';
-  try{ await api('saveRound', F); const k = F.patient; clearDraft(); F = null; delete PCACHE[k]; DATA.at = 0; dropBoot(); toast('บันทึกแล้ว'); go('round'); }
+  try{ await api('saveRound', F); const k = F.patient; clearDraft(); F = null; delete PCACHE[k]; dropView('p_' + k); DATA.at = 0; dropBoot(); dropView('r_' + BRANCH); toast('บันทึกแล้ว'); go('round'); }
   catch(e){ $('ferr').innerHTML = errHtml(e); b.disabled = false; b.textContent = 'บันทึก'; }
 }
 
@@ -558,13 +584,13 @@ let DOCS = null;
 async function openDoc(){
   try{ await ensureBoot(); }catch(e){}
   $('app').innerHTML = head('แพทย์เยี่ยม', '60 วันล่าสุด', `go('more')`) + `<main>${brBar()}${isCS()?'':`<button class="btn" onclick="newDocRound()">＋ เพิ่มรอบแพทย์เยี่ยม</button>`}<div id="dl"><div class="center"><div class="spin"></div></div></div></main>`;
-  try{
-    DOCS = await api('docRounds', {branch: BRANCH});
+  const br0 = BRANCH;
+  await swr('doc_' + br0, () => api('docRounds', {branch: br0}), r => { DOCS = r;
     $('dl').innerHTML = DOCS.rounds.length ? DOCS.rounds.map(r=>`<div class="card"><h2>${thDate(r.date)} · ${esc(r.doctor)}<span class="chip" style="margin-left:auto">${r.patients.length} คน</span></h2><div class="meta">พยาบาล ${esc(r.nurse)}</div>
       ${r.patients.map(x=>`<div class="it"><div class="hd"><b>${esc(ptOf(x.patient).name)}</b><span class="chip ${x.send?'teal':''}">${x.send?(x.sendStatus?esc(x.sendStatus):'รอส่งญาติ'):'ไม่ส่งญาติ'}</span></div><div class="tx">${esc(x.says)}</div>${x.ask?`<div class="tx">สอบถามญาติ: ${esc(x.ask)}</div>`:''}${thumbsHtml(x.photos)}</div>`).join('')}
       ${isCS()?'':`<button class="btn sec sm" style="margin-top:8px" onclick="newDocPatient('${r.id}')">＋ เพิ่มผู้ป่วยในรอบนี้</button>`}</div>`).join('') : '<div class="card meta">ยังไม่มีรอบแพทย์เยี่ยม</div>';
     loadThumbs();
-  }catch(e){ $('dl').innerHTML = errHtml(e); }
+  }, () => $('dl') && BRANCH === br0, e => { $('dl').innerHTML = errHtml(e); });
 }
 function newDocRound(){
   const nurses = [...new Set([ME.name].concat(DATA.nurses||[]))], docs = (DOCS && DOCS.doctors) || [];
@@ -578,7 +604,7 @@ function newDocRound(){
 async function saveDocRound(){
   const b = $('drs'); b.disabled = true;
   const rid = hexId();
-  try{ const r = await api('saveDocRound', {id: rid, branch: BRANCH, date: $('drd').value, doctor: $('drn').value, nurse: $('drp').value}); closeSheet(); toast('เพิ่มรอบแล้ว'); await openDoc(); newDocPatient(r.id || rid); }
+  try{ const r = await api('saveDocRound', {id: rid, branch: BRANCH, date: $('drd').value, doctor: $('drn').value, nurse: $('drp').value}); closeSheet(); toast('เพิ่มรอบแล้ว'); dropView('doc_' + BRANCH); await openDoc(); newDocPatient(r.id || rid); }
   catch(e){ $('drerr').innerHTML = errHtml(e); b.disabled = false; }
 }
 function newDocPatient(rid){
@@ -601,27 +627,29 @@ function drawDocPatient(){
 async function docPhoto(s){ s = Math.min(s, F.photos.length); try{ toast('กำลังส่งรูป…'); const p = await uploadPhoto('doc', F.id, s+1); if (p){ F.photos[s] = p; saveDraft(); drawDocPatient(); } }catch(e){ toast(e.message); } }
 async function saveDocPatient(){
   const b = $('fsave'); b.disabled = true; b.textContent = 'กำลังบันทึก…'; $('ferr').innerHTML = '';
-  try{ await api('saveDocPatient', F); const k = F.patient; clearDraft(); F = null; delete PCACHE[k]; toast('บันทึกแล้ว'); openDoc(); }
+  try{ await api('saveDocPatient', F); const k = F.patient; clearDraft(); F = null; delete PCACHE[k]; dropView('p_' + k); dropView('doc_' + BRANCH); toast('บันทึกแล้ว'); openDoc(); }
   catch(e){ $('ferr').innerHTML = errHtml(e); b.disabled = false; b.textContent = 'บันทึก'; }
 }
 
 /* ---------------- เวรประจำวัน ---------------- */
 async function openShifts(){
   $('app').innerHTML = head('เวรประจำวัน', '14 วันล่าสุด', `go('more')`) + `<main>${brBar()}<div id="sl"><div class="center"><div class="spin"></div></div></div></main>`;
-  try{
-    const r = await api('shifts', {branch: BRANCH});
+  const br0 = BRANCH;
+  await swr('sh_' + br0, () => api('shifts', {branch: br0}), r => {
+    const tbl = r.shifts.length ? `<div class="card"><table class="t"><tr><th>วันที่</th><th>เวร</th><th>พยาบาล</th><th>ผู้ดูแล</th></tr>${r.shifts.map(x=>`<tr><td>${thDate(x.date)}</td><td>${SHIFT_TH[x.shift]||esc(x.shift)}</td><td>${esc(x.nurses)}</td><td>${esc(x.aides)}</td></tr>`).join('')}</table></div>` : '<div class="card meta">ยังไม่มีบันทึกเวร</div>';
+    if ($('sht')){ $('sht').innerHTML = tbl; return; }
     $('sl').innerHTML = (isCS() ? '' : `<div class="card"><h2>บันทึกเวร</h2>
       <div class="grid2"><input type="date" id="shd" value="${todayBkk()}" min="${addDays(todayBkk(),-3)}" max="${todayBkk()}"><div class="seg" id="shs">${['Day','Night'].map(s=>`<button class="${r.shiftNow===s?'on':''}" data-s="${s}" onclick="document.querySelectorAll('#shs button').forEach(b=>b.classList.toggle('on',b===this))">${SHIFT_TH[s]}</button>`).join('')}</div></div>
       <div class="grid2" style="margin-top:8px"><div><label class="f">พยาบาล (คน)</label><input type="number" id="shn" min="0" inputmode="numeric"></div><div><label class="f">ผู้ดูแล (คน)</label><input type="number" id="sha" min="0" inputmode="numeric"></div></div>
       <div id="sherr" style="margin-top:8px"></div><button class="btn" style="margin-top:8px" id="shb" onclick="saveShift()">บันทึก</button></div>`)
-      + (r.shifts.length ? `<div class="card"><table class="t"><tr><th>วันที่</th><th>เวร</th><th>พยาบาล</th><th>ผู้ดูแล</th></tr>${r.shifts.map(x=>`<tr><td>${thDate(x.date)}</td><td>${SHIFT_TH[x.shift]||esc(x.shift)}</td><td>${esc(x.nurses)}</td><td>${esc(x.aides)}</td></tr>`).join('')}</table></div>` : '<div class="card meta">ยังไม่มีบันทึกเวร</div>');
-  }catch(e){ $('sl').innerHTML = errHtml(e); }
+      + `<div id="sht">${tbl}</div>`;
+  }, () => $('sl') && BRANCH === br0, e => { $('sl').innerHTML = errHtml(e); });
 }
 async function saveShift(){
   const b = $('shb'), on = document.querySelector('#shs button.on'); b.disabled = true;
   try{
     if ($('shn').value === '' || $('sha').value === '') throw new Error('ใส่จำนวนพยาบาลและผู้ดูแล');
-    await api('saveShift', {id: hexId(), branch: BRANCH, date: $('shd').value, shift: on ? on.dataset.s : '', nurses: $('shn').value, aides: $('sha').value}); toast('บันทึกแล้ว'); openShifts();
+    await api('saveShift', {id: hexId(), branch: BRANCH, date: $('shd').value, shift: on ? on.dataset.s : '', nurses: $('shn').value, aides: $('sha').value}); dropView('sh_' + BRANCH); toast('บันทึกแล้ว'); openShifts();
   }catch(e){ $('sherr').innerHTML = errHtml(e); b.disabled = false; }
 }
 
@@ -630,11 +658,11 @@ let INCS = null;
 async function openInc(){
   try{ await ensureBoot(); }catch(e){}
   $('app').innerHTML = head('อุบัติการณ์', '1 ปีล่าสุด', `go('more')`) + `<main>${brBar()}${isCS()?'':`<button class="btn" onclick="newInc()">＋ รายงานอุบัติการณ์</button>`}<div id="il"><div class="center"><div class="spin"></div></div></div></main>`;
-  try{
-    INCS = await api('incidents', {branch: BRANCH});
+  const br0 = BRANCH;
+  await swr('inc_' + br0, () => api('incidents', {branch: br0}), r => { INCS = r;
     const open = INCS.incidents.filter(x=>x.status!=='ปิดเรื่อง');
     $('il').innerHTML = INCS.incidents.length ? `<div class="meta" style="margin-bottom:8px">ยังไม่ปิดเรื่อง ${open.length} · ทั้งหมด ${INCS.incidents.length}</div><div class="list">${INCS.incidents.map(x=>`<div class="row" onclick="showInc('${x.id}')"><div><div class="nm">${esc(x.type)} · ${esc(ptOf(x.patient).name)}</div><div class="mt">${thDate(x.date)} ${esc(x.time.slice(0,5))} · ${esc(x.level)}</div></div><span class="chip ${x.status==='ปิดเรื่อง'?'ok':x.status==='รายงานแล้ว'?'bad':'warn'}">${esc(x.status||'รายงานแล้ว')}</span></div>`).join('')}</div>` : '<div class="card meta">ไม่มีอุบัติการณ์ในปีนี้</div>';
-  }catch(e){ $('il').innerHTML = errHtml(e); }
+  }, () => $('il') && BRANCH === br0, e => { $('il').innerHTML = errHtml(e); });
 }
 function showInc(id){
   const x = INCS.incidents.find(y=>y.id===id); if (!x) return;
@@ -654,7 +682,7 @@ function showInc(id){
 }
 async function updInc(id){
   const b = $('iub'); b.disabled = true;
-  try{ await api('updIncident', {id, status: $('ist').value, cause: $('ica').value, fix: $('ifx').value, report: $('irp').value}); closeSheet(); toast('บันทึกแล้ว'); openInc(); }
+  try{ await api('updIncident', {id, status: $('ist').value, cause: $('ica').value, fix: $('ifx').value, report: $('irp').value}); closeSheet(); dropView('inc_' + BRANCH); toast('บันทึกแล้ว'); openInc(); }
   catch(e){ $('iuerr').innerHTML = errHtml(e); b.disabled = false; }
 }
 const INC_TYPES = ['ล้ม','แผลกดทับใหม่','ความคลาดเคลื่อนทางยา','สำลัก','อื่นๆ'], INC_LEVELS = ['ไม่บาดเจ็บ','บาดเจ็บเล็กน้อย','บาดเจ็บต้องส่งโรงพยาบาล'], INC_REPORT = ['ไม่ต้องรายงาน','ต้องรายงาน','รายงานแล้ว'];
@@ -680,7 +708,7 @@ function drawIncForm(){
 async function incPhoto(){ try{ toast('กำลังส่งรูป…'); const p = await uploadPhoto('inc', F.id, 1); if (p){ F.photo = p; saveDraft(); drawIncForm(); } }catch(e){ toast(e.message); } }
 async function saveInc(){
   const b = $('fsave'); b.disabled = true; b.textContent = 'กำลังบันทึก…'; $('ferr').innerHTML = '';
-  try{ await api('saveIncident', F); clearDraft(); F = null; toast('บันทึกแล้ว'); openInc(); }
+  try{ await api('saveIncident', F); clearDraft(); F = null; dropView('inc_' + BRANCH); toast('บันทึกแล้ว'); openInc(); }
   catch(e){ $('ferr').innerHTML = errHtml(e); b.disabled = false; b.textContent = 'บันทึก'; }
 }
 
