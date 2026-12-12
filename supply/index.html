@@ -83,6 +83,9 @@ table.t{width:100%;border-collapse:collapse;font-size:14px}table.t th,table.t td
 .qty{display:flex;align-items:center;gap:8px}.qty button{width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:#fff;font-size:20px;cursor:pointer}.qty span{min-width:30px;text-align:center;font-weight:700;font-size:17px}
 .lvl-u{border-left:4px solid var(--bad)}.lvl-a{border-left:4px solid #7C3AED}.lvl-w{border-left:4px solid #F59E0B}
 .money{color:var(--teal);font-weight:600}
+.ph{min-height:90px;border-radius:12px;background:var(--pri-3);display:flex;align-items:center;justify-content:center;overflow:hidden;cursor:zoom-in}.ph img{width:100%;max-height:260px;object-fit:cover;display:block}
+.phpick{display:flex;flex-direction:column;gap:6px;align-items:flex-start}.phpick img{max-width:100%;max-height:220px;border-radius:12px;display:block}
+.phbig{position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:200;display:flex;align-items:center;justify-content:center;padding:12px;cursor:zoom-out}.phbig img{max-width:100%;max-height:100%;border-radius:8px}
 .cb{width:24px;height:24px;border-radius:7px;border:1.5px solid #b9c2be;display:inline-flex;align-items:center;justify-content:center;flex:none;color:#fff;font-weight:700;font-size:14px;cursor:pointer}.cb.on{background:var(--pri);border-color:var(--pri)}
 .list .cat{background:var(--pri-3);color:var(--pri);font-size:13px;font-weight:600;padding:6px 14px}
 .cntin{display:flex;gap:6px;margin-top:6px}.cntin input{min-width:0;padding:8px 10px;font-size:15px}
@@ -264,13 +267,13 @@ function brBar(){ return ME.stores.length > 1 ? `<div class="brbar" onclick="pic
 function bootLocal(){
   if (BOOT) return BOOT;
   let c = null; try{ c = JSON.parse(lsGet(LSP+'boot_' + subOf()) || 'null'); }catch(e){}
-  if (c && Array.isArray(c.items) && c.v === 2 && !!c.price === !!price()) BOOT = c;
+  if (c && Array.isArray(c.items) && c.v === 3 && !!c.price === !!price()) BOOT = c;
   return BOOT;
 }
 let BOOTP = null, BOOT_AT = 0;
 function ensureBoot(force){
   if (BOOT && !force && Date.now() - BOOT_AT < 300000) return Promise.resolve(BOOT);
-  if (!BOOTP) BOOTP = api('boot').then(r => { r.v = 2; r.price = !!price(); BOOT = r; BOOT_AT = Date.now(); lsSet(LSP+'boot_' + subOf(), JSON.stringify(r)); return r; }).finally(() => { BOOTP = null; });
+  if (!BOOTP) BOOTP = api('boot').then(r => { r.v = 3; r.price = !!price(); BOOT = r; BOOT_AT = Date.now(); lsSet(LSP+'boot_' + subOf(), JSON.stringify(r)); return r; }).finally(() => { BOOTP = null; });
   return BOOT ? Promise.resolve(BOOT) : BOOTP;
 }
 const itemOf = id => (BOOT && BOOT.items.find(x => x.id === id)) || {id, name:id, unit:''};
@@ -299,7 +302,7 @@ function failBox(title, retry){ return e => { $('app').innerHTML = head(title) +
 /* ฟอร์มที่กรอกค้าง: เก็บในเครื่อง ปิดแอปแล้วเปิดใหม่ยังอยู่ */
 let F = null, dT = 0;
 function saveDraft(){ clearTimeout(dT); dT = setTimeout(saveDraftNow, 400); }
-function saveDraftNow(){ if (F) lsSet(LSP+'draft', JSON.stringify({f:F, st:STORE, at:Date.now()})); }
+function saveDraftNow(){ if (F) lsSet(LSP+'draft', JSON.stringify({f:F, st:STORE, at:Date.now()}, (k,v) => k.indexOf('_ph') === 0 ? undefined : v)); }
 function clearDraft(){ lsSet(LSP+'draft', null); }
 function restoreDraft(){
   let d = null; try{ d = JSON.parse(lsGet(LSP+'draft') || 'null'); }catch(e){}
@@ -309,6 +312,38 @@ function restoreDraft(){
   return true;
 }
 const FORMS = {};
+
+/* ---------------- รูปภาพ: ย่อในเครื่องก่อนส่ง เก็บในโฟลเดอร์เดียวกับแอปเดิม ---------------- */
+function pickPhoto(cb){
+  const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*';
+  inp.onchange = () => { const f = inp.files && inp.files[0]; if (!f) return; shrinkPhoto(f).then(cb).catch(e => toast('อ่านรูปไม่ได้: ' + e.message)); };
+  inp.click();
+}
+function shrinkPhoto(file){
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => {
+      const max = 1280, k = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement('canvas');
+      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+      res(c.toDataURL('image/jpeg', 0.8));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('ไฟล์ไม่ใช่รูป')); };
+    img.src = url;
+  });
+}
+const PHC = {};
+function phBox(path, label){ return path ? `<div class="ph" data-ph="${esc(path)}" onclick="phBig(this.dataset.ph)"><span class="meta">กำลังโหลดรูป…</span></div>${label?`<div class="meta">${esc(label)}</div>`:''}` : ''; }
+function phLoad(){
+  document.querySelectorAll('.ph[data-ph]:not([data-ok])').forEach(el => {
+    el.dataset.ok = 1; const p = el.dataset.ph;
+    const show = d => { el.innerHTML = `<img src="data:${d.mime};base64,${d.data}" alt="">`; };
+    if (PHC[p]) return show(PHC[p]);
+    (PHC['_' + p] = PHC['_' + p] || api('photo', {path: p, size: 900})).then(d => { PHC[p] = d; show(d); }).catch(e => { el.innerHTML = `<span class="meta">โหลดรูปไม่ได้: ${esc(e.message)}</span>`; delete PHC['_' + p]; });
+  });
+}
+function phBig(p){ const d = PHC[p]; if (!d) return; const w = document.createElement('div'); w.className = 'phbig'; w.onclick = () => w.remove(); w.innerHTML = `<img src="data:${d.mime};base64,${d.data}" alt="">`; document.body.appendChild(w); }
+function phPick(field, redraw){ return `<div class="phpick">${F[field] ? `<img src="${F[field]}" alt=""><button class="chip" onclick="F['${field}']='';${redraw}()">ลบรูป</button>` : `<button class="btn ghost" onclick="pickPhoto(d=>{F['${field}']=d;${redraw}()})">📷 แนบรูป</button>`}</div>`; }
 
 /* ---------------- ตัวเลือกของ / คนไข้ ---------------- */
 let PICK = null;
@@ -515,6 +550,7 @@ function drawStock(){
     </div>
     <div class="seg">${[['all','ทั้งหมด'],['low','ใกล้หมด'],['due','ถึงรอบนับ'],['exp','หมดอายุ']].map(x=>`<button class="${SK.f===x[0]?'on':''}" onclick="SK.f='${x[0]}';drawStock()">${x[1]}</button>`).join('')}</div>
     <input class="search" placeholder="🔍 ค้นหาของ" value="${esc(SK.q)}" oninput="SK.q=this.value;clearTimeout(window._kq);window._kq=setTimeout(drawStockList,250)">
+    <button class="btn ghost" onclick="stockCsv()">⬇️ ส่งออก Excel (ตารางสต็อก${SK.f==='all'?'':' ที่กรองอยู่'})</button>
     ${SK.f!=='exp'?`<div class="toggle" onclick="SK.count=!SK.count;drawStock()"><div><b>โหมดนับสต็อก</b><div class="meta">กรอกจำนวนที่นับได้หลายรายการแล้วบันทึกทีเดียว</div></div><div class="sw ${SK.count?'on':''}"></div></div>`:''}
     <div id="klist"></div>
     ${SK.count && SK.f!=='exp' ? `<button class="btn" onclick="saveCount(this)">บันทึกการนับ (<span id="kn">${Object.keys(SK.cnt).length}</span> รายการ)</button><div class="meta">ระบบปรับยอดให้ภายใน 1-2 นาทีหลังบันทึก เหมือนนับในแอปเดิม</div>` : ''}
@@ -536,6 +572,24 @@ function drawStockList(){
     return h + `<div class="row" ${SK.count?'style="cursor:default"':`onclick="openStockItem(${i})"`}><div style="min-width:0;flex:1"><div class="nm">${esc(r.name)}</div><div class="mt">ขั้นต่ำ ${fmtN(r.min)}${r.fill?' · เติมถึง '+fmtN(r.fill):''}${r.last?' · นับล่าสุด '+thDate(r.last):' · ยังไม่เคยนับ'}${price()&&r.value?` · ฿${baht(r.value)}`:''}</div>
       ${SK.count?`<div class="cntin"><input type="number" inputmode="decimal" placeholder="นับได้ (${esc(r.unit)})" value="${c.qty??''}" oninput="setCnt('${r.id}','qty',this.value)">${r.bigN>0?`<input type="number" inputmode="decimal" placeholder="${esc(r.big)} (×${r.bigN})" value="${c.big??''}" oninput="setCnt('${r.id}','big',this.value)">`:''}${r.subN>0?`<input type="number" inputmode="decimal" placeholder="${esc(r.sub)}" value="${c.sub??''}" oninput="setCnt('${r.id}','sub',this.value)">`:''}</div>`:''}</div>
       <div style="text-align:right"><b style="font-size:18px;color:${r.qty<0?'var(--bad)':r.low?'var(--warn)':'inherit'}">${fmtN(r.qty)}</b><div class="mt">${esc(r.unit)}</div>${r.due&&!SK.count?'<span class="chip">ถึงรอบนับ</span>':''}</div></div>`; }).join('')}</div>${list.length>300?'<div class="meta">แสดง 300 รายการแรก ค้นหาเพื่อดูรายการอื่น</div>':''}` : '<div class="card meta">ไม่มีรายการ</div>';
+}
+function stockCsv(){
+  const d = SK.d; if (!d) return;
+  const q = SK.q.trim().toLowerCase(), cell = v => { v = String(v ?? ''); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+  let rows, head;
+  if (SK.f === 'exp'){
+    head = ['รหัส','ชื่อของ','วันหมดอายุ','เลขล็อต','เหลืออีก (วัน)'];
+    rows = (d.expiring || []).filter(x => !q || x.name.toLowerCase().includes(q)).map(x => [x.item, x.name, x.exp, x.lot, x.days]);
+  } else {
+    head = ['รหัส','ชื่อของ','หมวด','คงเหลือ','หน่วย','ขั้นต่ำ', ...(d.store !== 'พระราม 3' ? ['เติมถึง'] : []), 'ใกล้หมด','นับล่าสุด','ถึงรอบนับ', ...(price() ? ['มูลค่า (บาท)'] : [])];
+    rows = (d.rows || []).filter(r => (SK.f === 'all' || (SK.f === 'low' && r.low) || (SK.f === 'due' && r.due)) && (!q || r.name.toLowerCase().includes(q) || r.id.toLowerCase() === q))
+      .map(r => [r.id, r.name, r.cat, r.qty, r.unit, r.min, ...(d.store !== 'พระราม 3' ? [r.fill || ''] : []), r.low ? 'ใช่' : '', r.last, r.due ? 'ใช่' : '', ...(price() ? [r.value ?? ''] : [])]);
+  }
+  const csv = '﻿' + [head, ...rows].map(r => r.map(cell).join(',')).join('\r\n');
+  const name = `สต็อก_${d.store}_${todayBkk()}${SK.f==='all'?'':'_'+SK.f}.csv`;
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], {type: 'text/csv;charset=utf-8'})); a.download = name;
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+  toast(`ส่งออก ${rows.length} รายการ (เปิดด้วย Excel ได้)`);
 }
 function setCnt(id, k, v){ const c = SK.cnt[id] = SK.cnt[id] || {}; if (v === '') delete c[k]; else c[k] = +v; if (!Object.keys(c).length) delete SK.cnt[id]; const n = $('kn'); if (n) n.textContent = Object.keys(SK.cnt).length; }
 async function saveCount(btn){
@@ -633,12 +687,13 @@ SCREENS.more = function(){
       ${price() ? b('💰', 'ค่าใช้จ่ายคนไข้', 'ค่าติดตามไป รพ. ของที่ซื้อให้ สำรองจ่าย', 'openChg()') : ''}
       ${b('🔧', 'แจ้งซ่อม', 'แจ้งและปิดงานซ่อม', 'openRep()')}
       ${b('❄️', 'ล้างแอร์ / ซักผ้าม่าน', 'บันทึกรอบล้างแอร์และซักผ้าม่าน', 'openAir()')}
-      ${b('📊', 'สรุปการใช้ของรายเดือน', price() ? 'จำนวนและมูลค่า รายของ รายคน' : 'จำนวนที่เบิก รายของ', 'openReport()')}
+      ${b('📊', 'สรุปการใช้ของรายเดือน', price() ? 'จำนวนและมูลค่า รายของ รายคน รายคนไข้' : 'จำนวนที่เบิก รายของ รายคนไข้', 'openReport()')}
+      ${b('📉', 'ส่งไม่ครบ', 'ของที่ส่วนกลางจ่ายแต่สาขาได้รับไม่ครบ', 'openShort()')}
+      ${b('📦', 'รายการของ', 'เพิ่มของใหม่ แก้ชื่อ หน่วย ราคา รูป', 'openItems()')}
       ${b('🕘', 'ใบเบิกล่าสุด', '', 'openWdList()')}
       ${isAdmin() ? b('👥', 'ผู้ใช้', 'อนุมัติ CS และตั้งผู้ดูราคา', 'openUsers()') : ''}
       ${ME.stores.length > 1 ? b('📍', 'เปลี่ยนสาขา', BR_TH[STORE]||STORE, 'pickStore()') : ''}
     </div>
-    <div class="meta">การแนบรูป (ใบเสร็จ รูปก่อน/หลังซ่อม) ยังทำในแอปเดิม</div>
   </main>`;
 };
 
@@ -704,7 +759,7 @@ function openChg(){
 function drawChg(){
   const open = CHG.filter(c => c.status !== 'คิดแล้ว'), done = CHG.filter(c => c.status === 'คิดแล้ว');
   const by = {}; open.forEach(c => { (by[c.patient] = by[c.patient] || []).push(c); });
-  const row = c => { const i = CHG.indexOf(c); return `<div class="row" style="cursor:default">${c.status!=='คิดแล้ว'?`<span class="cb ${CSEL[c.id]?'on':''}" onclick="CSEL['${c.id}']=!CSEL['${c.id}'];drawChg()">${CSEL[c.id]?'✓':''}</span>`:''}<div style="flex:1;min-width:0"><div class="nm">${esc(c.type)}</div><div class="mt">${thDate(c.day)}${c.detail?' · '+esc(c.detail):''}${c.hosp?' · '+esc(c.hosp):''}${c.shift?' · '+esc(c.shift):''}</div></div><span class="money">${baht(c.total)}</span></div>`; };
+  const row = c => { const i = CHG.indexOf(c); return `<div class="row" style="cursor:default">${c.status!=='คิดแล้ว'?`<span class="cb ${CSEL[c.id]?'on':''}" onclick="CSEL['${c.id}']=!CSEL['${c.id}'];drawChg()">${CSEL[c.id]?'✓':''}</span>`:''}<div style="flex:1;min-width:0" onclick="openChgOne(${i})"><div class="nm">${esc(c.type)}${c.photo?' 🧾':''}</div><div class="mt">${thDate(c.day)}${c.lab?' · '+esc(c.lab)+' '+esc(c.tests.split(' , ').map(t=>t.split(' · ').pop()).join(', ')):''}${c.detail?' · '+esc(c.detail):''}${c.hosp?' · '+esc(c.hosp):''}${c.shift?' · '+esc(c.shift):''}</div></div><span class="money">${baht(c.total)}</span></div>`; };
   const nsel = Object.keys(CSEL).filter(k => CSEL[k]).length;
   $('app').innerHTML = head('ค่าใช้จ่ายคนไข้', 'เก็บเงินกับญาติ', "go('more')") + `<main>${brBar()}
     <button class="btn" onclick="newChg()">＋ เพิ่มค่าใช้จ่าย</button>
@@ -720,29 +775,62 @@ async function chgBill(btn){
   busy(btn, true);
   try{ const r = await api('chgBill', {ids}); toast(`บันทึกคิดเงินแล้ว ${r.n} รายการ`); openChg(); } catch(e){ busy(btn, false); toast(e.message); }
 }
-function newChg(){ F = {kind:'chg', tab:'more', cid: hexId(), type: BOOT.chgTypes[0], patient:'', day: todayBkk(), shift:'ในเวร', hosp:'', staff:'', cost:'', detail:'', note:''}; drawChgForm(); }
-FORMS.chg = () => drawChgForm();
-function chgTotal(){ const f = F, c = +f.cost||0; return f.type === 'ค่าติดตามไป รพ.' ? c + (f.shift === 'ในเวร' ? 300 : 500) : f.type === 'ของใช้ที่ซื้อให้คนไข้' ? Math.round(c*1.3*100)/100 : c; }
-function drawChgForm(){
-  const f = F, hosp = f.type === 'ค่าติดตามไป รพ.';
-  $('app').innerHTML = head('เพิ่มค่าใช้จ่ายคนไข้', BR_TH[STORE]||STORE, "openChg()") + `<main>
-    <div><label class="f">ประเภท</label><div class="chips">${BOOT.chgTypes.map((t,i)=>`<button class="${f.type===t?'on':''}" onclick="F.type=BOOT.chgTypes[${i}];saveDraft();drawChgForm()">${esc(t)}</button>`).join('')}</div></div>
-    <div><label class="f">คนไข้</label><button class="brbar" style="width:100%" onclick="pickPatient(p=>{F.patient=p.name;saveDraft();drawChgForm()})">${f.patient?'👤 <b>'+esc(f.patient)+'</b>':'<span style="margin:0;color:var(--muted)">แตะเพื่อเลือกคนไข้</span>'}<span>เลือก ▾</span></button></div>
-    <div class="grid2"><div><label class="f">วันที่</label><input type="date" value="${f.day}" max="${todayBkk()}" onchange="F.day=this.value;saveDraft()"></div>
-    ${hosp?`<div><label class="f">ช่วงเวลา</label><select onchange="F.shift=this.value;saveDraft();$('ct').textContent=baht(chgTotal())"><option ${f.shift==='ในเวร'?'selected':''}>ในเวร</option><option ${f.shift==='นอกเวร'?'selected':''}>นอกเวร</option></select></div>`:''}
-    ${hosp?`<div><label class="f">โรงพยาบาล</label><input type="text" list="hl" value="${esc(f.hosp)}" oninput="F.hosp=this.value;saveDraft()"><datalist id="hl">${(BOOT.hospitals||[]).map(h=>`<option>${esc(h)}</option>`).join('')}</datalist></div><div><label class="f">เจ้าหน้าที่ที่ไป</label><input type="text" value="${esc(f.staff)}" oninput="F.staff=this.value;saveDraft()"></div>`:''}
-    <div><label class="f">${hosp?'ค่าใช้จ่ายอื่น (ถ้ามี)':'ราคาทุน / ยอดที่จ่าย'}</label><input type="number" inputmode="decimal" value="${esc(f.cost)}" oninput="F.cost=this.value;saveDraft();$('ct').textContent=baht(chgTotal())"></div></div>
-    <div><label class="f">รายละเอียด</label><input type="text" value="${esc(f.detail)}" oninput="F.detail=this.value;saveDraft()"></div>
-    <div class="card">ราคาเรียกเก็บ <b class="money" id="ct">${baht(chgTotal())}</b> บาท<div class="meta">${hosp?'ในเวร 300 / นอกเวร 500 บาท':f.type==='ของใช้ที่ซื้อให้คนไข้'?'ทุน × 1.3':'เท่ากับยอดที่จ่าย'}</div></div>
-    <button class="btn" onclick="saveChg(this)">บันทึก</button>
-    <div class="meta">ค่า Lab ยังบันทึกในแอปเดิม</div></main>`;
+function openChgOne(i){
+  const c = CHG[i];
+  sheet(`<h3>${esc(c.patient)}<button class="chip" onclick="closeSheet()">ปิด</button></h3>
+    <dl class="kv"><dt>ประเภท</dt><dd>${esc(c.type)}</dd><dt>วันที่</dt><dd>${thDate(c.day)}</dd>${c.lab?`<dt>แล็บ</dt><dd>${esc(c.lab)}</dd><dt>รายการตรวจ</dt><dd>${esc(c.tests)}</dd><dt>ราคา Lab</dt><dd>${baht(c.labPrice)}</dd>`:''}
+    ${c.hosp?`<dt>โรงพยาบาล</dt><dd>${esc(c.hosp)}</dd>`:''}${c.staff?`<dt>เจ้าหน้าที่</dt><dd>${esc(c.staff)}</dd>`:''}${c.shift?`<dt>ช่วงเวลา</dt><dd>${esc(c.shift)}</dd>`:''}${c.cost?`<dt>ราคาทุน</dt><dd>${baht(c.cost)}</dd>`:''}${c.fee?`<dt>ค่าบริการ</dt><dd>${baht(c.fee)}</dd>`:''}
+    <dt>ราคาเรียกเก็บ</dt><dd><b>${baht(c.total)}</b></dd>${c.detail?`<dt>รายละเอียด</dt><dd>${esc(c.detail)}</dd>`:''}<dt>สถานะ</dt><dd>${esc(c.status)}${c.billDay?' '+thDate(c.billDay):''}</dd><dt>บันทึกโดย</dt><dd>${esc(c.by)}</dd></dl>
+    ${c.photo?`<div class="sec-h" style="margin:12px 0 6px">รูปใบเสร็จ</div>${phBox(c.photo)}`:''}`);
+  phLoad();
 }
+function newChg(){ F = {kind:'chg', tab:'more', cid: hexId(), type: BOOT.chgTypes[0], patient:'', day: todayBkk(), shift:'ในเวร', hosp:'', staff:'', cost:'', detail:'', note:'', lab:'', tests:[], once:false, draws:null, _photo:''}; drawChgForm(); }
+function labsOf(lab){ return (BOOT.labs || []).filter(x => x.lab === lab); }
+function labSum(){ return labsOf(F.lab).filter(x => F.tests.includes(x.id)).reduce((s,x) => s + x.price, 0); }
+async function chgCheckBlood(){
+  const f = F; if (f.type !== 'ค่า Lab' || !f.patient || !f.day) return;
+  const key = f.patient + '|' + f.day; if (f.drawsKey === key) return;
+  f.drawsKey = key; f.draws = null;
+  try{ const r = await api('labCheck', {store: STORE, patient: f.patient, day: f.day}); if (F === f && f.drawsKey === key){ f.draws = r.draws; drawChgForm(); } }
+  catch(e){ f.drawsKey = ''; }
+}
+FORMS.chg = () => { F.tests = F.tests || []; F.lab = F.lab || ''; drawChgForm(); chgCheckBlood(); };
+function chgTotal(){ const f = F, c = +f.cost||0; return f.type === 'ค่าติดตามไป รพ.' ? (f.shift === 'ในเวร' ? 300 : 500) : f.type === 'ของใช้ที่ซื้อให้คนไข้' ? Math.round(c*1.3*100)/100 : f.type === 'ค่า Lab' ? Math.round(((labSum() + c)*1.3 + 300)*100)/100 : c; }
+function drawChgForm(){
+  const f = F, track = f.type === 'ค่าติดตามไป รพ.', lab = f.type === 'ค่า Lab', showHosp = track || lab || f.type === 'ส่วนต่าง รพ./สำรองจ่าย';
+  const labNames = [...new Set((BOOT.labs || []).map(x => x.lab))];
+  const tq = (f._tq || '').trim().toLowerCase();
+  $('app').innerHTML = head('เพิ่มค่าใช้จ่ายคนไข้', BR_TH[STORE]||STORE, "openChg()") + `<main>
+    <div><label class="f">ประเภท</label><div class="chips">${BOOT.chgTypes.map((t,i)=>`<button class="${f.type===t?'on':''}" onclick="F.type=BOOT.chgTypes[${i}];saveDraft();drawChgForm();chgCheckBlood()">${esc(t)}</button>`).join('')}</div></div>
+    <div><label class="f">คนไข้</label><button class="brbar" style="width:100%" onclick="pickPatient(p=>{F.patient=p.name;saveDraft();drawChgForm();chgCheckBlood()})">${f.patient?'👤 <b>'+esc(f.patient)+'</b>':'<span style="margin:0;color:var(--muted)">แตะเพื่อเลือกคนไข้</span>'}<span>เลือก ▾</span></button></div>
+    <div class="grid2"><div><label class="f">วันที่</label><input type="date" value="${f.day}" max="${todayBkk()}" onchange="F.day=this.value;saveDraft();chgCheckBlood()"></div>
+    ${track?`<div><label class="f">ช่วงเวลา</label><select onchange="F.shift=this.value;saveDraft();$('ct').textContent=baht(chgTotal())"><option ${f.shift==='ในเวร'?'selected':''}>ในเวร</option><option ${f.shift==='นอกเวร'?'selected':''}>นอกเวร</option></select></div>`:''}
+    ${showHosp?`<div><label class="f">โรงพยาบาล</label><input type="text" list="hl" value="${esc(f.hosp)}" oninput="F.hosp=this.value;saveDraft()"><datalist id="hl">${(BOOT.hospitals||[]).map(h=>`<option>${esc(h)}</option>`).join('')}</datalist></div>`:''}
+    ${track?`<div><label class="f">เจ้าหน้าที่ที่ไป</label><input type="text" value="${esc(f.staff)}" oninput="F.staff=this.value;saveDraft()"></div>`:''}
+    ${!track?`<div><label class="f">${lab?'ค่าใช้จ่ายอื่น เช่น หลอดเลือด (ถ้ามี)':'ราคาทุน / ยอดที่จ่าย'}</label><input type="number" inputmode="decimal" value="${esc(f.cost)}" oninput="F.cost=this.value;saveDraft();$('ct').textContent=baht(chgTotal())"></div>`:''}</div>
+    ${lab?`<div><label class="f">แล็บ</label><div class="chips">${labNames.map((n,i)=>`<button class="${f.lab===n?'on':''}" onclick="F.lab=${JSON.stringify(n).replace(/"/g,'&quot;')};F.tests=[];saveDraft();drawChgForm()">${esc(n)}</button>`).join('') || '<span class="meta">ไม่มีรายการในแท็บราคาแล็บ</span>'}</div></div>
+      ${f.lab?`<div><label class="f">รายการตรวจ (เลือกแล้ว ${f.tests.length} · ฿${baht(labSum())})</label><input class="search" placeholder="🔍 ค้นหารายการตรวจ หรือชื่อย่อ" value="${esc(f._tq||'')}" oninput="F._tq=this.value;clearTimeout(window._tqT);window._tqT=setTimeout(()=>{drawChgForm();const e=document.querySelector('.search');if(e){e.focus();e.setSelectionRange(e.value.length,e.value.length);}},300)">
+      <div class="list" style="margin-top:6px">${labsOf(f.lab).filter(x => !tq || (x.test+' '+x.abbr).toLowerCase().includes(tq) || f.tests.includes(x.id)).map(x => `<div class="row" onclick="labTog(${JSON.stringify(x.id).replace(/"/g,'&quot;')})"><span class="cb ${f.tests.includes(x.id)?'on':''}">${f.tests.includes(x.id)?'✓':''}</span><div style="flex:1;min-width:0"><div class="nm">${esc(x.test)}</div>${x.abbr?`<div class="mt">${esc(x.abbr)}</div>`:''}</div><span class="money">${baht(x.price)}</span></div>`).join('')}</div></div>`:''}
+      ${f.draws && f.draws.length?`<div class="card" style="border:1.5px solid var(--warn)"><b>⚠️ คนไข้คนนี้มีการเจาะเลือดในหัตถการช่วงเดียวกัน</b>${f.draws.map(d=>`<div class="meta">${thDate(d.day)} · ${esc(d.what)}${d.by?' · '+esc(d.by):''}${d.note?' · '+esc(d.note):''}</div>`).join('')}
+        <div class="toggle" style="margin-top:8px" onclick="F.once=!F.once;saveDraft();drawChgForm()"><div><b>ยืนยันว่าไม่ใช่การเจาะครั้งเดียวกัน</b><div class="meta">กันคิดค่าเจาะเลือดซ้ำ ต้องติ๊กก่อนบันทึก</div></div><div class="sw ${f.once?'on':''}"></div></div></div>`:''}`:''}
+    <div><label class="f">รายละเอียด</label><input type="text" value="${esc(f.detail)}" oninput="F.detail=this.value;saveDraft()"></div>
+    <div><label class="f">รูปใบเสร็จ (ถ้ามี)</label>${phPick('_photo', 'drawChgForm')}</div>
+    <div class="card">ราคาเรียกเก็บ <b class="money" id="ct">${baht(chgTotal())}</b> บาท<div class="meta">${track?'ในเวร 300 / นอกเวร 500 บาท':f.type==='ของใช้ที่ซื้อให้คนไข้'?'ทุน × 1.3':lab?'(ราคา Lab + ค่าใช้จ่ายอื่น) × 1.3 + ค่าบริการ 300':'เท่ากับยอดที่จ่าย'}</div></div>
+    <button class="btn" onclick="saveChg(this)">บันทึก</button></main>`;
+}
+function labTog(id){ const k = F.tests.indexOf(id); if (k >= 0) F.tests.splice(k,1); else F.tests.push(id); saveDraft(); const y = window.scrollY; drawChgForm(); window.scrollTo(0,y); }
 async function saveChg(btn){
   const f = F;
   if (!f.patient) return toast('เลือกคนไข้');
-  if (f.type !== 'ค่าติดตามไป รพ.' && !(+f.cost > 0)) return toast('ใส่ยอดเงิน');
-  busy(btn, true);
-  try{ await api('chgAdd', {cid: f.cid, store: STORE, patient: f.patient, type: f.type, day: f.day, shift: f.shift, hosp: f.hosp, staff: f.staff, cost: +f.cost||0, detail: f.detail, note: f.note}); clearDraft(); F = null; toast('บันทึกแล้ว'); openChg(); }
+  if ((f.type === 'ของใช้ที่ซื้อให้คนไข้' || f.type === 'ส่วนต่าง รพ./สำรองจ่าย') && !(+f.cost > 0)) return toast('ใส่ยอดเงิน');
+  if (f.type === 'ค่า Lab'){
+    if (!f.lab) return toast('เลือกแล็บ');
+    if (!f.tests.length) return toast('เลือกรายการตรวจ');
+    if (f.draws && f.draws.length && !f.once) return toast('ติ๊กยืนยันว่าไม่ใช่การเจาะเลือดครั้งเดียวกันก่อน');
+  }
+  busy(btn, true, f._photo ? 'กำลังส่งรูปและบันทึก…' : '');
+  try{ const r = await api('chgAdd', {cid: f.cid, store: STORE, patient: f.patient, type: f.type, day: f.day, shift: f.shift, hosp: f.hosp, staff: f.staff, cost: +f.cost||0, detail: f.detail, note: f.note,
+      lab: f.lab, tests: f.tests, once: !!f.once, photo: f._photo || ''}); clearDraft(); F = null; toast('บันทึกแล้ว ฿' + baht(r.total)); openChg(); }
   catch(e){ busy(btn, false); toast(e.message); }
 }
 
@@ -755,7 +843,7 @@ function openRep(){
 }
 function drawRep(){
   const list = REP.filter(r => r.store === STORE), open = list.filter(r => r.status === 'รอซ่อม'), done = list.filter(r => r.status !== 'รอซ่อม');
-  const row = r => `<div class="row" onclick="openRepOne(${REP.indexOf(r)})"><div style="min-width:0"><div class="nm">${esc(r.place)} · ${esc(r.what)}</div><div class="mt">${esc(r.cat)} · ${thStamp(r.at)} · แจ้งโดย ${esc(r.by)}</div></div><span class="chip ${r.status==='รอซ่อม'?(r.urg==='ปกติ'?'warn':'bad'):r.status==='ซ่อมเสร็จ'?'ok':''}">${esc(r.status==='รอซ่อม'&&r.urg!=='ปกติ'?r.urg:r.status)}</span></div>`;
+  const row = r => `<div class="row" onclick="openRepOne(${REP.indexOf(r)})"><div style="min-width:0"><div class="nm">${esc(r.place)} · ${esc(r.what)}${r.before||r.after?' 📷':''}</div><div class="mt">${esc(r.cat)} · ${thStamp(r.at)} · แจ้งโดย ${esc(r.by)}</div></div><span class="chip ${r.status==='รอซ่อม'?(r.urg==='ปกติ'?'warn':'bad'):r.status==='ซ่อมเสร็จ'?'ok':''}">${esc(r.status==='รอซ่อม'&&r.urg!=='ปกติ'?r.urg:r.status)}</span></div>`;
   $('app').innerHTML = head('แจ้งซ่อม', '', "go('more')") + `<main>${brBar()}
     <button class="btn" onclick="newRep()">＋ แจ้งซ่อม</button>
     <div class="sec-h">รอซ่อม <small>${open.length}</small></div>${open.length?`<div class="list">${open.map(row).join('')}</div>`:'<div class="card meta">ไม่มีงานค้าง</div>'}
@@ -767,19 +855,27 @@ function openRepOne(i){
   sheet(`<h3>${esc(r.place)}<button class="chip" onclick="closeSheet()">ปิด</button></h3>
     <dl class="kv"><dt>อาการ</dt><dd>${esc(r.what)}</dd><dt>หมวด</dt><dd>${esc(r.cat)}</dd><dt>ความเร่งด่วน</dt><dd>${esc(r.urg)}</dd><dt>แจ้งเมื่อ</dt><dd>${thStamp(r.at)} · ${esc(r.by)}</dd><dt>CS รับเรื่อง</dt><dd>${esc(r.cs)}</dd>
     ${r.fixer?`<dt>ผู้ซ่อม</dt><dd>${esc(r.fixer)}</dd>`:''}${r.how?`<dt>วิธีแก้</dt><dd>${esc(r.how)}</dd>`:''}${r.cost!==''?`<dt>ค่าใช้จ่าย</dt><dd>${baht(r.cost)}</dd>`:''}${r.doneAt?`<dt>เสร็จเมื่อ</dt><dd>${thStamp(r.doneAt)}</dd>`:''}</dl>
+    ${r.before||r.after?`<div class="grid2" style="margin-top:10px">${r.before?`<div>${phBox(r.before, 'ก่อนซ่อม')}</div>`:''}${r.after?`<div>${phBox(r.after, 'หลังซ่อม')}</div>`:''}</div>`:''}
+    ${open?`<div class="grid2" style="margin-top:10px">${!r.before?`<div><label class="f">รูปก่อนซ่อม</label><div id="rpb"></div></div>`:''}<div><label class="f">รูปหลังซ่อม</label><div id="rpa"></div></div></div>`:''}
     ${open?`<div class="grid2" style="margin-top:12px"><div><label class="f">ผู้ซ่อม</label><input type="text" id="rf" value="${esc(r.fixer)}"></div><div><label class="f">ค่าใช้จ่าย</label><input type="number" inputmode="decimal" id="rc"></div></div>
     <label class="f">วิธีแก้</label><input type="text" id="rh" value="${esc(r.how)}"><div style="height:10px"></div>
     <button class="btn" onclick="repSet(${i},'ซ่อมเสร็จ',this)">✅ ซ่อมเสร็จ</button><div style="height:8px"></div>
     <button class="btn ghost" onclick="repSet(${i},'รอซ่อม',this)">บันทึกข้อมูล (ยังไม่เสร็จ)</button><div style="height:8px"></div>
     <button class="btn ghost" style="color:var(--bad)" onclick="repSet(${i},'ยกเลิก',this)">ยกเลิกงานนี้</button>`:''}`);
+  RPH = {b:'', a:''}; repPhDraw(); phLoad();
+}
+let RPH = {b:'', a:''};
+function repPhDraw(){
+  const one = (k, id) => { const el = $(id); if (!el) return; el.innerHTML = RPH[k] ? `<div class="phpick"><img src="${RPH[k]}" alt=""><button class="chip" onclick="RPH['${k}']='';repPhDraw()">ลบรูป</button></div>` : `<button class="btn ghost" onclick="pickPhoto(d=>{RPH['${k}']=d;repPhDraw()})">📷 แนบรูป</button>`; };
+  one('b', 'rpb'); one('a', 'rpa');
 }
 async function repSet(i, status, btn){
   const r = REP[i]; busy(btn, true);
-  try{ const x = await api('repSet', {id: r.id, status, fixer: $('rf').value, how: $('rh').value, cost: $('rc').value}); REP[i] = x.item; closeSheet(); toast('บันทึกแล้ว'); drawRep(); }
+  try{ const x = await api('repSet', {id: r.id, status, fixer: $('rf').value, how: $('rh').value, cost: $('rc').value, photo: RPH.a || '', photoBefore: RPH.b || ''}); REP[i] = x.item; RPH = {b:'', a:''}; closeSheet(); toast('บันทึกแล้ว'); drawRep(); }
   catch(e){ busy(btn, false); toast(e.message); }
 }
-function newRep(){ F = {kind:'rep', tab:'more', cid: hexId(), place:'', cat: BOOT.repCats[0], what:'', urg:'ปกติ', by:'', note:''}; drawRepForm(); }
-FORMS.rep = () => drawRepForm();
+function newRep(){ F = {kind:'rep', tab:'more', cid: hexId(), place:'', cat: BOOT.repCats[0], what:'', urg:'ปกติ', by:'', note:'', _photo:''}; drawRepForm(); }
+FORMS.rep = () => { F._photo = ''; drawRepForm(); };
 function drawRepForm(){
   const f = F;
   $('app').innerHTML = head('แจ้งซ่อม', BR_TH[STORE]||STORE, "openRep()") + `<main>
@@ -788,13 +884,15 @@ function drawRepForm(){
     <div><label class="f">อาการ</label><textarea oninput="F.what=this.value;saveDraft()">${esc(f.what)}</textarea></div>
     <div><label class="f">ความเร่งด่วน</label><div class="seg">${BOOT.repUrg.map((c,i)=>`<button class="${f.urg===c?'on':''}" onclick="F.urg=BOOT.repUrg[${i}];saveDraft();drawRepForm()">${esc(c)}</button>`).join('')}</div></div>
     <div><label class="f">ผู้แจ้ง</label><input type="text" value="${esc(f.by)}" oninput="F.by=this.value;saveDraft()" placeholder="ว่างไว้ = ${esc(ME.name)}"></div>
+    <div><label class="f">รูปก่อนซ่อม (ถ้ามี)</label>${phPick('_photo', 'drawRepForm')}</div>
     <button class="btn" onclick="saveRep(this)">ส่งแจ้งซ่อม</button></main>`;
 }
 async function saveRep(btn){
   const f = F;
   if (!f.place.trim() || !f.what.trim()) return toast('ใส่ห้อง/จุด และอาการ');
   busy(btn, true);
-  try{ await api('repAdd', {cid: f.cid, store: STORE, place: f.place, cat: f.cat, what: f.what, urg: f.urg, by: f.by}); clearDraft(); F = null; toast('ส่งแจ้งซ่อมแล้ว'); openRep(); }
+  busy(btn, true, f._photo ? 'กำลังส่งรูปและบันทึก…' : '');
+  try{ await api('repAdd', {cid: f.cid, store: STORE, place: f.place, cat: f.cat, what: f.what, urg: f.urg, by: f.by, photo: f._photo || ''}); clearDraft(); F = null; toast('ส่งแจ้งซ่อมแล้ว'); openRep(); }
   catch(e){ busy(btn, false); toast(e.message); }
 }
 
@@ -847,8 +945,87 @@ function drawReport(d){
     <input type="month" value="${d.month}" max="${todayBkk().slice(0,7)}" onchange="openReport(this.value)">
     <div class="card"><h2>รายของ <small style="margin-left:auto;font-weight:400" class="meta">${d.items.length} รายการ${price()?` · ฿${baht(tv)}`:''}</small></h2>
     ${d.items.length?`<table class="t"><tr><th>ของ</th><th>จำนวน</th>${price()?'<th>มูลค่า</th>':''}</tr>${d.items.map(x=>`<tr><td>${esc(x.name)}</td><td>${fmtN(x.qty)} ${esc(x.unit)}</td>${price()?`<td>${baht(x.value)}</td>`:''}</tr>`).join('')}</table>`:'<div class="meta">ไม่มีการเบิกในเดือนนี้</div>'}</div>
+    ${(d.patients||[]).length?`<div class="card"><h2>รายคนไข้ <small style="margin-left:auto;font-weight:400" class="meta">${d.patients.length} คน · แตะเพื่อดูรายการ</small></h2><div class="list">${d.patients.map((p,i)=>`<div class="row" onclick="const e=$('rpp${i}');e.style.display=e.style.display==='none'?'block':'none'"><div style="flex:1;min-width:0"><div class="nm">${esc(p.name)}</div><div class="mt">${p.items.length} รายการ · เบิก ${p.lines} บรรทัด</div></div>${price()?`<span class="money">${baht(p.value)}</span>`:''}</div>
+      <div id="rpp${i}" style="display:none;padding:0 14px 10px"><table class="t"><tr><th>ของ</th><th>จำนวน</th>${price()?'<th>มูลค่า</th>':''}</tr>${p.items.map(x=>`<tr><td>${esc(x.name)}</td><td>${fmtN(x.qty)} ${esc(x.unit)}</td>${price()?`<td>${baht(x.value)}</td>`:''}</tr>`).join('')}</table></div>`).join('')}</div></div>`:''}
     ${d.people?`<div class="card"><h2>รายคน / หน่วยงาน</h2><table class="t"><tr><th>เบิกให้</th><th>ครั้ง</th><th>มูลค่า</th></tr>${d.people.map(p=>`<tr><td>${esc(p.who||'-')}<div class="meta">${esc(p.to)}</div></td><td>${p.n}</td><td>${baht(p.value)}</td></tr>`).join('')}</table></div>`:''}
   </main>`;
+}
+
+/* ----- ส่งไม่ครบ ----- */
+let SHORT = null;
+function openShort(){
+  F = null; TAB = 'more'; SUB = 'short';
+  const st = STORE; if (!SHORT) loading('กำลังโหลด…');
+  swr('short', () => api('short').then(r => r.list), d => { SHORT = d; drawShort(); }, () => SUB === 'short' && !F && STORE === st, failBox('ส่งไม่ครบ', 'openShort()'));
+}
+function drawShort(){
+  const list = SHORT.filter(x => isCentral() || x.store === STORE);
+  const by = {}; list.forEach(x => { const k = x.store + '|' + x.tr; (by[k] = by[k] || []).push(x); });
+  $('app').innerHTML = head('ส่งไม่ครบ', isCentral() ? 'ทุกสาขา' : (BR_TH[STORE]||STORE), "go('more')") + `<main>${brBar()}
+    <div class="meta">ใบขอของที่ส่วนกลางจ่ายแล้ว แต่สาขาบันทึกว่าได้ไม่ครบ (เหมือนหน้า ส่งไม่ครบ ในแอปเดิม)</div>
+    ${Object.keys(by).length ? Object.keys(by).map(k => { const g = by[k], h = g[0]; return `<div class="card" style="padding:4px 0"><div style="padding:8px 14px"><b>${esc(BR_TH[h.store]||h.store)}</b> · ขอ ${thDate(h.day)} · จ่าย ${thDate(h.payDay)}<div class="meta">รับ ${thDate(h.recvDay)} ${esc(h.recvBy)}${h.note?' · '+esc(h.note):''}</div></div>
+      <table class="t" style="margin:0 14px 8px;width:calc(100% - 28px)"><tr><th>ของ</th><th>จ่าย</th><th>ได้รับ</th><th>ขาด</th></tr>${g.map(x=>`<tr><td>${esc(x.name)}<div class="meta">${esc(x.unit)}</div></td><td>${fmtN(x.paid)}</td><td>${fmtN(x.got)}</td><td><b style="color:var(--bad)">${fmtN(x.diff)}</b></td></tr>`).join('')}</table></div>`; }).join('') : '<div class="card meta">ไม่มีรายการส่งไม่ครบ</div>'}
+  </main>`;
+}
+
+/* ----- รายการของ: เพิ่ม/แก้ (เหมือนฟอร์มในแอปเดิม) ----- */
+let ITM = null, IF = {f:'all', q:''};
+function openItems(){
+  F = null; TAB = 'more'; SUB = 'items';
+  if (!ITM) loading('กำลังโหลดรายการของ…');
+  swr('items_all', () => api('itemsAll'), d => { ITM = d; drawItems(); }, () => SUB === 'items' && !F, failBox('รายการของ', 'openItems()'));
+}
+function drawItems(){
+  const all = ITM.items, miss = all.filter(x => x.missing).length, off = all.filter(x => !x.active).length;
+  $('app').innerHTML = head('รายการของ', `${all.filter(x=>x.active).length} รายการที่ใช้งาน`, "go('more')") + `<main>
+    <button class="btn" onclick="editItem(-1)">＋ เพิ่มของใหม่</button>
+    <div class="seg">${[['all','ใช้งาน'],['miss','ข้อมูลยังไม่ครบ <small>'+miss+'</small>'],['off','ปิดใช้งาน <small>'+off+'</small>']].map(x=>`<button class="${IF.f===x[0]?'on':''}" onclick="IF.f='${x[0]}';drawItems()">${x[1]}</button>`).join('')}</div>
+    <input class="search" placeholder="🔍 ค้นหาชื่อ หรือรหัส" value="${esc(IF.q)}" oninput="IF.q=this.value;clearTimeout(window._iq);window._iq=setTimeout(drawItemList,250)">
+    <div id="ilist"></div></main>`;
+  drawItemList();
+}
+function drawItemList(){
+  const q = IF.q.trim().toLowerCase();
+  const list = ITM.items.filter(x => (IF.f === 'all' ? x.active : IF.f === 'miss' ? x.missing : !x.active) && (!q || x.name.toLowerCase().includes(q) || x.id.toLowerCase().includes(q)));
+  $('ilist').innerHTML = list.length ? `<div class="list">${list.slice(0,200).map(x => `<div class="row" onclick="editItem(${ITM.items.indexOf(x)})"><div style="min-width:0;flex:1"><div class="nm">${esc(x.name)}${x.photo?' 📷':''}</div><div class="mt">${esc(x.id)} · ${esc(x.cat||'ไม่มีหมวด')} · ${esc(x.unit||'ไม่มีหน่วย')}${price()?' · ฿'+baht(x.price):''}${x.missing?' · <span style="color:var(--warn)">ข้อมูลยังไม่ครบ</span>':''}</div></div><span style="color:var(--muted)">›</span></div>`).join('')}</div>${list.length>200?'<div class="meta">แสดง 200 รายการแรก ค้นหาเพื่อดูรายการอื่น</div>':''}` : '<div class="card meta">ไม่มีรายการ</div>';
+}
+function editItem(i){
+  const x = i >= 0 ? ITM.items[i] : {id:'', name:'', cat:'', unit:'', price:'', cost:'', min:'', active:true, often:[], big:'', bigN:'', sub:'', subN:'', fillV:'', fillS:'', freq:'ทุกเดือน', photo:''};
+  F = {kind:'item', tab:'more', cid: hexId(), i, x: JSON.parse(JSON.stringify(x)), _photo:''};
+  drawItemForm();
+}
+FORMS.item = () => { if (!ITM) return openItems(); drawItemForm(); };
+function drawItemForm(){
+  const x = F.x, isNew = F.i < 0, opt = (list, v) => `<option value="">— เลือก —</option>` + list.map(o => `<option ${o===v?'selected':''}>${esc(o)}</option>`).join('');
+  const inp = (k, label, type, ph) => `<div><label class="f">${label}</label><input type="${type||'text'}" ${type==='number'?'inputmode="decimal"':''} value="${esc(x[k])}" placeholder="${esc(ph||'')}" oninput="F.x['${k}']=this.value;saveDraft()"></div>`;
+  $('app').innerHTML = head(isNew ? 'เพิ่มของใหม่' : 'แก้รายการของ', isNew ? 'รหัสออกให้อัตโนมัติ' : x.id, "openItems()") + `<main>
+    ${inp('name', 'ชื่อของ')}
+    <div class="grid2"><div><label class="f">หมวด</label><select onchange="F.x.cat=this.value;saveDraft()">${opt(ITM.cats, x.cat)}</select></div>
+    <div><label class="f">หน่วย</label><select onchange="F.x.unit=this.value;saveDraft()">${opt(ITM.units, x.unit)}</select></div>
+    ${price() ? inp('price', 'ราคาขาย (บาท)', 'number') + inp('cost', 'ต้นทุน (บาท)', 'number') : ''}
+    ${inp('min', 'ขั้นต่ำ', 'number')}
+    <div><label class="f">ความถี่นับ</label><select onchange="F.x.freq=this.value;saveDraft()">${opt(ITM.freqs, x.freq)}</select></div>
+    ${inp('fillV', 'ระดับเติม Victory', 'number')}${inp('fillS', 'ระดับเติม ศรีนครินทร์', 'number')}
+    ${inp('big', 'หน่วยใหญ่ (ถ้ามี)', 'text', 'เช่น กล่อง')}${inp('bigN', 'จำนวนต่อหน่วยใหญ่', 'number')}
+    ${inp('sub', 'หน่วยย่อย (ถ้ามี)', 'text', 'เช่น ชิ้น')}${inp('subN', 'จำนวนหน่วยย่อยต่อหน่วย', 'number')}</div>
+    <div><label class="f">เบิกบ่อย</label><div class="chips">${ITM.oftens.map((o,k)=>`<button class="${x.often.includes(o)?'on':''}" onclick="itOften(${k})">${esc(o)}</button>`).join('')}</div></div>
+    ${!isNew ? `<div class="toggle" onclick="F.x.active=!F.x.active;saveDraft();drawItemForm()"><div><b>ใช้งาน</b><div class="meta">ปิดเมื่อเลิกใช้ของนี้ ของจะหายจากหน้าเบิก</div></div><div class="sw ${x.active?'on':''}"></div></div>` : ''}
+    <div><label class="f">รูป</label>${F._photo ? '' : x.photo ? phBox(x.photo, 'รูปปัจจุบัน') : '<div class="meta">ยังไม่มีรูป</div>'}${phPick('_photo', 'drawItemForm')}</div>
+    <button class="btn" onclick="saveItem(this)">${isNew ? 'เพิ่มของ' : 'บันทึก'}</button>
+    ${!price() ? '<div class="meta">ราคาขายและต้นทุนแก้ได้เฉพาะผู้ดูราคา</div>' : ''}</main>`;
+  phLoad();
+}
+function itOften(k){ const o = ITM.oftens[k], a = F.x.often, j = a.indexOf(o); if (j >= 0) a.splice(j,1); else a.push(o); saveDraft(); drawItemForm(); }
+async function saveItem(btn){
+  const x = F.x;
+  if (!String(x.name).trim()) return toast('ใส่ชื่อของ');
+  if (x.big && !(+x.bigN > 0)) return toast('ใส่จำนวนต่อหน่วยใหญ่');
+  if (x.sub && !(+x.subN > 0)) return toast('ใส่จำนวนหน่วยย่อยต่อหน่วย');
+  busy(btn, true, F._photo ? 'กำลังส่งรูปและบันทึก…' : '');
+  try{
+    const r = await api('itemSave', Object.assign({}, x, {id: F.i < 0 ? '' : x.id, cid: F.cid, photo: F._photo || ''}));
+    clearDraft(); F = null; toast(r.id + ' บันทึกแล้ว'); lsSet(viewKey('items_all'), null); ITM = null; ensureBoot(true).catch(()=>{}); openItems();
+  }catch(e){ busy(btn, false); toast(e.message); }
 }
 
 /* ----- ผู้ใช้ (แอดมิน) ----- */
