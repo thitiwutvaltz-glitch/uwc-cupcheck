@@ -109,12 +109,11 @@ async function freshToken(){
   if (exp && exp*1000 < Date.now() + 90000){
     saveDraftNow();
     /* กันวนโหลดซ้ำ: ถ้าเพิ่งลองเข้าใหม่ไปไม่ถึง 1 นาที ให้หยุดและแจ้ง */
-    let t = 0; try{ t = +(sessionStorage.getItem('physioRelogin') || 0); }catch(e){}
-    if (Date.now() - t < 60000) throw new Error('เข้าสู่ระบบ LINE ใหม่ไม่สำเร็จ กรุณาปิดหน้านี้แล้วเปิดลิงก์ใหม่อีกครั้ง');
-    try{ sessionStorage.setItem('physioRelogin', String(Date.now())); }catch(e){}
-    /* ล้าง token เก่าที่ LINE จำไว้ก่อน ไม่อย่างนั้นจะได้ token หมดอายุตัวเดิมกลับมา */
+    if (Date.now() - (+(lsGet('uwc_physio_relogin') || 0)) < 60000) throw new Error('เข้าสู่ระบบ LINE ใหม่ไม่สำเร็จ กรุณาปิดหน้านี้แล้วเปิดลิงก์ใหม่ในแอป LINE');
+    lsSet('uwc_physio_relogin', String(Date.now()));
+    /* ล้าง token เก่าที่ LINE จำไว้ก่อน ไม่อย่างนั้นจะได้ token หมดอายุตัวเดิมกลับมา แล้วให้ start() เข้าสู่ระบบใหม่ */
     try{ liff.logout(); }catch(e){}
-    if (liff.isInClient()) location.reload(); else liff.login({redirectUri: location.href});
+    location.reload();
     await new Promise(()=>{});
   }
 }
@@ -135,7 +134,14 @@ async function start(){
   try{
     if (!C.LIFF_ID || !C.API_URL) throw new Error('ยังไม่ได้ตั้งค่า LIFF_ID / API_URL');
     await liff.init({liffId: C.LIFF_ID});
-    if (!liff.isLoggedIn()){ liff.login({redirectUri: location.href}); return; }
+    if (!liff.isLoggedIn()){
+      /* นอกแอป LINE: มือถือให้เปิดในแอป LINE (เข้าสู่ระบบเอง ไม่วน), คอมพิวเตอร์เข้าสู่ระบบอัตโนมัติได้ 1 ครั้งต่อ 2 นาที */
+      const mobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) && !/ Line\//i.test(navigator.userAgent);
+      const recent = Date.now() - (+(lsGet('uwc_physio_login_try') || 0)) < 120000;
+      if (!liff.isInClient() && (mobile || recent)) return showOpenInLine(mobile);
+      lsSet('uwc_physio_login_try', String(Date.now()));
+      liff.login({redirectUri: location.origin + location.pathname}); return;
+    }
     let cm = null; try{ cm = JSON.parse(lsGet(meKey()) || 'null'); }catch(e){}
     const meP = api('me');
     if (cm && cm.status === 'approved'){ ME = cm;
@@ -149,6 +155,12 @@ async function start(){
     if (restoreDraft()) return;
     go('home');
   }catch(e){ $('app').innerHTML = head('กายภาพ U Well Care') + `<main>${errHtml(e)}<button class="btn ghost" onclick="location.reload()">ลองใหม่</button></main>`; }
+}
+function showOpenInLine(mobile){
+  const url = 'https://liff.line.me/' + C.LIFF_ID;
+  $('app').innerHTML = head('กายภาพ U Well Care') + `<main><div class="card"><h2>เปิดผ่านแอป LINE</h2><p style="margin:0;line-height:1.6">${mobile ? 'หน้านี้เปิดอยู่นอกแอป LINE กดปุ่มด้านล่างเพื่อเปิดในแอป LINE แล้วระบบจะเข้าให้เอง' : 'ยังเข้าสู่ระบบ LINE ไม่สำเร็จ กดเปิดในแอป LINE หรือลองเข้าสู่ระบบอีกครั้ง'}</p></div>
+  <a class="btn" style="text-decoration:none;margin-top:12px" href="${url}">เปิดในแอป LINE</a>
+  <button class="btn ghost" style="margin-top:10px" onclick="lsSet('uwc_physio_login_try',String(Date.now()));liff.login({redirectUri:location.origin+location.pathname})">เข้าสู่ระบบ LINE ในเบราว์เซอร์นี้</button></main>`;
 }
 function showPending(){
   $('app').innerHTML = head('กายภาพ U Well Care') + `<main><div class="card"><h2>⏳ รอแอดมินอนุมัติ</h2><p style="margin:0;line-height:1.6">บัญชี LINE <b>${esc(ME.name)}</b> ส่งคำขอใช้ระบบกายภาพแล้ว<br>แจ้งหัวหน้าหรือแอดมินให้อนุมัติ แล้วกดปุ่มด้านล่าง</p></div><button class="btn" onclick="location.reload()">ตรวจสถานะอีกครั้ง</button></main>`;
