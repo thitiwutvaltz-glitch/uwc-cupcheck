@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>กายภาพ · U Well Care</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<script src="/physio/config.js?v=1"></script>
+<style>
+:root{--pri:#0F766E;--pri-2:#CCFBF1;--pri-3:#F0FDFA;--ink:#1C2421;--muted:#4B5551;--line:#E5E9E7;--bg:#F4F6F5;--ok:#15803D;--ok-bg:#DCFCE7;--warn:#B45309;--warn-bg:#FEF3C7;--bad:#B91C1C;--bad-bg:#FEE2E2;--blue:#1D4ED8;--blue-bg:#DBEAFE}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);font-family:"IBM Plex Sans Thai",system-ui,sans-serif;color:var(--ink);font-size:16px}
+.app{max-width:520px;margin:0 auto;min-height:100vh;padding-bottom:96px}
+header{background:var(--pri);color:#fff;padding:14px 16px;position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px}
+header h1{font-size:18px;margin:0;flex:1;line-height:1.3;font-weight:700}
+header .sub{font-size:12.5px;opacity:.9;font-weight:400}
+.back{background:none;border:0;color:#fff;font-size:28px;padding:0 6px 0 0;cursor:pointer;line-height:1}
+.me{background:rgba(255,255,255,.18);border-radius:999px;padding:4px 10px;font-size:12.5px;white-space:nowrap}
+main{padding:12px 14px;display:flex;flex-direction:column;gap:12px}
+.brbar{padding:8px 12px;border-radius:12px;background:#fff;border:1px solid var(--line);font-size:14px;cursor:pointer;display:flex;gap:6px;align-items:center}.brbar span{margin-left:auto;color:var(--pri);font-weight:600;font-size:13px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.stat{background:#fff;border-radius:12px;padding:10px 12px;cursor:pointer}.stat b{display:block;font-size:22px}.stat small{color:var(--muted);font-size:12px}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:50px;width:100%;background:var(--pri);color:#fff;border:0;border-radius:14px;font:inherit;font-size:17px;font-weight:600;cursor:pointer}
+.btn.sec{background:#fff;color:var(--pri);border:1.5px solid var(--pri)}.btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.btn:disabled{opacity:.55}
+.card{background:#fff;border-radius:14px;padding:12px 14px}
+.card h2{font-size:16px;margin:0 0 8px;font-weight:600;display:flex;align-items:center;gap:6px}
+.list{background:#fff;border-radius:14px;overflow:hidden}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line);cursor:pointer}
+.row:last-child{border-bottom:0}.row .nm{font-size:15.5px;font-weight:500}.row .mt{font-size:12.5px;color:var(--muted);margin-top:1px}
+.chip{font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px;white-space:nowrap;background:#eef1f0;color:var(--muted)}
+.chip.ok{background:var(--ok-bg);color:var(--ok)}.chip.warn{background:var(--warn-bg);color:var(--warn)}.chip.bad{background:var(--bad-bg);color:var(--bad)}.chip.blue{background:var(--blue-bg);color:var(--blue)}.chip.pri{background:var(--pri-2);color:var(--pri)}
+.search{width:100%;border:1px solid var(--line);border-radius:12px;padding:11px 14px;font:inherit;font-size:16px;background:#fff}
+.seg{display:flex;gap:6px;flex-wrap:wrap}.seg button{flex:1 1 auto;min-height:44px;border:1.5px solid var(--line);background:#fff;border-radius:12px;font:inherit;font-size:15px;font-weight:500;cursor:pointer;padding:6px 10px}
+.seg button.on{border-color:var(--pri);background:var(--pri-3);color:var(--pri);font-weight:700}
+label.f{display:block;font-size:14px;font-weight:600;margin:4px 0 6px}
+textarea,input[type=text],input[type=number],input[type=date],select{width:100%;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font:inherit;font-size:16px;background:#fff}
+textarea{min-height:120px;resize:vertical;line-height:1.55}
+.media{display:flex;gap:8px;flex-wrap:wrap}
+.slot{width:84px;height:84px;border-radius:12px;background:#eef1f0 center/cover no-repeat;position:relative;display:flex;align-items:center;justify-content:center;flex-direction:column;font-size:12px;color:var(--muted);border:2px dashed #c3ccc8;cursor:pointer;overflow:hidden}
+.slot.has{border:0}.slot .x{position:absolute;top:3px;right:3px;background:#000a;color:#fff;border:0;border-radius:50%;width:24px;height:24px;font-size:14px;cursor:pointer}
+.slot .ic{font-size:26px;line-height:1}.slot.vid.has{background:#1c2421;color:#fff}
+.toggle{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#fff;border-radius:14px;padding:12px 14px;cursor:pointer}
+.sw{width:50px;height:30px;border-radius:999px;background:#c9d1ce;position:relative;flex:none;transition:.15s}.sw::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.15s}
+.sw.on{background:var(--pri)}.sw.on::after{left:23px}
+.meta{color:var(--muted);font-size:13px}
+.err{background:var(--bad-bg);color:var(--bad);border-radius:12px;padding:10px 12px;font-size:14px}
+.note{background:var(--warn-bg);color:#7c3f00;border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.55}
+.okbox{background:var(--ok-bg);color:var(--ok);border-radius:12px;padding:10px 12px;font-size:14px}
+.center{text-align:center;padding:60px 20px;color:var(--muted)}
+.spin{width:34px;height:34px;border:4px solid var(--pri-2);border-top-color:var(--pri);border-radius:50%;margin:0 auto 12px;animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
+nav.bottom{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);display:flex;justify-content:center;z-index:6;padding-bottom:env(safe-area-inset-bottom)}
+nav.bottom .in{display:flex;max-width:520px;width:100%}
+nav.bottom button{flex:1;background:none;border:0;font:inherit;font-size:12px;color:var(--muted);padding:8px 0 10px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
+nav.bottom button b{font-size:21px;font-weight:400;line-height:1.1}nav.bottom button.on{color:var(--pri);font-weight:700}
+.log{border-top:1px solid var(--line);padding:10px 0}.log:first-of-type{border-top:0;padding-top:2px}
+.log .hd{display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:13.5px}
+.log .tx{white-space:pre-wrap;font-size:14.5px;line-height:1.55;margin-top:6px}
+.thumbs{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}.thumbs button{width:64px;height:64px;border-radius:10px;border:0;background:#e7ecea center/cover;font-size:11px;color:var(--muted);cursor:pointer}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:14.5px}.kv dt{color:var(--muted)}.kv dd{margin:0;white-space:pre-wrap}
+table.t{width:100%;border-collapse:collapse;font-size:14px}table.t th,table.t td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:right}table.t th:first-child,table.t td:first-child{text-align:left}table.t th{color:var(--muted);font-weight:600;font-size:12.5px}
+.sheet{position:fixed;inset:0;background:#0007;z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.sheet .in{background:#fff;width:100%;max-width:520px;border-radius:18px 18px 0 0;max-height:86vh;overflow:auto;padding:16px 14px calc(16px + env(safe-area-inset-bottom))}
+.sheet h3{margin:0 0 10px;font-size:17px}
+.viewer{position:fixed;inset:0;background:#000e;z-index:30;display:flex;align-items:center;justify-content:center}.viewer img{max-width:100%;max-height:100%}
+.prog{height:8px;background:var(--pri-2);border-radius:99px;overflow:hidden}.prog i{display:block;height:100%;background:var(--pri);width:0;transition:width .2s}
+.pick{display:flex;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px solid var(--line);font-size:15px;cursor:pointer}.pick input{width:22px;height:22px;accent-color:var(--pri)}
+.fab{position:fixed;right:max(16px,calc(50% - 244px));bottom:84px;z-index:7;background:var(--pri);color:#fff;border:0;border-radius:999px;padding:14px 20px;font:inherit;font-size:16px;font-weight:600;box-shadow:0 6px 18px #0f766e55;cursor:pointer}
+</style>
+</head>
+<body>
+<div class="app" id="app"><div class="center"><div class="spin"></div>กำลังเปิดระบบกายภาพ…</div></div>
+<div id="nav"></div>
+<script>
+/* ระบบกายภาพบนเว็บ (uwellcareplus.com/physio/) · เข้าด้วย LINE + รายชื่อที่อนุมัติ
+   ใช้ชีตชุดเดิมกับแอป AppSheet · หน้าเว็บไม่มีปุ่มลบ · สร้าง 12/12/2569 */
+const C = window.PHYSIO_CONFIG || {};
+const BR_TH = {'Victory':'อนุสาวรีย์', 'ศรีนครินทร์':'ศรีนครินทร์', 'พระราม 3':'พระราม 3'};
+const KINDS = ['PT','OT'], FMTS = ['Standard','Extra (30 นาที)','Extra (60 นาที)','ไม่ได้ทำ'];
+const PLAN_FIELDS = ['อายุ','การวินิจฉัย','สถานะปัจจุบัน','ผลประเมินแรกรับ','การรักษา'];
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const lsGet = k => { try{ return localStorage.getItem(k); }catch(e){ return null; } };
+const lsSet = (k,v) => { try{ v==null ? localStorage.removeItem(k) : localStorage.setItem(k,v); }catch(e){} };
+const TH_M = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+const thDate = ymd => { const m = String(ymd||'').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${+m[3]} ${TH_M[+m[2]-1]} ${(+m[1]+543)%100}` : ''; };
+const nameOf = key => String(key||'').split(' · ').slice(0,-1).join(' · ') || key;
+const hexId = () => Array.from(crypto.getRandomValues(new Uint8Array(4))).map(b=>b.toString(16).padStart(2,'0')).join('');
+const ymdLocal = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const addDays = (ymd, n) => { const [y,m,d] = ymd.split('-').map(Number); return ymdLocal(new Date(y, m-1, d+n)); };
+
+let ME = null, BRANCH = '', DATA = null, TAB = 'home', Q = '';
+let PCACHE = {};   // ข้อมูลผู้ป่วยรายคน (เก็บในหน้า)
+
+async function api(action, data){
+  await freshToken();
+  const r = await fetch(C.API_URL, {method:'POST', body: JSON.stringify(Object.assign({action, idToken: liff.getIDToken()}, data||{}))});
+  let j; try{ j = await r.json(); }catch(e){ throw new Error('เชื่อมต่อระบบไม่ได้ ลองใหม่อีกครั้ง'); }
+  if (!j.ok){ if (j.code === 'pending'){ lsSet(meKey(), null); } throw new Error(j.error || 'ระบบขัดข้อง'); }
+  return j;
+}
+/* LINE token มีอายุราว 1 ชั่วโมง: ใกล้หมดให้เข้าใหม่ (ฟอร์มที่กรอกค้างถูกเก็บไว้ในเครื่อง) */
+async function freshToken(){
+  let exp = 0; try{ exp = (liff.getDecodedIDToken()||{}).exp || 0; }catch(e){}
+  if (exp && exp*1000 < Date.now() + 90000){ saveDraftNow(); liff.login({redirectUri: location.href}); await new Promise(()=>{}); }
+}
+function meKey(){ let s=''; try{ s = (liff.getDecodedIDToken()||{}).sub || ''; }catch(e){} return 'uwc_physio_me_' + s; }
+function loading(t){ $('app').innerHTML = `<div class="center"><div class="spin"></div>${t||'กำลังโหลด…'}</div>`; }
+function head(title, sub, back){ return `<header>${back?`<button class="back" onclick="${back}" aria-label="กลับ">‹</button>`:''}<h1>${title}${sub?`<div class="sub">${sub}</div>`:''}</h1>${ME?`<span class="me">👤 ${esc(ME.name)}</span>`:''}</header>`; }
+function nav(){
+  if (!ME || ME.status !== 'approved'){ $('nav').innerHTML=''; return; }
+  const b = (k, ic, t) => `<button class="${TAB===k?'on':''}" onclick="go('${k}')"><b>${ic}</b>${t}</button>`;
+  $('nav').innerHTML = `<nav class="bottom"><div class="in">${b('home','🏠','วันนี้')}${b('check','🔍','ตรวจสอบ')}${b('group','👥','กิจกรรมกลุ่ม')}${b('more','☰','เพิ่มเติม')}</div></nav>`;
+}
+function go(t){ TAB = t; ({home:renderHome, check:renderCheck, group:openGroups, more:renderMore})[t](); nav(); window.scrollTo(0,0); }
+function errHtml(e){ return `<div class="err">⚠️ ${esc(e && e.message || e)}</div>`; }
+function toast(t){ const d = document.createElement('div'); d.textContent = t; d.style.cssText='position:fixed;left:50%;bottom:150px;transform:translateX(-50%);background:#1c2421;color:#fff;padding:10px 16px;border-radius:12px;z-index:40;font-size:15px;max-width:90%'; document.body.appendChild(d); setTimeout(()=>d.remove(), 2600); }
+
+/* ---------------- start ---------------- */
+async function start(){
+  try{
+    if (!C.LIFF_ID || !C.API_URL) throw new Error('ยังไม่ได้ตั้งค่า LIFF_ID / API_URL');
+    await liff.init({liffId: C.LIFF_ID});
+    if (!liff.isLoggedIn()){ liff.login({redirectUri: location.href}); return; }
+    let cm = null; try{ cm = JSON.parse(lsGet(meKey()) || 'null'); }catch(e){}
+    const meP = api('me');
+    if (cm && cm.status === 'approved'){ ME = cm;
+      meP.then(m => { if (m.status === 'approved'){ ME = Object.assign(ME, m); lsSet(meKey(), JSON.stringify(m)); } else { lsSet(meKey(), null); location.reload(); } }).catch(()=>{}); }
+    else { ME = await meP; if (ME.status === 'approved') lsSet(meKey(), JSON.stringify(ME)); }
+    if (ME.status === 'pending') return showPending();
+    if (ME.status !== 'approved') return showBlocked();
+    BRANCH = lsGet('uwc_physio_branch');
+    if (!ME.branches.includes(BRANCH)) BRANCH = ME.branches.length === 1 ? ME.branches[0] : '';
+    if (!BRANCH) return pickBranch(true);
+    if (restoreDraft()) return;
+    go('home');
+  }catch(e){ $('app').innerHTML = head('กายภาพ U Well Care') + `<main>${errHtml(e)}<button class="btn ghost" onclick="location.reload()">ลองใหม่</button></main>`; }
+}
+function showPending(){
+  $('app').innerHTML = head('กายภาพ U Well Care') + `<main><div class="card"><h2>⏳ รอแอดมินอนุมัติ</h2><p style="margin:0;line-height:1.6">บัญชี LINE <b>${esc(ME.name)}</b> ส่งคำขอใช้ระบบกายภาพแล้ว<br>แจ้งหัวหน้าหรือแอดมินให้อนุมัติ แล้วกดปุ่มด้านล่าง</p></div><button class="btn" onclick="location.reload()">ตรวจสถานะอีกครั้ง</button></main>`;
+}
+function showBlocked(){ $('app').innerHTML = head('กายภาพ U Well Care') + `<main><div class="err">บัญชีนี้ยังใช้ระบบกายภาพไม่ได้ ติดต่อแอดมิน</div></main>`; }
+function pickBranch(first){
+  const bs = ME.branches;
+  $('app').innerHTML = head('เลือกสาขา', '', first?'':`go('${TAB}')`) + `<main>${bs.map(b=>`<button class="btn ${b===BRANCH?'':'ghost'}" onclick="setBranch('${esc(b)}')">📍 ${esc(BR_TH[b]||b)}</button>`).join('')}</main>`;
+  $('nav').innerHTML = '';
+}
+function setBranch(b){ BRANCH = b; lsSet('uwc_physio_branch', b); DATA = null; go('home'); }
+function brBar(){ return ME.branches.length > 1 ? `<div class="brbar" onclick="pickBranch()">📍 <b>${esc(BR_TH[BRANCH]||BRANCH)}</b><span>เปลี่ยนสาขา ▾</span></div>` : ''; }
+
+async function loadBoot(force){
+  if (DATA && DATA.branch === BRANCH && !force && Date.now() - DATA.at < 60000) return DATA;
+  const r = await api('boot', {branch: BRANCH});
+  DATA = Object.assign(r, {branch: BRANCH, at: Date.now()});
+  return DATA;
+}
+
+/* ---------------- วันนี้ ---------------- */
+function statusOf(p, logs){
+  const mine = logs.filter(l => l.patient === p.key);
+  if (mine.length){ const done = mine.filter(l=>l.fmt!=='ไม่ได้ทำ'); return done.length ? {c:'ok', t:'ทำแล้ว', sub: done.map(l=>l.kind+' · '+l.fmt).join(', ')} : {c:'', t:'ไม่ได้ทำ', sub: (mine[0].msg||'').slice(0,40)}; }
+  if (p.future) return {c:'blue', t:'จองล่วงหน้า', sub:'เข้าพัก '+thDate(p.admit)};
+  if (p.away) return {c:'bad', t:'ไม่อยู่', sub:'บันทึกเวรล่าสุด '+thDate(p.lastShift)};
+  if (p.waiting) return {c:'warn', t:'รอเกิน 3 วัน', sub:'เข้าพัก '+thDate(p.admit)+' ยังไม่เคยทำ'};
+  return {c:'', t:'ยังไม่ทำ', sub: p.lastLog ? 'ครั้งล่าสุด '+thDate(p.lastLog) : (p.isNew ? 'ผู้ป่วยใหม่ เข้าพัก '+thDate(p.admit) : 'ยังไม่เคยทำ')};
+}
+async function renderHome(force){
+  if (!DATA || DATA.branch !== BRANCH) loading();
+  let err = '';
+  try{ await loadBoot(force); }catch(e){ err = errHtml(e); if (!DATA || DATA.branch !== BRANCH){ $('app').innerHTML = head('กายภาพ U Well Care', esc(BR_TH[BRANCH])) + `<main>${brBar()}${err}<button class="btn ghost" onclick="renderHome(true)">ลองใหม่</button></main>`; return; } }
+  if (TAB !== 'home') return;
+  const d = DATA, here = d.patients.filter(p=>!p.future);
+  const done = here.filter(p => d.logs.some(l=>l.patient===p.key && l.fmt!=='ไม่ได้ทำ')).length;
+  const notYet = here.filter(p => !d.logs.some(l=>l.patient===p.key) && !p.away).length;
+  const chk = d.patients.filter(p=>p.waiting||p.away).length;
+  const q = Q.trim().toLowerCase();
+  const order = p => { const s = statusOf(p, d.logs); return ({'รอเกิน 3 วัน':0,'ยังไม่ทำ':1,'ไม่อยู่':3,'ทำแล้ว':4,'ไม่ได้ทำ':4,'จองล่วงหน้า':5})[s.t] ?? 2; };
+  const list = d.patients.filter(p => !q || p.key.toLowerCase().includes(q)).sort((a,b)=> order(a)-order(b) || a.name.localeCompare(b.name,'th'));
+  $('app').innerHTML = head('กายภาพ U Well Care', `${esc(ME.role)} · ${thDate(d.today)}`) + `<main>${brBar()}${err}
+    <div class="stats"><div class="stat" onclick="Q='';renderHome()"><b style="color:var(--ok)">${done}</b><small>ทำแล้ววันนี้</small></div><div class="stat"><b>${notYet}</b><small>ยังไม่ได้ทำ</small></div><div class="stat" onclick="go('check')"><b style="color:var(--warn)">${chk}</b><small>ต้องตรวจสอบ</small></div></div>
+    <button class="btn" onclick="openRecord()">＋ บันทึกกายภาพ</button>
+    <input class="search" id="q" placeholder="ค้นหาชื่อผู้ป่วย (${d.patients.length} คน)" value="${esc(Q)}" oninput="Q=this.value;renderHomeList()">
+    <div class="list" id="hl">${homeRows(list)}</div>
+    ${d.openCourses ? `<div class="note" onclick="openCourses()" style="cursor:pointer">📋 คอร์สใกล้หมดที่ยังไม่ต่อ ${d.openCourses} รายการ ›</div>` : ''}
+    <p class="meta" style="text-align:center;margin:4px 0">ข้อมูลชุดเดียวกับแอปกายภาพเดิม · <a href="#" onclick="renderHome(true);return false" style="color:var(--pri)">โหลดใหม่</a></p></main>`;
+}
+function homeRows(list){
+  if (!list.length) return `<div class="row"><span class="meta">ไม่พบผู้ป่วย</span></div>`;
+  return list.map(p => { const s = statusOf(p, DATA.logs); return `<div class="row" onclick="openPatient('${esc(p.key)}')"><div><div class="nm">${esc(p.name||nameOf(p.key))}</div><div class="mt">${esc(s.sub)}</div></div><span class="chip ${s.c}">${s.t}</span></div>`; }).join('');
+}
+function renderHomeList(){ const q = Q.trim().toLowerCase(); const el = $('hl'); if (!el) return;
+  el.innerHTML = homeRows(DATA.patients.filter(p => !q || p.key.toLowerCase().includes(q)).sort((a,b)=>a.name.localeCompare(b.name,'th'))); }
+
+/* ---------------- ผู้ป่วยรายคน ---------------- */
+async function openPatient(key, force){
+  TAB = 'home'; nav();
+  const c = PCACHE[key];
+  if (!c || force) loading('กำลังโหลดข้อมูลผู้ป่วย…');
+  let p = c, err = '';
+  try{ if (!c || force || Date.now()-c.at > 60000){ p = await api('patient', {key}); p.at = Date.now(); PCACHE[key] = p; } }catch(e){ err = errHtml(e); if (!p){ $('app').innerHTML = head(esc(nameOf(key)), '', "go('home')") + `<main>${err}</main>`; return; } }
+  const pt = (DATA && DATA.patients.find(x=>x.key===key)) || {};
+  const s = DATA ? statusOf(pt, DATA.logs) : null;
+  const plan = p.plan;
+  $('app').innerHTML = head(esc(nameOf(key)), esc(BR_TH[key.split(' · ').pop()]||'') + (pt.admit?` · เข้าพัก ${thDate(pt.admit)}`:''), "go('home')") + `<main>${err}
+    ${s?`<div><span class="chip ${s.c}">${s.t}</span> <span class="meta">${esc(s.sub)}</span></div>`:''}
+    <button class="btn" onclick="openRecord('${esc(key)}')">＋ บันทึกกายภาพคนนี้</button>
+    <div class="card"><h2>📋 แผนกายภาพ <span style="margin-left:auto"><button class="chip pri" style="border:0;cursor:pointer" onclick="editPlan('${esc(key)}')">${plan?'แก้ไข':'เพิ่มแผน'}</button></span></h2>
+      ${plan ? `<dl class="kv">${PLAN_FIELDS.filter(k=>plan[k]).map(k=>`<dt>${k}</dt><dd>${esc(plan[k])}</dd>`).join('')}</dl><div class="meta" style="margin-top:8px">อัปเดตล่าสุด ${esc(plan.updated)}</div>` : '<div class="meta">ยังไม่มีแผนกายภาพ</div>'}</div>
+    ${p.courses.length ? `<div class="card"><h2>🎫 คอร์ส</h2>${p.courses.map(cs=>`<div class="row" style="padding:8px 0"><div><div class="nm">เหลือ ${esc(cs.left)} ครั้ง</div><div class="mt">แจ้ง ${thDate(cs.date)}${cs.end?' · คาดว่าหมด '+thDate(cs.end):''}${cs.note?' · '+esc(cs.note):''}</div></div><span class="chip ${cs.renewed?'ok':'warn'}">${cs.renewed?'ต่อแล้ว':'ยังไม่ต่อ'}</span></div>`).join('')}</div>` : ''}
+    <div class="card"><h2>🗓 บันทึก 90 วัน <span class="meta" style="margin-left:auto;font-weight:400">${p.logs.length} ครั้ง</span></h2>${p.logs.length ? p.logs.map(l=>logHtml(l, key)).join('') : '<div class="meta">ยังไม่มีบันทึกใน 90 วัน</div>'}</div>
+    ${p.groups.length ? `<div class="card"><h2>👥 กิจกรรมกลุ่ม 90 วัน</h2>${p.groups.map(g=>`<div class="meta" style="padding:3px 0">${thDate(g.date)} · ${esc(g.title)}</div>`).join('')}</div>` : ''}
+  </main>`;
+  window.scrollTo(0,0);
+}
+function canEdit(l){ return ME.role !== 'นักกายภาพ' || (DATA && l.date === DATA.today); }
+function logHtml(l, key){
+  const ph = l.photos.filter(Boolean), vd = l.videos.filter(Boolean);
+  return `<div class="log"><div class="hd"><b>${thDate(l.date)}</b><span><span class="chip ${l.fmt==='ไม่ได้ทำ'?'':'pri'}">${esc(l.kind)} · ${esc(l.fmt)}</span></span></div>
+    ${l.msg?`<div class="tx">${esc(l.msg)}</div>`:''}
+    ${(ph.length||vd.length)?`<div class="thumbs">${ph.map(x=>`<button data-img="${esc(x)}" onclick="viewImg(this.dataset.img)">รูป</button>`).join('')}${vd.map(()=>`<button disabled style="background:#1c2421;color:#fff">🎬 วิดีโอ</button>`).join('')}</div>`:''}
+    <div class="meta" style="margin-top:6px">${l.send?(l.sentAt?'✅ ส่งญาติแล้ว '+esc(l.sentAt):'⏳ รอส่งญาติรอบ 17:00'):'ไม่ส่งญาติ'}${canEdit(l)?` · <a href="#" style="color:var(--pri)" onclick="editLog('${esc(key)}','${esc(l.id)}');return false">แก้ไข</a>`:''}</div></div>`;
+}
+/* รูปย่อโหลดเมื่อเปิดดู เพื่อไม่ให้หน้าช้า */
+const IMGC = {};
+async function loadThumbs(){
+  const bs = [...document.querySelectorAll('.thumbs button[data-img]')].filter(b=>!b.dataset.done).slice(0, 12);
+  for (const b of bs){ b.dataset.done = 1; const p = b.dataset.img;
+    try{ if (!IMGC[p]){ const r = await api('img', {path:p}); IMGC[p] = r.missing ? '' : `data:${r.mime};base64,${r.b64}`; }
+      if (IMGC[p]){ b.style.backgroundImage = `url(${IMGC[p]})`; b.textContent = ''; } else b.textContent = 'ไม่พบรูป'; }catch(e){ b.textContent = 'โหลดไม่ได้'; } }
+}
+async function viewImg(p){
+  const v = document.createElement('div'); v.className = 'viewer'; v.onclick = () => v.remove(); v.innerHTML = '<div class="spin"></div>'; document.body.appendChild(v);
+  try{ const r = await api('img', {path:p, big:1}); v.innerHTML = r.missing ? '<div style="color:#fff">ไม่พบรูปนี้</div>' : `<img src="data:${r.mime};base64,${r.b64}" alt="">`; }catch(e){ v.innerHTML = `<div style="color:#fff">${esc(e.message)}</div>`; }
+}
+const _op = openPatient; openPatient = async (...a) => { await _op(...a); loadThumbs(); };
+
+function editPlan(key){
+  const p = PCACHE[key] || {}, plan = p.plan || {};
+  $('app').innerHTML = head('แผนกายภาพ', esc(nameOf(key)), `openPatient('${esc(key)}')`) + `<main>
+    ${PLAN_FIELDS.map((k,i)=>`<div><label class="f">${k}</label>${k==='อายุ'?`<input type="text" inputmode="numeric" id="pf${i}" value="${esc(plan[k]||'')}">`:`<textarea id="pf${i}" style="min-height:${k==='การวินิจฉัย'||k==='การรักษา'?110:80}px">${esc(plan[k]||'')}</textarea>`}</div>`).join('')}
+    <div id="perr"></div><button class="btn" id="psave" onclick="savePlan('${esc(key)}')">บันทึกแผน</button></main>`;
+  $('nav').innerHTML = '';
+}
+async function savePlan(key){
+  const fields = {}; PLAN_FIELDS.forEach((k,i)=>fields[k] = $('pf'+i).value);
+  $('psave').disabled = true; $('psave').textContent = 'กำลังบันทึก…';
+  try{ await api('savePlan', {key, fields}); delete PCACHE[key]; if (DATA) DATA.at = 0; toast('บันทึกแผนแล้ว'); openPatient(key, true); }
+  catch(e){ $('perr').innerHTML = errHtml(e); $('psave').disabled = false; $('psave').textContent = 'บันทึกแผน'; }
+}
+
+/* ---------------- บันทึกกายภาพ (เพิ่ม/แก้ไข) ---------------- */
+let F = null; // ฟอร์มที่กำลังกรอก
+function blankForm(key){ return {mode:'new', id: hexId(), patient: key||'', date: DATA ? DATA.today : ymdLocal(new Date()), kind:'PT', fmt:'Standard', msg:'', send:true,
+  photos:[null,null,null], videos:[null,null,null]}; }
+function openRecord(key){ F = blankForm(key); renderRecord(); }
+function editLog(key, id){
+  const l = (PCACHE[key]||{logs:[]}).logs.find(x=>x.id===id); if (!l) return;
+  F = {mode:'edit', id:l.id, patient:key, date:l.date, kind:l.kind||'PT', fmt:l.fmt||'Standard', msg:l.msg, send:l.send,
+    photos: l.photos.map(p=>p?{path:p}:null), videos: l.videos.map(p=>p?{path:p}:null)};
+  renderRecord();
+}
+function renderRecord(){
+  $('nav').innerHTML = '';
+  const back = F.patient ? `leaveForm('${esc(F.patient)}')` : `leaveForm()`;
+  const minD = DATA ? addDays(DATA.today, -7) : '', maxD = DATA ? DATA.today : '';
+  const seg = (arr, cur, fn) => `<div class="seg">${arr.map(v=>`<button class="${v===cur?'on':''}" onclick="${fn}('${esc(v)}')">${esc(v)}</button>`).join('')}</div>`;
+  const ph = F.photos.map((x,i)=>slotHtml('p',i,x)).join(''), vd = F.videos.map((x,i)=>slotHtml('v',i,x)).join('');
+  $('app').innerHTML = head(F.mode==='edit'?'แก้ไขบันทึก':'บันทึกกายภาพ', esc(BR_TH[BRANCH]||''), back) + `<main>
+    <div><label class="f">ผู้ป่วย</label>${F.mode==='edit' ? `<div class="card" style="padding:10px 12px">${esc(nameOf(F.patient))}</div>` :
+      `<button class="btn ghost" style="justify-content:space-between;padding:0 14px;font-weight:500" onclick="pickPatient()">${F.patient?esc(nameOf(F.patient)):'<span class="meta">แตะเพื่อเลือกผู้ป่วย</span>'}<span>▾</span></button>`}</div>
+    <div><label class="f">วันที่</label>${F.mode==='edit'?`<div class="meta">${thDate(F.date)}</div>`:`<input type="date" id="fd" value="${esc(F.date)}" min="${minD}" max="${maxD}" onchange="F.date=this.value;saveDraft()">`}</div>
+    <div><label class="f">ชนิดกายภาพ</label>${seg(KINDS, F.kind, 'setKind')}</div>
+    <div><label class="f">รูปแบบเวลา</label>${seg(FMTS, F.fmt, 'setFmt')}</div>
+    <div><label class="f">${F.fmt==='ไม่ได้ทำ'?'เหตุผลที่ไม่ได้ทำ':'ข้อความถึงญาติ'}</label><textarea id="fm" oninput="F.msg=this.value;saveDraft()" placeholder="${F.fmt==='ไม่ได้ทำ'?'เช่น ไปพบแพทย์ / admit':'วันนี้ทำอะไร ผลเป็นอย่างไร (ญาติจะเห็นข้อความนี้)'}">${esc(F.msg)}</textarea></div>
+    <div><label class="f">รูป (สูงสุด 3)</label><div class="media">${ph}</div></div>
+    <div><label class="f">วิดีโอ (สูงสุด 3)</label><div class="media">${vd}</div><div class="meta" style="margin-top:4px">วิดีโอใหญ่ใช้เวลาอัปโหลดนาน ควรต่อ Wi-Fi</div></div>
+    <div class="toggle" onclick="F.send=!F.send;saveDraft();this.querySelector('.sw').classList.toggle('on',F.send)"><div><b>ส่งให้ญาติ</b><div class="meta">ส่งพร้อมรายงานประจำวันรอบ 17:00</div></div><div class="sw ${F.send?'on':''}"></div></div>
+    <div id="ferr"></div><div id="fprog"></div>
+    <button class="btn" id="fsave" onclick="submitRecord()">${F.mode==='edit'?'บันทึกการแก้ไข':'บันทึก'}</button>
+    <input type="file" id="fileP" accept="image/*" hidden onchange="gotFile(this,'p')"><input type="file" id="fileV" accept="video/*" hidden onchange="gotFile(this,'v')">
+  </main>`;
+  window.scrollTo(0,0);
+}
+function slotHtml(t, i, x){
+  const vid = t==='v';
+  if (!x) return `<div class="slot ${vid?'vid':''}" onclick="addMedia('${t}',${i})"><span class="ic">${vid?'🎬':'📷'}</span>${vid?'วิดีโอ':'รูป'} ${i+1}</div>`;
+  const bg = !vid && (x.url || IMGC[x.path]) ? `style="background-image:url(${x.url||IMGC[x.path]})"` : '';
+  const label = vid ? `<span class="ic">🎬</span>${x.file ? (x.file.size/1048576).toFixed(1)+' MB' : 'มีวิดีโอ'}` : (bg ? '' : '<span class="ic">🖼</span>มีรูป');
+  return `<div class="slot has ${vid?'vid':''}" ${bg}>${label}<button class="x" onclick="event.stopPropagation();delMedia('${t}',${i})">✕</button></div>`;
+}
+let SLOT = null;
+function addMedia(t, i){ SLOT = {t, i}; const el = $(t==='p'?'fileP':'fileV'); el.value=''; el.click(); }
+function rerender(){ F && F.kind2 === 'group' ? renderGroupForm() : renderRecord(); }
+function delMedia(t, i){ (t==='p'?F.photos:F.videos)[i] = null; saveDraft(); rerender(); }
+function setKind(v){ F.kind = v; saveDraft(); renderRecord(); }
+function setFmt(v){ F.fmt = v; saveDraft(); renderRecord(); }
+async function gotFile(inp, t){
+  const f = inp.files && inp.files[0]; if (!f || !SLOT) return;
+  if (t==='p'){ try{ const b = await resizeImg(f); F.photos[SLOT.i] = {blob:b, url: URL.createObjectURL(b)}; }catch(e){ toast('อ่านรูปไม่ได้'); } }
+  else { if (f.size > 300*1048576){ toast('วิดีโอใหญ่เกิน 300 MB'); return; } F.videos[SLOT.i] = {file:f}; }
+  rerender();
+}
+function resizeImg(file){
+  return new Promise((ok, bad) => { const img = new Image(); img.onload = () => { const M = 1600; let w = img.naturalWidth, h = img.naturalHeight; const s = Math.min(1, M/Math.max(w,h)); w = Math.round(w*s); h = Math.round(h*s);
+    const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(img, 0, 0, w, h); c.toBlob(b => b ? ok(b) : bad(new Error('รูปเสีย')), 'image/jpeg', 0.82); URL.revokeObjectURL(img.src); };
+    img.onerror = () => bad(new Error('รูปเสีย')); img.src = URL.createObjectURL(file); });
+}
+function b64(blob){ return new Promise((ok, bad) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.onerror = bad; r.readAsDataURL(blob); }); }
+function pickPatient(){
+  const pts = (DATA ? DATA.patients : []).filter(p=>!p.future).sort((a,b)=>a.name.localeCompare(b.name,'th'));
+  const sh = document.createElement('div'); sh.className = 'sheet'; sh.onclick = e => { if (e.target === sh) sh.remove(); };
+  const rows = q => pts.filter(p=>!q || p.key.toLowerCase().includes(q.toLowerCase())).map(p=>{ const s = statusOf(p, DATA.logs); return `<div class="pick" data-k="${esc(p.key)}">${esc(p.name||nameOf(p.key))}<span class="chip ${s.c}" style="margin-left:auto">${s.t}</span></div>`; }).join('') || '<div class="meta">ไม่พบ</div>';
+  sh.innerHTML = `<div class="in"><h3>เลือกผู้ป่วย</h3><input class="search" placeholder="ค้นหาชื่อ" id="pps"><div id="ppl" style="margin-top:6px">${rows('')}</div></div>`;
+  document.body.appendChild(sh);
+  sh.querySelector('#pps').oninput = e => { sh.querySelector('#ppl').innerHTML = rows(e.target.value); };
+  sh.querySelector('#ppl').onclick = e => { const d = e.target.closest('.pick'); if (!d) return; F.patient = d.dataset.k; sh.remove(); saveDraft(); renderRecord(); };
+}
+function leaveForm(key){
+  const dirty = F && (F.msg || F.photos.some(x=>x&&!x.path) || F.videos.some(x=>x&&!x.path));
+  if (dirty && !confirmLeave()) return;
+  F = null; lsSet('uwc_physio_draft', null);
+  key ? openPatient(key) : go(TAB === 'home' ? 'home' : TAB);
+}
+function confirmLeave(){ return window.confirm('ยังไม่ได้บันทึก ออกจากหน้านี้ไหม'); }
+/* เก็บฟอร์มไว้ในเครื่อง (เฉพาะข้อความ) เผื่อหน้ารีเฟรชตอนเข้าระบบ LINE ใหม่ */
+let _dt = 0;
+function saveDraft(){ clearTimeout(_dt); _dt = setTimeout(saveDraftNow, 400); }
+function saveDraftNow(){ if (!F) return; const d = {F:{...F, photos:F.photos.map(x=>x&&x.path?{path:x.path}:null), videos:F.videos.map(x=>x&&x.path?{path:x.path}:null)}, br:BRANCH, at:Date.now(), kind: F.kind2||'log'}; lsSet('uwc_physio_draft', JSON.stringify(d)); }
+function restoreDraft(){
+  let d = null; try{ d = JSON.parse(lsGet('uwc_physio_draft')||'null'); }catch(e){}
+  if (!d || Date.now()-d.at > 6*3600*1000 || d.br !== BRANCH || !d.F || !(d.F.msg||'').trim()) return false;
+  F = d.F; loadBoot().catch(()=>{}).finally(()=>{ if (F && F.kind2 === 'group') renderGroupForm(); else renderRecord(); toast('เปิดข้อความที่กรอกค้างไว้ (รูป/วิดีโอต้องแนบใหม่)'); });
+  return true;
+}
+function progress(t, pct){ const el = $('fprog'); if (el) el.innerHTML = `<div class="meta" style="margin-bottom:6px">${esc(t)}</div><div class="prog"><i style="width:${Math.round(pct)}%"></i></div>`; }
+async function uploadPhotos(kind, arr, done, total){
+  const out = [];
+  for (let i = 0; i < arr.length; i++){ const x = arr[i];
+    if (!x){ out.push(''); continue; }
+    if (x.path){ out.push(x.path); continue; }
+    progress(`กำลังอัปโหลดรูป ${i+1}…`, (done.n/total)*100);
+    const r = await api('upPhoto', {kind, id: F.id, slot: i+1, b64: await b64(x.blob)});
+    x.path = r.path; done.n++; out.push(r.path);
+  }
+  return out;
+}
+async function uploadVideos(kind, arr, done, total){
+  const out = [], CH = 2*1024*1024;
+  for (let i = 0; i < arr.length; i++){ const x = arr[i];
+    if (!x){ out.push(''); continue; }
+    if (x.path){ out.push(x.path); continue; }
+    const f = x.file, ext = (f.name.split('.').pop()||'mp4').toLowerCase();
+    const st = await api('vidStart', {kind, id: F.id, slot: i+1, size: f.size, ext});
+    let off = 0, tries = 0;
+    while (off < f.size){
+      progress(`กำลังอัปโหลดวิดีโอ ${i+1} · ${Math.round(off/f.size*100)}%`, ((done.n + off/f.size)/total)*100);
+      try{ const r = await api('vidChunk', {token: st.token, offset: off, b64: await b64(f.slice(off, off+CH))});
+        if (r.done){ off = f.size; break; } off = r.next || (off + CH); tries = 0; }
+      catch(e){ if (++tries > 3) throw e; await new Promise(r=>setTimeout(r, 1500*tries)); }
+    }
+    x.path = st.path; done.n++; out.push(st.path);
+  }
+  return out;
+}
+async function submitRecord(){
+  const btn = $('fsave'); $('ferr').innerHTML = '';
+  if (!F.patient) return $('ferr').innerHTML = errHtml('เลือกผู้ป่วยก่อน');
+  if (F.fmt !== 'ไม่ได้ทำ' && !F.msg.trim()) return $('ferr').innerHTML = errHtml('เขียนข้อความถึงญาติก่อน');
+  btn.disabled = true; btn.textContent = 'กำลังบันทึก…';
+  try{
+    const total = F.photos.filter(x=>x&&!x.path).length + F.videos.filter(x=>x&&!x.path).length || 1, done = {n:0};
+    const photos = await uploadPhotos('log', F.photos, done, total);
+    const videos = await uploadVideos('log', F.videos, done, total);
+    progress('กำลังบันทึกข้อมูล…', 100);
+    const body = {id:F.id, patient:F.patient, date:F.date, kind:F.kind, fmt:F.fmt, msg:F.msg, send:F.send, photos, videos};
+    await api(F.mode==='edit'?'editLog':'saveLog', body);
+    const key = F.patient; F = null; lsSet('uwc_physio_draft', null); delete PCACHE[key]; if (DATA) DATA.at = 0;
+    toast('บันทึกแล้ว ✅'); openPatient(key, true);
+  }catch(e){ $('ferr').innerHTML = errHtml(e); $('fprog').innerHTML = ''; btn.disabled = false; btn.textContent = 'ลองบันทึกอีกครั้ง'; }
+}
+
+/* ---------------- ตรวจสอบ ---------------- */
+async function renderCheck(){
+  if (!DATA || DATA.branch !== BRANCH) loading();
+  try{ await loadBoot(); }catch(e){ $('app').innerHTML = head('รายชื่อตรวจสอบ') + `<main>${errHtml(e)}</main>`; return; }
+  if (TAB !== 'check') return;
+  const P = DATA.patients, sec = (t, note, arr, chip) => `<div class="card"><h2>${t} <span class="chip ${chip}" style="margin-left:auto">${arr.length}</span></h2><div class="meta" style="margin:-4px 0 6px">${note}</div>${arr.length?arr.map(p=>`<div class="row" style="padding:10px 0" onclick="openPatient('${esc(p.key)}')"><div><div class="nm">${esc(p.name||nameOf(p.key))}</div><div class="mt">${p.admit?'เข้าพัก '+thDate(p.admit):''}${p.lastLog?' · ทำล่าสุด '+thDate(p.lastLog):''}${p.lastShift?' · เวรล่าสุด '+thDate(p.lastShift):''}</div></div><span>›</span></div>`).join(''):'<div class="meta">ไม่มี</div>'}</div>`;
+  $('app').innerHTML = head('รายชื่อตรวจสอบ', esc(BR_TH[BRANCH])) + `<main>${brBar()}
+    ${sec('⚠️ ไม่ได้ทำกายภาพเกิน 3 วัน','เข้าพัก 3–30 วันแล้ว ยังไม่มีบันทึกกายภาพ', P.filter(p=>p.waiting), 'warn')}
+    ${sec('🏥 คนไข้ไม่อยู่ / admit','ไม่มีบันทึกเวรมากกว่า 1 วัน', P.filter(p=>p.away), 'bad')}
+    ${sec('🆕 ผู้ป่วยเข้าใหม่สัปดาห์นี้','เข้าพักภายใน 7 วัน', P.filter(p=>p.isNew), 'blue')}
+    ${sec('📝 ยังไม่มีแผนกายภาพ','ผู้ป่วยที่อยู่ตอนนี้แต่ยังไม่มีแผน', P.filter(p=>!p.hasPlan && !p.future && !p.away), '')}
+    ${sec('📅 จองล่วงหน้า','วันที่เข้าพักยังไม่ถึง', P.filter(p=>p.future), 'blue')}</main>`;
+}
+
+/* ---------------- กิจกรรมกลุ่ม ---------------- */
+async function openGroups(){
+  loading();
+  let r, err = ''; try{ r = await api('groups', {branch: BRANCH}); }catch(e){ err = errHtml(e); }
+  if (TAB !== 'group') return;
+  const gs = r ? r.groups : [];
+  $('app').innerHTML = head('กิจกรรมกลุ่ม', esc(BR_TH[BRANCH])) + `<main>${brBar()}${err}
+    <button class="btn" onclick="openGroupForm()">＋ บันทึกกิจกรรมกลุ่ม</button>
+    <div class="card"><h2>30 วันล่าสุด <span class="meta" style="margin-left:auto;font-weight:400">${gs.length} ครั้ง</span></h2>${gs.length?gs.map(g=>`<div class="log"><div class="hd"><b>${thDate(g.date)} · ${esc(g.title)}</b><span class="chip">${g.count} คน</span></div>${g.detail?`<div class="tx">${esc(g.detail)}</div>`:''}
+      ${(g.photos.length||g.video)?`<div class="thumbs">${g.photos.map(x=>`<button data-img="${esc(x)}" onclick="viewImg(this.dataset.img)">รูป</button>`).join('')}${g.video?'<button disabled style="background:#1c2421;color:#fff">🎬 วิดีโอ</button>':''}</div>`:''}
+      <div class="meta" style="margin-top:6px">${g.send?(g.sent?'✅ ส่งญาติแล้ว':'⏳ รอส่งญาติรอบ 17:00'):'ไม่ส่งญาติ'}</div></div>`).join(''):'<div class="meta">ยังไม่มีกิจกรรมใน 30 วัน</div>'}</div></main>`;
+  loadThumbs();
+}
+async function openGroupForm(){
+  try{ await loadBoot(); }catch(e){ return toast(e.message); }
+  F = {kind2:'group', id: hexId(), date: DATA.today, title:'', detail:'', msg:'', people:[], send:true, photos:Array(10).fill(null), videos:[null,null]};
+  renderGroupForm();
+}
+function renderGroupForm(){
+  $('nav').innerHTML = ''; TAB = 'group';
+  const ph = F.photos.map((x,i)=>slotHtml('p',i,x)).join(''), vd = F.videos.map((x,i)=>slotHtml('v',i,x)).join('');
+  $('app').innerHTML = head('บันทึกกิจกรรมกลุ่ม', esc(BR_TH[BRANCH]), 'leaveGroup()') + `<main>
+    <div><label class="f">ชื่อกิจกรรม</label><input type="text" id="gt" value="${esc(F.title)}" oninput="F.title=this.value;saveDraft()" placeholder="เช่น ต่อบล็อคไม้ / ระบายสี"></div>
+    <div><label class="f">วันที่</label><input type="date" value="${esc(F.date)}" min="${addDays(DATA.today,-7)}" max="${DATA.today}" onchange="F.date=this.value;saveDraft()"></div>
+    <div><label class="f">ผู้เข้าร่วม</label><button class="btn ghost" style="justify-content:space-between;padding:0 14px;font-weight:500" onclick="pickPeople()">${F.people.length?`เลือกแล้ว ${F.people.length} คน`:'<span class="meta">แตะเพื่อเลือกผู้เข้าร่วม</span>'}<span>▾</span></button>
+      ${F.people.length?`<div class="meta" style="margin-top:6px;line-height:1.6">${F.people.map(k=>esc(nameOf(k))).join(', ')}</div>`:''}</div>
+    <div><label class="f">รายละเอียดกิจกรรม</label><textarea id="gd" style="min-height:90px" oninput="F.detail=this.value;saveDraft()">${esc(F.detail)}</textarea></div>
+    <div><label class="f">ข้อความถึงญาติ</label><textarea id="gm" style="min-height:160px" oninput="F.msg=this.value;saveDraft()" placeholder="แยกเป็นรายคน เช่น 1.ชื่อ ... ญาติแต่ละคนจะได้รับข้อความนี้">${esc(F.msg)}</textarea></div>
+    <div><label class="f">รูป (สูงสุด 10)</label><div class="media">${ph}</div></div>
+    <div><label class="f">วิดีโอ (สูงสุด 2)</label><div class="media">${vd}</div></div>
+    <div class="toggle" onclick="F.send=!F.send;saveDraft();this.querySelector('.sw').classList.toggle('on',F.send)"><div><b>ส่งให้ญาติ</b><div class="meta">ส่งให้ญาติของผู้เข้าร่วมรอบ 17:00</div></div><div class="sw ${F.send?'on':''}"></div></div>
+    <div id="ferr"></div><div id="fprog"></div><button class="btn" id="fsave" onclick="submitGroup()">บันทึกกิจกรรม</button>
+    <input type="file" id="fileP" accept="image/*" hidden onchange="gotFile2(this,'p')"><input type="file" id="fileV" accept="video/*" hidden onchange="gotFile2(this,'v')">
+  </main>`;
+}
+async function gotFile2(inp, t){ await gotFile(inp, t); }
+function pickPeople(){
+  const pts = DATA.patients.filter(p=>!p.future && !p.away).sort((a,b)=>a.name.localeCompare(b.name,'th')), sel = new Set(F.people);
+  const sh = document.createElement('div'); sh.className = 'sheet';
+  const rows = q => pts.filter(p=>!q||p.key.toLowerCase().includes(q.toLowerCase())).map(p=>`<label class="pick"><input type="checkbox" value="${esc(p.key)}" ${sel.has(p.key)?'checked':''}>${esc(p.name||nameOf(p.key))}</label>`).join('');
+  sh.innerHTML = `<div class="in"><h3>ผู้เข้าร่วม</h3><input class="search" placeholder="ค้นหาชื่อ" id="pqs"><div style="display:flex;gap:8px;margin:8px 0"><button class="chip pri" style="border:0" id="pall">เลือกทั้งหมด</button><button class="chip" style="border:0" id="pnone">ล้าง</button></div><div id="pql">${rows('')}</div><button class="btn" style="margin-top:12px;position:sticky;bottom:0" id="pok">ตกลง</button></div>`;
+  document.body.appendChild(sh);
+  const list = sh.querySelector('#pql');
+  list.onchange = e => { if (e.target.checked) sel.add(e.target.value); else sel.delete(e.target.value); };
+  sh.querySelector('#pqs').oninput = e => { list.innerHTML = rows(e.target.value); };
+  sh.querySelector('#pall').onclick = () => { list.querySelectorAll('input').forEach(i=>{ i.checked = true; sel.add(i.value); }); };
+  sh.querySelector('#pnone').onclick = () => { sel.clear(); list.querySelectorAll('input').forEach(i=>i.checked=false); };
+  sh.querySelector('#pok').onclick = () => { F.people = pts.map(p=>p.key).filter(k=>sel.has(k)); sh.remove(); saveDraft(); renderGroupForm(); };
+}
+function leaveGroup(){ const dirty = F && (F.msg || F.title || F.photos.some(x=>x&&!x.path)); if (dirty && !confirmLeave()) return; F = null; lsSet('uwc_physio_draft', null); go('group'); }
+async function submitGroup(){
+  const btn = $('fsave'); $('ferr').innerHTML = '';
+  if (!F.title.trim()) return $('ferr').innerHTML = errHtml('ใส่ชื่อกิจกรรมก่อน');
+  if (!F.people.length) return $('ferr').innerHTML = errHtml('เลือกผู้เข้าร่วมก่อน');
+  btn.disabled = true; btn.textContent = 'กำลังบันทึก…';
+  try{
+    const total = F.photos.filter(x=>x&&!x.path).length + F.videos.filter(x=>x&&!x.path).length || 1, done = {n:0};
+    const photos = await uploadPhotos('group', F.photos, done, total), videos = await uploadVideos('group', F.videos, done, total);
+    progress('กำลังบันทึกข้อมูล…', 100);
+    await api('saveGroup', {id:F.id, branch:BRANCH, date:F.date, title:F.title, detail:F.detail, msg:F.msg, people:F.people, send:F.send, photos, videos});
+    F = null; lsSet('uwc_physio_draft', null); toast('บันทึกกิจกรรมแล้ว ✅'); go('group');
+  }catch(e){ $('ferr').innerHTML = errHtml(e); $('fprog').innerHTML=''; btn.disabled = false; btn.textContent = 'ลองบันทึกอีกครั้ง'; }
+}
+
+/* ---------------- เพิ่มเติม ---------------- */
+function renderMore(){
+  const head2 = ME.role !== 'นักกายภาพ';
+  const it = (ic, t, d, fn) => `<div class="row" onclick="${fn}"><div><div class="nm">${ic} ${t}</div><div class="mt">${d}</div></div><span>›</span></div>`;
+  $('app').innerHTML = head('เพิ่มเติม', `${esc(ME.name)} · ${esc(ME.role)}`) + `<main>${brBar()}<div class="list">
+    ${it('🎫','คอร์สใกล้หมด','แจ้งคอร์สใกล้หมด และติ๊กเมื่อต่อคอร์สแล้ว','openCourses()')}
+    ${it('📊','สรุปกายภาพ 90 วัน','นับครั้ง PT/OT ตามรูปแบบเวลา และดาวน์โหลด CSV','openSummary()')}
+    ${head2?it('🩺','รายงานฟื้นฟูกายภาพ (ส่งแพทย์)','ขอไฟล์ Excel รายงานแพทย์','openReports()'):''}
+    ${ME.role==='แอดมิน'?it('👤','ผู้ใช้ระบบ','อนุมัติบัญชี LINE กำหนดบทบาทและสาขา','openUsers()'):''}
+    ${it('📖','วิธีใช้','สิ่งที่หน้าเว็บนี้ทำได้','openGuide()')}</div>
+    <p class="meta" style="text-align:center">แอปกายภาพเดิมยังใช้คู่กันได้ ข้อมูลชุดเดียวกัน</p></main>`;
+}
+async function openCourses(){
+  TAB = 'more'; nav(); loading();
+  let r, err=''; try{ r = await api('courses', {branch: BRANCH}); await loadBoot(); }catch(e){ err = errHtml(e); }
+  const cs = r ? r.courses : [];
+  $('app').innerHTML = head('คอร์สใกล้หมด', esc(BR_TH[BRANCH]), "go('more')") + `<main>${brBar()}${err}
+    <button class="btn" onclick="courseForm()">＋ แจ้งคอร์สใกล้หมด</button>
+    <div class="list">${cs.length?cs.map(c=>`<div class="row" style="cursor:default"><div><div class="nm">${esc(nameOf(c.patient))}</div><div class="mt">เหลือ ${esc(c.left)} ครั้ง · แจ้ง ${thDate(c.date)}${c.end?' · คาดว่าหมด '+thDate(c.end):''}${c.note?'<br>'+esc(c.note):''}</div></div>
+      <button class="chip ${c.renewed?'ok':'warn'}" style="border:0;cursor:pointer" onclick="renew('${esc(c.id)}',${!c.renewed})">${c.renewed?'ต่อแล้ว ✓':'ยังไม่ต่อ'}</button></div>`).join(''):'<div class="row"><span class="meta">ยังไม่มีรายการ</span></div>'}</div>
+    <p class="meta">แตะป้ายสถานะเพื่อสลับ "ต่อแล้ว / ยังไม่ต่อ"</p></main>`;
+}
+async function renew(id, v){ try{ await api('courseRenewed', {id, value:v}); toast(v?'ติ๊กต่อคอร์สแล้ว':'เปลี่ยนเป็นยังไม่ต่อ'); if (DATA) DATA.at = 0; openCourses(); }catch(e){ toast(e.message); } }
+function courseForm(){
+  const pts = DATA.patients.filter(p=>!p.future).sort((a,b)=>a.name.localeCompare(b.name,'th'));
+  $('app').innerHTML = head('แจ้งคอร์สใกล้หมด', esc(BR_TH[BRANCH]), 'openCourses()') + `<main>
+    <div><label class="f">ผู้ป่วย</label><select id="cp"><option value="">เลือกผู้ป่วย</option>${pts.map(p=>`<option value="${esc(p.key)}">${esc(p.name||nameOf(p.key))}</option>`).join('')}</select></div>
+    <div><label class="f">ครั้งที่เหลือ</label><input type="number" id="cl" inputmode="numeric" min="0" max="199"></div>
+    <div><label class="f">วันที่คาดว่าหมด</label><input type="date" id="ce" min="${DATA.today}"></div>
+    <div><label class="f">หมายเหตุ</label><textarea id="cn" style="min-height:70px" placeholder="เช่น คงเหลือ 20 นาที 3 ครั้ง"></textarea></div>
+    <div id="cerr"></div><button class="btn" id="csave" onclick="saveCourse()">บันทึก</button></main>`;
+  $('nav').innerHTML = '';
+}
+async function saveCourse(){
+  const b = {patient:$('cp').value, left:$('cl').value, end:$('ce').value, note:$('cn').value};
+  if (!b.patient) return $('cerr').innerHTML = errHtml('เลือกผู้ป่วย'); if (b.left==='') return $('cerr').innerHTML = errHtml('ใส่ครั้งที่เหลือ');
+  $('csave').disabled = true; try{ await api('saveCourse', b); toast('บันทึกแล้ว'); if (DATA) DATA.at = 0; openCourses(); }catch(e){ $('cerr').innerHTML = errHtml(e); $('csave').disabled = false; }
+}
+let SUM = {days:90, br:''};
+async function openSummary(){
+  TAB = 'more'; nav();
+  if (!SUM.br) SUM.br = ME.role === 'นักกายภาพ' ? BRANCH : 'ทุกสาขา';
+  loading('กำลังรวมข้อมูล…');
+  let r, err=''; const to = DATA ? DATA.today : ymdLocal(new Date()), from = addDays(to, -(SUM.days-1));
+  try{ r = await api('logs', {branch: SUM.br, from, to}); }catch(e){ err = errHtml(e); }
+  const L = r ? r.logs : [];
+  const brs = SUM.br === 'ทุกสาขา' ? ME.branches : [SUM.br];
+  const cell = (br, k, f) => L.filter(l=>(br==='*'||l.branch===br) && l.kind===k && l.fmt===f).length;
+  const bill = br => L.filter(l=>(br==='*'||l.branch===br) && l.billable).length;
+  const tbl = br => `<table class="t"><tr><th>${esc(br==='*'?'รวมทุกสาขา':(BR_TH[br]||br))}</th>${KINDS.map(k=>`<th>${k}</th>`).join('')}</tr>${FMTS.map(f=>`<tr><td>${esc(f)}</td>${KINDS.map(k=>`<td>${cell(br,k,f)}</td>`).join('')}</tr>`).join('')}<tr><td><b>คิดเงินได้</b></td><td colspan="2"><b>${bill(br)}</b> ครั้ง</td></tr></table>`;
+  window.__SUM = L;
+  $('app').innerHTML = head('สรุปกายภาพ', `${thDate(from)} – ${thDate(to)}`, "go('more')") + `<main>${err}
+    <div class="seg">${[30,60,90].map(d=>`<button class="${SUM.days===d?'on':''}" onclick="SUM.days=${d};openSummary()">${d} วัน</button>`).join('')}</div>
+    ${ME.branches.length>1?`<div class="seg">${['ทุกสาขา',...ME.branches].map(b=>`<button class="${SUM.br===b?'on':''}" onclick="SUM.br='${esc(b)}';openSummary()">${esc(BR_TH[b]||b)}</button>`).join('')}</div>`:''}
+    ${brs.map(b=>`<div class="card">${tbl(b)}</div>`).join('')}${brs.length>1?`<div class="card">${tbl('*')}</div>`:''}
+    <div class="meta">คิดเงินได้ = ไม่ใช่ "ไม่ได้ทำ" และมีรูปหรือวิดีโอ (เหมือนแอปเดิม)</div>
+    <button class="btn sec" onclick="dlCsv()">⬇ ดาวน์โหลด CSV (${L.length} แถว)</button></main>`;
+}
+function dlCsv(){
+  const L = window.__SUM || [], q = v => '"' + String(v??'').replace(/"/g,'""') + '"';
+  const rows = [['ID','วันที่','ผู้ป่วย','สาขา','ชนิดกายภาพ','รูปแบบเวลา','คิดเงินได้','ส่งให้ญาติ']].concat(L.map(l=>[l.id,l.date,l.patient,l.branch,l.kind,l.fmt,l.billable?'TRUE':'FALSE',l.send?'TRUE':'FALSE']));
+  const blob = new Blob(['﻿' + rows.map(r=>r.map(q).join(',')).join('\r\n')], {type:'text/csv;charset=utf-8'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `physio_${SUM.br}_${SUM.days}d.csv`; document.body.appendChild(a); a.click(); a.remove();
+}
+async function openReports(){
+  TAB = 'more'; nav(); loading();
+  let r, err=''; try{ r = await api('reports', {}); await loadBoot(); }catch(e){ err = errHtml(e); }
+  const rs = r ? r.reports : [], to = DATA ? DATA.today : ymdLocal(new Date()), m1 = to.slice(0,8) + '01';
+  const pts = DATA ? DATA.patients.slice().sort((a,b)=>a.name.localeCompare(b.name,'th')) : [];
+  $('app').innerHTML = head('รายงานฟื้นฟูกายภาพ', 'ไฟล์ Excel สำหรับแพทย์', "go('more')") + `<main>${err}
+    <div class="card"><h2>ขอรายงานใหม่</h2>
+      <label class="f">สาขา</label><select id="rb">${['ทุกสาขา',...ME.branches].map(b=>`<option value="${esc(b)}" ${b===BRANCH?'selected':''}>${esc(BR_TH[b]||b)}</option>`).join('')}</select>
+      <label class="f" style="margin-top:8px">ผู้ป่วย (เว้นว่าง = ทุกคน · เลือกได้เมื่อเลือกสาขา ${esc(BR_TH[BRANCH])})</label><select id="rp"><option value="">ทุกคน</option>${pts.map(p=>`<option value="${esc(p.key)}">${esc(p.name||nameOf(p.key))}</option>`).join('')}</select>
+      <div style="display:flex;gap:8px;margin-top:8px"><div style="flex:1"><label class="f">ตั้งแต่</label><input type="date" id="rf" value="${m1}"></div><div style="flex:1"><label class="f">ถึง</label><input type="date" id="rt" value="${to}"></div></div>
+      <div id="rerr" style="margin-top:8px"></div><button class="btn" style="margin-top:10px" id="rsave" onclick="reqReport()">ขอรายงาน</button>
+      <div class="meta" style="margin-top:8px">ระบบทำไฟล์ให้ภายในราว 5 นาที แล้วลิงก์จะขึ้นด้านล่าง</div></div>
+    <div class="card"><h2>รายงานล่าสุด</h2>${rs.length?rs.map(x=>`<div class="row" style="padding:10px 0;cursor:default"><div><div class="nm">${esc(x.branch)}${x.patient?' · '+esc(nameOf(x.patient)):''}</div><div class="mt">${thDate(x.from)} – ${thDate(x.to)}</div></div>${x.file?`<a class="chip ok" href="${esc(x.file)}" target="_blank" rel="noopener">เปิดไฟล์</a>`:'<span class="chip warn">กำลังทำ</span>'}</div>`).join(''):'<div class="meta">ยังไม่มี</div>'}</div></main>`;
+}
+async function reqReport(){
+  const b = {branch:$('rb').value, patient:$('rp').value, from:$('rf').value, to:$('rt').value};
+  if (b.patient && b.patient.split(' · ').pop() !== b.branch) return $('rerr').innerHTML = errHtml('รายคน: เลือกสาขาให้ตรงกับผู้ป่วย');
+  $('rsave').disabled = true; try{ await api('reqReport', b); toast('ส่งคำขอแล้ว อีกราว 5 นาทีกดโหลดใหม่'); openReports(); }catch(e){ $('rerr').innerHTML = errHtml(e); $('rsave').disabled = false; }
+}
+async function openUsers(){
+  TAB = 'more'; nav(); loading();
+  let r, err=''; try{ r = await api('users', {}); }catch(e){ err = errHtml(e); }
+  const us = r ? r.users.slice().sort((a,b)=>(a.status==='pending'?0:1)-(b.status==='pending'?0:1)) : [];
+  window.__US = us;
+  $('app').innerHTML = head('ผู้ใช้ระบบ', 'อนุมัติบัญชี LINE', "go('more')") + `<main>${err}<div class="list">${us.map((u,i)=>`<div class="row" onclick="userForm(${i})"><div><div class="nm">${esc(u.name||u.lineName)}</div><div class="mt">${esc(u.role)} · ${esc(u.branch||'ทุกสาขา')} · LINE: ${esc(u.lineName)}</div></div><span class="chip ${u.status==='approved'?'ok':u.status==='pending'?'warn':'bad'}">${u.status==='approved'?'ใช้ได้':u.status==='pending'?'รออนุมัติ':'ปิด'}</span></div>`).join('')||'<div class="row meta">ยังไม่มีผู้ใช้</div>'}</div>
+    <p class="meta">คนใหม่: ให้เปิดลิงก์ระบบกายภาพใน LINE หนึ่งครั้ง ชื่อจะขึ้นที่นี่เป็น "รออนุมัติ"</p></main>`;
+}
+function userForm(i){
+  const u = window.__US[i], brs = (u.branch||'').split(/\s*,\s*/).filter(Boolean);
+  const sh = document.createElement('div'); sh.className = 'sheet'; sh.onclick = e => { if (e.target === sh) sh.remove(); };
+  sh.innerHTML = `<div class="in"><h3>${esc(u.lineName)}</h3>
+    <label class="f">ชื่อที่ใช้ในระบบ</label><input type="text" id="un" value="${esc(u.name)}">
+    <label class="f" style="margin-top:8px">บทบาท</label><select id="ur">${['นักกายภาพ','หัวหน้า','แอดมิน'].map(x=>`<option ${x===u.role?'selected':''}>${x}</option>`).join('')}</select>
+    <label class="f" style="margin-top:8px">สาขา (นักกายภาพ · ไม่ติ๊ก = ทุกสาขา)</label>${ME.branchAll.map(b=>`<label class="pick"><input type="checkbox" class="ub" value="${esc(b)}" ${brs.includes(b)?'checked':''}>${esc(BR_TH[b]||b)}</label>`).join('')}
+    <label class="f" style="margin-top:8px">สถานะ</label><select id="us"><option value="approved" ${u.status==='approved'?'selected':''}>ใช้ได้</option><option value="pending" ${u.status==='pending'?'selected':''}>รออนุมัติ</option><option value="blocked" ${u.status==='blocked'?'selected':''}>ปิดการใช้งาน</option></select>
+    <div id="uerr" style="margin-top:8px"></div><button class="btn" style="margin-top:12px" id="uok">บันทึก</button></div>`;
+  document.body.appendChild(sh);
+  sh.querySelector('#uok').onclick = async () => {
+    const b = {sub:u.sub, name:sh.querySelector('#un').value, role:sh.querySelector('#ur').value, status:sh.querySelector('#us').value, branch:[...sh.querySelectorAll('.ub:checked')].map(x=>x.value).join(', ')};
+    sh.querySelector('#uok').disabled = true;
+    try{ await api('setUser', b); sh.remove(); toast('บันทึกแล้ว'); openUsers(); }catch(e){ sh.querySelector('#uerr').innerHTML = errHtml(e); sh.querySelector('#uok').disabled = false; }
+  };
+}
+function openGuide(){
+  TAB = 'more'; nav();
+  $('app').innerHTML = head('วิธีใช้', 'ระบบกายภาพบนเว็บ', "go('more')") + `<main><div class="card" style="line-height:1.7">
+    <b>บันทึกกายภาพ</b><br>หน้า "วันนี้" → กด ＋ บันทึกกายภาพ → เลือกผู้ป่วย PT/OT รูปแบบเวลา เขียนข้อความถึงญาติ แนบรูปหรือวิดีโอ → บันทึก<br>
+    ถ้าวันนี้ไม่ได้ทำ เลือก "ไม่ได้ทำ" แล้วเขียนเหตุผล<br><br>
+    <b>ส่งให้ญาติ</b><br>รายการที่เปิด "ส่งให้ญาติ" จะส่งพร้อมรายงานประจำวันรอบ 17:00 เหมือนเดิม บันทึกหลัง 17:00 จะไปส่งรอบวันถัดไป<br><br>
+    <b>แก้ไข</b><br>นักกายภาพแก้ได้เฉพาะรายการที่ตัวเองบันทึกในวันนี้ หัวหน้าแก้ได้ทุกรายการ หน้าเว็บไม่มีปุ่มลบ ถ้าต้องลบให้แจ้งหัวหน้า<br><br>
+    <b>ความปลอดภัย</b><br>เข้าได้เฉพาะบัญชี LINE ที่แอดมินอนุมัติ รูปและข้อมูลอยู่ในไดรฟ์ของศูนย์ ไม่เปิดเป็นลิงก์สาธารณะ</div></main>`;
+}
+
+start();
+</script>
+</body>
+</html>
