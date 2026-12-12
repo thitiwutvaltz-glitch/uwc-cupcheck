@@ -117,6 +117,51 @@ tr.x td{background:var(--bad-bg)}
 <div class="modal" id="modal"><div class="sheet" id="sheet"></div></div>
 <script src="/med/config.js?v=1"></script>
 <script>
+/* แถบสลับระบบ U Well Care (ยา / กายภาพ / หัตถการ / เบิกของ / อาหาร): แสดงเฉพาะระบบที่บัญชี LINE นี้มีสิทธิ์
+   จำสิทธิ์ไว้ในเครื่อง เปิดหน้าแล้วแสดงทันที แล้วถามระบบเบิกของ (UWC_TABS_API) เบื้องหลัง · 12/12/2569 */
+(function(){
+  var SYS = [['med','💊','ยา','/med/'],['physio','🦵','กายภาพ','/physio/'],['proc','🩺','หัตถการ','/proc/'],['supply','📦','เบิกของ','/supply/'],['feed','🍼','อาหาร','/feed/']];
+  var DEF = {med:{med:1,proc:1}};
+  var st = document.createElement('style');
+  st.textContent = '.uwcsys-slot:empty{display:none}.uwcsys{display:flex;gap:2px;background:rgba(255,255,255,.16);border-radius:999px;padding:3px;margin-bottom:10px;overflow-x:auto;scrollbar-width:none}.uwcsys::-webkit-scrollbar{display:none}'
+    + '.uwcsys a,.uwcsys b{flex:1 0 auto;text-align:center;padding:6px 9px;border-radius:999px;font-size:13.5px;color:#fff;text-decoration:none;font-weight:500;white-space:nowrap}.uwcsys b{background:#fff;color:var(--pri,#1D4ED8);font-weight:700}'
+    + '.uwcsys.light{background:rgba(255,255,255,.7);margin:0 0 8px}.uwcsys.light a{color:#4B5551}.uwcsys.light b{background:#6D28D9;color:#fff}.uwcbar{background:var(--pri);padding:8px 14px 0}.uwcbar .uwcsys{margin:0}.uwcbar:has(.uwcsys-slot:empty),.uwcfeed:has(.uwcsys-slot:empty){display:none}';
+  document.head.appendChild(st);
+  function sub(){ try{ return (window.liff && liff.getDecodedIDToken && (liff.getDecodedIDToken()||{}).sub) || ''; }catch(e){ return ''; } }
+  function cached(){ var s = sub(); if (!s) return null; try{ return JSON.parse(localStorage.getItem('uwc_tabs_' + s) || 'null'); }catch(e){ return null; } }
+  function esc(s){ return String(s).replace(/"/g, '&quot;'); }
+  window.uwcSysBar = function(cur, cls){
+    var t = cached() || DEF[cur] || {}, o = {}, k; for (k in t) if (t[k]) o[k] = 1; o[cur] = 1;
+    var list = SYS.filter(function(x){ return o[x[0]]; });
+    var inner = list.length < 2 ? '' : '<div class="uwcsys ' + (cls||'') + '">' + list.map(function(x){ return x[0] === cur ? '<b>' + x[1] + ' ' + x[2] + '</b>' : '<a href="' + x[3] + '">' + x[1] + ' ' + x[2] + '</a>'; }).join('') + '</div>';
+    return '<div class="uwcsys-slot" data-cur="' + esc(cur) + '" data-cls="' + esc(cls||'') + '">' + inner + '</div>';
+  };
+  window.uwcTabsPaint = function(){
+    var n = document.querySelectorAll('.uwcsys-slot');
+    for (var i = 0; i < n.length; i++){ var d = document.createElement('div'); d.innerHTML = uwcSysBar(n[i].getAttribute('data-cur'), n[i].getAttribute('data-cls')); n[i].innerHTML = d.firstChild.innerHTML; }
+  };
+  window.uwcTabsSave = function(tabs){
+    var s = sub(); if (!s || !tabs) return;
+    var v = JSON.stringify(tabs), k = 'uwc_tabs_' + s;
+    try{ if (localStorage.getItem(k) === v) return; localStorage.setItem(k, v); }catch(e){}
+    uwcTabsPaint();
+  };
+  var asked = false;
+  function refresh(){
+    if (asked || !window.UWC_TABS_API) return; asked = true;
+    var tok = ''; try{ tok = liff.getIDToken(); }catch(e){} if (!tok) { asked = false; return; }
+    fetch(window.UWC_TABS_API, {method:'POST', body: JSON.stringify({action:'tabs', idToken: tok})})
+      .then(function(r){ return r.json(); }).then(function(j){ if (j && j.ok && j.tabs) uwcTabsSave(j.tabs); }).catch(function(){});
+  }
+  var tries = 0, iv = setInterval(function(){
+    tries++;
+    var ok = false; try{ ok = !!(window.liff && liff.isLoggedIn && liff.isLoggedIn() && sub()); }catch(e){}
+    if (ok){ clearInterval(iv); uwcTabsPaint(); refresh(); }
+    else if (tries > 120) clearInterval(iv);
+  }, 500);
+})();
+</script>
+<script>
 const C = window.CUPCHECK_CONFIG || {};
 const QS = new URLSearchParams(location.search); (()=>{ const st = QS.get('liff.state'); if (st){ try{ new URLSearchParams(decodeURIComponent(st).replace(/^[^?]*\?/,'')).forEach((v,k)=>{ if(!QS.has(k)) QS.set(k,v); }); }catch(e){} } })(); const BR_TH = {Srinakarin:'ศรีนครินทร์', Victory:'อนุสาวรีย์', Rama3:'พระราม 3'};
 let BRANCH = BR_TH[QS.get('b')] ? QS.get('b') : null;
@@ -137,7 +182,7 @@ async function api(action, data){
   return j;
 }
 function loading(t){ $('app').innerHTML = `<div class="center"><div class="spin"></div>${t||'กำลังโหลด…'}</div>`; }
-function head(title, sub, back){ return `${back?'':'<div class="sysbar"><div class="in"><b>💊 ระบบยา</b><a href="/proc/">🩺 หัตถการ</a></div></div>'}<header>${back?'<button class="back" onclick="goList()" aria-label="กลับ">‹</button>':''}<h1>${title}<div class="sub">${sub||''}</div></h1>${ME?`<span class="me" ${RECV?'onclick="pickNA()" style="cursor:pointer"':''}>👤 ${esc(ME)}${RECV?' ▾':''}</span>`:''}</header>`; }
+function head(title, sub, back){ return `${back?'':'<div class="uwcbar">'+uwcSysBar('med')+'</div>'}<header>${back?'<button class="back" onclick="goList()" aria-label="กลับ">‹</button>':''}<h1>${title}<div class="sub">${sub||''}</div></h1>${ME?`<span class="me" ${RECV?'onclick="pickNA()" style="cursor:pointer"':''}>👤 ${esc(ME)}${RECV?' ▾':''}</span>`:''}</header>`; }
 function modeBar(){ if (WEB) return ''; const T = (on, m, n, t, c) => `<button class="${c||''} ${on?'on':''}" onclick="setMode('${m}')"><b>${n}</b>${t}</button>`;
   return `<div class="brbar" onclick="changeBranch()">📍 <b>${esc(BTH())}</b> <span>เปลี่ยนสาขา ▾</span></div><div class="mtabs">${T(PREP&&!RX,'prep','①','จัดยา')}${T(!PREP&&!RX&&!RECV,'check','②','ตรวจนับ')}${T(RECV,'recv','③','รับถ้วย')}${T(RX,'rx','💊','ยาจากญาติ','rx')}</div>`; }
 /* ---------- 0 · คู่มือการใช้งาน ---------- */
