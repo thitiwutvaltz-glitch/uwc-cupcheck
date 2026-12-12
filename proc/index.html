@@ -7,7 +7,8 @@
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
-<script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<script>window.LIFFP = new Promise((ok, no) => { window.__lok = ok; window.__lno = no; });</script>
+<script src="https://static.line-scdn.net/liff/edge/2/sdk.js" async onload="__lok()" onerror="__lno(new Error('โหลดระบบ LINE ไม่สำเร็จ ลองเปิดใหม่อีกครั้ง'))"></script>
 <script src="/proc/config.js?v=1"></script>
 <style>
 :root{--pri:#1D4ED8;--pri-2:#DBEAFE;--pri-3:#EFF6FF;--ink:#1C2421;--muted:#4B5551;--line:#E5E9E7;--bg:#F4F6F8;--ok:#15803D;--ok-bg:#DCFCE7;--warn:#B45309;--warn-bg:#FEF3C7;--bad:#B91C1C;--bad-bg:#FEE2E2;--teal:#0F766E;--teal-bg:#CCFBF1}
@@ -140,7 +141,10 @@ const money = () => ME && (ME.role === 'CS' || ME.role === 'แอดมิน')
 const isAdmin = () => ME && ME.role === 'แอดมิน';
 const isCS = () => ME && ME.role === 'CS';
 
+/* หน้าแรกวาดจากข้อมูลที่เก็บไว้ได้ก่อน LINE พร้อม แต่การเรียกระบบทุกครั้งรอให้ LINE เข้าสู่ระบบเสร็จก่อน */
+let READY; const READYP = new Promise(r => READY = r);
 async function api(action, data){
+  await READYP;
   await freshToken();
   const body = JSON.stringify(Object.assign({action, idToken: liff.getIDToken()}, data||{}));
   /* เน็ตหลุดชั่วขณะ: ลองส่งเองอีก 2 ครั้ง ปุ่มบันทึกปลอดภัยเพราะระบบเช็กรหัสของแต่ละรายการ ไม่บันทึกซ้ำ */
@@ -198,6 +202,8 @@ function shareLine(text){
 async function start(){
   try{
     if (!C.LIFF_ID || !C.API_URL) throw new Error('ยังไม่ได้ตั้งค่า LIFF_ID / API_URL');
+    const early = earlyDraw();
+    await LIFFP;
     await liff.init({liffId: C.LIFF_ID});
     if (!liff.isLoggedIn()){
       const mobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) && !/ Line\//i.test(navigator.userAgent);
@@ -205,6 +211,19 @@ async function start(){
       if (!liff.isInClient() && (mobile || recent)) return showOpenInLine(mobile);
       lsSet(LSP+'login_try', String(Date.now()));
       liff.login({redirectUri: location.origin + location.pathname}); return;
+    }
+    const sub = (liff.getDecodedIDToken()||{}).sub || '', prevSub = lsGet(LSP+'lastsub');
+    if (sub) lsSet(LSP+'lastsub', sub);
+    READY();
+    if (early){
+      if (sub !== prevSub){ location.reload(); return; }
+      api('me').then(m => {
+        if (m.status !== 'approved'){ lsSet(meKey(), null); dropBoot(); location.reload(); return; }
+        const roleChanged = m.role !== ME.role; ME = Object.assign(ME, m); lsSet(meKey(), JSON.stringify(m));
+        if (!ME.branches.includes(BRANCH)){ location.reload(); return; }
+        if (roleChanged) go(isCS() ? 'bill' : 'home');
+      }).catch(()=>{});
+      return;
     }
     let cm = null; try{ cm = JSON.parse(lsGet(meKey()) || 'null'); }catch(e){}
     const meP = api('me');
@@ -219,6 +238,17 @@ async function start(){
     if (restoreDraft()) return;
     go(isCS() ? 'bill' : 'home');
   }catch(e){ $('app').innerHTML = head('หัตถการ U Well Care') + `<main>${errHtml(e)}<button class="btn ghost" onclick="location.reload()">ลองใหม่</button></main>`; }
+}
+/* เปิดหน้าซ้ำ: ถ้าเครื่องนี้เคยเข้าระบบแล้ว วาดหน้าแรกจากข้อมูลที่เก็บไว้เลย ไม่ต้องรอโหลด LINE */
+function earlyDraw(){
+  try{
+    const sub = lsGet(LSP+'lastsub'); if (!sub) return false;
+    const cm = JSON.parse(lsGet(LSP+'me_' + sub) || 'null');
+    if (!cm || cm.status !== 'approved' || !Array.isArray(cm.branches)) return false;
+    const b = lsGet(LSP+'branch'); if (!b || !cm.branches.includes(b)) return false;
+    if (lsGet(LSP+'draft')) return false;
+    ME = cm; BRANCH = b; go(isCS() ? 'bill' : 'home'); return true;
+  }catch(e){ return false; }
 }
 function showOpenInLine(mobile){
   const url = 'https://liff.line.me/' + C.LIFF_ID;
