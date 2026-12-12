@@ -12,6 +12,7 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:var(--bg);font-family:"Sarabun",system-ui,sans-serif;color:var(--ink);font-size:16px}
 .app{max-width:480px;margin:0 auto;min-height:100vh;padding-bottom:180px}
+.sysbar{background:var(--pri);padding:8px 14px 0}.sysbar .in{display:flex;background:rgba(255,255,255,.16);border-radius:999px;padding:3px}.sysbar b,.sysbar a{flex:1;text-align:center;padding:6px 0;border-radius:999px;font-size:14px;color:#fff;text-decoration:none;font-weight:600}.sysbar b{background:#fff;color:var(--pri);font-weight:700}
 header{background:var(--pri);color:#fff;padding:12px 14px;position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px}
 header h1{font-size:18px;margin:0;flex:1;line-height:1.25}
 header .sub{font-size:13px;opacity:.85;font-weight:400}
@@ -136,7 +137,7 @@ async function api(action, data){
   return j;
 }
 function loading(t){ $('app').innerHTML = `<div class="center"><div class="spin"></div>${t||'กำลังโหลด…'}</div>`; }
-function head(title, sub, back){ return `<header>${back?'<button class="back" onclick="goList()" aria-label="กลับ">‹</button>':''}<h1>${title}<div class="sub">${sub||''}</div></h1>${ME?`<span class="me" ${RECV?'onclick="pickNA()" style="cursor:pointer"':''}>👤 ${esc(ME)}${RECV?' ▾':''}</span>`:''}</header>`; }
+function head(title, sub, back){ return `${back?'':'<div class="sysbar"><div class="in"><b>💊 ระบบยา</b><a href="/proc/">🩺 หัตถการ</a></div></div>'}<header>${back?'<button class="back" onclick="goList()" aria-label="กลับ">‹</button>':''}<h1>${title}<div class="sub">${sub||''}</div></h1>${ME?`<span class="me" ${RECV?'onclick="pickNA()" style="cursor:pointer"':''}>👤 ${esc(ME)}${RECV?' ▾':''}</span>`:''}</header>`; }
 function modeBar(){ if (WEB) return ''; const T = (on, m, n, t, c) => `<button class="${c||''} ${on?'on':''}" onclick="setMode('${m}')"><b>${n}</b>${t}</button>`;
   return `<div class="brbar" onclick="changeBranch()">📍 <b>${esc(BTH())}</b> <span>เปลี่ยนสาขา ▾</span></div><div class="mtabs">${T(PREP&&!RX,'prep','①','จัดยา')}${T(!PREP&&!RX&&!RECV,'check','②','ตรวจนับ')}${T(RECV,'recv','③','รับถ้วย')}${T(RX,'rx','💊','ยาจากญาติ','rx')}</div>`; }
 /* ---------- 0 · คู่มือการใช้งาน ---------- */
