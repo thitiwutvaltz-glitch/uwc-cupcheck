@@ -40,8 +40,8 @@ const privacy = page('นโยบายความเป็นส่วนต�
 // It holds no resident data: data comes only from the Apps Script API after LINE sign-in
 // and only for accounts on the approved list (Feed_Users).
 // UWC Supply API (Apps Script) and its LIFF: filled in when the script is deployed
-const SUPPLY_API = 'SUPPLY_API_URL';
-const SUPPLY_LIFF = 'SUPPLY_LIFF_ID';
+const SUPPLY_API = 'https://script.google.com/macros/s/AKfycbwPFD4FRTeeGqAsztqLr80lko76b8qkq56ZZLzIUAP_ATQpupZy-oXgjF7vLsciJ2PS/exec';
+const SUPPLY_LIFF = '2012605928-5FIwk9SQ';
 const FEED_SRC = 'https://thitiwutvaltz-glitch.github.io/uwc-cupcheck/feed/index.html';
 const FEED_CONFIG = `window.FEED_CONFIG = { LIFF_ID: '2012605928-pUYZhsPN', API_URL: 'https://script.google.com/macros/s/AKfycbxXBgE2VyVepvo8bMj0PJfuS-3OuqC1MIMyTPbqGUl-_zrnJN8KfUi_mB35ANCu7GGY/exec' }; window.UWC_TABS_API = '${SUPPLY_API}';`;
 const SAFE = {
