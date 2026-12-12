@@ -443,7 +443,13 @@ function pickBranch(){
   return new Promise(res=>{ window.__brRes = res;
     $('app').innerHTML = head('เลือกสาขา','ระบบถ้วยยา') + `<div class="sec"><h2>เครื่องนี้ใช้ที่สาขาไหน</h2><div class="names">${Object.keys(BR_TH).map(k=>`<button onclick="window.__brRes('${k}')">${BR_TH[k]}</button>`).join('')}</div><p class="meta">เครื่องจะจำไว้</p></div>`; });
 }
+// หน้า LINE (LIFF) ย้ายไปเว็บ uwellcareplus.com/med/ (12/12/2569) · ลิงก์จากแอป AppSheet (?k=) ยังใช้หน้านี้ตามเดิม · ?old=1 = เปิดหน้าเดิมชั่วคราว
+const NEW_URL = 'https://uwellcareplus.com/med/';
+function showMoved(){ const q = new URLSearchParams(); ['m','b'].forEach(k=>{ if (QS.get(k)) q.set(k, QS.get(k)); }); const u = NEW_URL + (q.toString() ? '?' + q : '');
+  $('app').innerHTML = `<div class="center" style="padding:24px;text-align:center;line-height:1.6"><div style="font-size:44px">💊</div><h2 style="margin:8px 0">ระบบยาย้ายไปที่เว็บแล้ว</h2><p>ใช้ที่ <b>uwellcareplus.com/med</b><br>เข้าด้วย LINE เหมือนเดิม เมนูเหมือนเดิม</p><a class="btn main" style="display:block;text-decoration:none;margin-top:14px" href="${u}">เปิดระบบยาบนเว็บ ›</a><p class="meta" style="margin-top:12px">กำลังพาไปหน้าเว็บ…</p></div>`;
+  setTimeout(()=>{ location.replace(u); }, 1500); }
 async function start(){
+  if (!WEB && QS.get('old') !== '1') return showMoved();
   try{
     if (!BRANCH){ BRANCH = BR_TH[lsGet('uwc_branch')] ? lsGet('uwc_branch') : await pickBranch(); }
     if (BRANCH) lsSet('uwc_branch', BRANCH);
