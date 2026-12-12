@@ -492,11 +492,13 @@ async function openViews(){ WCUR = ''; if (!WVM) WVM = cGet('WVM'); if (!WVM) lo
     `<p class="meta" style="margin:14px 16px">ข้อมูลชุดเดียวกับแอประบบยา · หน้านี้ดูได้อย่างเดียว การแก้ไขยังทำในแอปเดิม</p>`; window.scrollTo(0,0); vPrefetch(); }
 /* เร็วขึ้น (12/12/2569): เก็บผลแต่ละเมนูไว้ในหน่วยความจำของหน้า แสดงของเดิมทันทีแล้วอัปเดตเบื้องหลัง · โหลดล่วงหน้าตอนเปิดเมนูดูข้อมูล */
 const VC = {}, VP = {}; let WCUR = '';
-function vFetch(id, br){ const k = br + ':' + id; if (VP[k]) return VP[k];
-  const p = api('webView',{view:id, branch:br}).then(r=>{ VC[k] = {items:r.items||[], at:Date.now()}; return VC[k]; }).finally(()=>{ delete VP[k]; }); VP[k] = p; return p; }
+let WVD = 30, WVQ = '';
+const vKey = (br, id) => br + ':' + id + (id==='recvHist' ? ':' + WVD : '');
+function vFetch(id, br){ const k = vKey(br, id); if (VP[k]) return VP[k];
+  const p = api('webView',{view:id, branch:br, days:WVD}).then(r=>{ VC[k] = {items:r.items||[], at:Date.now()}; return VC[k]; }).finally(()=>{ delete VP[k]; }); VP[k] = p; return p; }
 let vPfAt = {};
 async function vPrefetch(){ const br = BRANCH; if (Date.now() - (vPfAt[br]||0) < 120000) return; vPfAt[br] = Date.now();
-  const ids = ((WVM||{}).views||[]).map(v=>v.id).filter(id=>{ const c = VC[br+':'+id]; return !c || Date.now()-c.at > 120000; });
+  const ids = ((WVM||{}).views||[]).map(v=>v.id).filter(id=>{ const c = VC[vKey(br, id)]; return !c || Date.now()-c.at > 120000; });
   let i = 0; const run = async () => { while (i < ids.length){ const id = ids[i++]; try{ await vFetch(id, br); }catch(e){} } };
   await Promise.all([run(), run(), run()]); }
 const vN = x => (x===''||x==null) ? '-' : esc(x);
@@ -506,6 +508,7 @@ const VT = {
   recon: i => `<div class="wvc"><div class="rt"><span class="pill ${i.status==='รอตรวจ'?'warn':'ok'}">${esc(i.status||'-')}</span></div><div class="nm">${esc(i.res||'-')} · ห้อง ${vN(i.room)}</div><div class="mt">${esc(i.date)} ${esc(i.hospital||'')}<br>${esc(i.changes||'')}<br>บันทึก: ${vN(i.checkedBy)}${i.verifiedBy?' · ตรวจ: '+esc(i.verifiedBy):''}</div></div>`,
   watch: i => `<div class="wvc"><div class="nm">${esc(i.drug)}</div><div class="mt">${esc(i.res)} · ห้อง ${vN(i.room)} · ${esc(i.type||'')}${i.instr?'<br>'+esc(i.instr):''}</div></div>`,
   bedside: i => `<div class="wvc"><div class="nm">ห้อง ${vN(i.room)} · ${esc(i.res)}</div><div class="mt" style="white-space:pre-line">${esc(i.items)}</div></div>`,
+  recvHist: i => `<div class="wvc"${i.cancelled?' style="opacity:.55"':''}><div class="rt">${i.cancelled?'<span class="pill bad">ยกเลิก</span>':`<b>+${esc(i.qty)}</b>`}${(i.photos||[]).length?`<button class="btn ghost" style="font-size:13px;padding:6px 9px;width:auto;margin-top:4px" onclick="vPhotos('${esc(i.id)}')">📷 ${i.photos.length}</button>`:''}</div><div class="nm">${esc(i.drug)}</div><div class="mt">${esc(i.res)} · ห้อง ${vN(i.room)} · ${esc(String(i.at).slice(11))} · ${esc(i.by||'')}</div></div>`,
   recvWeek: i => `<div class="wvc"><div class="rt"><b>+${esc(i.qty)}</b></div><div class="nm">${esc(i.drug)}</div><div class="mt">${esc(i.res)} · ห้อง ${vN(i.room)} · ${esc(i.at)} · ${esc(i.by||'')}</div></div>`,
   adl: i => `<div class="wvc"><div class="rt"><span class="pill ${i.status==='ใกล้ครบรอบ'?'warn':'bad'}">${esc(i.status)}</span></div><div class="nm">${esc(i.res)} · ห้อง ${vN(i.room)}</div><div class="mt">${i.last?'ประเมินล่าสุด '+esc(i.last)+' · ครบรอบ '+esc(i.due)+(i.score!==''?' · คะแนน '+esc(i.score):'')+(i.group?' · '+esc(i.group):''):'ยังไม่มีผลประเมิน'}</div></div>`,
   lost: i => `<div class="wvc"><div class="rt"><span class="pill warn">${esc(i.type)}</span></div><div class="nm">${esc(i.drug)}</div><div class="mt">${esc(i.res)} · ห้อง ${vN(i.room)} · ${vN(i.qty)}<br>${esc(i.at)} · ${esc(i.by||'')}${i.note?' · '+esc(i.note):''}</div></div>`,
@@ -515,16 +518,26 @@ const VT = {
   centralTxn: i => `<div class="wvc"><div class="rt"><b>${vN(i.qty)}</b></div><div class="nm">${esc(i.drug)} · ${esc(i.type)}</div><div class="mt">${esc(i.at)} · ${esc(i.by||'')}${i.res?' · ให้ '+esc(i.res):''}${i.lot?' · ล็อต '+esc(i.lot):''}</div></div>`,
   review: i => `<div class="wvc"><div class="rt"><span class="pill ${Number(i.overdue)>0?'bad':'warn'}">${Number(i.overdue)>0?'เลย '+esc(i.overdue)+' วัน':'ครบ '+esc(i.next)}</span></div><div class="nm">${esc(i.res)}</div><div class="mt">${esc(i.reasons||'')}</div></div>`
 };
-const VG = {low:'status', watch:'group', billing:'month', bedside:'zone', adl:'status'};
+const VG = {recvHist:'date', low:'status', watch:'group', billing:'month', bedside:'zone', adl:'status'};
+function vListHtml(id, items){ const gk = VG[id], t = VT[id]; let last = null, html = '';
+  const q = id==='recvHist' ? WVQ.trim().toLowerCase() : '';
+  const list = q ? items.filter(i=>[i.res,i.room,i.drug,i.by].join(' ').toLowerCase().indexOf(q) >= 0) : items;
+  list.forEach(i=>{ if (gk && i[gk]!==last){ last = i[gk]; html += `<div class="wvg">${esc(id==='recvHist' ? vDay(last) : (last||'-'))}</div>`; } html += t(i); });
+  return html || (lastErr?'':`<p class="meta" style="text-align:center;padding:24px">${q?'ไม่พบรายการที่ค้นหา':'ไม่มีรายการ'}</p>`); }
+function vDay(d){ const m = String(d||'').match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? `${Number(m[3])}/${Number(m[2])}/${Number(m[1])+543}` : (d||'-'); }
 function vRender(id, items, note){ const v = ((WVM||{}).views||[]).find(x=>x.id===id) || {name:id};
-  WVI = {id, items}; const gk = VG[id], t = VT[id]; let last = null, html = '';
-  items.forEach(i=>{ if (gk && i[gk]!==last){ last = i[gk]; html += `<div class="wvg">${esc(last||'-')}</div>`; } html += t(i); });
+  WVI = {id, items};
+  const tools = id==='recvHist' ? `<div class="sec" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn ${WVD===30?'main':'ghost'}" style="width:auto;padding:8px 14px" onclick="vDays(30)">30 วัน</button><button class="btn ${WVD===90?'main':'ghost'}" style="width:auto;padding:8px 14px" onclick="vDays(90)">90 วัน</button><input id="wvq" class="rxn" style="flex:1;min-width:160px;margin:0" placeholder="ค้นหา ชื่อคนไข้ ห้อง ยา หรือคนรับ" value="${esc(WVQ)}" oninput="WVQ=this.value;$('wvlist').innerHTML=vListHtml('recvHist',WVI.items)"></div>` : '';
   $('app').innerHTML = vHead(esc(v.name), BTH() + ' · ' + items.length + ' รายการ' + (note?' · '+note:''), 'openViews()') + `<div class="brbar" onclick="vBranch('${esc(id)}')">📍 <b>${esc(BTH())}</b> <span>เปลี่ยนสาขา ▾</span></div>` + errBox() +
-    (html || (lastErr?'':'<p class="meta" style="text-align:center;padding:24px">ไม่มีรายการ</p>')) + `<div class="sec"><button class="btn sec2" onclick="openView('${esc(id)}',1)">↻ โหลดใหม่</button></div>`; }
-async function openView(id, force){ const br = BRANCH, k = br + ':' + id, cur = br + ':' + id, c = force ? null : VC[k]; WCUR = cur;
+    tools + `<div id="wvlist">${vListHtml(id, items)}</div>` + `<div class="sec"><button class="btn sec2" onclick="openView('${esc(id)}',1)">↻ โหลดใหม่</button></div>`; }
+function vDays(n){ if (WVD===n) return; WVD = n; openView('recvHist'); }
+function vPhotos(txnId){ const t = ((WVI||{}).items||[]).find(x=>x.id===txnId); if (!t) return;
+  openModal(`<h3>📷 ${esc(t.drug)}</h3><p class="meta" style="margin:0">${esc(t.res)} · ${esc(t.at)} · รับ ${esc(t.qty)} · ${esc(t.by||'')}${t.cancelled?' · ยกเลิกแล้ว':''}</p><div style="max-height:65vh;overflow:auto">${t.photos.map(phImg).join('')}</div><div class="acts"><button class="btn ghost" onclick="closeModal()">ปิด</button></div>`);
+  phLoad(); }
+async function openView(id, force){ const br = BRANCH, k = vKey(br, id), cur = k, c = force ? null : VC[k]; WCUR = cur;
   if (c){ lastErr=''; vRender(id, c.items, Date.now()-c.at < 60000 ? '' : 'กำลังอัปเดต…'); window.scrollTo(0,0); if (Date.now()-c.at < 60000) return; }
   else loading();
-  try{ const r = await vFetch(id, br); if (WCUR!==cur) return; lastErr=''; const y = window.scrollY; vRender(id, r.items); if (c) window.scrollTo(0,y); else window.scrollTo(0,0); }
+  try{ const r = await vFetch(id, br); if (WCUR!==cur) return; lastErr=''; const y = window.scrollY, ae = document.activeElement && document.activeElement.id==='wvq'; vRender(id, r.items); if (ae && $('wvq')){ const q = $('wvq'); q.focus(); q.setSelectionRange(q.value.length, q.value.length); } if (c) window.scrollTo(0,y); else window.scrollTo(0,0); }
   catch(e){ if (WCUR!==cur) return; lastErr = e.message; vRender(id, c ? c.items : []); if (!c) window.scrollTo(0,0); } }
 
 /* ---------- ลงทะเบียน ---------- */
