@@ -106,7 +106,17 @@ async function api(action, data){
 /* LINE token มีอายุราว 1 ชั่วโมง: ใกล้หมดให้เข้าใหม่ (ฟอร์มที่กรอกค้างถูกเก็บไว้ในเครื่อง) */
 async function freshToken(){
   let exp = 0; try{ exp = (liff.getDecodedIDToken()||{}).exp || 0; }catch(e){}
-  if (exp && exp*1000 < Date.now() + 90000){ saveDraftNow(); liff.login({redirectUri: location.href}); await new Promise(()=>{}); }
+  if (exp && exp*1000 < Date.now() + 90000){
+    saveDraftNow();
+    /* กันวนโหลดซ้ำ: ถ้าเพิ่งลองเข้าใหม่ไปไม่ถึง 1 นาที ให้หยุดและแจ้ง */
+    let t = 0; try{ t = +(sessionStorage.getItem('physioRelogin') || 0); }catch(e){}
+    if (Date.now() - t < 60000) throw new Error('เข้าสู่ระบบ LINE ใหม่ไม่สำเร็จ กรุณาปิดหน้านี้แล้วเปิดลิงก์ใหม่อีกครั้ง');
+    try{ sessionStorage.setItem('physioRelogin', String(Date.now())); }catch(e){}
+    /* ล้าง token เก่าที่ LINE จำไว้ก่อน ไม่อย่างนั้นจะได้ token หมดอายุตัวเดิมกลับมา */
+    try{ liff.logout(); }catch(e){}
+    if (liff.isInClient()) location.reload(); else liff.login({redirectUri: location.href});
+    await new Promise(()=>{});
+  }
 }
 function meKey(){ let s=''; try{ s = (liff.getDecodedIDToken()||{}).sub || ''; }catch(e){} return 'uwc_physio_me_' + s; }
 function loading(t){ $('app').innerHTML = `<div class="center"><div class="spin"></div>${t||'กำลังโหลด…'}</div>`; }
