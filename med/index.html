@@ -110,6 +110,12 @@ tr.x td{background:var(--bad-bg)}
 .wvg{margin:14px 16px 4px;font-size:14px;font-weight:700;color:var(--muted)}
 .wvc{background:#fff;margin:8px 12px;border:1px solid var(--line);border-radius:14px;padding:10px 14px}.wvc .nm{font-weight:700;font-size:16px}.wvc .mt{color:var(--muted);font-size:14px;margin-top:2px;line-height:1.5}.wvc .rt{float:right;text-align:right;margin-left:8px}
 .wvb{display:flex;align-items:center;width:calc(100% - 24px);margin:6px 12px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:13px 14px;font:inherit;font-size:16px;font-weight:600;text-align:left;cursor:pointer;color:var(--ink)}.wvb span{margin-left:auto;color:#98a2b3;font-size:22px}
+.camov{position:fixed;inset:0;z-index:50;background:#000;display:flex;flex-direction:column}
+.camov video{flex:1;width:100%;min-height:0;object-fit:contain;background:#000}
+.camov .cbar{display:flex;align-items:center;justify-content:space-around;padding:14px 10px calc(18px + env(safe-area-inset-bottom));background:#000}
+.camov .cbar button{background:none;border:0;color:#fff;font-size:15px;padding:10px}
+.camov .shut{width:72px;height:72px;border-radius:50%;border:5px solid #fff!important;background:#ddd!important}
+.camov .cmsg{color:#fff;text-align:center;padding:8px;font-size:14px}
 </style>
 </head>
 <body>
@@ -891,6 +897,48 @@ function rerender(){ if (view.screen==='recv') return renderRecv(); if (view.scr
 function openModal(h){ $('sheet').innerHTML = h; $('modal').classList.add('show'); }
 function closeModal(){ $('modal').classList.remove('show'); }
 start();
+
+/* กล้องในหน้าเว็บสำหรับ Android (12/12/2569): ใน LINE บน Android ปุ่มถ่ายรูปเปิดคลังรูปแทนกล้อง
+   จึงเปิดกล้องเองในหน้า ถ้าเปิดกล้องไม่ได้ ให้เลือกจากคลังรูปแบบเดิม */
+const IS_ANDROID = /Android/i.test(navigator.userAgent);
+let camInp = null, camStream = null, camBypass = false;
+document.addEventListener('click', ev => {
+  if (camBypass || !(IS_ANDROID || window.FORCE_CAM)) return;
+  const lab = ev.target.closest && ev.target.closest('label');
+  const inp = lab ? lab.querySelector('input[type=file][capture]') : (ev.target.matches && ev.target.matches('input[type=file][capture]') ? ev.target : null);
+  if (!inp || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+  ev.preventDefault(); ev.stopPropagation(); openCam(inp);
+}, true);
+function pickGallery(inp){ closeCam(); camBypass = true; try { inp.click(); } finally { camBypass = false; } }
+async function openCam(inp){
+  closeCam(); camInp = inp;
+  const ov = document.createElement('div'); ov.className = 'camov'; ov.id = 'camov';
+  ov.innerHTML = '<div class="cmsg" id="cammsg">กำลังเปิดกล้อง...</div><video id="camv" autoplay playsinline muted></video><div class="cbar"><button onclick="closeCam()">✕ ปิด</button><button class="shut" id="camshut" onclick="snapCam()" aria-label="ถ่ายรูป"></button><button onclick="pickGallery(camInp)">🖼️ คลังรูป</button></div>';
+  document.body.appendChild(ov);
+  try {
+    camStream = await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}, width:{ideal:1920}, height:{ideal:1080}}, audio:false});
+    if (!document.getElementById('camov')) { stopCam(); return; }
+    const v = document.getElementById('camv'); v.srcObject = camStream; await v.play().catch(()=>{});
+    document.getElementById('cammsg').textContent = 'เล็งให้เห็นฉลาก/ยาชัด แล้วกดปุ่มกลม';
+  } catch(e) {
+    stopCam(); const m = document.getElementById('cammsg'), sh = document.getElementById('camshut');
+    if (m) m.textContent = 'เปิดกล้องในหน้านี้ไม่ได้ กด 🖼️ คลังรูป เพื่อเลือกรูปแทน'; if (sh) sh.style.visibility = 'hidden';
+  }
+}
+function stopCam(){ if (camStream) { camStream.getTracks().forEach(t => t.stop()); camStream = null; } }
+function closeCam(){ stopCam(); const ov = document.getElementById('camov'); if (ov) ov.remove(); }
+function snapCam(){
+  const v = document.getElementById('camv'); const inp = camInp;
+  if (!v || !v.videoWidth || !inp) return;
+  const cv = document.createElement('canvas'); cv.width = v.videoWidth; cv.height = v.videoHeight;
+  cv.getContext('2d').drawImage(v, 0, 0);
+  cv.toBlob(b => {
+    closeCam(); if (!b) return;
+    const f = new File([b], 'photo.jpg', {type:'image/jpeg'});
+    try { const dt = new DataTransfer(); dt.items.add(f); inp.files = dt.files; inp.dispatchEvent(new Event('change', {bubbles:true})); }
+    catch(e) { const m = (inp.getAttribute('onchange')||'').match(/^(\w+)\(this\)/); if (m && typeof window[m[1]] === 'function') window[m[1]]({files:[f]}); }
+  }, 'image/jpeg', 0.9);
+}
 </script>
 </body>
 </html>
