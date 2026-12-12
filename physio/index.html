@@ -503,7 +503,7 @@ function renderMore(){
     ${it('🎫','คอร์สใกล้หมด','แจ้งคอร์สใกล้หมด และติ๊กเมื่อต่อคอร์สแล้ว','openCourses()')}
     ${it('📊','สรุปกายภาพ 90 วัน','นับครั้ง PT/OT ตามรูปแบบเวลา และดาวน์โหลด CSV','openSummary()')}
     ${head2?it('🩺','รายงานฟื้นฟูกายภาพ (ส่งแพทย์)','ขอไฟล์ Excel รายงานแพทย์','openReports()'):''}
-    ${ME.role==='แอดมิน'?it('👤','ผู้ใช้ระบบ','อนุมัติบัญชี LINE กำหนดบทบาทและสาขา','openUsers()'):''}
+    ${head2?it('👤','ผู้ใช้ระบบ',ME.role==='แอดมิน'?'อนุมัติบัญชี LINE กำหนดบทบาท ประเภท และสาขา':'อนุมัติหรือปิดบัญชีนักกายภาพ','openUsers()'):''}
     ${it('📖','วิธีใช้','สิ่งที่หน้าเว็บนี้ทำได้','openGuide()')}</div>
     <p class="meta" style="text-align:center">แอปกายภาพเดิมยังใช้คู่กันได้ ข้อมูลชุดเดียวกัน</p></main>`;
 }
@@ -538,20 +538,31 @@ async function openSummary(){
   TAB = 'more'; nav();
   if (!SUM.br) SUM.br = ME.role === 'นักกายภาพ' ? BRANCH : 'ทุกสาขา';
   loading('กำลังรวมข้อมูล…');
-  let r, err=''; const to = DATA ? DATA.today : ymdLocal(new Date()), from = addDays(to, -(SUM.days-1));
-  try{ r = await api('logs', {branch: SUM.br, from, to}); }catch(e){ err = errHtml(e); }
+  let r, st = null, err=''; const to = DATA ? DATA.today : ymdLocal(new Date()), from = addDays(to, -(SUM.days-1));
+  const head2 = ME.role !== 'นักกายภาพ';
+  try{ [r, st] = await Promise.all([api('logs', {branch: SUM.br, from, to}), head2 ? api('staff', {branch: SUM.br, from, to}).catch(()=>null) : null]); }catch(e){ err = errHtml(e); }
   const L = r ? r.logs : [];
   const brs = SUM.br === 'ทุกสาขา' ? ME.branches : [SUM.br];
   const cell = (br, k, f) => L.filter(l=>(br==='*'||l.branch===br) && l.kind===k && l.fmt===f).length;
   const bill = br => L.filter(l=>(br==='*'||l.branch===br) && l.billable).length;
   const tbl = br => `<table class="t"><tr><th>${esc(br==='*'?'รวมทุกสาขา':(BR_TH[br]||br))}</th>${KINDS.map(k=>`<th>${k}</th>`).join('')}</tr>${FMTS.map(f=>`<tr><td>${esc(f)}</td>${KINDS.map(k=>`<td>${cell(br,k,f)}</td>`).join('')}</tr>`).join('')}<tr><td><b>คิดเงินได้</b></td><td colspan="2"><b>${bill(br)}</b> ครั้ง</td></tr></table>`;
-  window.__SUM = L;
+  window.__SUM = L; window.__STAFF = st;
+  const S = st ? st.staff : [];
+  const staffCard = !head2 ? '' : `<div class="card"><h2>แยกตามนักกายภาพ</h2>${!st?'<div class="meta">โหลดไม่สำเร็จ ลองเปิดใหม่</div>':S.length?`<table class="t"><tr><th>ชื่อ</th><th>ประเภท</th><th>ครั้ง</th><th>คิดเงินได้</th><th>กลุ่ม</th></tr>${S.map(x=>`<tr><td>${esc(x.name)}</td><td>${esc(x.type||'-')}</td><td>${x.logs}</td><td>${x.billable}</td><td>${x.groups}</td></tr>`).join('')}</table>`:'<div class="meta">ยังไม่มีรายการที่บันทึกผ่านเว็บในช่วงนี้</div>'}
+    ${st?`<div class="meta" style="margin-top:6px">นับเฉพาะรายการที่บันทึกผ่านเว็บ${st.other?` · อีก ${st.other} ครั้งบันทึกจากแอปเดิม จึงไม่ทราบผู้บันทึก`:''}</div>`:''}
+    ${S.length?'<button class="btn sec" style="margin-top:8px" onclick="dlStaff()">⬇ CSV แยกตามคน</button>':''}</div>`;
   $('app').innerHTML = head('สรุปกายภาพ', `${thDate(from)} – ${thDate(to)}`, "go('more')") + `<main>${err}
     <div class="seg">${[30,60,90].map(d=>`<button class="${SUM.days===d?'on':''}" onclick="SUM.days=${d};openSummary()">${d} วัน</button>`).join('')}</div>
     ${ME.branches.length>1?`<div class="seg">${['ทุกสาขา',...ME.branches].map(b=>`<button class="${SUM.br===b?'on':''}" onclick="SUM.br='${esc(b)}';openSummary()">${esc(BR_TH[b]||b)}</button>`).join('')}</div>`:''}
     ${brs.map(b=>`<div class="card">${tbl(b)}</div>`).join('')}${brs.length>1?`<div class="card">${tbl('*')}</div>`:''}
-    <div class="meta">คิดเงินได้ = ไม่ใช่ "ไม่ได้ทำ" และมีรูปหรือวิดีโอ (เหมือนแอปเดิม)</div>
+    ${staffCard}<div class="meta">คิดเงินได้ = ไม่ใช่ "ไม่ได้ทำ" และมีรูปหรือวิดีโอ (เหมือนแอปเดิม)</div>
     <button class="btn sec" onclick="dlCsv()">⬇ ดาวน์โหลด CSV (${L.length} แถว)</button></main>`;
+}
+function dlStaff(){
+  const st = window.__STAFF; if (!st) return; const q = v => '"' + String(v??'').replace(/"/g,'""') + '"';
+  const rows = [['ชื่อ','ประเภท','ครั้ง','คิดเงินได้','PT','OT','กิจกรรมกลุ่ม','ตั้งแต่','ถึง','สาขา']].concat(st.staff.map(x=>[x.name,x.type,x.logs,x.billable,x.pt,x.ot,x.groups,st.from,st.to,SUM.br]));
+  const blob = new Blob(['\ufeff' + rows.map(r=>r.map(q).join(',')).join('\r\n')], {type:'text/csv;charset=utf-8'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `physio_staff_${SUM.br}_${SUM.days}d.csv`; document.body.appendChild(a); a.click(); a.remove();
 }
 function dlCsv(){
   const L = window.__SUM || [], q = v => '"' + String(v??'').replace(/"/g,'""') + '"';
@@ -583,21 +594,24 @@ async function openUsers(){
   let r, err=''; try{ r = await api('users', {}); }catch(e){ err = errHtml(e); }
   const us = r ? r.users.slice().sort((a,b)=>(a.status==='pending'?0:1)-(b.status==='pending'?0:1)) : [];
   window.__US = us;
-  $('app').innerHTML = head('ผู้ใช้ระบบ', 'อนุมัติบัญชี LINE', "go('more')") + `<main>${err}<div class="list">${us.map((u,i)=>`<div class="row" onclick="userForm(${i})"><div><div class="nm">${esc(u.name||u.lineName)}</div><div class="mt">${esc(u.role)} · ${esc(u.branch||'ทุกสาขา')} · LINE: ${esc(u.lineName)}</div></div><span class="chip ${u.status==='approved'?'ok':u.status==='pending'?'warn':'bad'}">${u.status==='approved'?'ใช้ได้':u.status==='pending'?'รออนุมัติ':'ปิด'}</span></div>`).join('')||'<div class="row meta">ยังไม่มีผู้ใช้</div>'}</div>
+  $('app').innerHTML = head('ผู้ใช้ระบบ', 'อนุมัติบัญชี LINE', "go('more')") + `<main>${err}<div class="list">${us.map((u,i)=>`<div class="row" onclick="userForm(${i})"><div><div class="nm">${esc(u.name||u.lineName)}</div><div class="mt">${esc(u.role)}${u.type?' · '+esc(u.type):''} · ${esc(u.branch||'ทุกสาขา')} · LINE: ${esc(u.lineName)}</div></div><span class="chip ${u.status==='approved'?'ok':u.status==='pending'?'warn':'bad'}">${u.status==='approved'?'ใช้ได้':u.status==='pending'?'รออนุมัติ':'ปิด'}</span></div>`).join('')||'<div class="row meta">ยังไม่มีผู้ใช้</div>'}</div>
     <p class="meta">คนใหม่: ให้เปิดลิงก์ระบบกายภาพใน LINE หนึ่งครั้ง ชื่อจะขึ้นที่นี่เป็น "รออนุมัติ"</p></main>`;
 }
 function userForm(i){
   const u = window.__US[i], brs = (u.branch||'').split(/\s*,\s*/).filter(Boolean);
+  const adm = ME.role === 'แอดมิน', roles = adm ? ['นักกายภาพ','หัวหน้า','แอดมิน'] : ['นักกายภาพ'];
+  if (!adm && u.role && u.role !== 'นักกายภาพ') return toast('หัวหน้าจัดการได้เฉพาะบัญชีนักกายภาพ');
   const sh = document.createElement('div'); sh.className = 'sheet'; sh.onclick = e => { if (e.target === sh) sh.remove(); };
   sh.innerHTML = `<div class="in"><h3>${esc(u.lineName)}</h3>
     <label class="f">ชื่อที่ใช้ในระบบ</label><input type="text" id="un" value="${esc(u.name)}">
-    <label class="f" style="margin-top:8px">บทบาท</label><select id="ur">${['นักกายภาพ','หัวหน้า','แอดมิน'].map(x=>`<option ${x===u.role?'selected':''}>${x}</option>`).join('')}</select>
-    <label class="f" style="margin-top:8px">สาขา (นักกายภาพ · ไม่ติ๊ก = ทุกสาขา)</label>${ME.branchAll.map(b=>`<label class="pick"><input type="checkbox" class="ub" value="${esc(b)}" ${brs.includes(b)?'checked':''}>${esc(BR_TH[b]||b)}</label>`).join('')}
+    <label class="f" style="margin-top:8px">บทบาท</label><select id="ur">${roles.map(x=>`<option ${x===u.role?'selected':''}>${x}</option>`).join('')}</select>
+    <label class="f" style="margin-top:8px">ประเภท</label><select id="ut"><option value="">ไม่ระบุ</option>${['Full-time','Part-time'].map(x=>`<option ${x===u.type?'selected':''}>${x}</option>`).join('')}</select>
+    <label class="f" style="margin-top:8px">${adm?'สาขา (ไม่ติ๊ก = ทุกสาขา · แอดมินเห็นทุกสาขาเสมอ)':'สาขา (เลือกได้เฉพาะสาขาที่คุณดูแล)'}</label>${(adm?ME.branchAll:ME.branches).map(b=>`<label class="pick"><input type="checkbox" class="ub" value="${esc(b)}" ${brs.includes(b)?'checked':''}>${esc(BR_TH[b]||b)}</label>`).join('')}
     <label class="f" style="margin-top:8px">สถานะ</label><select id="us"><option value="approved" ${u.status==='approved'?'selected':''}>ใช้ได้</option><option value="pending" ${u.status==='pending'?'selected':''}>รออนุมัติ</option><option value="blocked" ${u.status==='blocked'?'selected':''}>ปิดการใช้งาน</option></select>
     <div id="uerr" style="margin-top:8px"></div><button class="btn" style="margin-top:12px" id="uok">บันทึก</button></div>`;
   document.body.appendChild(sh);
   sh.querySelector('#uok').onclick = async () => {
-    const b = {sub:u.sub, name:sh.querySelector('#un').value, role:sh.querySelector('#ur').value, status:sh.querySelector('#us').value, branch:[...sh.querySelectorAll('.ub:checked')].map(x=>x.value).join(', ')};
+    const b = {sub:u.sub, name:sh.querySelector('#un').value, role:sh.querySelector('#ur').value, type:sh.querySelector('#ut').value, status:sh.querySelector('#us').value, branch:[...sh.querySelectorAll('.ub:checked')].map(x=>x.value).join(', ')};
     sh.querySelector('#uok').disabled = true;
     try{ await api('setUser', b); sh.remove(); toast('บันทึกแล้ว'); openUsers(); }catch(e){ sh.querySelector('#uerr').innerHTML = errHtml(e); sh.querySelector('#uok').disabled = false; }
   };
