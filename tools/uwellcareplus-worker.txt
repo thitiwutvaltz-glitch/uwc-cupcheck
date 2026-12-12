@@ -99,6 +99,25 @@ async function physio(path) {
   return null;
 }
 
+// ---- Procedures page /proc/ (12 Dec 2026) ----
+// Nurse procedures (หัตถการ) on the web, same pattern as /physio/: page from the GitHub copy (proc/index.html),
+// no resident data in the page, reads/writes only through the UWC Proc API (Apps Script) after LINE sign-in.
+// Nurses approved in the med system can enter; nurses never receive prices. The AppSheet app keeps working.
+const PROC_SRC = 'https://thitiwutvaltz-glitch.github.io/uwc-cupcheck/proc/index.html';
+const PROC_CONFIG = `window.PROC_CONFIG = { LIFF_ID: 'PROC_LIFF_ID', API_URL: 'PROC_API_URL' };`;
+
+async function proc(path) {
+  if (path === '/proc/config.js') {
+    return new Response(PROC_CONFIG, { headers: { ...SAFE, 'content-type': 'application/javascript; charset=utf-8' } });
+  }
+  if (path === '/proc/' || path === '/proc/index.html') {
+    const r = await fetch(PROC_SRC, { cf: { cacheTtl: 60 } });
+    if (!r.ok) return new Response('ชั่วคราวเปิดหน้าไม่ได้ กรุณาลองใหม่', { status: 502, headers: { ...SAFE, 'content-type': 'text/plain; charset=utf-8' } });
+    return new Response(await r.text(), { headers: { ...SAFE, 'content-type': 'text/html; charset=utf-8' } });
+  }
+  return null;
+}
+
 export default {
   async fetch(request) {
     const url = new URL(request.url);
@@ -116,6 +135,11 @@ export default {
     if (raw === '/physio') return Response.redirect(url.origin + '/physio/' + url.search, 301);
     if (raw.startsWith('/physio/')) {
       const r = await physio(raw);
+      return r || new Response('Not found', { status: 404, headers: SAFE });
+    }
+    if (raw === '/proc') return Response.redirect(url.origin + '/proc/' + url.search, 301);
+    if (raw.startsWith('/proc/')) {
+      const r = await proc(raw);
       return r || new Response('Not found', { status: 404, headers: SAFE });
     }
     const path = raw.replace(/\/+$/, '') || '/';
