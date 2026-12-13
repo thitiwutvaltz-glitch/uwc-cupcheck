@@ -137,9 +137,21 @@ async function feedApi(request) {
 
 // ---- /physio/api: the Physio page's calls go through here; each LINE account gets its own latest copy of what it read ----
 // Only after LINE confirms who it is. A copy is shown only when the page asks for it (cached=1; none kept -> {miss:true}) and the page then always asks for fresh data.
-// warm=1: get a patient page ready ahead (fresh from Google only if this account's copy is older than 20 min).
+// warm=1: get a patient page ready ahead (fresh from Google only if the copy is older than 20 min).
+// 14/12/2569: patient pages also keep ONE shared copy per patient (phs/...), so a patient someone already opened opens at once for every
+// approved account of that branch. Shared copy is given only if this account's own kept 'me' says approved, not CS, and has that patient's branch.
 const PH_READ = { me: 1, boot: 1, patient: 1, groups: 1, courses: 1 };
 const PH_KEEP_S = 3 * 24 * 3600, PH_WARM_MS = 20 * 60 * 1000;
+const PH_SEP = ' · ';
+const phKey = async (sub, action, branch, key) => 'ph/' + sub + '/' + (await sha(action + '|' + String(branch || '') + '|' + String(key || ''))).slice(0, 40);
+const phShared = async (key) => 'phs/p/' + (await sha(String(key || ''))).slice(0, 40);
+const phBranch = (key) => { const p = String(key || '').split(PH_SEP); return p.length > 1 ? p[p.length - 1].trim() : ''; };
+async function phMayShare(sub, key) {
+  const me = await cGet(await phKey(sub, 'me', '', ''));
+  const m = me && me.j;
+  const br = phBranch(key);
+  return !!(m && m.status === 'approved' && m.role !== 'CS' && br && Array.isArray(m.branches) && m.branches.indexOf(br) >= 0);
+}
 async function physioApi(request, ctx) {
   if (request.method !== 'POST') return jres({ ok: false, error: 'POST only' }, 405);
   let raw = '', b = {};
@@ -152,18 +164,34 @@ async function physioApi(request, ctx) {
       return JSON.parse(await r.text());
     } catch (e) { return null; }
   };
-  if (!read) { const j = await fwd(); return j ? jres(j) : jres({ ok: false, error: 'เชื่อมต่อระบบไม่ได้ ลองใหม่อีกครั้ง' }, 502); }
+  const later = (p) => { if (ctx) ctx.waitUntil(p); return p; };
+  if (!read) {
+    const j = await fwd();
+    // a saved plan / record changes that patient's page: drop the shared copy (the page then reads fresh)
+    const pk = b.action === 'savePlan' ? b.key : b.action === 'saveLog' ? b.patient : '';
+    if (j && j.ok && pk) await cDel(await phShared(pk));
+    return j ? jres(j) : jres({ ok: false, error: 'เชื่อมต่อระบบไม่ได้ ลองใหม่อีกครั้ง' }, 502);
+  }
   const who = await verifyLine(b.idToken);
   if (!who) { const j = await fwd(); return j ? jres(j) : jres({ ok: false, error: 'เชื่อมต่อระบบไม่ได้ ลองใหม่อีกครั้ง' }, 502); }
-  const k = 'ph/' + who.sub + '/' + (await sha(b.action + '|' + String(b.branch || '') + '|' + String(b.key || ''))).slice(0, 40);
+  const k = await phKey(who.sub, b.action, b.branch, b.key);
+  const isPt = b.action === 'patient' && b.key;
   if (b.cached || b.warm) {
     const c = await cGet(k);
     if (c && c.j && (b.cached || Date.now() - c.t < PH_WARM_MS)) return jres(b.warm ? { ok: true, warm: 'kept' } : Object.assign({}, c.j, { cached: true, cachedAt: c.t }));
+    if (isPt && (await phMayShare(who.sub, b.key))) {
+      const s = await cGet(await phShared(b.key));
+      if (s && s.j && (b.cached || Date.now() - s.t < PH_WARM_MS)) return jres(b.warm ? { ok: true, warm: 'shared' } : Object.assign({}, s.j, { cached: true, cachedAt: s.t, shared: true }));
+    }
     if (b.cached) return jres({ ok: true, miss: true });   // nothing kept yet: the page asks for fresh data next
   }
   const j = await fwd();
   if (!j) return jres({ ok: false, error: 'เชื่อมต่อระบบไม่ได้ ลองใหม่อีกครั้ง' }, 502);
-  if (j.ok && (b.action !== 'me' || j.status === 'approved')) { const put = cPut(k, { t: Date.now(), j }, PH_KEEP_S); if (ctx) ctx.waitUntil(put); else await put; }
+  if (j.ok && (b.action !== 'me' || j.status === 'approved')) {
+    const puts = [cPut(k, { t: Date.now(), j }, PH_KEEP_S)];
+    if (isPt) puts.push(phShared(b.key).then((sk) => cPut(sk, { t: Date.now(), j }, PH_KEEP_S)));
+    const all = Promise.all(puts); if (ctx) later(all); else await all;
+  }
   else if (j.code === 'pending' || (b.action === 'me' && j.status && j.status !== 'approved')) await cDel(k);
   return jres(b.warm ? { ok: !!j.ok, warm: 'new', error: j.ok ? undefined : j.error } : j);
 }
