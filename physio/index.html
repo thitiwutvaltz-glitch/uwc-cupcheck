@@ -240,9 +240,13 @@ function head(title, sub, back){ return `${back?'':'<div class="uwcbar">'+uwcSys
 function nav(){
   if (!ME || ME.status !== 'approved'){ $('nav').innerHTML=''; return; }
   const b = (k, ic, t) => `<button class="${TAB===k?'on':''}" onclick="go('${k}')"><b>${ic}</b>${t}</button>`;
+  if (isCS()){ $('nav').innerHTML = `<nav class="bottom"><div class="in">${b('bill','💰','บิลกายภาพ')}${b('price','🏷️','ราคา')}</div></nav>`; return; }
   $('nav').innerHTML = `<nav class="bottom"><div class="in">${b('home','🏠','วันนี้')}${b('check','🔍','ตรวจสอบ')}${b('group','👥','กิจกรรมกลุ่ม')}${b('more','☰','เพิ่มเติม')}</div></nav>`;
 }
-function go(t){ TAB = t; ({home:renderHome, check:renderCheck, group:openGroups, more:renderMore})[t](); nav(); window.scrollTo(0,0); }
+function go(t){ if (isCS() && t !== 'price') t = 'bill'; TAB = t; ({home:renderHome, check:renderCheck, group:openGroups, more:renderMore, bill:openBilling, price:openPrices})[t](); nav(); window.scrollTo(0,0); }
+/* CS (ฝ่ายบริการลูกค้า) เห็นเฉพาะบิลและราคา · แอดมินเห็นในเมนูเพิ่มเติม · นักกายภาพและหัวหน้าไม่เห็น */
+const isCS = () => !!ME && ME.role === 'CS';
+const canPrice = () => !!ME && (ME.role === 'แอดมิน' || ME.role === 'CS');
 function errHtml(e){ return `<div class="err">⚠️ ${esc(e && e.message || e)}</div>`; }
 function toast(t){ const d = document.createElement('div'); d.textContent = t; d.style.cssText='position:fixed;left:50%;bottom:150px;transform:translateX(-50%);background:#1c2421;color:#fff;padding:10px 16px;border-radius:12px;z-index:40;font-size:15px;max-width:90%'; document.body.appendChild(d); setTimeout(()=>d.remove(), 2600); }
 
@@ -271,6 +275,7 @@ async function start(){
     }
     if (ME.status === 'pending') return showPending();
     if (ME.status !== 'approved') return showBlocked();
+    if (isCS()) return go('bill');
     BRANCH = lsGet('uwc_physio_branch');
     if (!ME.branches.includes(BRANCH)) BRANCH = ME.branches.length === 1 ? ME.branches[0] : '';
     if (!BRANCH) return pickBranch(true);
@@ -664,6 +669,8 @@ function renderMore(){
     ${it('🎫','คอร์สใกล้หมด','แจ้งคอร์สใกล้หมด และติ๊กเมื่อต่อคอร์สแล้ว','openCourses()')}
     ${it('📊','สรุปกายภาพ 90 วัน','นับครั้ง PT/OT ตามรูปแบบเวลา และดาวน์โหลด CSV','openSummary()')}
     ${head2?it('🩺','รายงานฟื้นฟูกายภาพ (ส่งแพทย์)','ขอไฟล์ Excel รายงานแพทย์','openReports()'):''}
+    ${canPrice()?it('💰','บิลกายภาพ','สรุปจ่ายทีมและคิดลูกค้าต่อผู้ป่วยตามรอบบิล','openBilling()'):''}
+    ${canPrice()?it('🏷️','ราคากายภาพ','ราคาจ่ายทีมและราคาเก็บลูกค้า','openPrices()'):''}
     ${head2?it('👤','ผู้ใช้ระบบ',ME.role==='แอดมิน'?'อนุมัติบัญชี LINE กำหนดบทบาท ประเภท และสาขา':'อนุมัติหรือปิดบัญชีนักกายภาพ','openUsers()'):''}
     ${it('📖','วิธีใช้','สิ่งที่หน้าเว็บนี้ทำได้','openGuide()')}</div>
     <p class="meta" style="text-align:center">แอปกายภาพเดิมยังใช้คู่กันได้ ข้อมูลชุดเดียวกัน</p></main>`;
@@ -760,12 +767,13 @@ async function openUsers(){
 }
 function userForm(i){
   const u = window.__US[i], brs = (u.branch||'').split(/\s*,\s*/).filter(Boolean);
-  const adm = ME.role === 'แอดมิน', roles = adm ? ['นักกายภาพ','หัวหน้า','แอดมิน'] : ['นักกายภาพ'];
+  const adm = ME.role === 'แอดมิน', roles = adm ? ['นักกายภาพ','หัวหน้า','แอดมิน','CS'] : ['นักกายภาพ'];
   if (!adm && u.role && u.role !== 'นักกายภาพ') return toast('หัวหน้าจัดการได้เฉพาะบัญชีนักกายภาพ');
   const sh = document.createElement('div'); sh.className = 'sheet'; sh.onclick = e => { if (e.target === sh) sh.remove(); };
   sh.innerHTML = `<div class="in"><h3>${esc(u.lineName)}</h3>
     <label class="f">ชื่อที่ใช้ในระบบ</label><input type="text" id="un" value="${esc(u.name)}">
     <label class="f" style="margin-top:8px">บทบาท</label><select id="ur">${roles.map(x=>`<option ${x===u.role?'selected':''}>${x}</option>`).join('')}</select>
+    ${adm?'<div class="meta" style="margin-top:4px">CS เห็นได้เฉพาะบิลและราคากายภาพ ไม่เห็นข้อมูลผู้ป่วย</div>':''}
     <label class="f" style="margin-top:8px">ประเภท</label><select id="ut"><option value="">ไม่ระบุ</option>${['Full-time','Part-time'].map(x=>`<option ${x===u.type?'selected':''}>${x}</option>`).join('')}</select>
     <label class="f" style="margin-top:8px">${adm?'สาขา (ไม่ติ๊ก = ทุกสาขา · แอดมินเห็นทุกสาขาเสมอ)':'สาขา (เลือกได้เฉพาะสาขาที่คุณดูแล)'}</label>${(adm?ME.branchAll:ME.branches).map(b=>`<label class="pick"><input type="checkbox" class="ub" value="${esc(b)}" ${brs.includes(b)?'checked':''}>${esc(BR_TH[b]||b)}</label>`).join('')}
     <label class="f" style="margin-top:8px">สถานะ</label><select id="us"><option value="approved" ${u.status==='approved'?'selected':''}>ใช้ได้</option><option value="pending" ${u.status==='pending'?'selected':''}>รออนุมัติ</option><option value="blocked" ${u.status==='blocked'?'selected':''}>ปิดการใช้งาน</option></select>
@@ -776,6 +784,74 @@ function userForm(i){
     sh.querySelector('#uok').disabled = true;
     try{ await api('setUser', b); sh.remove(); toast('บันทึกแล้ว'); openUsers(); }catch(e){ sh.querySelector('#uerr').innerHTML = errHtml(e); sh.querySelector('#uok').disabled = false; }
   };
+}
+/* ---------------- บิลกายภาพ (แอดมิน/CS) ---------------- */
+const money = x => (Math.round((+x||0)*100)/100).toLocaleString('th-TH', {minimumFractionDigits:0, maximumFractionDigits:2});
+let BILL = {from:'', to:'', br:'ทุกสาขา', q:''};
+function monthRange(off){ const t = new Date(Date.now() + 7*3600e3); const d = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth()+off, 1)); const e = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth()+1, 0)); const f = x => x.toISOString().slice(0,10); const today = t.toISOString().slice(0,10); return [f(d), off === 0 ? today : f(e)]; }
+async function openBilling(){
+  if (!canPrice()) return go('more');
+  TAB = isCS() ? 'bill' : 'more'; nav();
+  if (!BILL.from) [BILL.from, BILL.to] = monthRange(0);
+  if (!ME.branches.includes(BILL.br)) BILL.br = ME.branches.length > 1 ? 'ทุกสาขา' : ME.branches[0];
+  loading('กำลังคำนวณบิล…');
+  let r, err = ''; try{ r = await api('billing', {branch: BILL.br, from: BILL.from, to: BILL.to}); }catch(e){ err = errHtml(e); }
+  window.__BILL = r; paintBilling(err);
+}
+function paintBilling(err){
+  const r = window.__BILL, L = r ? r.list : [], R = r ? r.rules : {};
+  const [m0f] = monthRange(0), [m1f] = monthRange(-1);
+  const q = BILL.q.trim().toLowerCase(), show = L.filter(x => !q || x.key.toLowerCase().includes(q));
+  const sum = k => L.reduce((a,x)=>a+(+x[k]||0), 0);
+  const brs = ME.branches.length > 1 ? ['ทุกสาขา', ...ME.branches] : ME.branches;
+  const back = isCS() ? '' : "go('more')";
+  $('app').innerHTML = head('บิลกายภาพ', r ? `${thDate(r.from)} – ${thDate(r.to)}` : '', back) + `<main>${err}
+    <div class="seg"><button class="${BILL.from===m0f?'on':''}" onclick="[BILL.from,BILL.to]=monthRange(0);openBilling()">เดือนนี้</button><button class="${BILL.from===m1f?'on':''}" onclick="[BILL.from,BILL.to]=monthRange(-1);openBilling()">เดือนที่แล้ว</button></div>
+    <div style="display:flex;gap:8px"><div style="flex:1"><label class="f">ตั้งแต่</label><input type="date" id="bf" value="${BILL.from}" onchange="BILL.from=this.value;openBilling()"></div><div style="flex:1"><label class="f">ถึง</label><input type="date" id="bt" value="${BILL.to}" onchange="BILL.to=this.value;openBilling()"></div></div>
+    ${brs.length>1?`<div class="seg">${brs.map(b=>`<button class="${BILL.br===b?'on':''}" onclick="BILL.br='${esc(b)}';openBilling()">${esc(BR_TH[b]||b)}</button>`).join('')}</div>`:''}
+    ${r?`<div class="stats"><div class="stat"><b>${L.length}</b><small>ผู้ป่วย · ${sum('total')} ครั้ง</small></div><div class="stat"><b>${money(Math.round(sum('pay')))}</b><small>จ่ายทีมกายภาพ (บาท)</small></div><div class="stat"><b style="color:var(--ok)">${money(Math.round(sum('charge')))}</b><small>คิดลูกค้า (บาท)</small></div></div>
+    <input class="search" id="bq" placeholder="ค้นหาชื่อผู้ป่วย" value="${esc(BILL.q)}" oninput="BILL.q=this.value;paintBilling()">
+    <div class="list">${show.length?show.map(x=>billRow(x)).join(''):'<div class="row"><span class="meta">ไม่มีรายการในช่วงนี้</span></div>'}</div>
+    <div class="meta" style="line-height:1.6">คิดลูกค้า = Standard ฟรี ${R.free??'-'} ครั้งต่อรอบ (PT+OT รวม) เกินคิดครั้งละ ${money(R.over)} บาท · Extra ถ้ารวม ≥ ${R.packH??'-'} ชม. คิดทุกชั่วโมง ${money(R.packRate)} บาท ไม่เช่นนั้นคิดตามราคาต่อครั้ง (แท็บ ราคาเก็บลูกค้า) · รอบบิล = ช่วงวันที่ที่เลือก<br>จ่ายทีม = จำนวนครั้ง × ราคาจ่ายทีม (แท็บ ราคากายภาพ) ตรงกับแท็บ สรุปคิดค่ากายภาพ · สูตรคิดลูกค้าแบบเดิมของแท็บนั้นรวม ${money(sum('chargeOld'))} บาท</div>
+    <button class="btn sec" onclick="dlBill()">⬇ ดาวน์โหลด CSV (${L.length} คน)</button>`:`<button class="btn ghost" onclick="openBilling()">ลองใหม่</button>`}</main>`;
+  if (document.activeElement !== $('bq') && BILL.q){ const e = $('bq'); if (e){ e.focus(); e.setSelectionRange(e.value.length, e.value.length); } }
+}
+function billRow(x){
+  const parts = [['PT', x.ptS, x.pt30, x.pt60], ['OT', x.otS, x.ot30, x.ot60]].filter(a=>a[1]+a[2]+a[3]).map(a=>`${a[0]} S${a[1]}${a[2]?' · 30น.×'+a[2]:''}${a[3]?' · 60น.×'+a[3]:''}`).join(' | ');
+  const det = [x.stdOver?`Standard เกิน ${x.stdOver} ครั้ง = ${money(x.stdCharge)}`:'', x.hours?`Extra ${x.hours} ชม.${x.pack?' (เหมา)':''} = ${money(x.exCharge)}`:'', x.over3w?`⚠️ Standard เกิน 3 ครั้ง/สัปดาห์ ${x.over3w} ครั้ง`:'', x.other?`ไม่ระบุชนิด/เวลา หรือไม่ได้ทำ ${x.other}`:''].filter(Boolean).join('<br>');
+  return `<div class="row" style="cursor:default;align-items:flex-start"><div style="flex:1"><div class="nm">${esc(nameOf(x.key))}</div><div class="mt">${esc(BR_TH[x.branch]||x.branch)} · ${x.total} ครั้ง · ${esc(parts||'-')}${det?'<br>'+det:''}</div></div>
+    <div style="text-align:right;white-space:nowrap"><div class="nm" style="color:var(--ok)">${money(x.charge)}</div><div class="mt">จ่ายทีม ${money(x.pay)}</div></div></div>`;
+}
+function dlBill(){
+  const r = window.__BILL; if (!r) return; const q = v => '"' + String(v??'').replace(/"/g,'""') + '"';
+  const rows = [['สาขา','ผู้ป่วย','รวมครั้ง','PT Standard','PT Extra 30','PT Extra 60','OT Standard','OT Extra 30','OT Extra 60','ไม่ระบุ/ไม่ได้ทำ','จ่ายทีม (บาท)','Standard เกินฟรี (ครั้ง)','ค่า Standard เกิน (บาท)','Extra (ชม.)','คิดแบบเหมา','ค่า Extra (บาท)','คิดลูกค้า (บาท)','คิดลูกค้าสูตรเดิม (บาท)','Standard เกิน 3 ครั้ง/สัปดาห์','ตั้งแต่','ถึง']]
+    .concat(r.list.map(x=>[x.branch,x.key,x.total,x.ptS,x.pt30,x.pt60,x.otS,x.ot30,x.ot60,x.other,x.pay,x.stdOver,x.stdCharge,x.hours,x.pack?'ใช่':'',x.exCharge,x.charge,x.chargeOld,x.over3w,r.from,r.to]));
+  const blob = new Blob(['﻿' + rows.map(a=>a.map(q).join(',')).join('\r\n')], {type:'text/csv;charset=utf-8'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `physio_bill_${BILL.br}_${r.from}_${r.to}.csv`; document.body.appendChild(a); a.click(); a.remove();
+}
+/* ---------------- ราคากายภาพ (ดู: แอดมิน/CS · แก้: แอดมิน) ---------------- */
+async function openPrices(){
+  if (!canPrice()) return go('more');
+  TAB = isCS() ? 'price' : 'more'; nav(); loading();
+  let r, err = ''; try{ r = await api('prices', {}); }catch(e){ err = errHtml(e); }
+  window.__PR = r;
+  const ed = r && r.canEdit, back = isCS() ? '' : "go('more')";
+  const inp = (t, row, col, v, ok) => ok && ed ? `<input type="number" inputmode="decimal" min="0" step="any" class="pin" data-t="${t}" data-row="${row}" data-col="${col}" data-was="${esc(v)}" value="${esc(v)}" style="width:96px;text-align:right">` : `<b>${v===''||v==null?'-':money(v)}</b>`;
+  $('app').innerHTML = head('ราคากายภาพ', ed ? 'แก้ตัวเลขแล้วกดบันทึก' : 'ดูอย่างเดียว', back) + `<main>${err}${r?`
+    <div class="card"><h2>จ่ายทีมและราคาลูกค้าต่อครั้ง</h2><div class="meta" style="margin-bottom:6px">แท็บ ราคากายภาพ · ใช้ในแท็บ สรุปคิดค่ากายภาพ</div>
+      <table class="t"><tr><th>รูปแบบเวลา</th><th>จ่ายทีม</th><th>ราคาลูกค้า</th></tr>${r.payRows.map(x=>`<tr><td>${esc(x.fmt)}${x.note?`<div class="meta" style="font-size:12px">${esc(x.note)}</div>`:''}</td><td>${x.payEdit||x.pay!==''?inp('pay',x.row,3,x.pay,x.payEdit):'-'}</td><td>${inp('pay',x.row,4,x.price,x.priceEdit)}${!x.priceEdit?'<div class="meta" style="font-size:11px">คำนวณจากแพ็กเกจ</div>':''}</td></tr>`).join('')}</table></div>
+    <div class="card"><h2>ราคาเก็บลูกค้า (ใช้คิดบิล)</h2><div class="meta" style="margin-bottom:6px">แท็บ ราคาเก็บลูกค้า</div>
+      <table class="t">${r.custRows.map(x=>`<tr><td>${x.kind==='กติกา'?'':esc(x.kind)+' · '}${esc(x.label)}</td><td>${inp('cust',x.row,3,x.value,x.edit)}</td></tr>`).join('')}</table>
+      ${r.note?`<div class="meta" style="margin-top:6px">${esc(r.note)}</div>`:''}</div>
+    ${ed?`<div id="perr"></div><button class="btn" id="psave" onclick="savePrices()">บันทึกราคา</button><div class="meta">มีผลกับบิลทุกช่วงที่เปิดดูหลังบันทึก (ชีตไม่เก็บราคาย้อนหลัง) · แอปเดิมเห็นราคาเดียวกัน</div>`:'<div class="meta">แก้ราคาได้เฉพาะแอดมิน</div>'}`:`<button class="btn ghost" onclick="openPrices()">ลองใหม่</button>`}</main>`;
+}
+async function savePrices(){
+  const cells = [...document.querySelectorAll('.pin')].filter(i => i.value !== i.dataset.was).map(i => ({t:i.dataset.t, row:+i.dataset.row, col:+i.dataset.col, value:i.value}));
+  if (!cells.length) return toast('ยังไม่ได้เปลี่ยนราคา');
+  if (cells.some(c => c.value === '' || isNaN(+c.value) || +c.value < 0)) return $('perr').innerHTML = errHtml('ใส่ราคาเป็นตัวเลข 0 ขึ้นไป');
+  if (!confirm(`บันทึกราคาใหม่ ${cells.length} ช่อง? มีผลกับบิลทันที`)) return;
+  $('psave').disabled = true;
+  try{ const r = await api('setPrices', {cells}); toast(`บันทึกแล้ว ${r.changed} ช่อง`); openPrices(); }catch(e){ $('perr').innerHTML = errHtml(e); $('psave').disabled = false; }
 }
 function openGuide(){
   TAB = 'more'; nav();
