@@ -137,7 +137,8 @@ tr.x td{background:var(--bad-bg)}
 #msv .bar .pr{background:#fff;color:var(--pri)}#msv .bar .cl{background:rgba(255,255,255,.2);color:#fff}
 #msv .hint{font-size:13px;color:#475467;padding:8px 14px 0;max-width:760px;margin:0 auto}
 #msv .pages{padding:10px 0 40px}#msv .ms{width:190mm;min-height:270mm;margin:10px auto;padding:9mm 10mm;box-shadow:0 1px 6px rgba(0,0,0,.18)}
-@media (max-width:760px){#msv .pages{zoom:.48}}
+@media screen and (max-width:760px){#msv .pages{zoom:.48}#msv .ms th,#msv .ms td{border-width:2.5px}#msv .ms .tt,#msv .ms .no{border-width:4px}#msv .ms .bx{border-width:2.5px}#msv .hint{font-size:12px}}
+.ms .no{white-space:nowrap}
 @media print{body>*:not(#msv){display:none!important}#msv{position:static;overflow:visible;background:#fff}#msv .bar,#msv .hint{display:none}#msv .pages{zoom:1;padding:0}#msv .ms{width:auto;min-height:0;margin:0;padding:0;box-shadow:none}}
 </style>
 </head>
