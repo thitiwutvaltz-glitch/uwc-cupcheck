@@ -16,7 +16,7 @@
   var SYS = [['med','💊','ยา','/med/'],['physio','🦵','กายภาพ','/physio/'],['proc','🩺','หัตถการ','/proc/'],['supply','📦','เบิกของ','/supply/'],['feed','🍼','อาหาร','/feed/']];
   /* หน้าใหม่อยู่ใต้ /app/ (ทางเข้าเดียว LINE login เดียว) ลิงก์แถบระบบจึงต้องอยู่ใต้ /app/ ด้วย · 13/12/2569 */
   var UB = location.pathname.indexOf('/app/') === 0 ? '/app' : ''; SYS.forEach(function(x){ x[3] = UB + x[3]; });
-  /* เปิดนอกแอป LINE บนมือถือ (เช่นพิมพ์ลิงก์เองใน Safari): ให้เปิดในแอป LINE เป็นทางหลัก หรือเข้าสู่ระบบ LINE ในเบราว์เซอร์นี้ · 13/12/2569 */
+  /* เปิดนอกแอป LINE บนมือถือ (เช่นพิมพ์ลิงก์เองใน Safari): ให้เปิดในแอป LINE เท่านั้น (ปุ่มเข้าสู่ระบบในเบราว์เซอร์มือถือพาไปหน้าอีเมล/รหัสผ่าน จึงเอาออก) · 13/12/2569 */
   window.uwcPhoneOutside = function(){ var u = navigator.userAgent; return /iPhone|iPad|iPod|Android/i.test(u) && !/ Line\/|LIFF/i.test(u); };
   /* iPhone: เบราว์เซอร์ (โดยเฉพาะ Chrome) มักไม่เด้งเข้าแอป LINE จากลิงก์ liff.line.me แต่ไปหน้า LINE login แทน จึงใช้ line://app/ ที่เปิดแอป LINE ได้ทุกเบราว์เซอร์ */
   window.uwcLineUrl = function(own){ var u = (window.UWC_LIFF_URL || ('https://liff.line.me/' + own)) + location.search; return /iPhone|iPad|iPod/i.test(navigator.userAgent) ? u.replace('https://liff.line.me/', 'line://app/') : u; };
@@ -26,7 +26,7 @@
       + '<div style="background:#fff;border:1px solid #E5E9E7;border-radius:16px;padding:20px"><h2 style="margin:0 0 8px;font-size:19px">' + String(title).replace(/</g,'&lt;') + ' · เปิดผ่านแอป LINE</h2>'
       + '<p style="margin:0;line-height:1.6;color:#4B5551">หน้านี้เปิดอยู่นอกแอป LINE กดปุ่มเขียวเพื่อเปิดในแอป LINE แล้วระบบจะเข้าให้เอง</p></div>'
       + '<a style="' + b + 'background:#06C755;color:#fff;border:0" href="' + uwcLineUrl(own) + '">เปิดในแอป LINE</a>'
-      + '<button style="' + b + 'background:#fff;color:#1c2421;border:1px solid #CBD5E1" onclick="liff.login({redirectUri:location.href})">เข้าสู่ระบบ LINE ในเบราว์เซอร์นี้</button></div>';
+      + '<p style="margin:14px 0 0;font-size:14px;color:#64748B;line-height:1.6">ถ้ากดแล้วไม่เข้า ให้เปิดลิงก์นี้จากแชท LINE แทน</p></div>';
   };
   var DEF = {med:{med:1,proc:1}};
   var st = document.createElement('style');
@@ -258,7 +258,7 @@ function showOpenInLine(mobile){
   const url = uwcLineUrl(C.LIFF_ID);
   $('app').innerHTML = head('กายภาพ U Well Care') + `<main><div class="card"><h2>เปิดผ่านแอป LINE</h2><p style="margin:0;line-height:1.6">${mobile ? 'หน้านี้เปิดอยู่นอกแอป LINE กดปุ่มด้านล่างเพื่อเปิดในแอป LINE แล้วระบบจะเข้าให้เอง' : 'ยังเข้าสู่ระบบ LINE ไม่สำเร็จ กดเปิดในแอป LINE หรือลองเข้าสู่ระบบอีกครั้ง'}</p></div>
   <a class="btn" style="text-decoration:none;margin-top:12px" href="${url}">เปิดในแอป LINE</a>
-  <button class="btn ghost" style="margin-top:10px" onclick="lsSet('uwc_physio_login_try',String(Date.now()));liff.login({redirectUri:location.origin+location.pathname})">เข้าสู่ระบบ LINE ในเบราว์เซอร์นี้</button></main>`;
+  ${mobile ? '<p style="margin:14px 0 0;font-size:14px;color:#64748B;line-height:1.6;text-align:center">ถ้ากดแล้วไม่เข้า ให้เปิดลิงก์นี้จากแชท LINE แทน</p>' : `<button class="btn ghost" style="margin-top:10px" onclick="lsSet('uwc_physio_login_try',String(Date.now()));liff.login({redirectUri:location.origin+location.pathname})">เข้าสู่ระบบ LINE ในเบราว์เซอร์นี้</button>`}</main>`;
 }
 function showPending(){
   $('app').innerHTML = head('กายภาพ U Well Care') + `<main><div class="card"><h2>⏳ รอแอดมินอนุมัติ</h2><p style="margin:0;line-height:1.6">บัญชี LINE <b>${esc(ME.name)}</b> ส่งคำขอใช้ระบบกายภาพแล้ว<br>แจ้งหัวหน้าหรือแอดมินให้อนุมัติ แล้วกดปุ่มด้านล่าง</p></div><button class="btn" onclick="location.reload()">ตรวจสถานะอีกครั้ง</button></main>`;

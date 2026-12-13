@@ -182,7 +182,7 @@ header{background:var(--grad);border-bottom:0;box-shadow:0 4px 16px rgba(167,139
   var SYS = [['med','💊','ยา','/med/'],['physio','🦵','กายภาพ','/physio/'],['proc','🩺','หัตถการ','/proc/'],['supply','📦','เบิกของ','/supply/'],['feed','🍼','อาหาร','/feed/']];
   /* หน้าใหม่อยู่ใต้ /app/ (ทางเข้าเดียว LINE login เดียว) ลิงก์แถบระบบจึงต้องอยู่ใต้ /app/ ด้วย · 13/12/2569 */
   var UB = location.pathname.indexOf('/app/') === 0 ? '/app' : ''; SYS.forEach(function(x){ x[3] = UB + x[3]; });
-  /* เปิดนอกแอป LINE บนมือถือ (เช่นพิมพ์ลิงก์เองใน Safari): ให้เปิดในแอป LINE เป็นทางหลัก หรือเข้าสู่ระบบ LINE ในเบราว์เซอร์นี้ · 13/12/2569 */
+  /* เปิดนอกแอป LINE บนมือถือ (เช่นพิมพ์ลิงก์เองใน Safari): ให้เปิดในแอป LINE เท่านั้น (ปุ่มเข้าสู่ระบบในเบราว์เซอร์มือถือพาไปหน้าอีเมล/รหัสผ่าน จึงเอาออก) · 13/12/2569 */
   window.uwcPhoneOutside = function(){ var u = navigator.userAgent; return /iPhone|iPad|iPod|Android/i.test(u) && !/ Line\/|LIFF/i.test(u); };
   /* iPhone: เบราว์เซอร์ (โดยเฉพาะ Chrome) มักไม่เด้งเข้าแอป LINE จากลิงก์ liff.line.me แต่ไปหน้า LINE login แทน จึงใช้ line://app/ ที่เปิดแอป LINE ได้ทุกเบราว์เซอร์ */
   window.uwcLineUrl = function(own){ var u = (window.UWC_LIFF_URL || ('https://liff.line.me/' + own)) + location.search; return /iPhone|iPad|iPod/i.test(navigator.userAgent) ? u.replace('https://liff.line.me/', 'line://app/') : u; };
@@ -192,7 +192,7 @@ header{background:var(--grad);border-bottom:0;box-shadow:0 4px 16px rgba(167,139
       + '<div style="background:#fff;border:1px solid #E5E9E7;border-radius:16px;padding:20px"><h2 style="margin:0 0 8px;font-size:19px">' + String(title).replace(/</g,'&lt;') + ' · เปิดผ่านแอป LINE</h2>'
       + '<p style="margin:0;line-height:1.6;color:#4B5551">หน้านี้เปิดอยู่นอกแอป LINE กดปุ่มเขียวเพื่อเปิดในแอป LINE แล้วระบบจะเข้าให้เอง</p></div>'
       + '<a style="' + b + 'background:#06C755;color:#fff;border:0" href="' + uwcLineUrl(own) + '">เปิดในแอป LINE</a>'
-      + '<button style="' + b + 'background:#fff;color:#1c2421;border:1px solid #CBD5E1" onclick="liff.login({redirectUri:location.href})">เข้าสู่ระบบ LINE ในเบราว์เซอร์นี้</button></div>';
+      + '<p style="margin:14px 0 0;font-size:14px;color:#64748B;line-height:1.6">ถ้ากดแล้วไม่เข้า ให้เปิดลิงก์นี้จากแชท LINE แทน</p></div>';
   };
   var DEF = {med:{med:1,proc:1}};
   var st = document.createElement('style');
