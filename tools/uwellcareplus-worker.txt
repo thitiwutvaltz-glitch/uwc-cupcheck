@@ -145,7 +145,7 @@ async function coreApi(request, ctx) {
 
 // ---- /feed/api: the Food page's opening data, kept per LINE account so the page opens at once ----
 // Only after LINE confirms who it is; each account gets only its own copy; the page then asks for fresh data (fresh=1) right after.
-const FEED_KEEP_S = 12 * 3600;
+const FEED_KEEP_S = 7 * 24 * 3600; // 7 วัน: เปิดครั้งแรกของวันก็ขึ้นทันที แล้วหน้าเว็บขอข้อมูลสดต่อเบื้องหลังเสมอ · 13/12/2569
 async function cDel(p) { try { await caches.default.delete(cacheKey(p)); } catch (e) {} }
 async function feedApi(request) {
   if (request.method !== 'POST') return jres({ ok: false, error: 'POST only' }, 405);

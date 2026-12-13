@@ -170,7 +170,7 @@ header{background:var(--grad);border-bottom:0;box-shadow:0 4px 16px rgba(167,139
 <body>
 <header><div class="uwcfeed" style="max-width:1240px;margin:0 auto;padding:8px 16px 0"><div class="uwcsys-slot" data-cur="feed" data-cls="light"></div></div><div class="hd"><div class="logo"><svg width="30" height="30" viewBox="0 0 32 32"><defs><linearGradient id="ug" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#A78BFA"/><stop offset="1" stop-color="#F472B6"/></linearGradient><linearGradient id="lg" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#34D399"/><stop offset="1" stop-color="#A7F3D0"/></linearGradient></defs><path d="M8 5v10.5a8 8 0 0 0 16 0V5" fill="none" stroke="url(#ug)" stroke-width="4.2" stroke-linecap="round"/><path d="M16 21.5c-.3-4.6 1.9-8 6.6-9.2.2 4.7-2.3 8-6.6 9.2Z" fill="url(#lg)" stroke="#10B981" stroke-width=".8" stroke-linejoin="round"/><path d="M16 21.5c-3.2-.6-5-3-5-6.2 3.1.4 4.9 2.6 5 6.2Z" fill="#FDBA74" stroke="#F97316" stroke-width=".8" stroke-linejoin="round"/><path d="M16 21.5v3" stroke="#10B981" stroke-width="1.4" stroke-linecap="round"/></svg></div>
 <div class="brand"><h1>U Well Care <span class="nu">Nutrition</span></h1><div class="sub" id="sub">ระบบจัดการโภชนาการและอาหารผู้สูงอายุ · 3 สาขา</div></div>
-<select id="brSel"></select><button class="hbtn" onclick="go('labels')"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect width="12" height="8" x="6" y="14"/></svg> ป้ายติดถุงอาหาร</button><button class="hbtn p" onclick="go('form',{pid:null})">+ เพิ่มคนไข้ใหม่</button></div></header>
+<select id="brSel"></select><button class="hbtn" onclick="go('labels')"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect width="12" height="8" x="6" y="14"/></svg> ป้ายติดถุงอาหาร</button></div></header>
 <main id="main"><div class="sk"></div><div class="sk"></div><div class="sk"></div></main>
 <div id="printArea"></div>
 <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
@@ -273,8 +273,6 @@ header{background:var(--grad);border-bottom:0;box-shadow:0 4px 16px rgba(167,139
   }, 500);
 })();
 </script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" defer></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
 <script>
 var KEY='line'; // หน้าใหม่: ตัวตนมาจาก LINE (ไม่มีรหัสในลิงก์) · Note 11/12/69
 var FC=window.FEED_CONFIG||{};
@@ -321,8 +319,16 @@ function uiBusy(){var a=document.activeElement;return S.view==='form'||S.view===
 var FRESH=false;
 var T_SRC={local:'จากเครื่อง',server:'จากแคชเว็บ',fresh:'ข้อมูลสด'};
 function tMark(src){if(/^test\./.test(location.hostname))toast('⏱ '+T_SRC[src]+' ขึ้นใน '+(performance.now()/1000).toFixed(1)+' วิ')}
-function gotAll(r,fromCache){var first=!D;tMark(fromCache||'fresh');if(!fromCache){FRESH=true;feedSave(r)}D=r;D.patients=D.patients.filter(function(p){return p.status!=='purged'});if(r.added&&!fromCache)toast('เพิ่มคนไข้ใหม่จากระบบสาขา '+r.added+' คน');init();if(first||!uiBusy())render();
-    if(!SYNCED&&!fromCache){SYNCED=true;api('syncNow',[],function(n){if(n){toast('อัปเดตรายชื่อตามแอปสาขา/รายงานประจำวันแล้ว');load()}})}}
+/* ข้อมูลชุดใหม่เหมือนชุดที่แสดงอยู่ = ไม่วาดหน้าใหม่ (เดิมวาดซ้ำ 3–4 รอบทุกครั้งที่เปิด) · 13/12/2569 */
+var LASTJ='';
+function gotAll(r,fromCache){var first=!D,j='';try{j=JSON.stringify(r)}catch(e){}var same=!!D&&!!j&&j===LASTJ;tMark(fromCache||'fresh');if(!fromCache){FRESH=true;if(!same)feedSave(r)}
+  if(same){if(!fromCache)afterFresh();return}LASTJ=j;D=r;D.patients=D.patients.filter(function(p){return p.status!=='purged'});if(r.added&&!fromCache)toast('เพิ่มคนไข้ใหม่จากระบบสาขา '+r.added+' คน');init();if(first||!uiBusy())render();
+    if(!fromCache)afterFresh()}
+/* ดึงรายชื่อจากแอปสาขา (syncNow) ไม่เกินทุก 10 นาทีต่อเครื่อง และเริ่มหลังหน้าขึ้นแล้ว 3 วิ ไม่แย่งเวลาตอนเปิด
+   ถ้ามีคนไข้เปลี่ยน ขอข้อมูลสดผ่านแคชเว็บ (แคชบนเว็บอัปเดตด้วย) · 13/12/2569 */
+var FSK='uwc_feed_sync';
+function afterFresh(){if(SYNCED)return;SYNCED=true;var last=0;try{last=+localStorage.getItem(FSK)||0}catch(e){}if(Date.now()-last<600000)return;
+  setTimeout(function(){try{localStorage.setItem(FSK,String(Date.now()))}catch(e){}api('syncNow',[],function(n){if(n){toast('อัปเดตรายชื่อตามแอปสาขา/รายงานประจำวันแล้ว');if(window.feedFresh)feedFresh();else load()}})},3000)}
 var SYNCED=false;
 var inited=false;
 function init(){if(inited)return;inited=true;
@@ -396,19 +402,23 @@ function vList(){
 var GH={current:['กลุ่มที่ 1: คนไข้ปัจจุบัน (พักดูแลในศูนย์)','คนไข้ที่พักรักษาและรับประทานอาหารประจำอยู่ในศูนย์ดูแลผู้สูงอายุขณะนี้','#BBF7D0',''+IC.users+'','c-g'],
   admit:['กลุ่มที่ 2: แอดมิท รพ. ภายนอก','ส่งรักษาต่อโรงพยาบาลภายนอก ไม่นับในยอดอาหารและถุงฟีด','#FECDD3',''+IC.hosp+'','c-r'],
   home:['กลุ่มที่ 3: กลับบ้าน / จำหน่าย','ญาติรับกลับ หรือสิ้นสุดการดูแล ไม่นับในยอดอาหาร','#E2E8F0',''+IC.home+'','c-s']};
+/* วาดรายชื่อแบบเดียวตามขนาดจอ (มือถือ = การ์ด, จอใหญ่ = ตาราง) ไม่วาดทั้งสองแบบซ้อนกัน · 13/12/2569 */
+var MQ=window.matchMedia?matchMedia('(max-width:820px)'):null;function NARROW(){return MQ?MQ.matches:true}
+if(MQ){var mqf=function(){if(D&&HOME[S.view]&&$('lst'))drawList()};MQ.addEventListener?MQ.addEventListener('change',mqf):MQ.addListener&&MQ.addListener(mqf)}
+var THC=(window.Intl&&Intl.Collator)?new Intl.Collator('th',{numeric:true}).compare:function(a,b){return String(a).localeCompare(String(b),'th',{numeric:true})};
 var AVC=['#DBEAFE:#1D4ED8','#FFE4E6:#BE123C','#D1FAE5:#047857','#FEF3C7:#B45309','#EDE9FE:#6D28D9','#E0F2FE:#0369A1'];
 function drawList(){
   var groups=S.status==='all'?['current','admit','home']:[S.status];
   var lc={},ll={};D.logs.forEach(function(l){lc[l.pid]=(lc[l.pid]||0)+1;if(!ll[l.pid]||(l.date+l.at)>(ll[l.pid].date+ll[l.pid].at))ll[l.pid]=l});
   $('lst').innerHTML=groups.map(function(g){
-    var l=pats(g).filter(match).sort(function(a,b){return (a.branch+a.ward+a.bed).localeCompare(b.branch+b.ward+b.bed,'th',{numeric:true})});
+    var l=pats(g).filter(match).sort(function(a,b){return THC(a.branch+a.ward+a.bed,b.branch+b.ward+b.bed)});
     var open=S.open[g],h=GH[g];
     return '<div class="grp"><div class="gh"><div class="ic" style="background:'+h[2]+'">'+h[3]+'</div><div class="tt"><b>'+h[0]+'</b> <span class="chip '+h[4]+'">'+l.length+' คนไข้</span><small>'+h[1]+'</small></div>'+
      (g!=='current'?'':'<button class="btn sm" onclick="LB.mode=\'status\';LB.status=\''+g+'\';go(\'labels\')">'+IC.print+' พิมพ์ป้ายอาหารกลุ่มนี้ ('+l.filter(function(p){return p.route==='tube'}).length+')</button>')+
      '<button class="fold" onclick="S.open[\''+g+'\']=!S.open[\''+g+'\'];drawList()">'+(open?'ย่อรายการ ˄':'แสดงรายการ ˅')+'</button></div>'+
      (!open?'':!l.length?'<div class="msg" style="padding:24px">ไม่มีรายชื่อ</div>':
-      '<div class="gtbl desk"><table><tr><th>ข้อมูลคนไข้</th><th>Ward / เตียง / สาขา</th><th>วันที่รับเข้า</th><th>อาหารที่รับอยู่ปัจจุบัน</th><th>ถุงให้อาหาร (ต่อวัน)</th><th>โรคประจำตัว & แพ้อาหาร</th><th>ประวัติปรับอาหาร</th></tr>'+l.map(function(p,i){return row(p,lc,ll)}).join('')+'</table></div>'+
-      '<div class="mob">'+l.map(item).join('')+'</div>')+'</div>';
+      (!NARROW()?'<div class="gtbl desk"><table><tr><th>ข้อมูลคนไข้</th><th>Ward / เตียง / สาขา</th><th>วันที่รับเข้า</th><th>อาหารที่รับอยู่ปัจจุบัน</th><th>ถุงให้อาหาร (ต่อวัน)</th><th>โรคประจำตัว & แพ้อาหาร</th><th>ประวัติปรับอาหาร</th></tr>'+l.map(function(p,i){return row(p,lc,ll)}).join('')+'</table></div>'+
+      '':'<div class="mob">'+l.map(item).join('')+'</div>'))+'</div>';
   }).join('');
 }
 function avatar(p){var n=String(p.name).replace(/^(คุณ|นาย|นางสาว|นาง|Mrs?\.?|Mr\.?)\s*/i,'');var c=AVC[(n.charCodeAt(0)||0)%AVC.length].split(':');return '<span class="av" style="background:'+c[0]+';color:'+c[1]+'">'+esc(n.charAt(0))+'</span>'}
@@ -469,6 +479,8 @@ function moveDlg(pid){var p=P(pid);
 // ---------- ฟอร์มเพิ่ม/แก้ไข ----------
 var FP=null;
 function vForm(){
+  /* หน้าอาหารไม่เพิ่มคนไข้เอง คนไข้มาจากแอปสาขาเท่านั้น (Note 13/12/2569) */
+  if(!S.pid||!P(S.pid)){go('list');return}
   var p=S.pid?P(S.pid):{route:'oral',plans:[],branch:S.branch||D.branches[0],status:'current'};
   FP=JSON.parse(JSON.stringify(p));if(!FP.plans)FP.plans=[];
   var o=function(v,cur,t){return '<option value="'+esc(v)+'"'+(String(cur)===String(v)?' selected':'')+'>'+esc(t||v)+'</option>'};
@@ -705,7 +717,10 @@ function makeLabelPdf(items){
 
 // ---------- PDF ทั่วไป ----------
 var libP=null;
-function libs(){if(window.html2canvas&&window.jspdf)return Promise.resolve();if(libP)return libP;libP=new Promise(function(ok,no){var n=0,t=setInterval(function(){if(window.html2canvas&&window.jspdf){clearInterval(t);ok()}else if(++n>100){clearInterval(t);no(new Error('โหลดตัวสร้าง PDF ไม่ได้'))}},100)});return libP}
+/* ตัวทำ PDF (~560 KB) โหลดตอนกดทำ PDF เท่านั้น ไม่โหลดทุกครั้งที่เปิดหน้า · 13/12/2569 */
+function libs(){if(window.html2canvas&&window.jspdf)return Promise.resolve();if(libP)return libP;
+  function js(u){return new Promise(function(ok,no){var e=document.createElement('script');e.src=u;e.onload=ok;e.onerror=function(){no(new Error('โหลดตัวสร้าง PDF ไม่ได้'))};document.head.appendChild(e)})}
+  libP=Promise.all([window.html2canvas?0:js('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js'),window.jspdf?0:js('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js')]).catch(function(e){libP=null;throw e});return libP}
 function makePdf(pages,fmt,name){
   return libs().then(function(){
     var q=0.75,scale=1.6;
@@ -741,6 +756,7 @@ function boot(){
     var c=feedCache();if(c&&KEY)gotAll(c.d,'local');
     /* เปิดเร็ว: ถ้ามีแคชฝั่งเว็บ (FC.ME_API) ขอชุดที่เก็บไว้ก่อน แล้วค่อยขอข้อมูลสด · 13/12/2569 */
     function meCall(fresh){if(!FC.ME_API)return apiPost({action:'me',withData:true});return fetch(FC.ME_API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'me',idToken:liff.getIDToken(),fresh:fresh?1:0})}).then(function(r){return r.json()})}
+    window.feedFresh=function(){meCall(true).then(function(m){onMe(m,true)}).catch(function(){})};
     function onMe(m,shown){
       if(m&&m.auth){feedDrop();authFail();return}
       if(!m||!m.ok){if(shown)toast('อัปเดตข้อมูลไม่สำเร็จ กำลังแสดงข้อมูลล่าสุดที่มี');else gate('เปิดไม่สำเร็จ ลองปิดแล้วเปิดใหม่');return}
