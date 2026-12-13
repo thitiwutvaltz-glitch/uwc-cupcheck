@@ -609,6 +609,12 @@ async function start(){
     if (WEB){ ME = WEB.by ? WEB.by.split('@')[0] : 'เครื่องเวร'; await loadList();
       if (WEB.cup){ if (cups.find(c=>c.id===WEB.cup && c.status==='รอตรวจ')) openCup(WEB.cup); else { const c=cups.find(x=>x.id===WEB.cup); lastErr = c ? 'ถ้วยนี้สถานะ "'+c.status+'" แล้ว' : 'ไม่พบถ้วยนี้ในวันนี้'; renderList(); } }
       return; }
+    /* ลิงก์เดิม uwellcareplus.com/med/ ที่กดจากแชท LINE (เปิดด้วยเบราว์เซอร์ในแอป LINE ไม่ใช่หน้า LIFF): ใช้ LINE login แยกของลิงก์เดิม ต้องล็อกอินใหม่บ่อยและช้ากว่า /app
+       จึงพาไปหน้าเดียวกันใต้ /app/ (LINE login เดียวกับทุกระบบ) · ในหน้า LIFF, ขากลับจากหน้า LINE login, ลิงก์ AppSheet (?k=) และ ?old=1 คงเดิม · 13/12/2569 */
+    if (location.pathname.indexOf('/app/') !== 0 && location.hostname === 'uwellcareplus.com' && !/[?&](liff\.state|code|state|liffClientId|liffRedirectUri|error|old)=/.test(location.search)) {
+      let inClient = true; try{ inClient = liff.isInClient(); }catch(e){}
+      if (!inClient){ location.replace('/app/med/' + location.search); return; }
+    }
     if (!C.LIFF_ID || !C.API_URL) throw new Error('ยังไม่ได้ตั้งค่า LIFF_ID / API_URL');
     if (!window.__liffReady){ await liff.init({liffId: C.LIFF_ID}); window.__liffReady = true; }
     if (!liff.isLoggedIn()){ if (!liff.isInClient() && uwcPhoneOutside()) return uwcLineCard('ระบบยา', C.LIFF_ID); liff.login({redirectUri: location.href}); return; }
