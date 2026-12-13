@@ -750,6 +750,7 @@ async function openViews(){ WCUR = ''; if (!WVM) WVM = cGet('WVM'); if (!WVM) lo
   const g = {}; ((WVM||{}).views||[]).forEach(v=>{ (g[v.group] = g[v.group] || []).push(v); });
   $('app').innerHTML = vHead('ดูข้อมูลระบบยา', BTH(), 'pickMode()') + `<div class="brbar" onclick="vBranch()">📍 <b>${esc(BTH())}</b> <span>เปลี่ยนสาขา ▾</span></div>` + errBox() +
     Object.keys(g).map(k=>`<div class="wvg">${esc(k)}</div>` + g[k].map(v=>`<button class="wvb" onclick="openView('${esc(v.id)}')">${esc(v.name)}<span>›</span></button>`).join('')).join('') +
+    ((WVM||{}).admin ? `<div class="wvg">⚙️ ตั้งค่า (แอดมิน · แก้ไขได้)</div>` + Object.keys(AS_T).map(t=>`<button class="wvb" onclick="asOpen('${t}')">${esc(AS_T[t])}<span>›</span></button>`).join('') : '') +
     `<p class="meta" style="margin:14px 16px">ข้อมูลชุดเดียวกับแอประบบยา · หน้านี้ดูได้อย่างเดียว การแก้ไขยังทำในแอปเดิม</p>`; window.scrollTo(0,0); vPrefetch(); }
 /* เร็วขึ้น (12/12/2569): เก็บผลแต่ละเมนูไว้ในหน่วยความจำของหน้า แสดงของเดิมทันทีแล้วอัปเดตเบื้องหลัง · โหลดล่วงหน้าตอนเปิดเมนูดูข้อมูล */
 const VC = {}, VP = {}; let WCUR = '';
@@ -1368,6 +1369,73 @@ async function nfClGo(i){ const x = nfw.ml.items[i], n = ($('nfnote').value||'')
   try{ if (!n) throw new Error('กรุณาใส่เหตุผล'); st = nfStaffVal(nfw.ml.nurses); }catch(e){ return nfMErr(e.message); }
   busy = true; nfMErr(''); try{ await nfApi('recountClose', {txnId:x.id, note:n, staffId:st}); busy = false; closeModal(); nfDone('ปิดรายการแล้ว · ' + x.drug, nfMis); }catch(e){ busy = false; nfMErr(e.message); } }
 
+/* ---------- ⚙️ ตั้งค่า (แอดมิน): แก้รายชื่อยา DrugCatalog / ข้อมูลญาติ Relatives / ค่าตั้ง Settings แทนการเข้าแอป AppSheet · 14/12/2569
+   เขียนชีตเดียวกับแอป (ไฟล์ tools/cupcheck-AdminSettings.gs) · ไม่ลบแถว ใช้ "ปิดใช้" แทน ---------- */
+const AS_T = {drugs:'รายชื่อยา (DrugCatalog)', relatives:'ข้อมูลญาติ (Relatives)', settings:'ค่าตั้งระบบยา (Settings)'};
+const AS_L = {DrugName:'ชื่อยา (อังกฤษ)', Strength:'ความแรง', Unit:'หน่วย', ThaiName:'ชื่อไทย', OtherNames:'ชื่ออื่น / ชื่อการค้า (คั่นด้วย ,)', Category:'หมวดยา', CostPrice:'ราคาทุน (บาท/หน่วย)', SellPrice:'ราคาขาย (บาท/หน่วย)', ReorderPoint:'จุดสั่งซื้อ', Supplier:'ผู้ขาย', CentralStock:'มีในสต็อกยากลาง', Active:'ใช้อยู่ (ไม่ติ๊ก = ปิดใช้)',
+  Name:'ชื่อญาติ', Relation:'ความสัมพันธ์', Phone:'เบอร์โทร', Phone2:'เบอร์โทร 2', Email:'อีเมล', Roles:'บทบาท', Consent:'ยินยอม PDPA แล้ว', ConsentDate:'วันที่ยินยอม'};
+const AS_DL = {Category:'categories', Unit:'units', Relation:'relations', Roles:'roles'};
+let AS = null, asQ = '', asOff = false;
+const asApi = (table, op, data) => api('adminTable', Object.assign({table, op}, data||{}));
+async function asOpen(t, force){ WCUR = ''; if (busy) return;
+  if (force || !AS || AS.t!==t || AS.br!==BRANCH){ if (!AS || AS.t!==t) asQ = ''; loading(); try{ AS = {t, br:BRANCH, d: await asApi(t, 'list')}; lastErr = ''; }catch(e){ AS = {t, br:BRANCH, d:{items:[]}}; lastErr = e.message; } }
+  asList(); window.scrollTo(0,0); }
+async function asBranch(){ if (busy) return; const nb = await pickBranch(); if (!nb) return; BRANCH = nb; lsSet('uwc_branch', nb); asOpen(AS.t, true); }
+function asList(){ const t = AS.t, rel = t==='relatives', st = t==='settings';
+  $('app').innerHTML = vHead('⚙️ ' + AS_T[t], rel ? BTH() : 'ใช้ร่วมทุกสาขา', 'openViews()') +
+    (rel ? `<div class="brbar" onclick="asBranch()">📍 <b>${esc(BTH())}</b> <span>เปลี่ยนสาขา ▾</span></div>` : '') + errBox() +
+    (st ? '' : `<div class="rxs"><input id="asq" type="search" placeholder="🔎 ${rel?'ชื่อญาติ / ผู้รับบริการ / ห้อง / เบอร์':'ชื่อยา / ชื่อไทย / ชื่อการค้า / รหัส'}" value="${esc(asQ)}" oninput="asQ=this.value;asRows()"></div>
+      <label class="meta" style="display:block;margin:8px 16px"><input type="checkbox" ${asOff?'checked':''} onchange="asOff=this.checked;asRows()"> แสดงรายการที่ปิดใช้แล้วด้วย</label>
+      <div style="margin:0 12px"><button class="btn sec2" onclick="asEdit(-1)">＋ ${rel?'เพิ่มญาติ':'เพิ่มยาใหม่ในรายชื่อ'}</button></div>`) +
+    `<div id="asrows"></div><p class="meta" style="margin:14px 16px">${st ? 'แสดงเฉพาะค่าที่คนตั้ง ค่าที่สคริปต์เขียนเองแก้ที่นี่ไม่ได้' : rel ? 'แก้แล้วเห็นในแอประบบยาทันที · ไม่ลบแถว ใช้ "ปิดใช้" แทน · การผูก LINE ของญาติทำผ่านรหัสผูก LINE เหมือนเดิม' : 'ใช้ร่วมทุกสาขา · แก้ชื่อในรายชื่อไม่เปลี่ยนชื่อยาในคำสั่งยาที่บันทึกไว้แล้ว · ไม่ลบแถว ใช้ "ปิดใช้" แทน'}</p>`;
+  asRows(); }
+function asRows(){ const el = $('asrows'); if (!el) return; const t = AS.t, I = AS.d.items || [], q = asQ.trim().toLowerCase();
+  let L = I.map((x, i) => [x, i]);
+  if (t!=='settings'){ if (!asOff) L = L.filter(([x]) => x.Active);
+    if (q) L = L.filter(([x]) => (t==='drugs' ? [x.key, x.DrugName, x.ThaiName, x.OtherNames, x.Category] : [x.Name, x.res, x.room, x.Phone, x.Phone2, x.Relation]).join(' ').toLowerCase().includes(q)); }
+  const more = L.length > 150; L = L.slice(0, 150);
+  el.innerHTML = (L.length ? '' : `<p class="meta" style="margin:14px 16px">ไม่พบรายการ</p>`) + L.map(([x, i]) => {
+    const off = t!=='settings' && !x.Active ? ' <small style="color:var(--bad)">· ปิดใช้</small>' : '';
+    const [a, b] = t==='drugs' ? [x.DrugName + (x.Strength ? ' ' + x.Strength : ''), [x.key, x.ThaiName, x.Unit, x.Category].filter(Boolean).join(' · ')]
+      : t==='relatives' ? [x.Name + (x.line ? ' 💬' : ''), [x.res + (x.room ? ' ห้อง ' + x.room : '') + (x.resActive ? '' : ' (ออกแล้ว)'), x.Relation, x.Phone].filter(Boolean).join(' · ')]
+      : [x.desc || x.key, x.key];
+    return `<button class="wvb" onclick="asEdit(${i})"><div style="min-width:0">${esc(a)}${off}<div class="meta" style="font-weight:400">${esc(b)}</div></div><span>${t==='settings' ? '<b style="font-size:17px;color:var(--ink)">' + esc(x.value) + '</b>' : '›'}</span></button>`; }).join('') +
+    (more ? `<p class="meta" style="margin:10px 16px">แสดง 150 รายการแรก พิมพ์ค้นหาเพื่อหาเพิ่ม</p>` : ''); }
+function asField(c, v){ const id = 'as_' + c;
+  if (typeof v === 'boolean') return `<label style="display:flex;align-items:center;gap:10px;margin:12px 0;font-weight:600"><input type="checkbox" id="${id}" ${v?'checked':''} style="width:22px;height:22px"> ${esc(AS_L[c]||c)}</label>`;
+  const dl = AS_DL[c] && (AS.d[AS_DL[c]] || []).length ? `<datalist id="dl_${c}">${AS.d[AS_DL[c]].map(o=>`<option value="${esc(o)}">`).join('')}</datalist>` : '';
+  const ty = c==='ConsentDate' ? 'date' : c==='Email' ? 'email' : ['CostPrice','SellPrice','ReorderPoint'].includes(c) ? 'text" inputmode="decimal' : 'text';
+  return `<div style="margin:10px 0"><b>${esc(AS_L[c]||c)}</b>${c==='Roles'?' <small class="meta">หลายบทบาทคั่นด้วย ,</small>':''}<input id="${id}" class="rxn" type="${ty}" value="${esc(v)}" ${dl?`list="dl_${c}"`:''} style="margin-top:4px">${dl}</div>`; }
+function asEdit(i){ if (busy) return; const t = AS.t, d = AS.d, x = i >= 0 ? d.items[i] : null; AS.i = i; lastErr = '';
+  let body = '', title = '', sub = '';
+  if (t==='settings'){ title = x.desc || x.key; sub = x.key;
+    body = `<div style="margin:6px 0"><b>${x.kind==='time' ? 'เวลา (เช่น 8:00)' : 'ค่า (ตัวเลข)'}</b><input id="as_Value" class="rxn" ${x.kind==='time' ? 'type="time"' : 'type="text" inputmode="decimal"'} value="${esc(x.kind==='time' ? String(x.value).replace(/^(\d):/, '0$1:').slice(0,5) : x.value)}" style="margin-top:4px"></div>` +
+      (/Version$/.test(x.key) ? `<div class="err" style="margin:10px 0">เปลี่ยนเลขเวอร์ชัน = ทุกคนต้องเซ็นใบยินยอมใหม่</div>` : '');
+  } else {
+    const blank = {}; d.cols.forEach(c => blank[c] = ['Active','Consent','CentralStock'].includes(c) ? c==='Active' : '');
+    const v = x || blank;
+    if (t==='drugs'){ title = x ? x.DrugName : 'เพิ่มยาใหม่ในรายชื่อ'; sub = x ? 'รหัส ' + x.key : 'รหัสยาออกให้อัตโนมัติ'; }
+    else { title = x ? x.Name : 'เพิ่มญาติ'; sub = x ? x.res + (x.room ? ' · ห้อง ' + x.room : '') : BTH();
+      if (!x) body += `<div style="margin:10px 0"><b>ญาติของผู้รับบริการ</b><select id="as_res" class="rxn" style="margin-top:4px"><option value="">— เลือก —</option>${(d.residents||[]).map(r=>`<option value="${esc(r.id)}">${esc(r.name)}${r.room?' · ห้อง '+esc(r.room):''}</option>`).join('')}</select></div>`;
+      else body += `<p class="meta">รหัสผูก LINE: <b>${esc(x.linkCode||'-')}</b> · ${x.line ? '💬 ผูก LINE แล้ว' : 'ยังไม่ผูก LINE'}</p>`; }
+    body += d.cols.map(c => asField(c, v[c])).join('');
+  }
+  $('app').innerHTML = vHead(esc(title), esc(sub), 'asList()') + `<div id="aserr">${errBox()}</div><div class="sec">${body}</div><div style="margin:12px"><button class="btn main" id="asgo" onclick="asSave()">บันทึก</button></div>`;
+  window.scrollTo(0,0); }
+async function asSave(){ if (busy) return; const t = AS.t, d = AS.d, x = AS.i >= 0 ? d.items[AS.i] : null, values = {}, data = {};
+  if (t==='settings') values.Value = ($('as_Value').value||'').trim();
+  else d.cols.forEach(c => { const el = $('as_' + c); if (el) values[c] = el.type==='checkbox' ? el.checked : el.value.trim(); });
+  try{
+    if (t==='drugs' && !values.DrugName) throw new Error('กรุณาใส่ชื่อยา');
+    if (t==='relatives' && !values.Name) throw new Error('กรุณาใส่ชื่อญาติ');
+    if (t==='relatives' && !x){ data.residentId = ($('as_res')||{}).value || ''; if (!data.residentId) throw new Error('กรุณาเลือกผู้รับบริการ'); }
+    if (t==='settings' && !values.Value) throw new Error('กรุณาใส่ค่า');
+  }catch(e){ $('aserr').innerHTML = `<div class="err">⚠️ ${esc(e.message)}</div>`; window.scrollTo(0,0); return; }
+  busy = true; const b = $('asgo'); b.disabled = true; b.textContent = 'กำลังบันทึก…';
+  try{ const r = await asApi(t, 'save', Object.assign(data, {key: x ? x.key : '', values})); busy = false;
+    const msg = r.added ? (t==='drugs' ? 'เพิ่มยา ' + values.DrugName + ' (' + r.key + ')' : 'เพิ่มญาติ ' + values.Name + ' · รหัสผูก LINE ' + r.linkCode) : r.changed === 0 ? 'ไม่มีอะไรเปลี่ยน' : 'บันทึก ' + (x.DrugName || x.Name || x.desc || x.key) + ' แล้ว';
+    nfDone(msg, () => asOpen(t, true));
+  }catch(e){ busy = false; b.disabled = false; b.textContent = 'บันทึก'; $('aserr').innerHTML = `<div class="err">⚠️ ${esc(e.message)}</div>`; window.scrollTo(0,0); } }
 </script>
 </body>
 </html>
