@@ -170,17 +170,6 @@ export default {
       const r = await supply(raw);
       return r || new Response('Not found', { status: 404, headers: SAFE });
     }
-    // 13 Dec: a LINE login that started on the (now removed) shared login can still come back to the site root.
-    // Send it on to the page it came from (or show the list of systems) instead of the home page.
-    if (raw === '/' && url.search) {
-      const q = url.searchParams;
-      let to = q.get('liff.state') || '';
-      if (!to && q.get('liffRedirectUri')) { try { const u2 = new URL(q.get('liffRedirectUri')); if (u2.origin === url.origin) to = u2.pathname; } catch (e) {} }
-      if (/^\/(med|physio|proc|supply|feed)\//.test(to)) return Response.redirect(url.origin + to.split('#')[0], 302);
-      if (q.has('liff.state') || q.has('liffClientId') || q.has('liffRedirectUri') || (q.has('code') && q.has('state'))) {
-        return new Response(page('U Well Care', '<h1>เลือกระบบ</h1><p>กดเปิดระบบที่ต้องการอีกครั้ง</p><p><a href="/physio/">กายภาพ</a><br><a href="/med/">ระบบยา</a><br><a href="/proc/">หัตถการ</a><br><a href="/supply/">เบิกของ</a><br><a href="/feed/">อาหาร</a></p>'), { headers: { ...SAFE, 'content-type': 'text/html; charset=utf-8' } });
-      }
-    }
     const path = raw.replace(/\/+$/, '') || '/';
     const html = path === '/privacy' ? privacy : path === '/' ? home : null;
     if (!html) return new Response('Not found', { status: 404 });
