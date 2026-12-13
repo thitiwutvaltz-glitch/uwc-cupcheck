@@ -4,6 +4,7 @@
  * อ่าน/เขียนชีต "กายภาพบำบัด - Uwellcare (AppSheet)" ชุดเดิม รูปแบบข้อมูลเหมือนแอป AppSheet
  * จึงใช้คู่กับแอปเดิม รายงาน Excel และรอบส่งญาติ 17:00 ได้ ไม่มีการลบข้อมูล
  * สร้าง 12/12/2569
+ * 14/12/2569: บิลกายภาพ + ตั้งราคา (แอดมิน/CS) · บทบาท CS ใช้ได้เฉพาะบิลและราคา
  */
 var SHEET_ID = '1B6Jp5mdbg1JWoxENrqsNjDl_GKjnwnvK9RJQzt_oYOQ';
 var TZ = 'Asia/Bangkok';
@@ -18,7 +19,9 @@ var FOLDERS = {
 var USERS = 'Web_Users', AUDIT = 'Web_Log';
 var KINDS = ['PT', 'OT'];
 var FMTS = ['Standard', 'Extra (30 นาที)', 'Extra (60 นาที)', 'ไม่ได้ทำ'];
-var ROLES = ['นักกายภาพ', 'หัวหน้า', 'แอดมิน'];
+var ROLES = ['นักกายภาพ', 'หัวหน้า', 'แอดมิน', 'CS'];
+// CS (ฝ่ายบริการลูกค้า) ใช้ได้เฉพาะบิลและราคา ไม่เห็นข้อมูลผู้ป่วยหรือบันทึกกายภาพอื่น
+var CS_OK = { billing: 1, prices: 1 };
 var TYPES = ['Full-time', 'Part-time'];
 var PLAN_FIELDS = ['อายุ', 'การวินิจฉัย', 'สถานะปัจจุบัน', 'ผลประเมินแรกรับ', 'การรักษา'];
 
@@ -32,6 +35,7 @@ function doPost(e) {
     var u = userOf_(who.sub);
     if (!u || u.status !== 'approved') return json_({ ok: false, error: 'ยังไม่ได้รับอนุมัติ', code: 'pending' });
     u.who = who;
+    if (u.role === 'CS' && !CS_OK[b.action]) return json_({ ok: false, error: 'บัญชี CS ใช้ได้เฉพาะบิลและราคากายภาพ' });
     var fn = ACTIONS[b.action];
     if (!fn) return json_({ ok: false, error: 'ไม่รู้จักคำสั่ง' });
     var out = fn(b, u) || {};
@@ -50,7 +54,8 @@ var ACTIONS = {
   saveGroup: saveGroup_, groups: groups_,
   courses: courses_, saveCourse: saveCourse_, courseRenewed: courseRenewed_,
   reports: reports_, reqReport: reqReport_,
-  users: users_, setUser: setUser_, staff: staff_, img: img_
+  users: users_, setUser: setUser_, staff: staff_, img: img_,
+  billing: billing_, prices: prices_, setPrices: setPrices_
 };
 
 /* ---------------- LINE + users ---------------- */
@@ -111,7 +116,8 @@ function needBranch_(u, br) {
   if (BRANCHES.indexOf(br) < 0) throw new Error('สาขาไม่ถูกต้อง');
   if (u.branches.indexOf(br) < 0) throw new Error('ไม่มีสิทธิ์สาขานี้');
 }
-function needHead_(u) { if (u.role === 'นักกายภาพ') throw new Error('เฉพาะหัวหน้าหรือแอดมิน'); }
+function needHead_(u) { if (u.role === 'นักกายภาพ' || u.role === 'CS') throw new Error('เฉพาะหัวหน้าหรือแอดมิน'); }
+function needPrice_(u) { if (u.role !== 'แอดมิน' && u.role !== 'CS') throw new Error('เฉพาะแอดมินหรือ CS'); }
 function brList_(s) { return String(s || '').split(/\s*,\s*/).filter(function (x) { return BRANCHES.indexOf(x) >= 0; }); }
 /* หัวหน้าดูแลได้เฉพาะสาขาของตัวเอง ช่องสาขาว่าง = ทุกสาขา */
 function within_(u, list) {
@@ -690,6 +696,116 @@ function staff_(b, u) {
     .sort(function (a, c) { return (a.type || 'z').localeCompare(c.type || 'z') || c.logs - a.logs; });
   return { from: from, to: to, staff: list, other: other };
 }
+
+/* ---------------- ราคาและบิลกายภาพ (แอดมิน/CS) ----------------
+ * อ่าน/แก้แท็บ ราคากายภาพ (จ่ายทีม + ราคาลูกค้าเดิม) และ ราคาเก็บลูกค้า (กติกาคิดลูกค้า) ชุดเดียวกับที่แอปเดิมและแท็บ สรุปคิดค่ากายภาพ ใช้
+ * แก้ได้เฉพาะช่องตัวเลขที่ไม่ใช่สูตร (ช่องสูตร เช่น ราคาต่อครั้ง Extra ที่คำนวณจากแพ็กเกจ 12 ชม. คงไว้) ไม่เพิ่ม/ลบแถว */
+var PRICE_T = 'ราคากายภาพ', CUST_T = 'ราคาเก็บลูกค้า';
+var BILL_FMTS = ['Standard', 'Extra (30 นาที)', 'Extra (60 นาที)'];
+function priceGrid_(name, cols) {
+  var sh = ss_().getSheetByName(name); if (!sh) throw new Error('ไม่พบแท็บ ' + name);
+  var n = sh.getLastRow(), w = Math.max(sh.getLastColumn(), cols);
+  var rg = sh.getRange(1, 1, n, w);
+  return { sh: sh, v: rg.getValues(), f: rg.getFormulas() };
+}
+function numOr_(v, d) { var x = Number(v); return v === '' || v === null || isNaN(x) ? d : x; }
+function priceData_() {
+  var a = priceGrid_(PRICE_T, 6), c = priceGrid_(CUST_T, 3), h = a.v[0].map(function (x) { return String(x).trim(); });
+  var pay = {}, old = {}, payRows = [];
+  for (var i = 1; i < a.v.length; i++) {
+    var r = a.v[i], fm = String(r[0]).trim(); if (!fm) continue;
+    pay[fm] = numOr_(r[2], 0); old[fm] = numOr_(r[3], 0);
+    payRows.push({ row: i + 1, fmt: fm, hours: r[1], pay: r[2], price: r[3], since: dayOf_(r[4]), note: String(r[5] || ''),
+      payEdit: !a.f[i][2] && BILL_FMTS.indexOf(fm) >= 0, priceEdit: !a.f[i][3] });
+  }
+  var cust = {}, rules = {}, custRows = [], note = '';
+  for (var j = 1; j < c.v.length; j++) {
+    var k = String(c.v[j][0]).trim(), f2 = String(c.v[j][1]).trim(), val = c.v[j][2];
+    if (!k && !f2) continue;
+    if (!f2 && !(val !== '' && val !== null)) { note = note || k; continue; }
+    var edit = !c.f[j][2] && !isNaN(Number(val));
+    custRows.push({ row: j + 1, kind: k, label: f2, value: val, edit: edit });
+    if (k === 'กติกา') {
+      if (/ฟรี/.test(f2)) rules.free = numOr_(val, 0);
+      else if (/ส่วนที่เกิน/.test(f2)) rules.over = numOr_(val, 0);
+      else if (/เกณฑ์เหมา/.test(f2)) rules.packH = numOr_(val, 0);
+      else if (/ราคาเหมา/.test(f2)) rules.packRate = numOr_(val, 0);
+    } else cust[k + '|' + f2] = numOr_(val, 0);
+  }
+  return { head: h, payRows: payRows, custRows: custRows, note: note, pay: pay, old: old, cust: cust, rules: rules };
+}
+function prices_(b, u) {
+  needPrice_(u);
+  var d = priceData_();
+  return { payRows: d.payRows, custRows: d.custRows, note: d.note, canEdit: u.role === 'แอดมิน' };
+}
+function setPrices_(b, u) {
+  if (u.role !== 'แอดมิน') throw new Error('เฉพาะแอดมินแก้ราคาได้');
+  var list = Array.isArray(b.cells) ? b.cells.slice(0, 40) : [];
+  if (!list.length) throw new Error('ไม่มีราคาที่เปลี่ยน');
+  var lock = LockService.getScriptLock(), log = []; lock.waitLock(20000);
+  try {
+    var d = priceData_(), ok = {};
+    d.payRows.forEach(function (r) { if (r.payEdit) ok[PRICE_T + '!' + r.row + ':3'] = r.fmt + ' จ่ายทีม'; if (r.priceEdit) ok[PRICE_T + '!' + r.row + ':4'] = r.fmt + ' ราคาลูกค้า'; });
+    d.custRows.forEach(function (r) { if (r.edit) ok[CUST_T + '!' + r.row + ':3'] = r.kind + ' ' + r.label; });
+    list.forEach(function (x) {
+      var t = x.t === 'cust' ? CUST_T : PRICE_T, key = t + '!' + Number(x.row) + ':' + Number(x.col);
+      if (!ok[key]) throw new Error('ช่องนี้แก้ไม่ได้ (' + key + ')');
+      var v = Number(x.value);
+      if (String(x.value).trim() === '' || isNaN(v) || v < 0 || v > 1000000) throw new Error('ราคาไม่ถูกต้อง: ' + ok[key]);
+      var cell = ss_().getSheetByName(t).getRange(Number(x.row), Number(x.col)), was = cell.getValue();
+      if (Number(was) === v) return;
+      cell.setValue(v); log.push(ok[key] + ' ' + was + '→' + v);
+    });
+    SpreadsheetApp.flush();
+  } finally { lock.releaseLock(); }
+  if (log.length) audit_(u, 'setPrices', '', log.join(' | '));
+  return { changed: log.length };
+}
+/* สรุปบิลต่อผู้ป่วยในช่วงวันที่ (= รอบบิล)
+ * จ่ายทีม = จำนวนครั้ง × ราคาจ่ายทีม (แท็บ ราคากายภาพ) เหมือนแท็บ สรุปคิดค่ากายภาพ
+ * คิดลูกค้า = กติกาแท็บ ราคาเก็บลูกค้า: Standard ฟรี N ครั้ง (PT+OT) เกินคิดครั้งละ X · Extra รวม ≥ H ชม. คิดทุกชั่วโมงราคาเหมา ไม่เช่นนั้นตามราคาต่อครั้ง */
+function billing_(b, u) {
+  needPrice_(u);
+  var brs = b.branch === 'ทุกสาขา' ? u.branches : [b.branch];
+  brs.forEach(function (x) { needBranch_(u, x); });
+  var to = String(b.to || today_()), from = String(b.from || (to.slice(0, 8) + '01'));
+  dateFrom_(from); dateFrom_(to);
+  if (from > to) throw new Error('วันที่เริ่มต้องไม่หลังวันที่สิ้นสุด');
+  if (from < addDays_(to, -400)) throw new Error('ช่วงวันที่ยาวเกินไป');
+  var P = priceData_(), R = P.rules;
+  var ix = logIndex_(), ck = ix.h.indexOf('ชนิดกายภาพ') + 1, cf = ix.h.indexOf('รูปแบบเวลา') + 1;
+  if (ck < 5 || cf < 5) throw new Error('ไม่พบคอลัมน์ ชนิดกายภาพ / รูปแบบเวลา');
+  var rows = [];
+  ix.v.forEach(function (r, i) { var d = dayOf_(r[1]); if (String(r[2]).trim() && d >= from && d <= to && brs.indexOf(ixBranch_(r)) >= 0) rows.push(i + 2); });
+  var by = {};
+  ixRows_(ix, rows, Math.min(ck, cf), Math.max(ck, cf)).forEach(function (r) {
+    var key = String(r['ผู้ป่วย']).trim(), kd = String(r['ชนิดกายภาพ'] || '').trim(), fm = String(r['รูปแบบเวลา'] || '').trim(), d = dayOf_(r['วันที่']);
+    var p = by[key] || (by[key] = { key: key, branch: ixBranch_([0, 0, key, r['สาขา']]), total: 0, c: {}, other: 0, wk: {} });
+    p.total++;
+    if (KINDS.indexOf(kd) < 0 || BILL_FMTS.indexOf(fm) < 0) { p.other++; return; }
+    p.c[kd + '|' + fm] = (p.c[kd + '|' + fm] || 0) + 1;
+    if (fm === 'Standard') { var dt = dateFrom_(d), mon = addDays_(d, -((dt.getDay() + 6) % 7)); p.wk[mon] = (p.wk[mon] || 0) + 1; }
+  });
+  var list = Object.keys(by).map(function (k) {
+    var p = by[k], n = function (kd, fm) { return p.c[kd + '|' + fm] || 0; };
+    var std = n('PT', 'Standard') + n('OT', 'Standard'), x30 = n('PT', 'Extra (30 นาที)') + n('OT', 'Extra (30 นาที)'), x60 = n('PT', 'Extra (60 นาที)') + n('OT', 'Extra (60 นาที)');
+    var pay = std * (P.pay['Standard'] || 0) + x30 * (P.pay['Extra (30 นาที)'] || 0) + x60 * (P.pay['Extra (60 นาที)'] || 0);
+    var stdOver = Math.max(0, std - (R.free || 0)), stdCharge = stdOver * (R.over || 0);
+    var hours = x30 * 0.5 + x60, pack = !!R.packH && hours >= R.packH, exCharge = 0;
+    if (pack) exCharge = hours * (R.packRate || 0);
+    else KINDS.forEach(function (kd) { BILL_FMTS.slice(1).forEach(function (fm) { exCharge += n(kd, fm) * (P.cust[kd + '|' + fm] || 0); }); });
+    var old = std * (P.old['Standard'] || 0) + x30 * (P.old['Extra (30 นาที)'] || 0) + x60 * (P.old['Extra (60 นาที)'] || 0);
+    var w3 = Object.keys(p.wk).reduce(function (a, w) { return a + Math.max(0, p.wk[w] - 3); }, 0);
+    return { key: p.key, branch: p.branch, total: p.total, other: p.other,
+      ptS: n('PT', 'Standard'), pt30: n('PT', 'Extra (30 นาที)'), pt60: n('PT', 'Extra (60 นาที)'),
+      otS: n('OT', 'Standard'), ot30: n('OT', 'Extra (30 นาที)'), ot60: n('OT', 'Extra (60 นาที)'),
+      pay: round2_(pay), stdOver: stdOver, stdCharge: round2_(stdCharge), hours: hours, pack: pack, exCharge: round2_(exCharge),
+      charge: round2_(stdCharge + exCharge), chargeOld: round2_(old), over3w: w3 };
+  }).sort(function (a, c) { return a.branch.localeCompare(c.branch) || a.key.localeCompare(c.key); });
+  return { from: from, to: to, list: list, rules: R, pay: P.pay, cust: P.cust };
+}
+function round2_(x) { return Math.round(x * 100) / 100; }
 
 /* ทดสอบในตัวแก้: ตรวจว่าเปิดชีตและโฟลเดอร์ได้ (ไม่เขียนอะไร) */
 function selfTest() {
