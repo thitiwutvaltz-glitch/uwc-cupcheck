@@ -1,0 +1,71 @@
+/**
+ * MedSheet.gs — พิมพ์ "Medication Sheet" (ใบรายการยา: รายการยาและวิธีใช้ · เวลา · start/stop) จากหน้าเว็บ /med/ (13/12/2569)
+ * แทนการเขียนใบรายการยาด้วยมือซ้ำหลังลงแอป · อ่านอย่างเดียว ไม่เขียนชีตใด ๆ
+ *   ยา: Medications (ยาที่ใช้อยู่ + ยาที่หยุดภายใน stopDays วัน พร้อมวันหยุด)
+ *   เวลา: เวลาจริงจากแถว MAR ที่ระบบสร้างไว้ (ล่าสุด) → ถ้าไม่มี อ่านจากข้อความความถี่ เช่น "(6-12-18 น.)" → ถ้าไม่มี ใช้ชื่อมื้อ
+ *   ผู้รับบริการ: Residents + Intake (อายุ, แพ้ยา)
+ * ติดตั้ง: เพิ่มไฟล์นี้ในโปรเจกต์ "UWC CupCheck API" แล้วเพิ่มบรรทัดนี้ใน doPost (ส่วนที่ล็อกอิน LINE แล้ว ใกล้ ๆ บรรทัด nurseForm):
+ *   if (a === 'medSheet') return json_(medSheet_(u, req));   // req = {residentId, stopDays?}
+ */
+function medSheet_(u, req){
+  var res = tableC_('Residents').rows.filter(function(r){ return r.ResidentID === req.residentId; })[0];
+  if (!res || res.Branch !== BRANCH) throw new Error('ไม่พบผู้รับบริการในสาขานี้');
+  var rid = res.ResidentID, today = today_(), stopDays = Math.max(0, Math.min(365, Number(req.stopDays) || 30));
+  var cut = msAddDay_(today, -stopDays);
+
+  var meds = tableC_('Medications').rows.filter(function(m){
+    if (m.ResidentID !== rid) return false;
+    if (nfTF_(m.Active)) return true;
+    var sp = msDay_(m.StopDate); return sp && sp >= cut;
+  });
+
+  // เวลาจริงจาก MAR: วันล่าสุดที่มีแถวของยานั้น (ไม่เกินพรุ่งนี้)
+  var want = {}; meds.forEach(function(m){ want[m.MedID] = 1; });
+  var lastDay = {}, times = {}, hi = msAddDay_(today, 1);
+  table_('MAR').rows.forEach(function(r){
+    if (!want[r.MedID] || nfTF_(r.IsPRN)) return;
+    var d = msDay_(r.DoseDate); if (!d || d > hi) return;
+    if (!lastDay[r.MedID] || d > lastDay[r.MedID]){ lastDay[r.MedID] = d; times[r.MedID] = {}; }
+    if (d === lastDay[r.MedID]) times[r.MedID][msHM_(r.SlotTime)] = Number(r.Qty) || 0;
+  });
+
+  var R = [['Morning','เช้า'],['Noon','กลางวัน'],['Evening','เย็น'],['Bedtime','ก่อนนอน']];
+  var out = meds.map(function(m){
+    var prn = String(m.Type || '') === 'PRN', unit = String(m.Unit || 'เม็ด'), freq = String(m.Frequency || '');
+    var t = times[m.MedID] ? Object.keys(times[m.MedID]).filter(String).sort() : [];
+    var legacy = R.filter(function(x){ return Number(m[x[0]]) > 0; });
+    var how;
+    if (legacy.length){
+      var qs = legacy.map(function(x){ return Number(m[x[0]]); }), same = qs.every(function(q){ return q === qs[0]; });
+      how = same ? msQ_(qs[0]) + ' ' + unit + ' ' + legacy.map(function(x){ return x[1]; }).join('-') : legacy.map(function(x){ return x[1] + ' ' + msQ_(Number(m[x[0]])); }).join(', ') + ' ' + unit;
+      if (!t.length) t = legacy.map(function(x){ return x[1]; });
+    } else if (freq){
+      var code = freq.split('—')[0].trim(), th = (freq.split('—')[1] || '').replace(/\(.*?\)/g, '').trim();
+      how = msQ_(Number(m.DoseQty) || 1) + ' ' + unit + ' ' + code + (th ? ' (' + th + ')' : '');
+      if (!t.length){ var mm = freq.match(/\(([\d\s\-–,.:]+)\s*น\.?\)/); if (mm) t = mm[1].split(/[-–,]/).map(function(s){ return s.trim(); }).filter(String); }
+    } else how = prn ? 'เมื่อมีอาการ' : '';
+    if (m.MealTiming && how.indexOf(String(m.MealTiming)) < 0) how += ' · ' + m.MealTiming;
+    if (m.Instruction) how += ' · ' + m.Instruction;
+    var tShow = prn ? 'PRN' : t.map(function(x){ return /^\d{2}:00$/.test(x) ? String(Number(x.slice(0,2))) : /^\d{2}:\d{2}$/.test(x) ? Number(x.slice(0,2)) + '.' + x.slice(3) : x; }).join(', ');
+    return {id: m.MedID, drug: String(m.DrugName || '').trim(), strength: String(m.Strength || '').trim(), how: how.trim(), time: tShow, prn: prn,
+      storage: String(m.Storage || ''), start: msDay_(m.StartDate), stop: nfTF_(m.Active) ? '' : msDay_(m.StopDate), first: t.length ? t[0] : '99'};
+  });
+  out.sort(function(a, b){ return (a.prn - b.prn) || (!!a.stop - !!b.stop) || (a.first < b.first ? -1 : a.first > b.first ? 1 : 0) || a.drug.localeCompare(b.drug); });
+
+  var ik = {}; try{ ik = table_('Intake').rows.filter(function(r){ return r.ResidentID === rid; }).pop() || {}; }catch(e){}
+  return {ok: true, today: today, branch: BRANCH, branchTh: BRANCHES[BRANCH].th, stopDays: stopDays,
+    resident: {id: rid, uwc: String(res.UWC_ID || ''), name: String(res.Name || ''), room: String(res.Room || ''), age: String(ik['อายุ'] || ''),
+      allergy: String(ik['ยาที่แพ้'] || '').trim(), noAllergy: nfTF_(ik['ไม่มีประวัติแพ้ยา'])},
+    meds: out, printedBy: u && u.StaffName || '', printedAt: Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm')};
+}
+function msQ_(n){ return {0.25:'¼', 0.5:'½', 0.75:'¾', 1.5:'1½', 2.5:'2½'}[n] || String(n); }
+function msPad_(n){ return ('0' + n).slice(-2); }
+function msDay_(v){
+  if (v === '' || v == null) return '';
+  if (v instanceof Date) return isNaN(v) ? '' : Utilities.formatDate(v, TZ, 'yyyy-MM-dd');
+  var s = String(v).trim(), m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+  if (m) return m[3] + '-' + msPad_(m[1]) + '-' + msPad_(m[2]);
+  m = s.match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[1] + '-' + m[2] + '-' + m[3] : '';
+}
+function msHM_(v){ if (v instanceof Date) return msPad_(v.getHours()) + ':' + msPad_(v.getMinutes());   // ช่องเวลาอย่างเดียว (ปี 1899) ใช้ formatDate แล้วนาทีเพี้ยน var m = String(v || '').match(/(\d{1,2}):(\d{2})/); return m ? msPad_(m[1]) + ':' + m[2] : ''; }
+function msAddDay_(ymd, n){ var d = new Date(Number(ymd.slice(0,4)), Number(ymd.slice(5,7)) - 1, Number(ymd.slice(8,10)) + n); return d.getFullYear() + '-' + msPad_(d.getMonth() + 1) + '-' + msPad_(d.getDate()); }
