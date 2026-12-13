@@ -116,6 +116,7 @@ tr.x td{background:var(--bad-bg)}
 .camov .cbar button{background:none;border:0;color:#fff;font-size:15px;padding:10px}
 .camov .shut{width:72px;height:72px;border-radius:50%;border:5px solid #fff!important;background:#ddd!important}
 .camov .cmsg{color:#fff;text-align:center;padding:8px;font-size:14px}
+.camov .camliff{margin-top:10px;padding:10px 14px;border:0;border-radius:10px;background:#06c755;color:#fff;font-size:16px;font-weight:600}
 </style>
 </head>
 <body>
@@ -241,7 +242,7 @@ function showGuide(){
   <div class="bottom"><button class="btn main" onclick="pickMode()">‹ กลับเมนู</button></div>`;
   window.scrollTo(0,0);
 }
-function pickMode(){ WCUR = ''; setTimeout(mPrefetch, 300); $('app').innerHTML = head('ระบบยา U Well Care', BTH() + ' · วันนี้') + `<div class="brbar" onclick="mBranch()">📍 <b>${esc(BTH())}</b> <span>เปลี่ยนสาขา ▾</span></div><div class="sec"><button class="btn ghost" style="width:100%;margin-bottom:12px" onclick="showGuide()">📖 0 · คู่มือการใช้งาน</button><h2>รอบถ้วยยา (ทำตามลำดับ)</h2><button class="btn main" style="margin-bottom:10px" onclick="setMode('prep',1)">① จัดยาใส่ถ้วย <small style="font-weight:400">· พยาบาลคนที่ 1</small></button><button class="btn main" style="margin-bottom:6px" onclick="setMode('check',1)">② ตรวจนับถ้วยยา <small style="font-weight:400">· พยาบาลคนที่ 2</small></button><button class="btn main" style="margin:4px 0 14px" onclick="setMode('recv',1)">③ รับถ้วยไปให้ยา <small style="font-weight:400">· NA</small></button><h2>งานอื่น</h2><button class="btn main" style="background:#2563a8" onclick="setMode('rx',1)">💊 ยาจากญาติ <small style="font-weight:400">· เติมยา · ยาใหม่ · หมอเปลี่ยนวิธีกิน</small></button><h2 style="margin-top:16px">ดูข้อมูล (เมนูจากแอประบบยา)</h2><button class="btn ghost" style="width:100%" onclick="openViews()">📊 ยาใกล้หมด · ยอดไม่ตรง · กลับจาก รพ. · ADL · อื่นๆ</button><p class="meta">เปลี่ยนสาขาได้จากแถบด้านบน ทั้งหน้านี้และหน้ารายชื่อ · รุ่น 12/12${camTag()}</p></div>`; }
+function pickMode(){ WCUR = ''; setTimeout(mPrefetch, 300); $('app').innerHTML = head('ระบบยา U Well Care', BTH() + ' · วันนี้') + `<div class="brbar" onclick="mBranch()">📍 <b>${esc(BTH())}</b> <span>เปลี่ยนสาขา ▾</span></div><div class="sec"><button class="btn ghost" style="width:100%;margin-bottom:12px" onclick="showGuide()">📖 0 · คู่มือการใช้งาน</button><h2>รอบถ้วยยา (ทำตามลำดับ)</h2><button class="btn main" style="margin-bottom:10px" onclick="setMode('prep',1)">① จัดยาใส่ถ้วย <small style="font-weight:400">· พยาบาลคนที่ 1</small></button><button class="btn main" style="margin-bottom:6px" onclick="setMode('check',1)">② ตรวจนับถ้วยยา <small style="font-weight:400">· พยาบาลคนที่ 2</small></button><button class="btn main" style="margin:4px 0 14px" onclick="setMode('recv',1)">③ รับถ้วยไปให้ยา <small style="font-weight:400">· NA</small></button><h2>งานอื่น</h2><button class="btn main" style="background:#2563a8" onclick="setMode('rx',1)">💊 ยาจากญาติ <small style="font-weight:400">· เติมยา · ยาใหม่ · หมอเปลี่ยนวิธีกิน</small></button><h2 style="margin-top:16px">ดูข้อมูล (เมนูจากแอประบบยา)</h2><button class="btn ghost" style="width:100%" onclick="openViews()">📊 ยาใกล้หมด · ยอดไม่ตรง · กลับจาก รพ. · ADL · อื่นๆ</button><p class="meta">เปลี่ยนสาขาได้จากแถบด้านบน ทั้งหน้านี้และหน้ารายชื่อ · รุ่น 13/12${camTag()}</p></div>`; }
 /* เปลี่ยนสาขาจากเมนูหลัก (12/12/2569) ให้เหมือนหน้าหัตถการ */
 async function mBranch(){ if (busy) return; const nb = await pickBranch(); if (!nb) return; BRANCH = nb; lsSet('uwc_branch', nb); cups = []; RXR = []; lastErr = ''; pickMode(); }
 /* เร็วขึ้น (12/12/2569): ตอนเปิดเมนูหลัก โหลดรายการ ② ③ และรายชื่อยาจากญาติไว้ล่วงหน้า (อ่านอย่างเดียว) เปิดแล้วขึ้นทันที */
@@ -903,8 +904,14 @@ start();
 const IS_ANDROID = /Android/i.test(navigator.userAgent);
 /* เปิดให้ Android ทุกเครื่อง (12/12/2569) ปิดเฉพาะเครื่องด้วย ?cam=0 เปิดกลับด้วย ?cam=1
    ถ้าเครื่องไหนเปิดกล้องในหน้าไม่ได้ จะจำไว้ แล้วครั้งต่อไปเปิดคลังรูปแบบเดิมทันที */
-try { const q = new URLSearchParams(location.search).get('cam'); if (q === '1') localStorage.removeItem('uwc_cam'); else if (q === '0') localStorage.setItem('uwc_cam','0'); } catch(e){}
-let CAM_ON = (() => { try { return localStorage.getItem('uwc_cam') !== '0'; } catch(e){ return true; } })();
+/* 13/12/2569: ไม่จำความล้มเหลวข้ามวันอีกแล้ว (เดิมเครื่องที่เคยเปิดกล้องไม่ได้ครั้งเดียวจะไปคลังรูปตลอด)
+   จำเฉพาะตอนเปิดหน้านี้อยู่ (sessionStorage) เปิดหน้าใหม่จะลองกล้องอีกครั้ง ปิดเองได้ด้วย ?cam=0 */
+try { if (localStorage.getItem('uwc_cam') === '0') localStorage.removeItem('uwc_cam'); } catch(e){}
+try { const q = new URLSearchParams(location.search).get('cam'); if (q === '1') { localStorage.removeItem('uwc_cam_off'); sessionStorage.removeItem('uwc_cam_fail'); } else if (q === '0') localStorage.setItem('uwc_cam_off','1'); } catch(e){}
+let CAM_ON = (() => { try { return localStorage.getItem('uwc_cam_off') !== '1' && sessionStorage.getItem('uwc_cam_fail') !== '1'; } catch(e){ return true; } })();
+const MED_LIFF_ID = '2012605928-I2JCd3tZ';
+function camWhere(){ const inLine = / Line\//i.test(navigator.userAgent); let inClient = false; try { inClient = !!(window.liff && liff.isInClient && liff.isInClient()); } catch(e){} return inClient ? 'LINE-แอป' : (inLine ? 'LINE-เบราว์เซอร์' : 'เบราว์เซอร์'); }
+function openInLiff(){ const q = new URLSearchParams(location.search); q.delete('cam'); const qs = q.toString(); location.href = 'https://liff.line.me/' + MED_LIFF_ID + (qs ? '?' + qs : ''); }
 let camInp = null, camStream = null, camBypass = false;
 document.addEventListener('click', ev => {
   if (camBypass || !((IS_ANDROID && CAM_ON) || window.FORCE_CAM)) return;
@@ -926,12 +933,14 @@ async function openCam(inp){
     const v = document.getElementById('camv'); v.srcObject = camStream; await v.play().catch(()=>{});
     document.getElementById('cammsg').textContent = 'เล็งให้เห็นฉลาก/ยาชัด แล้วกดปุ่มกลม';
   } catch(e) {
-    stopCam(); CAM_ON = false; try { localStorage.setItem('uwc_cam','0'); } catch(_){}
-    const m = document.getElementById('cammsg'), sh = document.getElementById('camshut');
-    if (m) m.textContent = 'เปิดกล้องในหน้านี้ไม่ได้ (' + ((e && e.name) || 'error') + ') กด 🖼️ คลังรูป เพื่อเลือกรูปแทน (ครั้งต่อไปจะเปิดคลังรูปให้เลย)'; if (sh) sh.style.visibility = 'hidden';
+    stopCam(); CAM_ON = false; try { sessionStorage.setItem('uwc_cam_fail','1'); } catch(_){}
+    const m = document.getElementById('cammsg'), sh = document.getElementById('camshut'), where = camWhere();
+    let txt = 'เปิดกล้องในหน้านี้ไม่ได้ (' + ((e && e.name) || 'error') + ' · ' + where + ') กด 🖼️ คลังรูป เพื่อเลือกรูปแทน';
+    if (m) m.textContent = txt; if (sh) sh.style.visibility = 'hidden';
+    if (m && where === 'LINE-เบราว์เซอร์') { const b = document.createElement('button'); b.className = 'camliff'; b.textContent = '📷 เปิดหน้านี้แบบแอป LINE เพื่อใช้กล้อง'; b.onclick = openInLiff; m.appendChild(document.createElement('br')); m.appendChild(b); }
   }
 }
-function camTag(){ if (!/Android/i.test(navigator.userAgent)) return ''; let off = false; try { off = localStorage.getItem('uwc_cam') === '0'; } catch(e){} return off ? ' · กล้องในหน้า: ปิด' : ' · กล้องในหน้า: เปิด'; }
+function camTag(){ if (!/Android/i.test(navigator.userAgent)) return ''; let off = false; try { off = localStorage.getItem('uwc_cam_off') === '1' || sessionStorage.getItem('uwc_cam_fail') === '1'; } catch(e){} return (off ? ' · กล้องในหน้า: ปิด' : ' · กล้องในหน้า: เปิด') + ' · ' + camWhere(); }
 function stopCam(){ if (camStream) { camStream.getTracks().forEach(t => t.stop()); camStream = null; } }
 function closeCam(){ stopCam(); const ov = document.getElementById('camov'); if (ov) ov.remove(); }
 function snapCam(){
