@@ -1,13 +1,31 @@
-// uwellcareplus.com – home page, privacy policy, the nutritionist Feed page and the med page (LINE sign-in)
-// Served by a Cloudflare Worker. CONTACT_EMAIL is filled in before publishing.
+// uwellcareplus.com – home page, privacy policy, and the U Well Care staff pages (one LINE login, one entry /app/, one shared patient list).
+// Live since 13 Dec 2026 (Note approved after testing on test.uwellcareplus.com). Before: version db6a7844 (12 Dec code).
+// Pages are read from one fixed, tested commit of the GitHub repo (PAGES_SHA), so nothing changes until this worker is redeployed.
+// No secrets here (the repo is public). No resident data in the pages: data only after LINE sign-in, from the Apps Script APIs.
+const PAGES_SHA = '279adb5f11bed6211f135d122f644bc40cc5f2bc';
+const RAW = 'https://raw.githubusercontent.com/thitiwutvaltz-glitch/uwc-cupcheck/' + PAGES_SHA + '/';
+const HOST_KEY = 'https://uwellcareplus.com/__core_cache/';
+// One LIFF app for /app/ pages, endpoint https://uwellcareplus.com/app/ (so LINE never returns people to the home page).
+const SHARED_LIFF = '2012605928-4MMJpTA1';
+const LINE_CHANNEL = '2012605928';
+// The old links (/med/, /physio/, /proc/, /supply/, /feed/ and their LIFF links) keep their own LIFF apps.
+const OWN_LIFF = { med: '2012605928-I2JCd3tZ', physio: '2012605928-5kpsMw3i', proc: '2012605928-5TrehL12', supply: '2012605928-5FIwk9SQ', feed: '2012605928-pUYZhsPN' };
+// APIs: physio / proc / supply = the deployments tested on 13 Dec (new code); med (deployment B) and feed unchanged.
+const SUPPLY_API = 'https://script.google.com/macros/s/AKfycbxVSffX7WHe8CHCtkd9b1Ii67IT-FLxe27dKW4wzSZRYmy3Eo9zm6-rChrt8Ua7uLux/exec';
+const PHYSIO_API = 'https://script.google.com/macros/s/AKfycbz84QzdYnGzxIQSGwCmej9HwcFcL_EZlEzF5j9meYJsxfppebz6gNq35n8iT1HXTBvH/exec';
+const PROC_API = 'https://script.google.com/macros/s/AKfycbz5nAoliKL3jyw6qjUFazDjGPfjjBsBsujKQXsPG3_gmxiN73q43FfVqgAC97Y-oL0I/exec';
+const MED_API = 'https://script.google.com/macros/s/AKfycbxwvHNg8V5eOIS6ChueHOyggEq8qR28GnWPHbJpxdhTkKRgHnhy5Vom-62AjpxO5yuJcg/exec';
+const FEED_API = 'https://script.google.com/macros/s/AKfycbxXBgE2VyVepvo8bMj0PJfuS-3OuqC1MIMyTPbqGUl-_zrnJN8KfUi_mB35ANCu7GGY/exec';
+const CORE_API = '/core/api';
+
 const CONTACT_EMAIL = 'uwellcarehome@gmail.com';
 const UPDATED = '11 ธันวาคม 2569 (11 December 2026)';
 
 const style = `body{font-family:-apple-system,"Sukhumvit Set","Noto Sans Thai",sans-serif;max-width:720px;margin:40px auto;padding:0 20px;line-height:1.7;color:#222}h1{font-size:1.6em}h2{font-size:1.2em;margin-top:1.6em}a{color:#0a66c2}footer{margin-top:3em;font-size:.9em;color:#666}`;
 
-const page = (title, body) => `<!DOCTYPE html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title><style>${style}</style></head><body>${body}<footer>บริษัท ยู เวล แคร์ พลัส จำกัด · <a href="/">หน้าแรก</a> · <a href="/privacy">นโยบายความเป็นส่วนตัว</a></footer></body></html>`;
+const doc = (title, body) => `<!DOCTYPE html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title><style>${style}</style></head><body>${body}<footer>บริษัท ยู เวล แคร์ พลัส จำกัด · <a href="/">หน้าแรก</a> · <a href="/privacy">นโยบายความเป็นส่วนตัว</a></footer></body></html>`;
 
-const home = page('U Well Care Plus', `
+const home = doc('U Well Care Plus', `
 <h1>U Well Care Plus</h1>
 <p>บริษัท ยู เวล แคร์ พลัส จำกัด ศูนย์ดูแลผู้สูงอายุ ยู เวล แคร์</p>
 <h2>UWC Job Watch</h2>
@@ -16,7 +34,7 @@ const home = page('U Well Care Plus', `
 <p><a href="/privacy">นโยบายความเป็นส่วนตัว / Privacy Policy</a></p>
 <p>ติดต่อ / Contact: <a href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a></p>`);
 
-const privacy = page('นโยบายความเป็นส่วนตัว – UWC Job Watch', `
+const privacy = doc('นโยบายความเป็นส่วนตัว – UWC Job Watch', `
 <h1>นโยบายความเป็นส่วนตัว – UWC Job Watch</h1>
 <p><b>UWC Job Watch</b> เป็นเครื่องมือภายในของ U Well Care (ศูนย์ดูแลผู้สูงอายุ ยู เวล แคร์) ใช้ตรวจว่างานอัตโนมัติของระบบสาขาทำงานครบหรือไม่</p>
 <h2>ข้อมูลที่เข้าถึง</h2>
@@ -35,15 +53,6 @@ const privacy = page('นโยบายความเป็นส่วนต�
 <h2>Privacy Policy – UWC Job Watch (English)</h2>
 <p>UWC Job Watch is an internal tool of U Well Care. It reads the run status (success, failure, timeout) of Google Apps Script projects in U Well Care's own Google account and writes a daily summary to U Well Care's own Google Sheet. It does not collect personal data of residents or families, does not sell or share any data, and is used only by U Well Care's own account. The summary is overwritten daily. Access can be revoked at any time at <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>. Contact: <a href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a>. Last updated: ${UPDATED}.</p>`);
 
-// ---- Feed page (11 Dec 2026) ----
-// The page itself is fetched from the same GitHub copy as the other link, so both stay identical.
-// It holds no resident data: data comes only from the Apps Script API after LINE sign-in
-// and only for accounts on the approved list (Feed_Users).
-// UWC Supply API (Apps Script) and its LIFF: filled in when the script is deployed
-const SUPPLY_API = 'https://script.google.com/macros/s/AKfycbwPFD4FRTeeGqAsztqLr80lko76b8qkq56ZZLzIUAP_ATQpupZy-oXgjF7vLsciJ2PS/exec';
-const SUPPLY_LIFF = '2012605928-5FIwk9SQ';
-const FEED_SRC = 'https://thitiwutvaltz-glitch.github.io/uwc-cupcheck/feed/index.html';
-const FEED_CONFIG = `window.FEED_CONFIG = { LIFF_ID: '2012605928-pUYZhsPN', API_URL: 'https://script.google.com/macros/s/AKfycbxXBgE2VyVepvo8bMj0PJfuS-3OuqC1MIMyTPbqGUl-_zrnJN8KfUi_mB35ANCu7GGY/exec' }; window.UWC_TABS_API = '${SUPPLY_API}';`;
 const SAFE = {
   'x-content-type-options': 'nosniff',
   'referrer-policy': 'no-referrer',
@@ -51,128 +60,138 @@ const SAFE = {
   'strict-transport-security': 'max-age=31536000',
   'cache-control': 'no-store',
 };
+const liffUrl = (tab) => 'https://liff.line.me/' + SHARED_LIFF + '/' + (tab ? tab + '/' : '');
+const common = (tab) => `window.UWC_TABS_API = '${CORE_API}'; window.UWC_LIFF_URL = '${liffUrl(tab)}';`;
+const commonOld = () => `window.UWC_TABS_API = '${CORE_API}';`;
+const KEYS = { med: 'CUPCHECK_CONFIG', physio: 'PHYSIO_CONFIG', proc: 'PROC_CONFIG', supply: 'SUPPLY_CONFIG', feed: 'FEED_CONFIG' };
+const APIS = { med: MED_API, physio: PHYSIO_API, proc: PROC_API, supply: SUPPLY_API, feed: FEED_API };
+const extra = (tab) => (tab === 'feed' ? ", ME_API: '/feed/api'" : '');
+// pages under /app/ (one LIFF) and the old pages (their own LIFF)
+const CONFIG = { app: `window.APP_CONFIG = { LIFF_ID: '${SHARED_LIFF}', LIFF_URL: '${liffUrl('')}' }; ${common('')}` };
+const CONFIG_OLD = {};
+for (const tab of Object.keys(KEYS)) {
+  CONFIG[tab] = `window.${KEYS[tab]} = { LIFF_ID: '${SHARED_LIFF}', API_URL: '${APIS[tab]}'${extra(tab)} }; ${common(tab)}`;
+  CONFIG_OLD[tab] = `window.${KEYS[tab]} = { LIFF_ID: '${OWN_LIFF[tab]}', API_URL: '${APIS[tab]}'${extra(tab)} }; ${commonOld()}`;
+}
+const TABS = ['med', 'physio', 'proc', 'supply', 'feed'];
 
-async function feed(path) {
-  if (path === '/feed/config.js') {
-    return new Response(FEED_CONFIG, { headers: { ...SAFE, 'content-type': 'application/javascript; charset=utf-8' } });
+async function page(path) {
+  const r = await fetch(RAW + path, { cf: { cacheTtl: 86400, cacheEverything: true } });
+  if (!r.ok) return new Response('ชั่วคราวเปิดหน้าไม่ได้ กรุณาลองใหม่', { status: 502, headers: { ...SAFE, 'content-type': 'text/plain; charset=utf-8' } });
+  return new Response(await r.text(), { headers: { ...SAFE, 'content-type': 'text/html; charset=utf-8' } });
+}
+const js = (s) => new Response(s, { headers: { ...SAFE, 'content-type': 'application/javascript; charset=utf-8' } });
+
+// ---- /core/api: which systems this LINE account may open + the central registry's Active residents (kept 5 min) ----
+const PTS_FRESH_MS = 5 * 60 * 1000, TABS_FRESH_S = 300;
+const cacheKey = (p) => new Request(HOST_KEY + p);
+async function cGet(p) { try { const r = await caches.default.match(cacheKey(p)); return r ? await r.json() : null; } catch (e) { return null; } }
+async function cPut(p, obj, ttl) {
+  try { await caches.default.put(cacheKey(p), new Response(JSON.stringify(obj), { headers: { 'content-type': 'application/json', 'cache-control': 'max-age=' + ttl } })); } catch (e) {}
+}
+async function sha(s) {
+  const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
+  return [...new Uint8Array(h)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+async function verifyLine(tok) {
+  if (!tok || typeof tok !== 'string' || tok.length > 4000) return null;
+  const k = 'v/' + (await sha(tok)).slice(0, 48);
+  const hit = await cGet(k); if (hit && hit.sub) return hit;
+  const r = await fetch('https://api.line.me/oauth2/v2.1/verify', { method: 'POST', body: new URLSearchParams({ id_token: tok, client_id: LINE_CHANNEL }) });
+  if (!r.ok) return null;
+  const j = await r.json();
+  if (!j.sub) return null;
+  const who = { sub: j.sub };
+  const ttl = Math.max(30, Math.min(900, (j.exp | 0) - Math.floor(Date.now() / 1000)));
+  await cPut(k, who, ttl);
+  return who;
+}
+async function gas(action, tok) {
+  const r = await fetch(SUPPLY_API, { method: 'POST', body: JSON.stringify({ action, idToken: tok }), redirect: 'follow' });
+  const t = await r.text();
+  try { return JSON.parse(t); } catch (e) { return { ok: false, error: 'ระบบยังไม่ตอบ กรุณาลองใหม่' }; }
+}
+async function refreshPts(tok, sub) {
+  const j = await gas('core', tok);
+  if (!j || !j.ok) return null;
+  if (j.tabs) await cPut('t/' + sub, { tabs: j.tabs }, TABS_FRESH_S);
+  if (!Array.isArray(j.patients) || !j.patients.length) return null;
+  const d = { patients: j.patients, left: j.left || [], at: j.at || '', t: Date.now() };
+  await cPut('pts', d, 86400);
+  return d;
+}
+const jres = (o, status) => new Response(JSON.stringify(o), { status: status || 200, headers: { ...SAFE, 'content-type': 'application/json; charset=utf-8' } });
+async function coreApi(request, ctx) {
+  if (request.method !== 'POST') return jres({ ok: false, error: 'POST only' }, 405);
+  let b = {};
+  try { b = JSON.parse(await request.text()); } catch (e) { return jres({ ok: false, error: 'bad request' }, 400); }
+  const who = await verifyLine(b.idToken);
+  if (!who) return jres({ ok: false, error: 'ยืนยันตัวตน LINE ไม่ผ่าน กรุณาปิดแล้วเปิดใหม่', code: 'auth' }, 401);
+  let t = await cGet('t/' + who.sub);
+  if (!t) {
+    const j = await gas('tabs', b.idToken);
+    if (!j || !j.ok || !j.tabs) return jres({ ok: false, error: (j && j.error) || 'ระบบยังไม่ตอบ กรุณาลองใหม่' }, 502);
+    t = { tabs: j.tabs };
+    await cPut('t/' + who.sub, t, TABS_FRESH_S);
   }
-  if (path === '/feed/' || path === '/feed/index.html') {
-    const r = await fetch(FEED_SRC, { cf: { cacheTtl: 60 } });
-    if (!r.ok) return new Response('ชั่วคราวเปิดหน้าไม่ได้ กรุณาลองใหม่', { status: 502, headers: { ...SAFE, 'content-type': 'text/plain; charset=utf-8' } });
-    return new Response(await r.text(), { headers: { ...SAFE, 'content-type': 'text/html; charset=utf-8' } });
-  }
-  return null;
+  if (b.action !== 'core') return jres({ ok: true, tabs: t.tabs });
+  if (!Object.keys(t.tabs).some((k) => t.tabs[k])) return jres({ ok: true, tabs: t.tabs, patients: [], left: [] });
+  let d = await cGet('pts');
+  if (!d) d = await refreshPts(b.idToken, who.sub);
+  else if (Date.now() - d.t > PTS_FRESH_MS && ctx) ctx.waitUntil(refreshPts(b.idToken, who.sub));
+  if (!d) return jres({ ok: false, error: 'ยังโหลดรายชื่อคนไข้ไม่ได้ กรุณาลองใหม่' }, 502);
+  return jres({ ok: true, tabs: t.tabs, patients: d.patients, left: d.left, at: d.at });
 }
 
-// ---- Med page /med/ (12 Dec 2026) ----
-// Same idea as Feed: the page comes from the GitHub copy (med/index.html), holds no resident data,
-// and reads data only from the CupCheck Apps Script API after LINE sign-in, for accounts on Cup_LineUsers.
-// API_URL is a separate deployment (B) so the LINE page's own deployment stays unchanged.
-const MED_SRC = 'https://thitiwutvaltz-glitch.github.io/uwc-cupcheck/med/index.html';
-const MED_CONFIG = `window.CUPCHECK_CONFIG = { LIFF_ID: '2012605928-I2JCd3tZ', API_URL: 'https://script.google.com/macros/s/AKfycbxwvHNg8V5eOIS6ChueHOyggEq8qR28GnWPHbJpxdhTkKRgHnhy5Vom-62AjpxO5yuJcg/exec' }; window.UWC_TABS_API = '${SUPPLY_API}';`;
-
-async function med(path) {
-  if (path === '/med/config.js') {
-    return new Response(MED_CONFIG, { headers: { ...SAFE, 'content-type': 'application/javascript; charset=utf-8' } });
+// ---- /feed/api: the Food page's opening data, kept per LINE account so the page opens at once ----
+// Only after LINE confirms who it is; each account gets only its own copy; the page then asks for fresh data (fresh=1) right after.
+const FEED_KEEP_S = 12 * 3600;
+async function cDel(p) { try { await caches.default.delete(cacheKey(p)); } catch (e) {} }
+async function feedApi(request) {
+  if (request.method !== 'POST') return jres({ ok: false, error: 'POST only' }, 405);
+  let b = {};
+  try { b = JSON.parse(await request.text()); } catch (e) { return jres({ ok: false, error: 'bad request' }, 400); }
+  if (b.action !== 'me') return jres({ ok: false, error: 'bad action' }, 400);
+  const who = await verifyLine(b.idToken);
+  if (!who) return jres({ ok: false, auth: true, error: 'ยืนยันตัวตน LINE ไม่ผ่าน' });
+  const k = 'feed/' + who.sub;
+  if (!b.fresh) {
+    const c = await cGet(k);
+    if (c && c.m && Date.now() - c.t < FEED_KEEP_S * 1000) return jres(Object.assign({}, c.m, { cached: true, cachedAt: c.t }));
   }
-  if (path === '/med/' || path === '/med/index.html') {
-    const r = await fetch(MED_SRC, { cf: { cacheTtl: 60 } });
-    if (!r.ok) return new Response('ชั่วคราวเปิดหน้าไม่ได้ กรุณาลองใหม่', { status: 502, headers: { ...SAFE, 'content-type': 'text/plain; charset=utf-8' } });
-    return new Response(await r.text(), { headers: { ...SAFE, 'content-type': 'text/html; charset=utf-8' } });
-  }
-  return null;
+  let m = null;
+  try {
+    const r = await fetch(FEED_API, { method: 'POST', headers: { 'content-type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'me', withData: true, idToken: b.idToken }), redirect: 'follow' });
+    m = JSON.parse(await r.text());
+  } catch (e) { m = null; }
+  if (!m) return jres({ ok: false, error: 'ระบบยังไม่ตอบ กรุณาลองใหม่' }, 502);
+  if (m.ok && m.status === 'approved' && m.data) await cPut(k, { t: Date.now(), m }, FEED_KEEP_S);
+  else await cDel(k);
+  return jres(m);
 }
 
-// ---- Physio page /physio/ (12 Dec 2026) ----
-// Same pattern as /med/: the page comes from the GitHub copy (physio/index.html), holds no resident data,
-// and reads/writes only through the UWC Physio API (Apps Script) after LINE sign-in, for accounts approved on Web_Users.
-// The physio AppSheet app keeps working alongside it on the same sheet.
-const PHYSIO_SRC = 'https://thitiwutvaltz-glitch.github.io/uwc-cupcheck/physio/index.html';
-const PHYSIO_CONFIG = `window.PHYSIO_CONFIG = { LIFF_ID: '2012605928-5kpsMw3i', API_URL: 'https://script.google.com/macros/s/AKfycbzwwkpTa31e3pWowDwjbPzBDXWxi-0f2Zqdu9IHU5YVMHIlQNfZxoaK6jxxUwD3t1Jy/exec' }; window.UWC_TABS_API = '${SUPPLY_API}';`;
-
-async function physio(path) {
-  if (path === '/physio/config.js') {
-    return new Response(PHYSIO_CONFIG, { headers: { ...SAFE, 'content-type': 'application/javascript; charset=utf-8' } });
-  }
-  if (path === '/physio/' || path === '/physio/index.html') {
-    const r = await fetch(PHYSIO_SRC, { cf: { cacheTtl: 60 } });
-    if (!r.ok) return new Response('ชั่วคราวเปิดหน้าไม่ได้ กรุณาลองใหม่', { status: 502, headers: { ...SAFE, 'content-type': 'text/plain; charset=utf-8' } });
-    return new Response(await r.text(), { headers: { ...SAFE, 'content-type': 'text/html; charset=utf-8' } });
-  }
-  return null;
-}
-
-// ---- Procedures page /proc/ (12 Dec 2026) ----
-// Nurse procedures (หัตถการ) on the web, same pattern as /physio/: page from the GitHub copy (proc/index.html),
-// no resident data in the page, reads/writes only through the UWC Proc API (Apps Script) after LINE sign-in.
-// Nurses approved in the med system can enter; nurses never receive prices. The AppSheet app keeps working.
-const PROC_SRC = 'https://thitiwutvaltz-glitch.github.io/uwc-cupcheck/proc/index.html';
-const PROC_CONFIG = `window.PROC_CONFIG = { LIFF_ID: '2012605928-5TrehL12', API_URL: 'https://script.google.com/macros/s/AKfycbyQDrLNpWuvVrd9l-1_9mUakBJ_ufGV_yjcU0jZ-5qaCjM6t1PM1XD7wH1wCr-aNk5P/exec' }; window.UWC_TABS_API = '${SUPPLY_API}';`;
-
-async function proc(path) {
-  if (path === '/proc/config.js') {
-    return new Response(PROC_CONFIG, { headers: { ...SAFE, 'content-type': 'application/javascript; charset=utf-8' } });
-  }
-  if (path === '/proc/' || path === '/proc/index.html') {
-    const r = await fetch(PROC_SRC, { cf: { cacheTtl: 60 } });
-    if (!r.ok) return new Response('ชั่วคราวเปิดหน้าไม่ได้ กรุณาลองใหม่', { status: 502, headers: { ...SAFE, 'content-type': 'text/plain; charset=utf-8' } });
-    return new Response(await r.text(), { headers: { ...SAFE, 'content-type': 'text/html; charset=utf-8' } });
-  }
-  return null;
-}
-
-// ---- Supply requisition page /supply/ (12 Dec 2026) ----
-// CS supply requisitions (เบิกของ) on the web, same pattern as /proc/: page from the GitHub copy (supply/index.html),
-// no resident data in the page, reads/writes only through the UWC Supply API (Apps Script) after LINE sign-in.
-// Writes the same sheet tabs as the AppSheet app so the branch-app sync scripts keep working. Prices only for price viewers.
-// The same API answers which systems each LINE account may open (UWC_TABS_API, used by the switcher bar on every page).
-const SUPPLY_SRC = 'https://thitiwutvaltz-glitch.github.io/uwc-cupcheck/supply/index.html';
-const SUPPLY_CONFIG = `window.SUPPLY_CONFIG = { LIFF_ID: '${SUPPLY_LIFF}', API_URL: '${SUPPLY_API}' };`;
-
-async function supply(path) {
-  if (path === '/supply/config.js') {
-    return new Response(SUPPLY_CONFIG, { headers: { ...SAFE, 'content-type': 'application/javascript; charset=utf-8' } });
-  }
-  if (path === '/supply/' || path === '/supply/index.html') {
-    const r = await fetch(SUPPLY_SRC, { cf: { cacheTtl: 60 } });
-    if (!r.ok) return new Response('ชั่วคราวเปิดหน้าไม่ได้ กรุณาลองใหม่', { status: 502, headers: { ...SAFE, 'content-type': 'text/plain; charset=utf-8' } });
-    return new Response(await r.text(), { headers: { ...SAFE, 'content-type': 'text/html; charset=utf-8' } });
-  }
-  return null;
-}
 
 export default {
-  async fetch(request) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
-    const raw = url.pathname;
-    if (raw === '/feed') return Response.redirect(url.origin + '/feed/' + url.search, 301);
-    if (raw.startsWith('/feed/')) {
-      const r = await feed(raw);
-      return r || new Response('Not found', { status: 404, headers: SAFE });
+    const p = url.pathname;
+    if (p === '/core/api') return coreApi(request, ctx);
+    if (p === '/feed/api') return feedApi(request);
+    if (p === '/' && url.searchParams.has('liff.state')) return Response.redirect(url.origin + '/app/' + url.search, 302);
+    if (p === '/app') return Response.redirect(url.origin + '/app/' + url.search, 301);
+    if (p === '/app/' || p === '/app/index.html') return page('app/index.html');
+    if (p === '/app/config.js') return js(CONFIG.app);
+    const m = p.match(/^\/(app\/)?(med|physio|proc|supply|feed)(\/(?:index\.html|config\.js)?)?$/i);
+    if (m) {
+      const underApp = !!m[1], tab = m[2].toLowerCase(), rest = m[3] || '';
+      // typed links without the slash (/physio, /app/physio) go to the page under /app/ (one LINE login)
+      if (rest === '') return Response.redirect(url.origin + '/app/' + tab + '/' + url.search, 301);
+      if (rest === '/config.js') return js(underApp ? CONFIG[tab] : CONFIG_OLD[tab]);
+      return page(tab + '/index.html');
     }
-    if (raw === '/med') return Response.redirect(url.origin + '/med/' + url.search, 301);
-    if (raw.startsWith('/med/')) {
-      const r = await med(raw);
-      return r || new Response('Not found', { status: 404, headers: SAFE });
-    }
-    if (raw === '/physio') return Response.redirect(url.origin + '/physio/' + url.search, 301);
-    if (raw.startsWith('/physio/')) {
-      const r = await physio(raw);
-      return r || new Response('Not found', { status: 404, headers: SAFE });
-    }
-    if (raw === '/proc') return Response.redirect(url.origin + '/proc/' + url.search, 301);
-    if (raw.startsWith('/proc/')) {
-      const r = await proc(raw);
-      return r || new Response('Not found', { status: 404, headers: SAFE });
-    }
-    if (raw === '/supply') return Response.redirect(url.origin + '/supply/' + url.search, 301);
-    if (raw.startsWith('/supply/')) {
-      const r = await supply(raw);
-      return r || new Response('Not found', { status: 404, headers: SAFE });
-    }
-    const path = raw.replace(/\/+$/, '') || '/';
+    const path = p.replace(/\/+$/, '') || '/';
     const html = path === '/privacy' ? privacy : path === '/' ? home : null;
-    if (!html) return new Response('Not found', { status: 404 });
-    return new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8' } });
+    if (html) return new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8' } });
+    return new Response('Not found', { status: 404, headers: SAFE });
   },
 };
