@@ -311,8 +311,16 @@ function load(){
   if(!KEY){$('main').innerHTML='<div class="msg">ลิงก์ไม่ถูกต้อง กรุณาขอลิงก์ใหม่จากแอดมิน</div>';$('sub').textContent='';return}
   api('getAll',[],gotAll,function(){$('main').innerHTML='<div class="msg">โหลดข้อมูลไม่สำเร็จ ลองเปิดใหม่อีกครั้ง</div>'});
 }
-function gotAll(r){D=r;D.patients=D.patients.filter(function(p){return p.status!=='purged'});if(r.added)toast('เพิ่มคนไข้ใหม่จากระบบสาขา '+r.added+' คน');init();render();
-    if(!SYNCED){SYNCED=true;api('syncNow',[],function(n){if(n){toast('อัปเดตรายชื่อตามแอปสาขา/รายงานประจำวันแล้ว');load()}})}}
+/* เปิดเร็ว: จำข้อมูลชุดล่าสุดไว้ในเครื่อง (แยกตามบัญชี LINE) โชว์ทันที แล้วค่อยอัปเดตเบื้องหลัง · 13/12/2569 */
+var FCK='uwc_feed_v1_';
+function feedSub(){try{var t=liff.getDecodedIDToken();return t&&t.sub||''}catch(e){return ''}}
+function feedCache(){var u=feedSub();if(!u)return null;try{var c=JSON.parse(localStorage.getItem(FCK+u)||'null');return c&&c.d&&c.d.patients&&(Date.now()-c.t)<7*864e5?c:null}catch(e){return null}}
+function feedSave(r){var u=feedSub();if(!u)return;try{localStorage.setItem(FCK+u,JSON.stringify({t:Date.now(),d:r}))}catch(e){try{localStorage.removeItem(FCK+u)}catch(e2){}}}
+function feedDrop(){try{for(var i=localStorage.length-1;i>=0;i--){var k=localStorage.key(i);if(k&&k.indexOf(FCK)===0)localStorage.removeItem(k)}}catch(e){}}
+function uiBusy(){var a=document.activeElement;return S.view==='form'||S.view==='labels'||!!document.querySelector('.modal')||!!(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&a.id!=='brSel')}
+var FRESH=false;
+function gotAll(r,fromCache){var first=!D;if(!fromCache){FRESH=true;feedSave(r)}D=r;D.patients=D.patients.filter(function(p){return p.status!=='purged'});if(r.added&&!fromCache)toast('เพิ่มคนไข้ใหม่จากระบบสาขา '+r.added+' คน');init();if(first||!uiBusy())render();
+    if(!SYNCED&&!fromCache){SYNCED=true;api('syncNow',[],function(n){if(n){toast('อัปเดตรายชื่อตามแอปสาขา/รายงานประจำวันแล้ว');load()}})}}
 var SYNCED=false;
 var inited=false;
 function init(){if(inited)return;inited=true;
@@ -728,12 +736,13 @@ function boot(){
   if(!FC.LIFF_ID||!FC.API_URL){gate('ยังไม่ได้ตั้งค่าหน้า');return}
   liff.init({liffId:FC.LIFF_ID}).then(function(){
     if(!liff.isLoggedIn()){if(!liff.isInClient()&&uwcPhoneOutside()){uwcLineCard('อาหาร',FC.LIFF_ID);return}liff.login({redirectUri:location.href});return}
+    var c=feedCache();if(c&&KEY)gotAll(c.d,true);
     apiPost({action:'me',withData:true}).then(function(m){
-      if(m&&m.auth){authFail();return}
-      if(!m||!m.ok){gate('เปิดไม่สำเร็จ ลองปิดแล้วเปิดใหม่');return}
+      if(m&&m.auth){feedDrop();authFail();return}
+      if(!m||!m.ok){if(c)toast('อัปเดตข้อมูลไม่สำเร็จ กำลังแสดงข้อมูลล่าสุดที่มี');else gate('เปิดไม่สำเร็จ ลองปิดแล้วเปิดใหม่');return}
       if(m.status==='approved'){sessionStorage.removeItem('feedRelogin');if(m.data&&KEY)gotAll(m.data);else load();return}
-      showAsk(m)
-    }).catch(function(){gate('เชื่อมต่อไม่ได้ ลองเปิดใหม่อีกครั้ง')})
+      feedDrop();D=null;showAsk(m)
+    }).catch(function(){if(c)toast('เชื่อมต่อไม่ได้ กำลังแสดงข้อมูลล่าสุดที่มี');else gate('เชื่อมต่อไม่ได้ ลองเปิดใหม่อีกครั้ง')})
   }).catch(function(e){gate('เปิดผ่าน LINE ไม่สำเร็จ: '+esc(e.message||e))})
 }
 function showAsk(m){

@@ -36,7 +36,7 @@ const CONFIG = {
 const TABS = ['med', 'physio', 'proc', 'supply', 'feed'];
 
 // A small "test" label on every page so nobody mistakes this copy for the real one.
-const BADGE = `<div style="position:fixed;top:6px;right:6px;z-index:2147483647;background:#F59E0B;color:#111;font:600 12px system-ui,sans-serif;padding:3px 9px;border-radius:999px;pointer-events:none;opacity:.92">🧪 ลิงก์ทดสอบ</div>`;
+const BADGE = `<div style="position:fixed;bottom:calc(8px + env(safe-area-inset-bottom));left:8px;z-index:2147483647;background:#F59E0B;color:#111;font:600 11px system-ui,sans-serif;padding:2px 8px;border-radius:999px;pointer-events:none;opacity:.85">🧪 ลิงก์ทดสอบ</div>`;
 
 async function page(path) {
   const r = await fetch(RAW + path + '?v=' + Math.floor(Date.now() / 30000), { cf: { cacheTtl: 0 } });
