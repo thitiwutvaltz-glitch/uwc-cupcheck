@@ -196,10 +196,24 @@ let PCACHE = {};   // ข้อมูลผู้ป่วยรายคน (�
 
 async function api(action, data){
   await freshToken();
-  const r = await fetch(C.API_URL, {method:'POST', body: JSON.stringify(Object.assign({action, idToken: liff.getIDToken()}, data||{}))});
+  const r = await fetch(C.PROXY || C.API_URL, {method:'POST', body: JSON.stringify(Object.assign({action, idToken: liff.getIDToken()}, data||{}))});
   let j; try{ j = await r.json(); }catch(e){ throw new Error('เชื่อมต่อระบบไม่ได้ ลองใหม่อีกครั้ง'); }
   if (!j.ok){ if (j.code === 'pending'){ lsSet(meKey(), null); dropBoot(); } throw new Error(j.error || 'ระบบขัดข้อง'); }
   return j;
+}
+/* สำเนาล่าสุดของบัญชีนี้ที่เก็บไว้บน Cloudflare (ขึ้นทันที) แล้วหน้าเว็บขอข้อมูลสดต่อเบื้องหลังเสมอ · ถ้าไม่มีที่เก็บ ใช้ข้อมูลสดตามเดิม */
+async function apiC(action, data){ return api(action, C.PROXY ? Object.assign({}, data||{}, {cached:1}) : data); }
+/* เตรียมหน้าคนไข้ของสาขานี้ไว้ล่วงหน้า (ทีละ 2 คน, ไม่เกินทุก 20 นาทีต่อสาขา) เพื่อให้กดชื่อแล้วขึ้นทันที */
+let WARMING = '';
+async function warmPatients(){
+  if (!C.PROXY || !DATA || !DATA.patients || WARMING === BRANCH) return;
+  const br = BRANCH, k = 'uwc_physio_warm_' + br;
+  if (Date.now() - (+(lsGet(k) || 0)) < 20*60000) return;
+  WARMING = br; lsSet(k, String(Date.now()));
+  let have = {}; try{ have = JSON.parse(lsGet(PT_LS)||'{}'); }catch(e){}
+  const keys = DATA.patients.filter(p=>!p.future).map(p=>p.key).filter(x=>!PCACHE[x] && !have[x]);
+  const one = async () => { while (keys.length && BRANCH === br){ const key = keys.shift(); try{ await api('patient', {key, warm:1}); }catch(e){ if (/LINE/.test(e.message||'')) { keys.length = 0; } } } };
+  try{ await Promise.all([one(), one()]); } finally { WARMING = ''; }
 }
 /* LINE token มีอายุราว 1 ชั่วโมง: ใกล้หมดให้เข้าใหม่ (ฟอร์มที่กรอกค้างถูกเก็บไว้ในเครื่อง) */
 async function freshToken(){
@@ -244,7 +258,12 @@ async function start(){
     const meP = api('me');
     if (cm && cm.status === 'approved'){ ME = cm;
       meP.then(m => { if (m.status === 'approved'){ ME = Object.assign(ME, m); lsSet(meKey(), JSON.stringify(m)); } else { lsSet(meKey(), null); dropBoot(); location.reload(); } }).catch(()=>{}); }
-    else { ME = await meP; if (ME.status === 'approved') lsSet(meKey(), JSON.stringify(ME)); }
+    else {
+      let mc = null; if (C.PROXY){ try{ mc = await apiC('me'); }catch(e){} }
+      if (mc && mc.cached && mc.status === 'approved'){ ME = mc;
+        meP.then(m => { if (m.status === 'approved'){ ME = Object.assign(ME, m); lsSet(meKey(), JSON.stringify(m)); } else { lsSet(meKey(), null); dropBoot(); location.reload(); } }).catch(()=>{}); }
+      else { ME = await meP; if (ME.status === 'approved') lsSet(meKey(), JSON.stringify(ME)); }
+    }
     if (ME.status === 'pending') return showPending();
     if (ME.status !== 'approved') return showBlocked();
     BRANCH = lsGet('uwc_physio_branch');
@@ -300,9 +319,14 @@ async function renderHome(force){
   if (!DATA || DATA.branch !== BRANCH){ const c = bootLocal(); if (c) DATA = c; }
   const fresh = DATA && DATA.branch === BRANCH && Date.now() - DATA.at < 60000;
   if (DATA && DATA.branch === BRANCH){ if (!fresh || force){ DATA.stale = true; } paintHome(''); if (fresh && !force) return; }
-  else { loading(); $('app').firstElementChild.id = 'homeload'; }
+  else {
+    loading(); $('app').firstElementChild.id = 'homeload';
+    if (C.PROXY){ const br = BRANCH; try{ const r = await apiC('boot', {branch: br});
+      if (r.cached && r.today === new Date(Date.now() + 7*3600e3).toISOString().slice(0,10) && Array.isArray(r.patients) && br === BRANCH && TAB === 'home' && $('homeload') && !(DATA && DATA.branch === br)){ delete r.cached; DATA = Object.assign(r, {branch: br, at: 0, stale: true}); paintHome(''); } }catch(e){} }
+  }
   let err = '';
   try{ await loadBoot(true); }catch(e){ err = errHtml(e); if (!DATA || DATA.branch !== BRANCH){ $('app').innerHTML = head('กายภาพ U Well Care', esc(BR_TH[BRANCH])) + `<main>${brBar()}${err}<button class="btn ghost" onclick="renderHome(true)">ลองใหม่</button></main>`; return; } DATA.stale = false; }
+  if (!err) setTimeout(warmPatients, 300);
   if (TAB !== 'home' || !($('hl') || $('homeload'))) return;   // they moved on to another screen
   paintHome(err);
 }
@@ -347,6 +371,7 @@ async function openPatient(key, force){
   paintPatient(key, c || null, '', !fresh);
   window.scrollTo(0,0);
   if (fresh) return;
+  if (!c && !force && C.PROXY){ try{ const k = await apiC('patient', {key}); if (k.cached && PT_SHOWN === key && $('ptv') && !PCACHE[key]){ k.at = 0; c = k; paintPatient(key, k, '', true); } }catch(e){} }
   let p = null, err = '';
   try{ p = await api('patient', {key}); p.at = Date.now(); PCACHE[key] = p; ptSave(key, p); }catch(e){ err = errHtml(e); }
   if (PT_SHOWN !== key || !$('ptv')) return;   // they moved on
@@ -552,13 +577,24 @@ async function renderCheck(){
 }
 
 /* ---------------- กิจกรรมกลุ่ม ---------------- */
+let GRC = {};
 async function openGroups(){
-  loading();
-  let r, err = ''; try{ r = await api('groups', {branch: BRANCH}); }catch(e){ err = errHtml(e); }
+  const br = BRANCH;
+  if (GRC[br]) paintGroups(GRC[br], '', true);
+  else {
+    loading();
+    if (C.PROXY){ try{ const k = await apiC('groups', {branch: br}); if (k.cached && TAB === 'group' && br === BRANCH && !GRC[br]) paintGroups(k, '', true); }catch(e){} }
+  }
+  let r, err = ''; try{ r = await api('groups', {branch: br}); GRC[br] = r; }catch(e){ err = errHtml(e); }
+  if (TAB !== 'group' || br !== BRANCH) return;
+  paintGroups(r || GRC[br] || null, err, false);
+}
+function paintGroups(r, err, more){
   if (TAB !== 'group') return;
   const gs = r ? r.groups : [];
   $('app').innerHTML = head('กิจกรรมกลุ่ม', esc(BR_TH[BRANCH])) + `<main>${brBar()}${err}
     <button class="btn" onclick="openGroupForm()">＋ บันทึกกิจกรรมกลุ่ม</button>
+    ${more ? `<p class="meta" style="text-align:center;margin:0">⏳ กำลังอัปเดตข้อมูลล่าสุด…</p>` : ''}
     <div class="card"><h2>30 วันล่าสุด <span class="meta" style="margin-left:auto;font-weight:400">${gs.length} ครั้ง</span></h2>${gs.length?gs.map(g=>`<div class="log"><div class="hd"><b>${thDate(g.date)} · ${esc(g.title)}</b><span class="chip">${g.count} คน</span></div>${g.detail?`<div class="tx">${esc(g.detail)}</div>`:''}
       ${(g.photos.length||g.video)?`<div class="thumbs">${g.photos.map(x=>`<button data-img="${esc(x)}" onclick="viewImg(this.dataset.img)">รูป</button>`).join('')}${g.video?'<button disabled style="background:#1c2421;color:#fff">🎬 วิดีโอ</button>':''}</div>`:''}
       <div class="meta" style="margin-top:6px">${g.send?(g.sent?'✅ ส่งญาติแล้ว':'⏳ รอส่งญาติรอบ 17:00'):'ไม่ส่งญาติ'}</div></div>`).join(''):'<div class="meta">ยังไม่มีกิจกรรมใน 30 วัน</div>'}</div></main>`;
@@ -610,7 +646,7 @@ async function submitGroup(){
     const total = F.photos.filter(x=>x&&!x.path).length + F.videos.filter(x=>x&&!x.path).length || 1, done = {n:0};
     const photos = await uploadPhotos('group', F.photos, done, total), videos = await uploadVideos('group', F.videos, done, total);
     progress('กำลังบันทึกข้อมูล…', 100);
-    await api('saveGroup', {id:F.id, branch:BRANCH, date:F.date, title:F.title, detail:F.detail, msg:F.msg, people:F.people, send:F.send, photos, videos});
+    await api('saveGroup', {id:F.id, branch:BRANCH, date:F.date, title:F.title, detail:F.detail, msg:F.msg, people:F.people, send:F.send, photos, videos}); delete GRC[BRANCH];
     F = null; lsSet('uwc_physio_draft', null); toast('บันทึกกิจกรรมแล้ว ✅'); go('group');
   }catch(e){ $('ferr').innerHTML = errHtml(e); $('fprog').innerHTML=''; btn.disabled = false; btn.textContent = 'ลองบันทึกอีกครั้ง'; }
 }
