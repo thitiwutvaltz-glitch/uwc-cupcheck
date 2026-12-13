@@ -122,12 +122,25 @@ tr.x td{background:var(--bad-bg)}
 <body>
 <div class="app" id="app"><div class="center"><div class="spin"></div>กำลังเปิด…</div></div>
 <div class="modal" id="modal"><div class="sheet" id="sheet"></div></div>
-<script src="/med/config.js?v=1"></script>
+<script src="config.js?v=2"></script>
 <script>
 /* แถบสลับระบบ U Well Care (ยา / กายภาพ / หัตถการ / เบิกของ / อาหาร): แสดงเฉพาะระบบที่บัญชี LINE นี้มีสิทธิ์
    จำสิทธิ์ไว้ในเครื่อง เปิดหน้าแล้วแสดงทันที แล้วถามระบบเบิกของ (UWC_TABS_API) เบื้องหลัง · 12/12/2569 */
 (function(){
   var SYS = [['med','💊','ยา','/med/'],['physio','🦵','กายภาพ','/physio/'],['proc','🩺','หัตถการ','/proc/'],['supply','📦','เบิกของ','/supply/'],['feed','🍼','อาหาร','/feed/']];
+  /* หน้าใหม่อยู่ใต้ /app/ (ทางเข้าเดียว LINE login เดียว) ลิงก์แถบระบบจึงต้องอยู่ใต้ /app/ ด้วย · 13/12/2569 */
+  var UB = location.pathname.indexOf('/app/') === 0 ? '/app' : ''; SYS.forEach(function(x){ x[3] = UB + x[3]; });
+  /* เปิดนอกแอป LINE บนมือถือ (เช่นพิมพ์ลิงก์เองใน Safari): ให้เปิดในแอป LINE เป็นทางหลัก หรือเข้าสู่ระบบ LINE ในเบราว์เซอร์นี้ · 13/12/2569 */
+  window.uwcPhoneOutside = function(){ var u = navigator.userAgent; return /iPhone|iPad|iPod|Android/i.test(u) && !/ Line\/|LIFF/i.test(u); };
+  window.uwcLineUrl = function(own){ return window.UWC_LIFF_URL ? window.UWC_LIFF_URL + location.search : 'https://liff.line.me/' + own; };
+  window.uwcLineCard = function(title, own){
+    var b = 'display:block;width:100%;box-sizing:border-box;margin-top:10px;padding:13px;border-radius:12px;font:inherit;font-size:16px;text-align:center;text-decoration:none;';
+    document.body.innerHTML = '<div style="font-family:system-ui,sans-serif;max-width:420px;margin:12vh auto;padding:0 18px;color:#1c2421">'
+      + '<div style="background:#fff;border:1px solid #E5E9E7;border-radius:16px;padding:20px"><h2 style="margin:0 0 8px;font-size:19px">' + String(title).replace(/</g,'&lt;') + ' · เปิดผ่านแอป LINE</h2>'
+      + '<p style="margin:0;line-height:1.6;color:#4B5551">หน้านี้เปิดอยู่นอกแอป LINE กดปุ่มเขียวเพื่อเปิดในแอป LINE แล้วระบบจะเข้าให้เอง</p></div>'
+      + '<a style="' + b + 'background:#06C755;color:#fff;border:0" href="' + uwcLineUrl(own) + '">เปิดในแอป LINE</a>'
+      + '<button style="' + b + 'background:#fff;color:#1c2421;border:1px solid #CBD5E1" onclick="liff.login({redirectUri:location.href})">เข้าสู่ระบบ LINE ในเบราว์เซอร์นี้</button></div>';
+  };
   var DEF = {med:{med:1,proc:1}};
   var st = document.createElement('style');
   st.textContent = '.uwcsys-slot:empty{display:none}.uwcsys{display:flex;gap:2px;background:rgba(255,255,255,.16);border-radius:999px;padding:3px;margin-bottom:10px;overflow-x:auto;scrollbar-width:none}.uwcsys::-webkit-scrollbar{display:none}'
@@ -153,12 +166,51 @@ tr.x td{background:var(--bad-bg)}
     try{ if (localStorage.getItem(k) === v) return; localStorage.setItem(k, v); }catch(e){}
     uwcTabsPaint();
   };
+  /* รายชื่อคนไข้ชุดเดียวกันทุกระบบ (ทะเบียนกลาง: Active + ออกแล้ว) เก็บในเครื่อง ถามใหม่ไม่เกินทุก 5 นาที · 13/12/2569 */
+  var CK = 'uwc_core_v1', IDX = null;
+  function core(){ try{ var c = JSON.parse(localStorage.getItem(CK) || 'null'); return c && c.patients ? c : null; }catch(e){ return null; } }
+  window.UWC_CORE = core();
+  var BRC = {'victory':'VIC','vic':'VIC','อนุสาวรีย์':'VIC','srinakarin':'SRI','sri':'SRI','ศรีนครินทร์':'SRI','rama3':'RM3','rama 3':'RM3','rm3':'RM3','พระราม 3':'RM3','พระราม3':'RM3'};
+  window.uwcBr = function(b){ return BRC[String(b || '').trim().toLowerCase()] || ''; };
+  window.uwcNm = function(n){ return String(n || '').replace(/[\u200b-\u200d\u2060\ufeff]/g, '').replace(/\s+/g, '').toLowerCase(); };
+  function idx(){
+    if (IDX) return IDX; var c = window.UWC_CORE; if (!c) return null;
+    IDX = {act:{}, left:{}};
+    (c.patients || []).forEach(function(p){ IDX.act[p.br + '|' + uwcNm(p.app)] = p; IDX.act[p.br + '|' + uwcNm(p.name)] = p; });
+    (c.left || []).forEach(function(p){ IDX.left[p.br + '|' + uwcNm(p.app)] = p; });
+    return IDX;
+  }
+  /* true = แสดงชื่อนี้: ซ่อนเฉพาะชื่อที่ทะเบียนกลางบอกว่า "ออกแล้ว" ในสาขานั้น (และไม่ Active อยู่) ชื่อที่ทะเบียนไม่รู้จักยังแสดงเหมือนเดิม */
+  window.uwcKeep = function(branch, name){
+    var x = idx(), b = uwcBr(branch); if (!x || !b) return true;
+    var k = b + '|' + uwcNm(name); return !!x.act[k] || !x.left[k];
+  };
+  /* คนไข้ Active ในทะเบียนกลางของสาขานี้ที่ยังไม่มีในรายชื่อ names */
+  window.uwcMissing = function(branch, names){
+    var c = window.UWC_CORE, b = uwcBr(branch); if (!c || !b) return [];
+    var have = {}; (names || []).forEach(function(n){ have[uwcNm(n)] = 1; });
+    return (c.patients || []).filter(function(p){ return p.br === b && !have[uwcNm(p.app)] && !have[uwcNm(p.name)]; });
+  };
+  function saveCore(j){
+    var o = {sub: sub(), t: Date.now(), at: j.at || '', patients: j.patients, left: j.left || []};
+    try{ localStorage.setItem(CK, JSON.stringify(o)); }catch(e){}
+    var was = window.UWC_CORE, same = was && JSON.stringify(was.patients) === JSON.stringify(o.patients) && JSON.stringify(was.left) === JSON.stringify(o.left);
+    window.UWC_CORE = o; IDX = null;
+    if (!same) try{ window.dispatchEvent(new Event('uwc-core')); }catch(e){}
+  }
+  try{ var here = location.pathname.replace(/^\/app\//, '/').split('/')[1]; if (SYS.some(function(x){ return x[0] === here; })) localStorage.setItem('uwc_last_sys', here); }catch(e){}
   var asked = false;
   function refresh(){
     if (asked || !window.UWC_TABS_API) return; asked = true;
     var tok = ''; try{ tok = liff.getIDToken(); }catch(e){} if (!tok) { asked = false; return; }
-    fetch(window.UWC_TABS_API, {method:'POST', body: JSON.stringify({action:'tabs', idToken: tok})})
-      .then(function(r){ return r.json(); }).then(function(j){ if (j && j.ok && j.tabs) uwcTabsSave(j.tabs); }).catch(function(){});
+    var c = window.UWC_CORE, need = !c || c.sub !== sub() || Date.now() - (c.t || 0) > 300000;
+    fetch(window.UWC_TABS_API, {method:'POST', body: JSON.stringify({action: need ? 'core' : 'tabs', idToken: tok})})
+      .then(function(r){ return r.json(); }).then(function(j){
+        if (!j || !j.ok) return;
+        if (j.tabs) uwcTabsSave(j.tabs);
+        if (Array.isArray(j.patients) && j.patients.length) saveCore(j);
+        else if (need && Array.isArray(j.patients)) { try{ localStorage.removeItem(CK); }catch(e){} window.UWC_CORE = null; IDX = null; }
+      }).catch(function(){});
   }
   var tries = 0, iv = setInterval(function(){
     tries++;
@@ -260,16 +312,18 @@ async function rxLoad(){ const key = 'R:' + BRANCH, c = cGet(key);
   upd(false); if (RX && !work) renderRxList(); }
 let rxF = 'all';
 function rxRowHtml(r){ return `<div class="rxr" onclick="openRx('${esc(r.id)}')"><div class="rm"><small>ห้อง</small>${esc(r.room||'-')}</div><div style="flex:1;min-width:0"><div class="nm">${esc(r.name)}</div><div class="mt">ยา ${r.n} ตัว</div></div>${r.low?`<span class="lowb">⚠️ ใกล้หมด ${r.low}</span>`:''}<span class="chev">›</span></div>`; }
-function rxFilter(){ const q = rxQ.trim().toLowerCase(); return RXR.filter(r=>(!q || (r.name+' '+r.room).toLowerCase().includes(q)) && (rxF!=='low' || r.low)); }
+const uwcK = r => !window.uwcKeep || uwcKeep(BRANCH, r.name); // ซ่อนคนไข้ที่ทะเบียนกลางบอกว่าออกแล้ว (รายชื่อชุดเดียวกันทุกระบบ)
+function rxFilter(){ const q = rxQ.trim().toLowerCase(); return RXR.filter(r=>uwcK(r) && (!q || (r.name+' '+r.room).toLowerCase().includes(q)) && (rxF!=='low' || r.low)); }
 function renderRxList(){
-  const nLow = RXR.filter(r=>r.low).length;
+  const RL = RXR.filter(uwcK), nLow = RL.filter(r=>r.low).length;
   $('app').innerHTML = head('💊 ยาจากญาติ', BTH() + ' · เลือกคนไข้') + modeBar() + errBox() +
     `<div class="rxs"><input id="rxq" type="search" placeholder="🔎 พิมพ์ชื่อหรือเลขห้อง" value="${esc(rxQ)}" oninput="rxQ=this.value;rxRows()"></div>
-     <div class="rxf"><button class="${rxF==='all'?'on':''}" onclick="rxF='all';renderRxList()">ทั้งหมด ${RXR.length}</button><button class="${rxF==='low'?'on warn':''}" onclick="rxF='low';renderRxList()">⚠️ มียาใกล้หมด ${nLow}</button></div>
+     <div class="rxf"><button class="${rxF==='all'?'on':''}" onclick="rxF='all';renderRxList()">ทั้งหมด ${RL.length}</button><button class="${rxF==='low'?'on warn':''}" onclick="rxF='low';renderRxList()">⚠️ มียาใกล้หมด ${nLow}</button></div>
      <p class="meta" style="margin:8px 16px 0">แตะชื่อคนไข้ → เลือกว่าจะเติมยา เพิ่มยาใหม่ หรือเปลี่ยนวิธีกิน</p><div id="rxrows"></div><div style="height:90px"></div>` +
     `<div class="bottom"><button class="btn ghost" style="width:100%" onclick="rxLoad()">↻ โหลดใหม่</button></div>`;
   rxRows();
 }
+window.addEventListener('uwc-core', ()=>{ try{ if ($('rxrows')) rxRows(); if ($('nfrows')) nfRows(); }catch(e){} });
 function rxRows(){ const el = $('rxrows'); if (!el) return; el.innerHTML = rxFilter().map(rxRowHtml).join('') || '<p class="meta" style="text-align:center;padding:20px">ไม่พบคนไข้</p>'; }
 async function openRx(id, view){ const key = 'M:' + BRANCH + ':' + id, c = cGet(key);
   const mk = d => ({rx:true, view:view||'menu', res:d.resident, meds:d.meds, qty:{}, exp:{}, dose:{}, photos:[], up:0, note:'', recent:d.recent||null, newMeds:d.newMeds||[]});
@@ -520,7 +574,7 @@ async function start(){
       return; }
     if (!C.LIFF_ID || !C.API_URL) throw new Error('ยังไม่ได้ตั้งค่า LIFF_ID / API_URL');
     if (!window.__liffReady){ await liff.init({liffId: C.LIFF_ID}); window.__liffReady = true; }
-    if (!liff.isLoggedIn()){ liff.login({redirectUri: location.href}); return; }
+    if (!liff.isLoggedIn()){ if (!liff.isInClient() && uwcPhoneOutside()) return uwcLineCard('ระบบยา', C.LIFF_ID); liff.login({redirectUri: location.href}); return; }
     // โหลดเร็ว: ถ้าเครื่องนี้เคยยืนยันว่าอนุมัติแล้ว เข้าหน้าใช้งานทันที แล้วตรวจสถานะจริงเบื้องหลัง (ทุกคำขอยังตรวจสิทธิ์ที่ระบบอีกชั้น)
     let sub = ''; try{ sub = (liff.getDecodedIDToken()||{}).sub || ''; }catch(e){}
     const mk = 'uwc_me_' + sub, meP = api('me'); let cm = null; try{ cm = JSON.parse(lsGet(mk) || 'null'); }catch(e){}
@@ -911,7 +965,7 @@ try { const q = new URLSearchParams(location.search).get('cam'); if (q === '1') 
 let CAM_ON = (() => { try { return localStorage.getItem('uwc_cam_off') !== '1' && sessionStorage.getItem('uwc_cam_fail') !== '1'; } catch(e){ return true; } })();
 const MED_LIFF_ID = '2012605928-I2JCd3tZ';
 function camWhere(){ const inLine = / Line\//i.test(navigator.userAgent); let inClient = false; try { inClient = !!(window.liff && liff.isInClient && liff.isInClient()); } catch(e){} return inClient ? 'LINE-แอป' : (inLine ? 'LINE-เบราว์เซอร์' : 'เบราว์เซอร์'); }
-function openInLiff(){ const q = new URLSearchParams(location.search); q.delete('cam'); const qs = q.toString(); location.href = 'https://liff.line.me/' + MED_LIFF_ID + (qs ? '?' + qs : ''); }
+function openInLiff(){ const q = new URLSearchParams(location.search); q.delete('cam'); const qs = q.toString(); location.href = (window.UWC_LIFF_URL || 'https://liff.line.me/' + MED_LIFF_ID) + (qs ? '?' + qs : ''); }
 let camInp = null, camStream = null, camBypass = false;
 document.addEventListener('click', ev => {
   if (camBypass || !((IS_ANDROID && CAM_ON) || window.FORCE_CAM)) return;
@@ -983,14 +1037,14 @@ const nfCam = (fn, has, up) => `<div class="rxp">${has?'<div class="ph" style="b
 
 /* ----- 📋 รายชื่อผู้รับบริการ ----- */
 async function nfList(force, pick){ WCUR = ''; nfPick = pick || null; if (!NFL[BRANCH] || force) loading('กำลังโหลดรายชื่อ…'); try{ await nfLoad(force); lastErr = ''; }catch(e){ lastErr = e.message; } nfRenderList(); window.scrollTo(0,0); }
-function nfRenderList(){ const d = (NFL[BRANCH]||{}).d, R = d ? d.residents : [];
+function nfRenderList(){ const d = (NFL[BRANCH]||{}).d, R = (d ? d.residents : []).filter(uwcK);
   const nA = R.filter(r=>r.adl.status!=='ปกติ').length, nF = R.filter(r=>r.file.indexOf('ครบถ้วน')<0).length;
   $('app').innerHTML = (nfPick ? vHead('🏥 เลือกคนไข้ที่กลับจาก รพ.', BTH(), 'nfRecon()') : vHead('📋 แฟ้มผู้รับบริการ / ADL', BTH() + ' · ' + R.length + ' คน', 'pickMode()')) + nfBr('nfList') + errBox()
     + `<div class="rxs"><input placeholder="🔍 ค้นหาชื่อ หรือห้อง" value="${esc(nfQ)}" oninput="nfQ=this.value;nfRows()"></div>`
     + (nfPick ? '' : `<div class="rxf"><button class="${nfF==='all'?'on':''}" onclick="nfF='all';nfRenderList()">ทั้งหมด</button><button class="${nfF==='adl'?'on warn':''}" onclick="nfF='adl';nfRenderList()">ADL ถึงรอบ ${nA}</button><button class="${nfF==='file'?'on warn':''}" onclick="nfF='file';nfRenderList()">แฟ้มไม่ครบ ${nF}</button></div>`)
     + `<div id="nfrows"></div>`; nfRows(); }
 function nfRows(){ const el = $('nfrows'); if (!el) return; const d = (NFL[BRANCH]||{}).d, q = nfQ.trim().toLowerCase();
-  const R = (d ? d.residents : []).filter(r=>(!q || (r.name + ' ' + r.room).toLowerCase().includes(q)) && (nfPick || nfF==='all' || (nfF==='adl' ? r.adl.status!=='ปกติ' : r.file.indexOf('ครบถ้วน')<0)));
+  const R = (d ? d.residents : []).filter(r=>uwcK(r) && (!q || (r.name + ' ' + r.room).toLowerCase().includes(q)) && (nfPick || nfF==='all' || (nfF==='adl' ? r.adl.status!=='ปกติ' : r.file.indexOf('ครบถ้วน')<0)));
   el.innerHTML = R.map(r=>{ const a = r.adl; return `<div class="rxr" onclick="nfTap('${esc(r.id)}')"><div class="rm"><small>ห้อง</small>${esc(r.room||'-')}</div><div style="flex:1;min-width:0"><div class="nm">${esc(r.name)}</div>`
     + (nfPick ? '' : `<div class="mt">ADL ${a.last ? esc(a.score) + ' คะแนน · ' + esc(a.group) : '-'}</div><span class="pill ${nfAdlTone(a.status)}">ADL ${esc(a.status)}${a.due && a.status!=='ปกติ' ? ' · ครบ ' + vDay(a.due) : ''}</span> <span class="pill ${nfTone(r.file)}">${esc(r.file)}</span>`)
     + `</div><span class="chev">›</span></div>`; }).join('') || '<p class="meta" style="text-align:center;padding:20px">ไม่พบคนไข้</p>'; }

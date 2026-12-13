@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>U Well Care · ทางเข้าเดียว</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--pri:#1D4ED8;--ink:#1E293B;--mut:#64748B}
+*{box-sizing:border-box}body{margin:0;font-family:'Prompt',-apple-system,'Noto Sans Thai',sans-serif;background:#F8FAFC;color:var(--ink);min-height:100vh;display:flex;align-items:center;justify-content:center}
+.box{width:min(420px,92vw);background:#fff;border:1px solid #E2E8F0;border-radius:18px;padding:26px 22px;text-align:center;box-shadow:0 6px 24px rgba(15,23,42,.06)}
+h1{font-size:19px;margin:6px 0 4px}p{color:var(--mut);font-size:14px;margin:6px 0}
+.spin{width:34px;height:34px;border:3px solid #DBEAFE;border-top-color:var(--pri);border-radius:50%;margin:8px auto 14px;animation:s 0.9s linear infinite}@keyframes s{to{transform:rotate(360deg)}}
+a.b,button.b{display:block;width:100%;margin:8px 0 0;padding:12px;border-radius:12px;border:1px solid #CBD5E1;background:#fff;color:var(--ink);font:inherit;font-size:15px;text-decoration:none}
+button.p{background:var(--pri);border-color:var(--pri);color:#fff}
+</style>
+<script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<script src="config.js?v=2"></script>
+</head><body>
+<div class="box" id="box"><div class="spin"></div><h1>U Well Care</h1><p id="msg">กำลังเข้าสู่ระบบด้วย LINE…</p></div>
+<script>
+/* ทางเข้าเดียว: เข้า LINE ครั้งเดียว แล้วเปิดระบบที่ใช้ล่าสุด (หรือระบบแรกที่มีสิทธิ์) เลือกระบบอื่นได้จากแถบด้านบนของทุกหน้า · 13/12/2569 */
+var SYS = [['med','💊','ยา','/app/med/'],['physio','🦵','กายภาพ','/app/physio/'],['proc','🩺','หัตถการ','/app/proc/'],['supply','📦','เบิกของ','/app/supply/'],['feed','🍼','อาหาร','/app/feed/']];
+var C = window.APP_CONFIG || {}, API = window.UWC_TABS_API || '/core/api';
+function $(id){ return document.getElementById(id); }
+function say(t){ $('msg').textContent = t; }
+function esc(s){ return String(s).replace(/[&<>"]/g, function(m){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]; }); }
+function ls(k, v){ try{ if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); }catch(e){ return null; } }
+function sub(){ try{ return (liff.getDecodedIDToken() || {}).sub || ''; }catch(e){ return ''; } }
+function go(tabs){
+  var last = ls('uwc_last_sys'), ok = SYS.filter(function(x){ return tabs && tabs[x[0]]; });
+  if (!ok.length) return none();
+  var to = ok.filter(function(x){ return x[0] === last; })[0] || ok[0];
+  say('กำลังเปิด ' + to[1] + ' ' + to[2] + '…');
+  location.replace(to[3]);
+}
+function none(){
+  $('box').innerHTML = '<h1>ยังไม่ได้รับสิทธิ์</h1><p>บัญชี LINE นี้ยังไม่มีสิทธิ์ใช้ระบบไหน เลือกระบบที่ต้องการขอเข้าใช้ แล้วรอแอดมินอนุมัติ</p>'
+    + SYS.map(function(x){ return '<a class="b" href="' + x[3] + '">' + x[1] + ' ' + esc(x[2]) + '</a>'; }).join('');
+}
+function fail(t){
+  $('box').innerHTML = '<h1>ยังเข้าไม่ได้</h1><p>' + esc(t) + '</p><button class="b p" onclick="location.reload()">ลองใหม่</button>';
+}
+function ask(tok, n){
+  fetch(API, {method:'POST', body: JSON.stringify({action:'core', idToken: tok})})
+    .then(function(r){ return r.json(); })
+    .then(function(j){
+      if (!j || !j.ok || !j.tabs) throw new Error((j && j.error) || 'ระบบยังไม่ตอบ');
+      var s = sub(); if (s) ls('uwc_tabs_' + s, JSON.stringify(j.tabs));
+      if (Array.isArray(j.patients) && j.patients.length) ls('uwc_core_v1', JSON.stringify({sub: s, t: Date.now(), at: j.at || '', patients: j.patients, left: j.left || []}));
+      go(j.tabs);
+    })
+    .catch(function(e){
+      if (n < 1) return setTimeout(function(){ ask(tok, n + 1); }, 1500);
+      var s = sub(), t = null; try{ t = JSON.parse(ls('uwc_tabs_' + s) || 'null'); }catch(x){}
+      if (t) return go(t);
+      fail(e.message || 'กรุณาลองใหม่');
+    });
+}
+/* LINE ส่งกลับมาที่ /app/ พร้อม liff.state (หน้าที่จะไป เช่น /physio/): ให้ LIFF พาไปหน้านั้นเอง ถ้าไม่ไปภายใน 5 วิ พาไปเอง */
+var ST = new URLSearchParams(location.search).get('liff.state');
+function goState(){ var s = ST || ''; s = s.replace(/^\/app(?=\/)/, ''); location.replace(/^\/[a-z]/i.test(s) ? '/app' + s : '/app/'); }
+function phoneOutside(){ var u = navigator.userAgent; return /iPhone|iPad|iPod|Android/i.test(u) && !/ Line\/|LIFF/i.test(u); }
+function lineCard(){
+  $('box').innerHTML = '<h1>เปิดผ่านแอป LINE</h1><p>หน้านี้เปิดอยู่นอกแอป LINE กดปุ่มเขียวเพื่อเปิดในแอป LINE แล้วระบบจะเข้าให้เอง</p>'
+    + '<a class="b p" style="background:#06C755;border-color:#06C755" href="' + (C.LIFF_URL || ('https://liff.line.me/' + C.LIFF_ID)) + '">เปิดในแอป LINE</a>'
+    + '<button class="b" onclick="liff.login({redirectUri: location.origin + \'/app/\'})">เข้าสู่ระบบ LINE ในเบราว์เซอร์นี้</button>';
+}
+var stT = ST ? setTimeout(goState, 5000) : 0;
+liff.init({liffId: C.LIFF_ID}).then(function(){
+  if (ST) { setTimeout(goState, 1500); return; }
+  if (!liff.isLoggedIn()) { if (!liff.isInClient() && phoneOutside()) return lineCard(); say('กำลังพาไปหน้าเข้าสู่ระบบ LINE…'); return liff.login({redirectUri: location.origin + '/app/'}); }
+  var tok = liff.getIDToken(); if (!tok) return fail('ไม่พบข้อมูลยืนยันตัวตน LINE กรุณาปิดแล้วเปิดใหม่');
+  var s = sub(), t = null; try{ t = JSON.parse(ls('uwc_tabs_' + s) || 'null'); }catch(e){}
+  say('กำลังตรวจสิทธิ์…');
+  ask(tok, 0);
+}).catch(function(e){ if (ST) return goState(); fail('เปิด LINE ไม่สำเร็จ: ' + (e && e.message || e)); });
+</script>
+</body></html>

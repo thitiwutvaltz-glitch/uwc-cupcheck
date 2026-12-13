@@ -8,12 +8,25 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
-<script src="/physio/config.js?v=1"></script>
+<script src="config.js?v=2"></script>
 <script>
 /* แถบสลับระบบ U Well Care (ยา / กายภาพ / หัตถการ / เบิกของ / อาหาร): แสดงเฉพาะระบบที่บัญชี LINE นี้มีสิทธิ์
    จำสิทธิ์ไว้ในเครื่อง เปิดหน้าแล้วแสดงทันที แล้วถามระบบเบิกของ (UWC_TABS_API) เบื้องหลัง · 12/12/2569 */
 (function(){
   var SYS = [['med','💊','ยา','/med/'],['physio','🦵','กายภาพ','/physio/'],['proc','🩺','หัตถการ','/proc/'],['supply','📦','เบิกของ','/supply/'],['feed','🍼','อาหาร','/feed/']];
+  /* หน้าใหม่อยู่ใต้ /app/ (ทางเข้าเดียว LINE login เดียว) ลิงก์แถบระบบจึงต้องอยู่ใต้ /app/ ด้วย · 13/12/2569 */
+  var UB = location.pathname.indexOf('/app/') === 0 ? '/app' : ''; SYS.forEach(function(x){ x[3] = UB + x[3]; });
+  /* เปิดนอกแอป LINE บนมือถือ (เช่นพิมพ์ลิงก์เองใน Safari): ให้เปิดในแอป LINE เป็นทางหลัก หรือเข้าสู่ระบบ LINE ในเบราว์เซอร์นี้ · 13/12/2569 */
+  window.uwcPhoneOutside = function(){ var u = navigator.userAgent; return /iPhone|iPad|iPod|Android/i.test(u) && !/ Line\/|LIFF/i.test(u); };
+  window.uwcLineUrl = function(own){ return window.UWC_LIFF_URL ? window.UWC_LIFF_URL + location.search : 'https://liff.line.me/' + own; };
+  window.uwcLineCard = function(title, own){
+    var b = 'display:block;width:100%;box-sizing:border-box;margin-top:10px;padding:13px;border-radius:12px;font:inherit;font-size:16px;text-align:center;text-decoration:none;';
+    document.body.innerHTML = '<div style="font-family:system-ui,sans-serif;max-width:420px;margin:12vh auto;padding:0 18px;color:#1c2421">'
+      + '<div style="background:#fff;border:1px solid #E5E9E7;border-radius:16px;padding:20px"><h2 style="margin:0 0 8px;font-size:19px">' + String(title).replace(/</g,'&lt;') + ' · เปิดผ่านแอป LINE</h2>'
+      + '<p style="margin:0;line-height:1.6;color:#4B5551">หน้านี้เปิดอยู่นอกแอป LINE กดปุ่มเขียวเพื่อเปิดในแอป LINE แล้วระบบจะเข้าให้เอง</p></div>'
+      + '<a style="' + b + 'background:#06C755;color:#fff;border:0" href="' + uwcLineUrl(own) + '">เปิดในแอป LINE</a>'
+      + '<button style="' + b + 'background:#fff;color:#1c2421;border:1px solid #CBD5E1" onclick="liff.login({redirectUri:location.href})">เข้าสู่ระบบ LINE ในเบราว์เซอร์นี้</button></div>';
+  };
   var DEF = {med:{med:1,proc:1}};
   var st = document.createElement('style');
   st.textContent = '.uwcsys-slot:empty{display:none}.uwcsys{display:flex;gap:2px;background:rgba(255,255,255,.16);border-radius:999px;padding:3px;margin-bottom:10px;overflow-x:auto;scrollbar-width:none}.uwcsys::-webkit-scrollbar{display:none}'
@@ -39,12 +52,51 @@
     try{ if (localStorage.getItem(k) === v) return; localStorage.setItem(k, v); }catch(e){}
     uwcTabsPaint();
   };
+  /* รายชื่อคนไข้ชุดเดียวกันทุกระบบ (ทะเบียนกลาง: Active + ออกแล้ว) เก็บในเครื่อง ถามใหม่ไม่เกินทุก 5 นาที · 13/12/2569 */
+  var CK = 'uwc_core_v1', IDX = null;
+  function core(){ try{ var c = JSON.parse(localStorage.getItem(CK) || 'null'); return c && c.patients ? c : null; }catch(e){ return null; } }
+  window.UWC_CORE = core();
+  var BRC = {'victory':'VIC','vic':'VIC','อนุสาวรีย์':'VIC','srinakarin':'SRI','sri':'SRI','ศรีนครินทร์':'SRI','rama3':'RM3','rama 3':'RM3','rm3':'RM3','พระราม 3':'RM3','พระราม3':'RM3'};
+  window.uwcBr = function(b){ return BRC[String(b || '').trim().toLowerCase()] || ''; };
+  window.uwcNm = function(n){ return String(n || '').replace(/[\u200b-\u200d\u2060\ufeff]/g, '').replace(/\s+/g, '').toLowerCase(); };
+  function idx(){
+    if (IDX) return IDX; var c = window.UWC_CORE; if (!c) return null;
+    IDX = {act:{}, left:{}};
+    (c.patients || []).forEach(function(p){ IDX.act[p.br + '|' + uwcNm(p.app)] = p; IDX.act[p.br + '|' + uwcNm(p.name)] = p; });
+    (c.left || []).forEach(function(p){ IDX.left[p.br + '|' + uwcNm(p.app)] = p; });
+    return IDX;
+  }
+  /* true = แสดงชื่อนี้: ซ่อนเฉพาะชื่อที่ทะเบียนกลางบอกว่า "ออกแล้ว" ในสาขานั้น (และไม่ Active อยู่) ชื่อที่ทะเบียนไม่รู้จักยังแสดงเหมือนเดิม */
+  window.uwcKeep = function(branch, name){
+    var x = idx(), b = uwcBr(branch); if (!x || !b) return true;
+    var k = b + '|' + uwcNm(name); return !!x.act[k] || !x.left[k];
+  };
+  /* คนไข้ Active ในทะเบียนกลางของสาขานี้ที่ยังไม่มีในรายชื่อ names */
+  window.uwcMissing = function(branch, names){
+    var c = window.UWC_CORE, b = uwcBr(branch); if (!c || !b) return [];
+    var have = {}; (names || []).forEach(function(n){ have[uwcNm(n)] = 1; });
+    return (c.patients || []).filter(function(p){ return p.br === b && !have[uwcNm(p.app)] && !have[uwcNm(p.name)]; });
+  };
+  function saveCore(j){
+    var o = {sub: sub(), t: Date.now(), at: j.at || '', patients: j.patients, left: j.left || []};
+    try{ localStorage.setItem(CK, JSON.stringify(o)); }catch(e){}
+    var was = window.UWC_CORE, same = was && JSON.stringify(was.patients) === JSON.stringify(o.patients) && JSON.stringify(was.left) === JSON.stringify(o.left);
+    window.UWC_CORE = o; IDX = null;
+    if (!same) try{ window.dispatchEvent(new Event('uwc-core')); }catch(e){}
+  }
+  try{ var here = location.pathname.replace(/^\/app\//, '/').split('/')[1]; if (SYS.some(function(x){ return x[0] === here; })) localStorage.setItem('uwc_last_sys', here); }catch(e){}
   var asked = false;
   function refresh(){
     if (asked || !window.UWC_TABS_API) return; asked = true;
     var tok = ''; try{ tok = liff.getIDToken(); }catch(e){} if (!tok) { asked = false; return; }
-    fetch(window.UWC_TABS_API, {method:'POST', body: JSON.stringify({action:'tabs', idToken: tok})})
-      .then(function(r){ return r.json(); }).then(function(j){ if (j && j.ok && j.tabs) uwcTabsSave(j.tabs); }).catch(function(){});
+    var c = window.UWC_CORE, need = !c || c.sub !== sub() || Date.now() - (c.t || 0) > 300000;
+    fetch(window.UWC_TABS_API, {method:'POST', body: JSON.stringify({action: need ? 'core' : 'tabs', idToken: tok})})
+      .then(function(r){ return r.json(); }).then(function(j){
+        if (!j || !j.ok) return;
+        if (j.tabs) uwcTabsSave(j.tabs);
+        if (Array.isArray(j.patients) && j.patients.length) saveCore(j);
+        else if (need && Array.isArray(j.patients)) { try{ localStorage.removeItem(CK); }catch(e){} window.UWC_CORE = null; IDX = null; }
+      }).catch(function(){});
   }
   var tries = 0, iv = setInterval(function(){
     tries++;
@@ -202,7 +254,7 @@ async function start(){
   }catch(e){ $('app').innerHTML = head('กายภาพ U Well Care') + `<main>${errHtml(e)}<button class="btn ghost" onclick="location.reload()">ลองใหม่</button></main>`; }
 }
 function showOpenInLine(mobile){
-  const url = 'https://liff.line.me/' + C.LIFF_ID;
+  const url = uwcLineUrl(C.LIFF_ID);
   $('app').innerHTML = head('กายภาพ U Well Care') + `<main><div class="card"><h2>เปิดผ่านแอป LINE</h2><p style="margin:0;line-height:1.6">${mobile ? 'หน้านี้เปิดอยู่นอกแอป LINE กดปุ่มด้านล่างเพื่อเปิดในแอป LINE แล้วระบบจะเข้าให้เอง' : 'ยังเข้าสู่ระบบ LINE ไม่สำเร็จ กดเปิดในแอป LINE หรือลองเข้าสู่ระบบอีกครั้ง'}</p></div>
   <a class="btn" style="text-decoration:none;margin-top:12px" href="${url}">เปิดในแอป LINE</a>
   <button class="btn ghost" style="margin-top:10px" onclick="lsSet('uwc_physio_login_try',String(Date.now()));liff.login({redirectUri:location.origin+location.pathname})">เข้าสู่ระบบ LINE ในเบราว์เซอร์นี้</button></main>`;

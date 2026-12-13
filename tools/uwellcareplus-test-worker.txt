@@ -1,0 +1,136 @@
+// test.uwellcareplus.com – TEST copy of the new pages: one LINE login, one entry (/app/), one shared patient list (/core/api).
+// Separate Cloudflare Worker (uwellcareplus-test). The live site uwellcareplus.com is NOT touched by this worker.
+// Pages come from the GitHub branch BRANCH (not main), so the live pages stay as they are until this is approved.
+// No secrets here (the repo is public). No resident data in the pages: data only after LINE sign-in, from the Apps Script APIs.
+const BRANCH = 'test-unified';
+const RAW = 'https://raw.githubusercontent.com/thitiwutvaltz-glitch/uwc-cupcheck/' + BRANCH + '/';
+const HOST_KEY = 'https://test.uwellcareplus.com/__core_cache/';
+// One LIFF app for every page, endpoint https://test.uwellcareplus.com/app/ (so LINE never returns people to the site root).
+const SHARED_LIFF = '2012605928-KFzkBtfl';
+const LINE_CHANNEL = '2012605928';
+// APIs: physio / proc / supply use separate TEST deployments (new code); med and feed use their live deployments (unchanged code).
+const SUPPLY_API = 'https://script.google.com/macros/s/AKfycbxVSffX7WHe8CHCtkd9b1Ii67IT-FLxe27dKW4wzSZRYmy3Eo9zm6-rChrt8Ua7uLux/exec';
+const PHYSIO_API = 'https://script.google.com/macros/s/AKfycbz84QzdYnGzxIQSGwCmej9HwcFcL_EZlEzF5j9meYJsxfppebz6gNq35n8iT1HXTBvH/exec';
+const PROC_API = 'https://script.google.com/macros/s/AKfycbz5nAoliKL3jyw6qjUFazDjGPfjjBsBsujKQXsPG3_gmxiN73q43FfVqgAC97Y-oL0I/exec';
+const MED_API = 'https://script.google.com/macros/s/AKfycbxwvHNg8V5eOIS6ChueHOyggEq8qR28GnWPHbJpxdhTkKRgHnhy5Vom-62AjpxO5yuJcg/exec';
+const FEED_API = 'https://script.google.com/macros/s/AKfycbxXBgE2VyVepvo8bMj0PJfuS-3OuqC1MIMyTPbqGUl-_zrnJN8KfUi_mB35ANCu7GGY/exec';
+const CORE_API = '/core/api';
+
+const SAFE = {
+  'x-content-type-options': 'nosniff',
+  'referrer-policy': 'no-referrer',
+  'x-frame-options': 'DENY',
+  'strict-transport-security': 'max-age=31536000',
+  'cache-control': 'no-store',
+};
+const liffUrl = (tab) => 'https://liff.line.me/' + SHARED_LIFF + '/' + (tab ? tab + '/' : '');
+const common = (tab) => `window.UWC_TABS_API = '${CORE_API}'; window.UWC_LIFF_URL = '${liffUrl(tab)}';`;
+const CONFIG = {
+  app: `window.APP_CONFIG = { LIFF_ID: '${SHARED_LIFF}', LIFF_URL: '${liffUrl('')}' }; ${common('')}`,
+  med: `window.CUPCHECK_CONFIG = { LIFF_ID: '${SHARED_LIFF}', API_URL: '${MED_API}' }; ${common('med')}`,
+  physio: `window.PHYSIO_CONFIG = { LIFF_ID: '${SHARED_LIFF}', API_URL: '${PHYSIO_API}' }; ${common('physio')}`,
+  proc: `window.PROC_CONFIG = { LIFF_ID: '${SHARED_LIFF}', API_URL: '${PROC_API}' }; ${common('proc')}`,
+  supply: `window.SUPPLY_CONFIG = { LIFF_ID: '${SHARED_LIFF}', API_URL: '${SUPPLY_API}' }; ${common('supply')}`,
+  feed: `window.FEED_CONFIG = { LIFF_ID: '${SHARED_LIFF}', API_URL: '${FEED_API}' }; ${common('feed')}`,
+};
+const TABS = ['med', 'physio', 'proc', 'supply', 'feed'];
+
+// A small "test" label on every page so nobody mistakes this copy for the real one.
+const BADGE = `<div style="position:fixed;top:6px;right:6px;z-index:2147483647;background:#F59E0B;color:#111;font:600 12px system-ui,sans-serif;padding:3px 9px;border-radius:999px;pointer-events:none;opacity:.92">🧪 ลิงก์ทดสอบ</div>`;
+
+async function page(path) {
+  const r = await fetch(RAW + path + '?v=' + Math.floor(Date.now() / 30000), { cf: { cacheTtl: 0 } });
+  if (!r.ok) return new Response('ชั่วคราวเปิดหน้าไม่ได้ กรุณาลองใหม่', { status: 502, headers: { ...SAFE, 'content-type': 'text/plain; charset=utf-8' } });
+  let h = await r.text();
+  h = h.includes('</body>') ? h.replace('</body>', BADGE + '</body>') : h + BADGE;
+  return new Response(h, { headers: { ...SAFE, 'content-type': 'text/html; charset=utf-8' } });
+}
+const js = (s) => new Response(s, { headers: { ...SAFE, 'content-type': 'application/javascript; charset=utf-8' } });
+
+// ---- /core/api: which systems this LINE account may open + the central registry's Active residents (kept 5 min) ----
+const PTS_FRESH_MS = 5 * 60 * 1000, TABS_FRESH_S = 300;
+const cacheKey = (p) => new Request(HOST_KEY + p);
+async function cGet(p) { try { const r = await caches.default.match(cacheKey(p)); return r ? await r.json() : null; } catch (e) { return null; } }
+async function cPut(p, obj, ttl) {
+  try { await caches.default.put(cacheKey(p), new Response(JSON.stringify(obj), { headers: { 'content-type': 'application/json', 'cache-control': 'max-age=' + ttl } })); } catch (e) {}
+}
+async function sha(s) {
+  const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
+  return [...new Uint8Array(h)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+async function verifyLine(tok) {
+  if (!tok || typeof tok !== 'string' || tok.length > 4000) return null;
+  const k = 'v/' + (await sha(tok)).slice(0, 48);
+  const hit = await cGet(k); if (hit && hit.sub) return hit;
+  const r = await fetch('https://api.line.me/oauth2/v2.1/verify', { method: 'POST', body: new URLSearchParams({ id_token: tok, client_id: LINE_CHANNEL }) });
+  if (!r.ok) return null;
+  const j = await r.json();
+  if (!j.sub) return null;
+  const who = { sub: j.sub };
+  const ttl = Math.max(30, Math.min(900, (j.exp | 0) - Math.floor(Date.now() / 1000)));
+  await cPut(k, who, ttl);
+  return who;
+}
+async function gas(action, tok) {
+  const r = await fetch(SUPPLY_API, { method: 'POST', body: JSON.stringify({ action, idToken: tok }), redirect: 'follow' });
+  const t = await r.text();
+  try { return JSON.parse(t); } catch (e) { return { ok: false, error: 'ระบบยังไม่ตอบ กรุณาลองใหม่' }; }
+}
+async function refreshPts(tok, sub) {
+  const j = await gas('core', tok);
+  if (!j || !j.ok) return null;
+  if (j.tabs) await cPut('t/' + sub, { tabs: j.tabs }, TABS_FRESH_S);
+  if (!Array.isArray(j.patients) || !j.patients.length) return null;
+  const d = { patients: j.patients, left: j.left || [], at: j.at || '', t: Date.now() };
+  await cPut('pts', d, 86400);
+  return d;
+}
+const jres = (o, status) => new Response(JSON.stringify(o), { status: status || 200, headers: { ...SAFE, 'content-type': 'application/json; charset=utf-8' } });
+async function coreApi(request, ctx) {
+  if (request.method !== 'POST') return jres({ ok: false, error: 'POST only' }, 405);
+  let b = {};
+  try { b = JSON.parse(await request.text()); } catch (e) { return jres({ ok: false, error: 'bad request' }, 400); }
+  const who = await verifyLine(b.idToken);
+  if (!who) return jres({ ok: false, error: 'ยืนยันตัวตน LINE ไม่ผ่าน กรุณาปิดแล้วเปิดใหม่', code: 'auth' }, 401);
+  let t = await cGet('t/' + who.sub);
+  if (!t) {
+    const j = await gas('tabs', b.idToken);
+    if (!j || !j.ok || !j.tabs) return jres({ ok: false, error: (j && j.error) || 'ระบบยังไม่ตอบ กรุณาลองใหม่' }, 502);
+    t = { tabs: j.tabs };
+    await cPut('t/' + who.sub, t, TABS_FRESH_S);
+  }
+  if (b.action !== 'core') return jres({ ok: true, tabs: t.tabs });
+  if (!Object.keys(t.tabs).some((k) => t.tabs[k])) return jres({ ok: true, tabs: t.tabs, patients: [], left: [] });
+  let d = await cGet('pts');
+  if (!d) d = await refreshPts(b.idToken, who.sub);
+  else if (Date.now() - d.t > PTS_FRESH_MS && ctx) ctx.waitUntil(refreshPts(b.idToken, who.sub));
+  if (!d) return jres({ ok: false, error: 'ยังโหลดรายชื่อคนไข้ไม่ได้ กรุณาลองใหม่' }, 502);
+  return jres({ ok: true, tabs: t.tabs, patients: d.patients, left: d.left, at: d.at });
+}
+
+const LANDING = `<!DOCTYPE html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>U Well Care · ทดสอบ</title></head>
+<body style="font-family:system-ui,sans-serif;max-width:420px;margin:12vh auto;padding:0 18px;color:#1c2421"><h2>🧪 ลิงก์ทดสอบ U Well Care</h2>
+<p style="color:#4B5551;line-height:1.6">หน้านี้เป็นชุดทดสอบ ยังไม่ใช่ระบบจริง</p>
+<p><a href="/app/" style="display:block;padding:13px;border-radius:12px;background:#1D4ED8;color:#fff;text-align:center;text-decoration:none">เข้าระบบ (ทางเข้าเดียว)</a></p></body></html>`;
+
+export default {
+  async fetch(request, env, ctx) {
+    const url = new URL(request.url);
+    const p = url.pathname;
+    if (p === '/core/api') return coreApi(request, ctx);
+    if (p === '/' && url.searchParams.has('liff.state')) return Response.redirect(url.origin + '/app/' + url.search, 302);
+    if (p === '/') return new Response(LANDING, { headers: { ...SAFE, 'content-type': 'text/html; charset=utf-8' } });
+    if (p === '/app') return Response.redirect(url.origin + '/app/' + url.search, 301);
+    if (p === '/app/' || p === '/app/index.html') return page('app/index.html');
+    if (p === '/app/config.js') return js(CONFIG.app);
+    const m = p.match(/^\/(?:app\/)?(med|physio|proc|supply|feed)(\/(?:index\.html|config\.js)?)?$/i);
+    if (m) {
+      const tab = m[1].toLowerCase(), rest = m[2] || '';
+      // typed links like /physio or /app/physio (no slash) go to the page under /app/
+      if (!p.startsWith('/app/') || rest === '') return Response.redirect(url.origin + '/app/' + tab + '/' + url.search, 301);
+      if (rest === '/config.js') return js(CONFIG[tab]);
+      return page(tab + '/index.html');
+    }
+    return new Response('Not found', { status: 404, headers: SAFE });
+  },
+};
