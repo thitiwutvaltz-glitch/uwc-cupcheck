@@ -1489,7 +1489,7 @@ function asList(){ const t = AS.t, rel = t==='relatives', st = t==='settings';
     (st ? '' : `<div class="rxs"><input id="asq" type="search" placeholder="🔎 ${rel?'ชื่อญาติ / ผู้รับบริการ / ห้อง / เบอร์':'ชื่อยา / ชื่อไทย / ชื่อการค้า / รหัส'}" value="${esc(asQ)}" oninput="asQ=this.value;asRows()"></div>
       <label class="meta" style="display:block;margin:8px 16px"><input type="checkbox" ${asOff?'checked':''} onchange="asOff=this.checked;asRows()"> แสดงรายการที่ปิดใช้แล้วด้วย</label>
       <div style="margin:0 12px"><button class="btn sec2" onclick="asEdit(-1)">＋ ${rel?'เพิ่มญาติ':'เพิ่มยาใหม่ในรายชื่อ'}</button></div>`) +
-    `<div id="asrows"></div><p class="meta" style="margin:14px 16px">${st ? 'แสดงเฉพาะค่าที่คนตั้ง ค่าที่สคริปต์เขียนเองแก้ที่นี่ไม่ได้' : rel ? 'แก้แล้วเห็นในแอประบบยาทันที · ไม่ลบแถว ใช้ "ปิดใช้" แทน · การผูก LINE ของญาติทำผ่านรหัสผูก LINE เหมือนเดิม' : 'ใช้ร่วมทุกสาขา · แก้ชื่อในรายชื่อไม่เปลี่ยนชื่อยาในคำสั่งยาที่บันทึกไว้แล้ว · ไม่ลบแถว ใช้ "ปิดใช้" แทน'}</p>`;
+    `<div id="asrows"></div><p class="meta" style="margin:14px 16px">${st ? 'แสดงเฉพาะค่าที่คนตั้ง ค่าที่สคริปต์เขียนเองแก้ที่นี่ไม่ได้ · ราคากายภาพตั้งที่หน้ากายภาพ แท็บราคา' : rel ? 'แก้แล้วเห็นในแอประบบยาทันที · ไม่ลบแถว ใช้ "ปิดใช้" แทน · การผูก LINE ของญาติทำผ่านรหัสผูก LINE เหมือนเดิม' : 'ใช้ร่วมทุกสาขา · แก้ชื่อในรายชื่อไม่เปลี่ยนชื่อยาในคำสั่งยาที่บันทึกไว้แล้ว · ไม่ลบแถว ใช้ "ปิดใช้" แทน'}</p>`;
   asRows(); }
 function asRows(){ const el = $('asrows'); if (!el) return; const t = AS.t, I = AS.d.items || [], q = asQ.trim().toLowerCase();
   let L = I.map((x, i) => [x, i]);

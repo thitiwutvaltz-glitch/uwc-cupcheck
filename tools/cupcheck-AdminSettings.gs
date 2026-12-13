@@ -15,7 +15,7 @@ var AS_BOOL = {Active:1, CentralStock:1, Consent:1};
 var AS_MAX  = {DrugName:120, Strength:120, Unit:20, ThaiName:120, OtherNames:300, Category:60, Supplier:120,
                Name:120, Relation:60, Phone:200, Phone2:200, Email:120, Roles:120, ConsentDate:10};
 /* ค่าใน Settings ที่ให้แก้จากเว็บ (นอกนั้นสคริปต์เป็นคนเขียน) */
-var AS_SET_OK = /^(AlertDaysDefault|PRNMinQtyDefault|RoundTime_.+|MARKeepDays|ReviewIntervalDefault|PRNOveruse7d|ADLIntervalDays|PDPAVersion|CareConsentVersion|ค่ากายภาพ_.+)$/;
+var AS_SET_OK = /^(AlertDaysDefault|PRNMinQtyDefault|RoundTime_.+|MARKeepDays|ReviewIntervalDefault|PRNOveruse7d|ADLIntervalDays|PDPAVersion|CareConsentVersion)$/;  // ค่ากายภาพ_* ตั้งที่หน้ากายภาพ (แท็บราคา) ไม่แสดงที่นี่ (Note 14/12/2569)
 
 function adminTable_(u, req){
   if (u.StaffID !== 'ADMIN') throw new Error('เมนูนี้สำหรับแอดมิน');
