@@ -59,9 +59,10 @@ function ask(tok, n){
 var ST = new URLSearchParams(location.search).get('liff.state');
 function goState(){ var s = ST || ''; s = s.replace(/^\/app(?=\/)/, ''); location.replace(/^\/[a-z]/i.test(s) ? '/app' + s : '/app/'); }
 function phoneOutside(){ var u = navigator.userAgent; return /iPhone|iPad|iPod|Android/i.test(u) && !/ Line\/|LIFF/i.test(u); }
+function lineUrl(){ var u = C.LIFF_URL || ('https://liff.line.me/' + C.LIFF_ID); return /iPhone|iPad|iPod/i.test(navigator.userAgent) ? u.replace('https://liff.line.me/', 'line://app/') : u; }
 function lineCard(){
   $('box').innerHTML = '<h1>เปิดผ่านแอป LINE</h1><p>หน้านี้เปิดอยู่นอกแอป LINE กดปุ่มเขียวเพื่อเปิดในแอป LINE แล้วระบบจะเข้าให้เอง</p>'
-    + '<a class="b p" style="background:#06C755;border-color:#06C755" href="' + (C.LIFF_URL || ('https://liff.line.me/' + C.LIFF_ID)) + '">เปิดในแอป LINE</a>'
+    + '<a class="b p" style="background:#06C755;border-color:#06C755" href="' + lineUrl() + '">เปิดในแอป LINE</a>'
     + '<button class="b" onclick="liff.login({redirectUri: location.origin + \'/app/\'})">เข้าสู่ระบบ LINE ในเบราว์เซอร์นี้</button>';
 }
 var stT = ST ? setTimeout(goState, 5000) : 0;

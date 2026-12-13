@@ -132,7 +132,8 @@ tr.x td{background:var(--bad-bg)}
   var UB = location.pathname.indexOf('/app/') === 0 ? '/app' : ''; SYS.forEach(function(x){ x[3] = UB + x[3]; });
   /* เปิดนอกแอป LINE บนมือถือ (เช่นพิมพ์ลิงก์เองใน Safari): ให้เปิดในแอป LINE เป็นทางหลัก หรือเข้าสู่ระบบ LINE ในเบราว์เซอร์นี้ · 13/12/2569 */
   window.uwcPhoneOutside = function(){ var u = navigator.userAgent; return /iPhone|iPad|iPod|Android/i.test(u) && !/ Line\/|LIFF/i.test(u); };
-  window.uwcLineUrl = function(own){ return window.UWC_LIFF_URL ? window.UWC_LIFF_URL + location.search : 'https://liff.line.me/' + own; };
+  /* iPhone: เบราว์เซอร์ (โดยเฉพาะ Chrome) มักไม่เด้งเข้าแอป LINE จากลิงก์ liff.line.me แต่ไปหน้า LINE login แทน จึงใช้ line://app/ ที่เปิดแอป LINE ได้ทุกเบราว์เซอร์ */
+  window.uwcLineUrl = function(own){ var u = (window.UWC_LIFF_URL || ('https://liff.line.me/' + own)) + location.search; return /iPhone|iPad|iPod/i.test(navigator.userAgent) ? u.replace('https://liff.line.me/', 'line://app/') : u; };
   window.uwcLineCard = function(title, own){
     var b = 'display:block;width:100%;box-sizing:border-box;margin-top:10px;padding:13px;border-radius:12px;font:inherit;font-size:16px;text-align:center;text-decoration:none;';
     document.body.innerHTML = '<div style="font-family:system-ui,sans-serif;max-width:420px;margin:12vh auto;padding:0 18px;color:#1c2421">'
