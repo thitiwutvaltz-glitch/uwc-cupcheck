@@ -76,16 +76,7 @@ async function feed(path, req) {
 const SHARED_LIFF = '2012605928-4MMJpTA1';
 const LINE_CHANNEL = '2012605928';
 const CORE_API = '/core/api';
-// Inside the LINE app (its LIFF window or its in-app browser, user agent has "Line/" or "LIFF") every page keeps its own LIFF app, as before 13 Dec.
-// The shared LIFF is used only in ordinary browsers (Chrome, Safari), where it gives one login for all pages.
-const inLine = (req) => /\bLIFF\b|\bLine\//i.test((req && req.headers.get('user-agent')) || '');
-const liffFor = (req, own) => inLine(req) ? own : SHARED_LIFF;
-// The shared LIFF's endpoint is the site root. When LINE sends someone back there with liff.state (the page they started on),
-// the root answers with a tiny page that lets the LIFF SDK send them on to that page instead of showing the home page.
-const LIFF_RETURN = `<!DOCTYPE html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>U Well Care</title></head><body style="font-family:sans-serif;text-align:center;padding:40px;color:#555">กำลังเข้าสู่ระบบ...<script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script><script>
-(function(){var go=function(){var s=new URLSearchParams(location.search).get('liff.state')||'';if(!/^\\/[a-z]/i.test(s))s='/app/';location.replace(s);};
-var t=setTimeout(go,6000);try{liff.init({liffId:'${SHARED_LIFF}'}).then(function(){setTimeout(function(){clearTimeout(t);go();},1500);}).catch(function(){clearTimeout(t);go();});}catch(e){clearTimeout(t);go();}})();
-</script></body></html>`;
+const liffFor = (req, own) => /\bLIFF\b/i.test((req && req.headers.get('user-agent')) || '') ? own : SHARED_LIFF;
 const APP_SRC = 'https://thitiwutvaltz-glitch.github.io/uwc-cupcheck/app/index.html';
 const APP_CONFIG = `window.APP_CONFIG = { LIFF_ID: '${SHARED_LIFF}' }; window.UWC_TABS_API = '${CORE_API}';`;
 const PTS_FRESH_MS = 5 * 60 * 1000, TABS_FRESH_S = 300;
@@ -237,7 +228,6 @@ export default {
     const url = new URL(request.url);
     const raw = url.pathname;
     if (raw === '/core/api') return coreApi(request, ctx);
-    if (raw === '/' && url.searchParams.has('liff.state')) return new Response(LIFF_RETURN, { headers: { ...SAFE, 'content-type': 'text/html; charset=utf-8' } });
     if (raw === '/app') return Response.redirect(url.origin + '/app/' + url.search, 301);
     if (raw === '/app/' || raw === '/app/index.html') return appPage();
     if (raw === '/app/config.js') return new Response(APP_CONFIG, { headers: { ...SAFE, 'content-type': 'application/javascript; charset=utf-8' } });
