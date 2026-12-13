@@ -67,5 +67,5 @@ function msDay_(v){
   if (m) return m[3] + '-' + msPad_(m[1]) + '-' + msPad_(m[2]);
   m = s.match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[1] + '-' + m[2] + '-' + m[3] : '';
 }
-function msHM_(v){ if (v instanceof Date) return msPad_(v.getHours()) + ':' + msPad_(v.getMinutes());   // ช่องเวลาอย่างเดียว (ปี 1899) ใช้ formatDate แล้วนาทีเพี้ยน var m = String(v || '').match(/(\d{1,2}):(\d{2})/); return m ? msPad_(m[1]) + ':' + m[2] : ''; }
+function msHM_(v){ if (v instanceof Date) return msPad_(v.getHours()) + ':' + msPad_(v.getMinutes()); var m = String(v || '').match(/(\d{1,2}):(\d{2})/); return m ? msPad_(m[1]) + ':' + m[2] : ''; }   // ช่องเวลาอย่างเดียว (ปี 1899) ใช้ getHours เพราะ formatDate ทำนาทีเพี้ยน
 function msAddDay_(ymd, n){ var d = new Date(Number(ymd.slice(0,4)), Number(ymd.slice(5,7)) - 1, Number(ymd.slice(8,10)) + n); return d.getFullYear() + '-' + msPad_(d.getMonth() + 1) + '-' + msPad_(d.getDate()); }
