@@ -3,7 +3,7 @@
 // Live since 13 Dec 2026 (Note approved after testing on test.uwellcareplus.com). Before: version db6a7844 (12 Dec code).
 // Pages are read from one fixed, tested commit of the GitHub repo (PAGES_SHA), so nothing changes until this worker is redeployed.
 // No secrets here (the repo is public). No resident data in the pages: data only after LINE sign-in, from the Apps Script APIs.
-const PAGES_SHA = '3259657192c20a57e69b65294a423709eaeda11e'; // 13/12/69 22:2x: 99658c0 + fewer permission checks (365a495, 725e739); rollback worker 2b610293
+const PAGES_SHA = '06b8343f15d9a9de9ddbcce4b17a7882b5460d69'; // 14/12/69 00:2x: fd3ed65 + same drug at several times/doses, grouped receive (#33), Note tested on test; rollback PAGES_SHA = fd3ed65666b9f943741836364fe08d0977b9284d
 const RAW = 'https://raw.githubusercontent.com/thitiwutvaltz-glitch/uwc-cupcheck/' + PAGES_SHA + '/';
 const HOST_KEY = 'https://uwellcareplus.com/__core_cache/';
 // One LIFF app for /app/ pages, endpoint https://uwellcareplus.com/app/ (so LINE never returns people to the home page).
