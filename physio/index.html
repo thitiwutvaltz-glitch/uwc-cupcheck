@@ -39,51 +39,12 @@
     try{ if (localStorage.getItem(k) === v) return; localStorage.setItem(k, v); }catch(e){}
     uwcTabsPaint();
   };
-  /* รายชื่อคนไข้ชุดเดียวกันทุกระบบ (ทะเบียนกลาง: Active + ออกแล้ว) เก็บในเครื่อง ถามใหม่ไม่เกินทุก 5 นาที · 13/12/2569 */
-  var CK = 'uwc_core_v1', IDX = null;
-  function core(){ try{ var c = JSON.parse(localStorage.getItem(CK) || 'null'); return c && c.patients ? c : null; }catch(e){ return null; } }
-  window.UWC_CORE = core();
-  var BRC = {'victory':'VIC','vic':'VIC','อนุสาวรีย์':'VIC','srinakarin':'SRI','sri':'SRI','ศรีนครินทร์':'SRI','rama3':'RM3','rama 3':'RM3','rm3':'RM3','พระราม 3':'RM3','พระราม3':'RM3'};
-  window.uwcBr = function(b){ return BRC[String(b || '').trim().toLowerCase()] || ''; };
-  window.uwcNm = function(n){ return String(n || '').replace(/[\u200b-\u200d\u2060\ufeff]/g, '').replace(/\s+/g, '').toLowerCase(); };
-  function idx(){
-    if (IDX) return IDX; var c = window.UWC_CORE; if (!c) return null;
-    IDX = {act:{}, left:{}};
-    (c.patients || []).forEach(function(p){ IDX.act[p.br + '|' + uwcNm(p.app)] = p; IDX.act[p.br + '|' + uwcNm(p.name)] = p; });
-    (c.left || []).forEach(function(p){ IDX.left[p.br + '|' + uwcNm(p.app)] = p; });
-    return IDX;
-  }
-  /* true = แสดงชื่อนี้: ซ่อนเฉพาะชื่อที่ทะเบียนกลางบอกว่า "ออกแล้ว" ในสาขานั้น (และไม่ Active อยู่) ชื่อที่ทะเบียนไม่รู้จักยังแสดงเหมือนเดิม */
-  window.uwcKeep = function(branch, name){
-    var x = idx(), b = uwcBr(branch); if (!x || !b) return true;
-    var k = b + '|' + uwcNm(name); return !!x.act[k] || !x.left[k];
-  };
-  /* คนไข้ Active ในทะเบียนกลางของสาขานี้ที่ยังไม่มีในรายชื่อ names */
-  window.uwcMissing = function(branch, names){
-    var c = window.UWC_CORE, b = uwcBr(branch); if (!c || !b) return [];
-    var have = {}; (names || []).forEach(function(n){ have[uwcNm(n)] = 1; });
-    return (c.patients || []).filter(function(p){ return p.br === b && !have[uwcNm(p.app)] && !have[uwcNm(p.name)]; });
-  };
-  function saveCore(j){
-    var o = {sub: sub(), t: Date.now(), at: j.at || '', patients: j.patients, left: j.left || []};
-    try{ localStorage.setItem(CK, JSON.stringify(o)); }catch(e){}
-    var was = window.UWC_CORE, same = was && JSON.stringify(was.patients) === JSON.stringify(o.patients) && JSON.stringify(was.left) === JSON.stringify(o.left);
-    window.UWC_CORE = o; IDX = null;
-    if (!same) try{ window.dispatchEvent(new Event('uwc-core')); }catch(e){}
-  }
-  try{ var here = location.pathname.split('/')[1]; if (SYS.some(function(x){ return x[0] === here; })) localStorage.setItem('uwc_last_sys', here); }catch(e){}
   var asked = false;
   function refresh(){
     if (asked || !window.UWC_TABS_API) return; asked = true;
     var tok = ''; try{ tok = liff.getIDToken(); }catch(e){} if (!tok) { asked = false; return; }
-    var c = window.UWC_CORE, need = !c || c.sub !== sub() || Date.now() - (c.t || 0) > 300000;
-    fetch(window.UWC_TABS_API, {method:'POST', body: JSON.stringify({action: need ? 'core' : 'tabs', idToken: tok})})
-      .then(function(r){ return r.json(); }).then(function(j){
-        if (!j || !j.ok) return;
-        if (j.tabs) uwcTabsSave(j.tabs);
-        if (Array.isArray(j.patients) && j.patients.length) saveCore(j);
-        else if (need && Array.isArray(j.patients)) { try{ localStorage.removeItem(CK); }catch(e){} window.UWC_CORE = null; IDX = null; }
-      }).catch(function(){});
+    fetch(window.UWC_TABS_API, {method:'POST', body: JSON.stringify({action:'tabs', idToken: tok})})
+      .then(function(r){ return r.json(); }).then(function(j){ if (j && j.ok && j.tabs) uwcTabsSave(j.tabs); }).catch(function(){});
   }
   var tries = 0, iv = setInterval(function(){
     tries++;
