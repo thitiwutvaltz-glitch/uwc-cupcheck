@@ -117,6 +117,28 @@ tr.x td{background:var(--bad-bg)}
 .camov .shut{width:72px;height:72px;border-radius:50%;border:5px solid #fff!important;background:#ddd!important}
 .camov .cmsg{color:#fff;text-align:center;padding:8px;font-size:14px}
 .camov .camliff{margin-top:10px;padding:10px 14px;border:0;border-radius:10px;background:#06c755;color:#fff;font-size:16px;font-weight:600}
+@page{size:A4 portrait;margin:9mm 10mm}
+.ms{font-family:Sarabun,'Noto Sans Thai',sans-serif;color:#111;font-size:13px;background:#fff;break-after:page;page-break-after:always}
+.ms:last-child{break-after:auto;page-break-after:auto}
+.ms .tt{border:2px solid #111;text-align:center;font-weight:700;font-size:15px;padding:3px;margin-bottom:8px}
+.ms .nm{display:flex;gap:18px;margin:0 0 6px}.ms u{text-decoration:none;border-bottom:1px dotted #111;padding:0 4px;font-weight:700}
+.ms table{border-collapse:collapse;width:100%}.ms th,.ms td{border:1.3px solid #111}
+.ms th{font-size:13px;padding:4px;color:#111;font-weight:700;background:#fff;text-align:center;text-transform:none;letter-spacing:0}.ms th.tm,.ms td.tm{width:62px;text-align:center}.ms th.ss,.ms td.ss{width:150px}
+.ms td{height:22mm;vertical-align:middle}.ms td.rx{padding:3px 8px;font-size:14px}.ms td.rx div{font-size:12.5px;margin-top:2px}
+.ms td.tm{font-size:14px;font-weight:700}.ms td.ss{padding:2px 6px;font-size:11.5px;line-height:1.9}
+.ms tr.stp td.rx b,.ms tr.stp td.rx div{text-decoration:line-through;text-decoration-color:#c00;color:#555}.ms .sp{color:#c00}
+.ms .ft{display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:12.5px}
+.ms .bx{display:inline-block;width:13px;height:13px;border:1.3px solid #111;text-align:center;line-height:12px;font-size:11px;vertical-align:-2px}
+.ms .no{border:2px solid #111;padding:2px 10px;font-weight:700}.ms .pr{font-size:9.5px;color:#666;margin-top:6px}
+@media print{.ms{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+#msv{position:fixed;inset:0;z-index:50;background:#e9edf2;overflow:auto;-webkit-overflow-scrolling:touch}
+#msv .bar{position:sticky;top:0;z-index:2;display:flex;gap:8px;align-items:center;background:var(--pri);color:#fff;padding:10px 12px}
+#msv .bar b{flex:1;font-size:15px}#msv .bar button{border:0;border-radius:10px;padding:9px 14px;font:inherit;font-weight:700;font-size:15px;cursor:pointer}
+#msv .bar .pr{background:#fff;color:var(--pri)}#msv .bar .cl{background:rgba(255,255,255,.2);color:#fff}
+#msv .hint{font-size:13px;color:#475467;padding:8px 14px 0;max-width:760px;margin:0 auto}
+#msv .pages{padding:10px 0 40px}#msv .ms{width:190mm;min-height:270mm;margin:10px auto;padding:9mm 10mm;box-shadow:0 1px 6px rgba(0,0,0,.18)}
+@media (max-width:760px){#msv .pages{zoom:.48}}
+@media print{body>*:not(#msv){display:none!important}#msv{position:static;overflow:visible;background:#fff}#msv .bar,#msv .hint{display:none}#msv .pages{zoom:1;padding:0}#msv .ms{width:auto;min-height:0;margin:0;padding:0;box-shadow:none}}
 </style>
 </head>
 <body>
@@ -324,7 +346,7 @@ function showGuide(){
   <div class="bottom"><button class="btn main" onclick="pickMode()">‹ กลับเมนู</button></div>`;
   window.scrollTo(0,0);
 }
-function pickMode(){ WCUR = ''; setTimeout(mPrefetch, 300); $('app').innerHTML = head('ระบบยา U Well Care', BTH() + ' · วันนี้') + `<div class="brbar" onclick="mBranch()">📍 <b>${esc(BTH())}</b> <span>เปลี่ยนสาขา ▾</span></div><div class="sec"><button class="btn ghost" style="width:100%;margin-bottom:12px" onclick="showGuide()">📖 0 · คู่มือการใช้งาน</button><h2>รอบถ้วยยา (ทำตามลำดับ)</h2><button class="btn main" style="margin-bottom:10px" onclick="setMode('prep',1)">① จัดยาใส่ถ้วย <small style="font-weight:400">· พยาบาลคนที่ 1</small></button><button class="btn main" style="margin-bottom:6px" onclick="setMode('check',1)">② ตรวจนับถ้วยยา <small style="font-weight:400">· พยาบาลคนที่ 2</small></button><button class="btn main" style="margin:4px 0 14px" onclick="setMode('recv',1)">③ รับถ้วยไปให้ยา <small style="font-weight:400">· NA</small></button><h2>งานอื่น</h2><button class="btn main" style="background:#2563a8" onclick="setMode('rx',1)">💊 ยาจากญาติ <small style="font-weight:400">· เติมยา · ยาใหม่ · หมอเปลี่ยนวิธีกิน</small></button><h2 style="margin-top:16px">งานพยาบาล</h2><button class="btn main" style="background:#0f7b6c;margin-bottom:8px" onclick="nfList()">📋 แฟ้มผู้รับบริการ / ADL <small style="font-weight:400">· เซ็นยินยอม</small></button><button class="btn main" style="background:#0f7b6c;margin-bottom:8px" onclick="nfRecon()">🏥 กลับจาก รพ. <small style="font-weight:400">· รอตรวจยืนยัน</small></button><button class="btn main" style="background:#0f7b6c" onclick="nfMis()">⚖️ ยอดนับไม่ตรง <small style="font-weight:400">· นับซ้ำ / ปิดรายการ</small></button><h2 style="margin-top:16px">ดูข้อมูล (เมนูจากแอประบบยา)</h2><button class="btn ghost" style="width:100%" onclick="openViews()">📊 ยาใกล้หมด · ยอดไม่ตรง · กลับจาก รพ. · ADL · อื่นๆ</button><p class="meta">เปลี่ยนสาขาได้จากแถบด้านบน ทั้งหน้านี้และหน้ารายชื่อ · รุ่น 13/12 งานพยาบาล${camTag()}</p></div>`; }
+function pickMode(){ WCUR = ''; setTimeout(mPrefetch, 300); $('app').innerHTML = head('ระบบยา U Well Care', BTH() + ' · วันนี้') + `<div class="brbar" onclick="mBranch()">📍 <b>${esc(BTH())}</b> <span>เปลี่ยนสาขา ▾</span></div><div class="sec"><button class="btn ghost" style="width:100%;margin-bottom:12px" onclick="showGuide()">📖 0 · คู่มือการใช้งาน</button><h2>รอบถ้วยยา (ทำตามลำดับ)</h2><button class="btn main" style="margin-bottom:10px" onclick="setMode('prep',1)">① จัดยาใส่ถ้วย <small style="font-weight:400">· พยาบาลคนที่ 1</small></button><button class="btn main" style="margin-bottom:6px" onclick="setMode('check',1)">② ตรวจนับถ้วยยา <small style="font-weight:400">· พยาบาลคนที่ 2</small></button><button class="btn main" style="margin:4px 0 14px" onclick="setMode('recv',1)">③ รับถ้วยไปให้ยา <small style="font-weight:400">· NA</small></button><h2>งานอื่น</h2><button class="btn main" style="background:#2563a8" onclick="setMode('rx',1)">💊 ยาจากญาติ <small style="font-weight:400">· เติมยา · ยาใหม่ · หมอเปลี่ยนวิธีกิน</small></button><h2 style="margin-top:16px">งานพยาบาล</h2><button class="btn main" style="background:#0f7b6c;margin-bottom:8px" onclick="nfList()">📋 แฟ้มผู้รับบริการ / ADL <small style="font-weight:400">· เซ็นยินยอม</small></button><button class="btn main" style="background:#0f7b6c;margin-bottom:8px" onclick="nfRecon()">🏥 กลับจาก รพ. <small style="font-weight:400">· รอตรวจยืนยัน</small></button><button class="btn main" style="background:#0f7b6c" onclick="nfMis()">⚖️ ยอดนับไม่ตรง <small style="font-weight:400">· นับซ้ำ / ปิดรายการ</small></button><h2 style="margin-top:16px">ดูข้อมูล (เมนูจากแอประบบยา)</h2><button class="btn ghost" style="width:100%" onclick="openViews()">📊 ยาใกล้หมด · ยอดไม่ตรง · กลับจาก รพ. · ADL · อื่นๆ</button><p class="meta">เปลี่ยนสาขาได้จากแถบด้านบน ทั้งหน้านี้และหน้ารายชื่อ · รุ่น 13/12 งานพยาบาล · พิมพ์ MedSheet${camTag()}</p></div>`; }
 /* เปลี่ยนสาขาจากเมนูหลัก (12/12/2569) ให้เหมือนหน้าหัตถการ */
 async function mBranch(){ if (busy) return; const nb = await pickBranch(); if (!nb) return; BRANCH = nb; lsSet('uwc_branch', nb); cups = []; RXR = []; lastErr = ''; pickMode(); }
 /* เร็วขึ้น (12/12/2569): ตอนเปิดเมนูหลัก โหลดรายการ ② ③ และรายชื่อยาจากญาติไว้ล่วงหน้า (อ่านอย่างเดียว) เปิดแล้วขึ้นทันที */
@@ -396,7 +418,31 @@ function renderRx(){ const w = work; if (!w || !w.rx) return; const v = w.view||
       <button class="m2" onclick="nmOpen()"><span class="ic">➕</span><span><b>ยาใหม่</b><small>ยาที่ยังไม่มีในรายการ</small></span></button>
       <button class="m3" onclick="rxGo('pick')"><span class="ic">✏️</span><span><b>หมอเปลี่ยนวิธีกิน / ขนาด</b><small>ยาเดิม เปลี่ยนมื้อหรือจำนวน</small></span></button>
       <button class="m4" onclick="rxGo('fix')"><span class="ic">↩️</span><span><b>แก้รายการที่บันทึกผิด</b><small>ยกเลิกรับยา · หยุดยาที่เพิ่มผิด · ดูรูป</small></span>${nFix?`<span class="cnt">${nFix}</span>`:''}</button>
-    </div><div class="sec" style="cursor:pointer;display:flex;align-items:center" onclick="rxGo('all')"><div style="flex:1"><b>💊 ดูยาทั้งหมด</b><div class="meta">${w.meds.length} ตัว · วิธีกิน · ยอดคงเหลือ</div></div><span style="font-size:24px;color:#98a2b3">›</span></div><div style="height:30px"></div>`; }
+    </div><div class="sec" style="cursor:pointer;display:flex;align-items:center" onclick="rxGo('all')"><div style="flex:1"><b>💊 ดูยาทั้งหมด</b><div class="meta">${w.meds.length} ตัว · วิธีกิน · ยอดคงเหลือ</div></div><span style="font-size:24px;color:#98a2b3">›</span></div><div class="sec" style="cursor:pointer;display:flex;align-items:center" onclick="msOpen()"><div style="flex:1"><b>🖨️ พิมพ์ Medication Sheet</b><div class="meta">ใบรายการยา · เวลา · start/stop แทนการเขียนมือ</div></div><span style="font-size:24px;color:#98a2b3">›</span></div><div style="height:30px"></div>`; }
+// msHtml(d): หน้า "Medication Sheet" ตามฟอร์มกระดาษ U Well Care จากผลของ api('medSheet') · 10 แถวต่อแผ่น
+function msEsc(s){ return String(s==null?'':s).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function msTh(ymd){ const p = String(ymd||'').split('-'); return p.length===3 ? Number(p[2]) + '/' + Number(p[1]) + '/' + String(Number(p[0])+543).slice(2) : ''; }
+function msHtml(d, perPage){
+  const e = msEsc, r = d.resident, P = perPage || 10, meds = d.meds.slice(), pages = [];
+  for (let i=0; i<Math.max(1, meds.length); i+=P) pages.push(meds.slice(i, i+P));
+  const alg = r.allergy ? `<span class="bx on">✓</span> แพ้ยา <u>${e(r.allergy)}</u>` : `<span class="bx${r.noAllergy?' on':''}">${r.noAllergy?'✓':''}</span> ปฏิเสธการแพ้ยา &nbsp;&nbsp; <span class="bx"></span> แพ้ยา ........................................................................`;
+  return pages.map((pg, pi) => {
+    let rows = pg.map(m => `<tr class="${m.stop?'stp':''}"><td class="rx"><b>${e(m.drug)}${m.strength?' ('+e(m.strength)+')':''}</b><div>${e(m.how)}</div></td><td class="tm">${e(m.time)}</td><td class="ss"><div>start <b>${e(msTh(m.start))}</b></div><div>stop <b class="sp">${e(msTh(m.stop))}</b></div></td></tr>`).join('');
+    for (let k=pg.length; k<P; k++) rows += '<tr><td class="rx"></td><td class="tm"></td><td class="ss"><div>start ..................</div><div>stop ...................</div></td></tr>';
+    return `<section class="ms"><div class="tt">Medication Sheet ศูนย์ดูแลผู้สูงอายุ Uwellcare Nursing Home</div>
+      <div class="nm"><span>ชื่อ - สกุล <u>${e(r.name)}</u></span><span>ห้อง <u>${e(r.room||'-')}</u></span>${r.age?`<span>อายุ <u>${e(r.age)}</u></span>`:''}<span>สาขา <u>${e(d.branchTh)}</u></span></div>
+      <table><tr><th>รายการยาและวิธีใช้</th><th class="tm">เวลา</th><th class="ss">${e(msTh(d.today))}</th></tr>${rows}</table>
+      <div class="ft"><div>${alg}</div><div class="no">MedSheet แผ่นที่ <b>${pi+1}/${pages.length}</b></div></div>
+      <div class="pr">พิมพ์จากระบบยา ${e(msTh(d.printedAt.slice(0,10)))} ${e(d.printedAt.slice(11))}${d.printedBy?' โดย '+e(d.printedBy):''} · ยาที่หยุดแล้ว (ขีดฆ่า) แสดงย้อนหลัง ${d.stopDays} วัน</div></section>`;
+  }).join('');
+}
+async function msOpen(){ const w = work; if (!w || !w.res || busy) return; busy = true; loading('กำลังทำ Medication Sheet…');
+  try{ const d = await api('medSheet',{residentId:w.res.id}); busy = false; lastErr = ''; renderRx();
+    let v = $('msv'); if (!v){ v = document.createElement('div'); v.id = 'msv'; document.body.appendChild(v); }
+    v.innerHTML = `<div class="bar"><b>Medication Sheet · ${esc(d.resident.name)}</b><button class="pr" onclick="window.print()">🖨️ พิมพ์ / PDF</button><button class="cl" onclick="msClose()">ปิด</button></div><div class="hint">ข้อมูลจากระบบยา ณ ตอนนี้ · ยาที่หยุดภายใน ${d.stopDays} วันแสดงแบบขีดฆ่า · ถ้ากดพิมพ์ในแอป LINE ไม่ได้ ให้เปิดหน้านี้ในคอมพิวเตอร์ที่ต่อเครื่องพิมพ์</div><div class="pages">${msHtml(d)}</div>`;
+    v.style.display = ''; v.scrollTop = 0; }
+  catch(e){ busy = false; lastErr = e.message; renderRx(); } }
+function msClose(){ const v = $('msv'); if (v){ v.style.display = 'none'; v.innerHTML = ''; } }
 function rxMedLine(m, js){ return `<div class="rxm${m.low?' low':''}"${js?` style="cursor:pointer" onclick="${js}"`:''}><div class="rxh"><div style="flex:1;min-width:0"><div class="nm">${esc(m.name)}</div><div class="mt">${esc(m.dose||'')}${m.storage==='หัวเตียง'?' · <b>หัวเตียง</b>':''}${m.type==='PRN'?' · PRN':''}</div></div>${js?'<span style="font-size:24px;color:#98a2b3;align-self:center">›</span>':rxBalBox(m)}</div></div>`; }
 function renderRxAll(){ const w = work;
   $('app').innerHTML = rxHead('💊 ยาทั้งหมด', `${esc(w.res.name)} · ${w.meds.length} ตัว`) + errBox() + (w.meds.map(m=>rxMedLine(m)).join('') || '<div class="sec">ยังไม่มียาในรายการ</div>') + '<div style="height:30px"></div>'; }
