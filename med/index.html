@@ -774,11 +774,11 @@ const VT = {
   recvWeek: i => `<div class="wvc"><div class="rt"><b>+${esc(i.qty)}</b></div><div class="nm">${esc(i.drug)}</div><div class="mt">${esc(i.res)} · ห้อง ${vN(i.room)} · ${esc(i.at)} · ${esc(i.by||'')}</div></div>`,
   adl: i => `<div class="wvc"><div class="rt"><span class="pill ${i.status==='ใกล้ครบรอบ'?'warn':'bad'}">${esc(i.status)}</span></div><div class="nm">${esc(i.res)} · ห้อง ${vN(i.room)}</div><div class="mt">${i.last?'ประเมินล่าสุด '+esc(i.last)+' · ครบรอบ '+esc(i.due)+(i.score!==''?' · คะแนน '+esc(i.score):'')+(i.group?' · '+esc(i.group):''):'ยังไม่มีผลประเมิน'}</div></div>`,
   lost: i => `<div class="wvc"><div class="rt"><span class="pill warn">${esc(i.type)}</span></div><div class="nm">${esc(i.drug)}</div><div class="mt">${esc(i.res)} · ห้อง ${vN(i.room)} · ${vN(i.qty)}<br>${esc(i.at)} · ${esc(i.by||'')}${i.note?' · '+esc(i.note):''}</div></div>`,
-  purchases: i => `<div class="wvc"><div class="rt"><b>${vN(i.amount)} ฿</b></div><div class="nm">${esc(i.drug)} ×${vN(i.qty)} ${esc(i.unit||'')}</div><div class="mt">${esc(i.res||'-')} · ห้อง ${vN(i.room)} · ${esc(i.date)} · ${esc(i.by||'')}</div></div>`,
-  billing: i => `<div class="wvc"><div class="rt"><b>${vN(i.total)} ฿</b><div class="meta">${esc(i.month)}</div></div><div class="nm">ห้อง ${vN(i.room)} · ${esc(i.res)}</div><div class="mt" style="white-space:pre-line">${esc(i.items)}</div></div>`,
+  purchases: i => `<div class="wvc"><div class="rt"><b>${vN(i.amount)} ฿</b>${(WVM||{}).admin && i.id ? `<button class="btn ghost" style="font-size:13px;padding:6px 9px;width:auto;margin-top:4px;display:block" onclick="afPEdit('${esc(i.id)}','purchases')">✏️ แก้</button>` : ''}</div><div class="nm">${esc(i.drug)} ×${vN(i.qty)} ${esc(i.unit||'')}</div><div class="mt">${esc(i.res||'-')} · ห้อง ${vN(i.room)} · ${esc(i.date)} · ${esc(i.by||'')}</div></div>`,
+  billing: i => `<div class="wvc"><div class="rt"><b>${vN(i.total)} ฿</b><div class="meta">${esc(i.month)}</div>${(WVM||{}).admin && i.rid ? `<button class="btn ghost" style="font-size:13px;padding:6px 9px;width:auto;margin-top:4px" onclick="afBill('${esc(i.rid)}','${esc(i.month)}','${esc(i.res)}')">✏️ แก้</button>` : ''}</div><div class="nm">ห้อง ${vN(i.room)} · ${esc(i.res)}</div><div class="mt" style="white-space:pre-line">${esc(i.items)}</div></div>`,
   central: i => `<div class="wvc"><div class="rt"><span class="pill ${i.status==='ปกติ'?'ok':'warn'}">${esc(i.status||'-')}</span><div class="meta">เหลือ ${vN(i.bal)} · สั่งเมื่อ ≤ ${vN(i.reorder)}</div></div><div class="nm">${esc(i.drug)}</div><div class="mt">${esc(i.code)}${i.expiry?' · ล็อตใกล้หมดอายุ '+esc(i.expiry):''}</div></div>`,
   centralTxn: i => `<div class="wvc"><div class="rt"><b>${vN(i.qty)}</b></div><div class="nm">${esc(i.drug)} · ${esc(i.type)}</div><div class="mt">${esc(i.at)} · ${esc(i.by||'')}${i.res?' · ให้ '+esc(i.res):''}${i.lot?' · ล็อต '+esc(i.lot):''}</div></div>`,
-  review: i => `<div class="wvc"><div class="rt"><span class="pill ${Number(i.overdue)>0?'bad':'warn'}">${Number(i.overdue)>0?'เลย '+esc(i.overdue)+' วัน':'ครบ '+esc(i.next)}</span></div><div class="nm">${esc(i.res)}</div><div class="mt">${esc(i.reasons||'')}</div></div>`
+  review: i => `<div class="wvc"><div class="rt"><span class="pill ${Number(i.overdue)>0?'bad':'warn'}">${Number(i.overdue)>0?'เลย '+esc(i.overdue)+' วัน':'ครบ '+esc(i.next)}</span>${(WVM||{}).admin && i.rid ? `<button class="btn ghost" style="font-size:13px;padding:6px 9px;width:auto;margin-top:4px;display:block" onclick="afRev('${esc(i.rid)}')">✅ ทบทวนแล้ว</button>` : ''}</div><div class="nm">${esc(i.res)}</div><div class="mt">${esc(i.reasons||'')}</div></div>`
 };
 const VG = {recvHist:'date', low:'status', watch:'group', billing:'month', bedside:'zone', adl:'status'};
 function vListHtml(id, items){ const gk = VG[id], t = VT[id]; let last = null, html = '';
@@ -794,7 +794,7 @@ function vRender(id, items, note){ const v = ((WVM||{}).views||[]).find(x=>x.id=
   WVI = {id, items, all, note};
   const tools = id==='recvHist' ? `<div class="sec" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn ${WVD===30?'main':'ghost'}" style="width:auto;padding:8px 14px" onclick="vDays(30)">30 วัน</button><button class="btn ${WVD===90?'main':'ghost'}" style="width:auto;padding:8px 14px" onclick="vDays(90)">90 วัน</button><input id="wvq" class="rxn" style="flex:1;min-width:160px;margin:0" placeholder="ค้นหา ชื่อคนไข้ ห้อง ยา หรือคนรับ" value="${esc(WVQ)}" oninput="WVQ=this.value;$('wvlist').innerHTML=vListHtml('recvHist',WVI.items)"></div>` : '';
   $('app').innerHTML = vHead(esc(v.name), BTH() + ' · ' + items.length + ' รายการ' + (note?' · '+note:''), 'openViews()') + `<div class="brbar" onclick="vBranch('${esc(id)}')">📍 <b>${esc(BTH())}</b> <span>เปลี่ยนสาขา ▾</span></div>` + errBox() +
-    tools + `<div id="wvlist">${vListHtml(id, items)}</div>` + (hid ? `<p class="meta" style="text-align:center;padding:6px 12px">${WVALL ? 'รวมคนที่ไม่ได้อยู่ในทะเบียนกลาง (ออกแล้ว/จอง/ทดสอบ) ' + hid + ' รายการ' : 'ซ่อนรายการของคนที่ไม่ได้อยู่ตอนนี้ ' + hid + ' รายการ'} · <a href="#" onclick="WVALL=!WVALL;vRender(WVI.id,WVI.all,WVI.note);return false">${WVALL ? 'ซ่อน' : 'แสดง'}</a></p>` : '') + `<div class="sec"><button class="btn sec2" onclick="openView('${esc(id)}',1)">↻ โหลดใหม่</button></div>`; }
+    afBtn(id) + tools + `<div id="wvlist">${vListHtml(id, items)}</div>` + (hid ? `<p class="meta" style="text-align:center;padding:6px 12px">${WVALL ? 'รวมคนที่ไม่ได้อยู่ในทะเบียนกลาง (ออกแล้ว/จอง/ทดสอบ) ' + hid + ' รายการ' : 'ซ่อนรายการของคนที่ไม่ได้อยู่ตอนนี้ ' + hid + ' รายการ'} · <a href="#" onclick="WVALL=!WVALL;vRender(WVI.id,WVI.all,WVI.note);return false">${WVALL ? 'ซ่อน' : 'แสดง'}</a></p>` : '') + `<div class="sec"><button class="btn sec2" onclick="openView('${esc(id)}',1)">↻ โหลดใหม่</button></div>`; }
 function vDays(n){ if (WVD===n) return; WVD = n; openView('recvHist'); }
 function vPhotos(txnId){ const t = ((WVI||{}).items||[]).find(x=>x.id===txnId); if (!t) return;
   openModal(`<h3>📷 ${esc(String(t.drug||'').replace(/\s+null$/,''))}</h3><p class="meta" style="margin:0">${esc(t.res)} · ${esc(vDay(String(t.at).slice(0,10)) + ' ' + String(t.at).slice(11,16))} · รับ ${esc(t.qty)} · ${esc(t.by||'')}${t.cancelled?' · ยกเลิกแล้ว':''}</p><div style="max-height:65vh;overflow:auto">${t.photos.map(phImg).join('')}</div><div class="acts"><button class="btn ghost" onclick="closeModal()">ปิด</button></div>`);
@@ -804,6 +804,108 @@ async function openView(id, force){ const br = BRANCH, k = vKey(br, id), cur = k
   else loading();
   try{ const r = await vFetch(id, br); if (WCUR!==cur) return; lastErr=''; const y = window.scrollY, ae = document.activeElement && document.activeElement.id==='wvq'; vRender(id, r.items); if (ae && $('wvq')){ const q = $('wvq'); q.focus(); q.setSelectionRange(q.value.length, q.value.length); } if (c) window.scrollTo(0,y); else window.scrollTo(0,0); }
   catch(e){ if (WCUR!==cur) return; lastErr = e.message; vRender(id, c ? c.items : []); if (!c) window.scrollTo(0,0); } }
+
+/* ---------- ✏️ ฟอร์มแอดมิน (14/12/2569): ซื้อยาให้คนไข้ · สต็อกยากลาง รับเข้า/จ่ายออก · แจ้งยาหาย/งดยา · แพทย์สั่งหยุดยา
+   เขียนตารางเดียวกับแอประบบยา (Purchases / CentralTxn / Transactions / Medications) หลังบ้านอยู่ใน AdminForms.gs ---------- */
+const AFV = {purchases:['buy','➕ บันทึกซื้อยาให้คนไข้'], billing:['buy','➕ เพิ่มรายการซื้อยา (เข้าค่ายารายเดือน)'], central:['central','➕ รับเข้า / จ่ายยาจากสต็อกกลาง'], centralTxn:['central','➕ รับเข้า / จ่ายยาจากสต็อกกลาง'], lost:['lost','➕ แจ้งยาหาย / งดยา / หยุดยา']};
+const AF_STOP = 'หยุดยานี้ (แพทย์สั่งหยุด)';
+let AFC = {}, af = null;
+const afApi = (op, data) => api('adminForm', Object.assign({op}, data||{}));
+function afBtn(id){ const x = AFV[id]; return x && (WVM||{}).admin ? `<div class="sec"><button class="btn main" onclick="afOpen('${x[0]}','${esc(id)}')">${x[1]}</button></div>` : ''; }
+async function afOpen(kind, back){ loading(); try{ const c = AFC[BRANCH] && Date.now() - AFC[BRANCH].t < 120000 ? AFC[BRANCH].d : await afApi('ctx'); AFC[BRANCH] = {t:Date.now(), d:c};
+    af = {kind, back, c, res:'', meds:null, medId:'', by: lsGet('uwc_afby') || c.me || ME || '', date:nfToday(), unit:'เม็ด', type: kind==='central' ? c.ctypes[0].t : kind==='lost' ? c.lost[0] : ''}; lastErr = ''; afRender(); window.scrollTo(0,0); }
+  catch(e){ lastErr = e.message; openView(back); } }
+const afV = id => (($(id)||{}).value || '').trim();
+function afKeep(){ if (!af) return; ['qty','amount','note','drugName','lot','expiry','date','by','unit','drug'].forEach(k=>{ const el = $('af_' + k); if (el) af[k] = el.value; }); }
+async function afPickRes(id){ afKeep(); af.sure = 0; af.res = id; af.meds = null; af.medId = ''; afRender(); if (!id) return;
+  try{ const r = await afApi('meds', {residentId:id}); if (af.res !== id) return; af.meds = r.meds; const cen = af.kind==='central' && (af.c.central.find(x=>x.code===af.drug)||{});
+    if (cen && cen.code){ const hit = r.meds.find(m=>m.code===cen.code); if (hit) af.medId = hit.id; } lastErr = ''; }catch(e){ lastErr = e.message; af.meds = []; } afRender(); }
+function afMedSel(opt){ const M = af.meds; if (!af.res) return ''; if (!M) return `<p class="meta">กำลังโหลดรายการยา…</p>`;
+  return `<b style="font-size:14px">ยา <b style="color:var(--bad)">*</b></b><select id="af_med" class="rxn" style="margin-top:4px" onchange="afKeep();af.medId=this.value;af.sure=0;afRender()"><option value="">— เลือกยา —</option>${M.map(m=>`<option value="${esc(m.id)}"${m.id===af.medId?' selected':''}>${esc(m.name)}${m.bal!=null?' · เหลือ '+m.bal:''}${m.type==='PRN'?' · PRN':''}</option>`).join('')}${opt?`<option value="_other"${af.medId==='_other'?' selected':''}>อื่นๆ (ยาที่ยังไม่มีในรายการ พิมพ์ชื่อเอง)</option>`:''}</select>`
+    + (M.length || opt ? '' : `<p class="meta">คนไข้นี้ยังไม่มียาในรายการ</p>`); }
+function afResSel(){ const R = af.c.residents.filter(uwcK); return `<b style="font-size:14px">ผู้รับบริการ <b style="color:var(--bad)">*</b></b><select class="rxn" style="margin-top:4px" onchange="afPickRes(this.value)"><option value="">— เลือกคนไข้ —</option>${R.map(r=>`<option value="${esc(r.id)}"${r.id===af.res?' selected':''}>${esc(r.room||'-')} · ${esc(r.name)}</option>`).join('')}</select>`; }
+const afIn = (k, label, type, extra, req) => `<div style="margin-top:10px"><b style="font-size:14px">${label}${req?' <b style="color:var(--bad)">*</b>':''}</b><input id="af_${k}" type="${type}" class="rxn" style="margin-top:4px" value="${esc(af[k]||'')}" ${extra||''}></div>`;
+const afBy = () => afIn('by', 'ผู้บันทึก', 'text', 'maxlength="80"', 1);
+function afRender(){ const k = af.kind, c = af.c; let body = '', title = '', btn = '';
+  if (k === 'buy'){ title = '🛒 ซื้อยาให้คนไข้';
+    body = `<div class="sec">${afResSel()}<div style="margin-top:10px">${afMedSel(1)}</div>${af.medId==='_other' ? afIn('drugName','ชื่อยา','text','maxlength="120" placeholder="เช่น Ibuprofen 400 mg"',1) : ''}</div>`
+      + `<div class="sec"><div style="display:flex;gap:8px"><div style="flex:1">${afIn('qty','จำนวน','number','inputmode="decimal" min="0"',1)}</div><div style="flex:1"><div style="margin-top:10px"><b style="font-size:14px">หน่วย</b><select id="af_unit" class="rxn" style="margin-top:4px">${c.units.map(u=>`<option${u===af.unit?' selected':''}>${esc(u)}</option>`).join('')}</select></div></div></div>`
+      + afIn('amount','ราคารวม (บาท)','number','inputmode="decimal" min="0"',1) + afIn('date','วันที่ซื้อ','date',`max="${nfToday()}"`,1) + afBy()
+      + `<div style="margin-top:10px"><b style="font-size:14px">หมายเหตุ</b><textarea id="af_note" class="rxn" rows="2" style="margin-top:4px">${esc(af.note||'')}</textarea></div>`
+      + `<div style="margin-top:10px"><b style="font-size:14px">รูปใบเสร็จ (ถ้ามี)</b>${nfCam('afReceipt', !!af.receipt, af.up)}</div></div>`;
+    btn = 'บันทึกการซื้อยา'; }
+  else if (k === 'central'){ title = '🏬 สต็อกยากลาง'; const T = c.ctypes.find(x=>x.t===af.type) || c.ctypes[0], D = c.central.find(x=>x.code===af.drug);
+    body = `<div class="sec"><h2>ชนิดรายการ</h2><div class="chips">${c.ctypes.map((x,i)=>nmChip(af.type===x.t, esc(x.t), `afKeep();af.type=af.c.ctypes[${i}].t;afRender()`)).join('')}</div></div>`
+      + `<div class="sec"><b style="font-size:14px">ยา <b style="color:var(--bad)">*</b></b><select id="af_drug" class="rxn" style="margin-top:4px" onchange="afKeep();afDrug()"><option value="">— เลือกยาในสต็อกกลาง —</option>${c.central.map(d=>`<option value="${esc(d.code)}"${d.code===af.drug?' selected':''}>${esc(d.drug)} · เหลือ ${d.bal}${d.unit?' '+esc(d.unit):''}</option>`).join('')}</select>`
+      + (c.central.length ? '' : `<p class="meta">ยังไม่มียาที่ตั้งเป็นสต็อกกลาง (DrugCatalog · CentralStock = TRUE) ตั้งในแอประบบยาก่อน</p>`)
+      + `<div style="display:flex;gap:8px"><div style="flex:1">${afIn('qty',(T.count ? 'ยอดที่นับได้ทั้งหมด' : 'จำนวน') + (D && D.unit ? ' (' + esc(D.unit) + ')' : ''),'number','inputmode="decimal" min="0"',1)}</div><div style="flex:1">${afIn('lot','ล็อต','text','maxlength="40"')}</div></div>`
+      + afIn('expiry','วันหมดอายุ','date','') + (T.count ? `<p class="meta" style="margin:8px 0 0">นับยืนยัน = ตั้งยอดคงเหลือใหม่ตามที่นับได้จริง (แทน "ปรับยอด")</p>` : '') + `</div>`
+      + (T.res ? `<div class="sec"><h2>จ่ายให้</h2>${afResSel()}<div style="margin-top:10px">${afMedSel(0)}</div>${D && D.sell ? `<p class="meta" style="margin:8px 0 0">ราคาขาย ${D.sell} บาท/${esc(D.unit||'หน่วย')} · ยอดนี้เข้าสต็อกของคนไข้และค่ายารายเดือน</p>` : `<p class="meta" style="margin:8px 0 0">ยอดนี้เข้าสต็อกของคนไข้ (ยาตัวนี้ยังไม่ได้ตั้งราคาขาย)</p>`}</div>` : '')
+      + `<div class="sec">${afBy()}<div style="margin-top:10px"><b style="font-size:14px">หมายเหตุ</b><textarea id="af_note" class="rxn" rows="2" style="margin-top:4px">${esc(af.note||'')}</textarea></div></div>`;
+    btn = 'บันทึก' + (T ? ' ' + T.t : ''); }
+  else { title = '⚠️ แจ้งยาหาย / งดยา'; const stop = af.type === AF_STOP, M = (af.meds||[]).find(m=>m.id===af.medId);
+    body = `<div class="sec">${afResSel()}<div style="margin-top:10px">${afMedSel(0)}</div>${M && M.bal!=null ? `<p class="meta" style="margin:6px 0 0">ยอดในระบบตอนนี้ ${M.bal} ${esc(M.unit||'')}</p>` : ''}</div>`
+      + `<div class="sec"><h2>ชนิดรายการ</h2><div class="chips">${c.lost.concat([AF_STOP]).map((x,i)=>nmChip(af.type===x, esc(x), `afKeep();af.type=${i<c.lost.length?`af.c.lost[${i}]`:'AF_STOP'};afRender()`)).join('')}</div>`
+      + `<p class="meta" style="margin:8px 0 0">${stop ? 'หยุดยาตัวนี้ถาวร (ตั้ง Active = FALSE วันหยุด = วันนี้) และเอาออกจากถ้วยวันนี้ที่ยังไม่จัด · ถ้าแพทย์เปลี่ยนขนาด/วิธีกิน ให้ใช้ "เปลี่ยนวิธีกิน" ในหน้ายาของคนไข้' : af.type.indexOf('งดยา')===0 ? 'ไม่ได้ให้ยามื้อนี้ ยายังเหลือ · ยอดคงเหลือเพิ่มคืนตามจำนวน' : 'ตัดยอดคงเหลือของยาตัวนี้ตามจำนวน'}</p>`
+      + (stop ? '' : afIn('qty','จำนวน' + (M ? ' (' + esc(M.unit||'') + ')' : ''),'number','inputmode="decimal" min="0"',1))
+      + `<div style="margin-top:10px"><b style="font-size:14px">${stop ? 'เหตุผล / คำสั่งแพทย์' : 'รายละเอียด / สาเหตุ'}${stop || af.type.indexOf('งดยา')!==0 ? ' <b style="color:var(--bad)">*</b>' : ''}</b><textarea id="af_note" class="rxn" rows="2" style="margin-top:4px">${esc(af.note||'')}</textarea></div>${afBy()}</div>`;
+    btn = stop ? '⛔ หยุดยานี้' : 'บันทึก ' + af.type; }
+  $('app').innerHTML = vHead(title, BTH() + ' · แอดมิน', `openView('${esc(af.back)}')`) + errBox() + body
+    + `<div class="bottom">${af.force ? '<div class="hint" style="color:var(--bad)">ยอดสต็อกกลางไม่พอ กดอีกครั้งเพื่อยืนยัน</div>' : ''}<button class="btn main" onclick="afSave()">${esc(btn)}</button></div>`; }
+function afDrug(){ af.medId = ''; const d = af.c.central.find(x=>x.code===af.drug); if (d && af.meds){ const hit = af.meds.find(m=>m.code===d.code); if (hit) af.medId = hit.id; } af.force = 0; afRender(); }
+function afReceipt(inp){ afKeep(); nfImg(inp, async data=>{ af.up = 1; afRender(); try{ const r = await afApi('photo', {photo:data}); af.receipt = r.file; lastErr = ''; }catch(e){ lastErr = 'ส่งรูปไม่สำเร็จ ลองถ่ายใหม่ (' + e.message + ')'; } af.up = 0; afRender(); }); }
+async function afSave(){ if (busy || !af) return; afKeep(); const k = af.kind, stop = k==='lost' && af.type===AF_STOP; let op, d;
+  try{
+    if (!af.by.trim()) throw new Error('กรุณาใส่ชื่อผู้บันทึก');
+    if (af.up) throw new Error('รอส่งรูปให้เสร็จก่อน');
+    if (k !== 'central' || (af.c.ctypes.find(x=>x.t===af.type)||{}).res){ if (!af.res) throw new Error('กรุณาเลือกคนไข้'); if (!af.medId) throw new Error('กรุณาเลือกยา'); }
+    if (!stop && !(Number(af.qty) > 0)) throw new Error('กรุณาใส่จำนวน');
+    const med = af.medId==='_other' ? '' : af.medId;
+    if (k === 'buy'){ op = 'purchaseSave'; d = {residentId:af.res, medId:med, drugName:af.drugName, qty:af.qty, unit:af.unit, amount:af.amount, date:af.date, receipt:af.receipt||'', note:af.note, by:af.by}; }
+    else if (k === 'central'){ if (!af.drug) throw new Error('กรุณาเลือกยา'); op = 'centralSave'; d = {type:af.type, drugCode:af.drug, qty:af.qty, lot:af.lot, expiry:af.expiry, residentId:af.res, medId:med, note:af.note, by:af.by, force:af.force?1:0}; }
+    else if (stop){ op = 'stopMed'; d = {residentId:af.res, medId:med, reason:af.note, by:af.by};
+      if (!af.sure){ af.sure = 1; const M = (af.meds||[]).find(m=>m.id===med); lastErr = 'ยืนยันหยุดยา ' + (M ? M.name : '') + ' ถาวร? กดปุ่ม ⛔ อีกครั้งเพื่อยืนยัน'; afRender(); window.scrollTo(0,0); return; } }
+    else { op = 'lostSave'; d = {type:af.type, residentId:af.res, medId:med, qty:af.qty, note:af.note, by:af.by}; }
+  }catch(e){ lastErr = e.message; afRender(); window.scrollTo(0,0); return; }
+  lsSet('uwc_afby', af.by.trim()); busy = true; const keep = af; loading('กำลังบันทึก…');
+  try{ const r = await afApi(op, d); busy = false;
+    if (r.needForce){ af = keep; af.force = 1; lastErr = r.error; afRender(); window.scrollTo(0,0); return; }
+    delete AFC[BRANCH]; Object.keys(VC).forEach(x=>{ if (x.indexOf(BRANCH + ':')===0) delete VC[x]; });
+    const back = keep.back, msg = op==='purchaseSave' ? `ซื้อ ${r.drug} ให้ ${r.res}` : op==='centralSave' ? `${keep.type} ${r.drug} ${keep.qty}${r.res ? ' ให้ ' + r.res : ''} · สต็อกกลางเหลือราว ${r.bal}` : op==='stopMed' ? `หยุด ${r.drug} ของ ${r.res} แล้ว${r.cupsUpdated ? ' · เอาออกจากถ้วยที่ยังไม่จัด ' + r.cupsUpdated + ' ถ้วย' : ''}` : `${keep.type} ${r.drug} ${keep.qty} · ${r.res}`;
+    af = null; lastErr = ''; nfDone(msg + ' (ยอดคงเหลือคำนวณใหม่ในรอบถัดไปของระบบ)', ()=>openView(back, 1)); }
+  catch(e){ busy = false; af = keep; lastErr = e.message; afRender(); window.scrollTo(0,0); } }
+
+/* ----- ✏️ แก้รายการซื้อยา / ค่ายารายเดือน · ✅ ทบทวนยาแล้ว (14/12/2569) ----- */
+let afE = null;
+function afPEdit(id, back, list){ const x = (list || (WVI||{}).items || []).find(i=>i.id===id); if (!x) return; afE = {x, back, by: lsGet('uwc_afby') || ME || ''}; lastErr = ''; afPERender(); window.scrollTo(0,0); }
+function afPERender(){ const x = afE.x;
+  $('app').innerHTML = vHead('✏️ แก้รายการซื้อยา', esc(x.res||'') + ' · ' + BTH(), 'afPEBack()') + errBox()
+    + `<div class="sec"><div class="nm">${esc(x.drug)}</div><p class="meta" style="margin:4px 0 0">เดิม ${vN(x.qty)} ${esc(x.unit||'')} · ${vN(x.amount)} บาท · ${vDay(x.date)}${x.by ? ' · ' + esc(x.by) : ''}</p>`
+    + `<div style="display:flex;gap:8px"><div style="flex:1"><div style="margin-top:10px"><b style="font-size:14px">จำนวน</b><input id="pe_qty" type="number" inputmode="decimal" class="rxn" style="margin-top:4px" value="${esc(x.qty)}"></div></div><div style="flex:1"><div style="margin-top:10px"><b style="font-size:14px">ราคารวม (บาท)</b><input id="pe_amount" type="number" inputmode="decimal" class="rxn" style="margin-top:4px" value="${esc(x.amount)}"></div></div></div>`
+    + `<div style="margin-top:10px"><b style="font-size:14px">วันที่ซื้อ</b><input id="pe_date" type="date" class="rxn" style="margin-top:4px" value="${esc(x.date)}"></div>`
+    + `<div style="margin-top:10px"><b style="font-size:14px">เหตุผลที่แก้ <b style="color:var(--bad)">*</b></b><input id="pe_why" class="rxn" style="margin-top:4px" maxlength="150" placeholder="เช่น ใส่ราคาผิด / ไม่ได้ซื้อจริง ใส่ 0"></div>`
+    + `<div style="margin-top:10px"><b style="font-size:14px">ผู้แก้ไข</b><input id="pe_by" class="rxn" style="margin-top:4px" maxlength="80" value="${esc(afE.by)}"></div>`
+    + `<p class="meta" style="margin:8px 0 0">ค่ายารายเดือนคำนวณใหม่ทุกชั่วโมง · ถ้าไม่ได้ซื้อจริงให้ใส่ราคา 0 (ไม่ลบรายการ)</p></div>`
+    + `<div class="bottom"><button class="btn main" onclick="afPESave()">บันทึกการแก้ไข</button></div>`; }
+function afPEBack(){ const b = afE && afE.back; afE = null; if (typeof b === 'function') b(); else openView(b || 'purchases'); }
+async function afPESave(){ if (busy) return; const d = {id:afE.x.id, qty:$('pe_qty').value, amount:$('pe_amount').value, date:$('pe_date').value, why:$('pe_why').value.trim(), by:$('pe_by').value.trim()};
+  if (!d.why){ lastErr = 'กรุณาใส่เหตุผลที่แก้'; return afPERender(); } if (!d.by){ lastErr = 'กรุณาใส่ชื่อผู้แก้ไข'; return afPERender(); }
+  lsSet('uwc_afby', d.by); busy = true; const keep = afE; loading('กำลังบันทึก…');
+  try{ await afApi('purchaseEdit', d); busy = false; Object.keys(VC).forEach(x=>{ if (x.indexOf(BRANCH + ':')===0) delete VC[x]; }); lastErr = '';
+    const b = keep.back; afE = null; nfDone(`แก้ ${keep.x.drug} แล้ว · ค่ายารายเดือนจะอัปเดตในรอบถัดไป (ทุกชั่วโมง)`, typeof b === 'function' ? b : ()=>openView(b || 'purchases', 1)); }
+  catch(e){ busy = false; afE = keep; lastErr = e.message; afPERender(); } }
+async function afBill(rid, month, name){ loading(); let r; try{ r = await afApi('purchaseList', {residentId:rid, month}); lastErr = ''; }catch(e){ lastErr = e.message; return openView('billing'); }
+  const items = r.items.map(i=>Object.assign({res:name}, i)), back = () => afBill(rid, month, name); window.__afBillItems = items; window.__afBillBack = back;
+  $('app').innerHTML = vHead('✏️ ค่ายา ' + esc(month), esc(name) + ' · ' + BTH(), "openView('billing')") + errBox()
+    + `<div class="wvg">ซื้อยาให้คนไข้ (แก้ได้)</div>` + (items.map(i=>`<div class="wvc"><div class="rt"><b>${vN(i.amount)} ฿</b><button class="btn ghost" style="font-size:13px;padding:6px 9px;width:auto;margin-top:4px;display:block" onclick="afPEdit('${esc(i.id)}',window.__afBillBack,window.__afBillItems)">✏️ แก้</button></div><div class="nm">${esc(i.drug)} ×${vN(i.qty)} ${esc(i.unit||'')}</div><div class="mt">${vDay(i.date)} · ${esc(i.by||'')}${i.note ? '<br>' + esc(i.note) : ''}</div></div>`).join('') || '<p class="meta" style="text-align:center;padding:12px">ไม่มีรายการซื้อยาเดือนนี้</p>')
+    + (r.sales.length ? `<div class="wvg">จ่ายจากสต็อกกลาง (ขาย)</div>` + r.sales.map(s=>`<div class="wvc"><div class="rt"><b>${vN(s.amount)} ฿</b></div><div class="nm">${esc(s.drug)} ×${vN(s.qty)}</div><div class="mt">${vDay(s.date)} · แก้ราคาขายที่ DrugCatalog ในแอประบบยา</div></div>`).join('') : '')
+    + `<div class="sec"><button class="btn main" onclick="afOpen('buy','billing')">➕ เพิ่มรายการซื้อยา</button></div>`; window.scrollTo(0,0); }
+function afRev(rid){ const x = ((WVI||{}).items||[]).find(i=>i.rid===rid); if (!x) return;
+  openModal(`<h3>✅ ทบทวนยาแล้ว</h3><p class="meta" style="margin:0">${esc(x.res)} · ${esc(x.reasons||'')}</p><div style="margin-top:10px"><b style="font-size:14px">วันที่ทบทวน</b><input id="rv_date" type="date" class="rxn" style="margin-top:4px" value="${nfToday()}" max="${nfToday()}"></div><div style="margin-top:10px"><b style="font-size:14px">รอบทบทวนถัดไป (วัน · เว้นว่าง = เท่าเดิม)</b><input id="rv_iv" type="number" inputmode="numeric" class="rxn" style="margin-top:4px" placeholder="เช่น 90"></div><div class="acts"><button class="btn ghost" onclick="closeModal()">ยกเลิก</button><button class="btn main" onclick="afRevSave('${esc(rid)}')">บันทึก</button></div>`); }
+async function afRevSave(rid){ if (busy) return; const d = {residentId:rid, date:$('rv_date').value, interval:$('rv_iv').value}; busy = true; closeModal(); loading('กำลังบันทึก…');
+  try{ const r = await afApi('reviewDone', d); busy = false; Object.keys(VC).forEach(x=>{ if (x.indexOf(BRANCH + ':')===0) delete VC[x]; }); lastErr = '';
+    nfDone(`ทบทวนยา ${r.res} แล้ว · รอบถัดไป ${vDay(r.next)} (คิวจะอัปเดตในรอบคำนวณถัดไป)`, ()=>openView('review', 1)); }
+  catch(e){ busy = false; lastErr = e.message; openView('review'); } }
 
 /* ---------- ลงทะเบียน ---------- */
 let regSel = null, regData = null;
