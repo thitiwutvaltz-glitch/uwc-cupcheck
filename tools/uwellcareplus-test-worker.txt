@@ -31,7 +31,7 @@ const CONFIG = {
   physio: `window.PHYSIO_CONFIG = { LIFF_ID: '${SHARED_LIFF}', API_URL: '${PHYSIO_API}' }; ${common('physio')}`,
   proc: `window.PROC_CONFIG = { LIFF_ID: '${SHARED_LIFF}', API_URL: '${PROC_API}' }; ${common('proc')}`,
   supply: `window.SUPPLY_CONFIG = { LIFF_ID: '${SHARED_LIFF}', API_URL: '${SUPPLY_API}' }; ${common('supply')}`,
-  feed: `window.FEED_CONFIG = { LIFF_ID: '${SHARED_LIFF}', API_URL: '${FEED_API}' }; ${common('feed')}`,
+  feed: `window.FEED_CONFIG = { LIFF_ID: '${SHARED_LIFF}', API_URL: '${FEED_API}', ME_API: '/feed/api' }; ${common('feed')}`,
 };
 const TABS = ['med', 'physio', 'proc', 'supply', 'feed'];
 
@@ -108,6 +108,33 @@ async function coreApi(request, ctx) {
   return jres({ ok: true, tabs: t.tabs, patients: d.patients, left: d.left, at: d.at });
 }
 
+// ---- /feed/api: the Food page's opening data, kept per LINE account so the page opens at once ----
+// Only after LINE confirms who it is; each account gets only its own copy; the page then asks for fresh data (fresh=1) right after.
+const FEED_KEEP_S = 12 * 3600;
+async function cDel(p) { try { await caches.default.delete(cacheKey(p)); } catch (e) {} }
+async function feedApi(request) {
+  if (request.method !== 'POST') return jres({ ok: false, error: 'POST only' }, 405);
+  let b = {};
+  try { b = JSON.parse(await request.text()); } catch (e) { return jres({ ok: false, error: 'bad request' }, 400); }
+  if (b.action !== 'me') return jres({ ok: false, error: 'bad action' }, 400);
+  const who = await verifyLine(b.idToken);
+  if (!who) return jres({ ok: false, auth: true, error: 'ยืนยันตัวตน LINE ไม่ผ่าน' });
+  const k = 'feed/' + who.sub;
+  if (!b.fresh) {
+    const c = await cGet(k);
+    if (c && c.m && Date.now() - c.t < FEED_KEEP_S * 1000) return jres(Object.assign({}, c.m, { cached: true, cachedAt: c.t }));
+  }
+  let m = null;
+  try {
+    const r = await fetch(FEED_API, { method: 'POST', headers: { 'content-type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'me', withData: true, idToken: b.idToken }), redirect: 'follow' });
+    m = JSON.parse(await r.text());
+  } catch (e) { m = null; }
+  if (!m) return jres({ ok: false, error: 'ระบบยังไม่ตอบ กรุณาลองใหม่' }, 502);
+  if (m.ok && m.status === 'approved' && m.data) await cPut(k, { t: Date.now(), m }, FEED_KEEP_S);
+  else await cDel(k);
+  return jres(m);
+}
+
 const LANDING = `<!DOCTYPE html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>U Well Care · ทดสอบ</title></head>
 <body style="font-family:system-ui,sans-serif;max-width:420px;margin:12vh auto;padding:0 18px;color:#1c2421"><h2>🧪 ลิงก์ทดสอบ U Well Care</h2>
 <p style="color:#4B5551;line-height:1.6">หน้านี้เป็นชุดทดสอบ ยังไม่ใช่ระบบจริง</p>
@@ -118,6 +145,7 @@ export default {
     const url = new URL(request.url);
     const p = url.pathname;
     if (p === '/core/api') return coreApi(request, ctx);
+    if (p === '/feed/api') return feedApi(request);
     if (p === '/' && url.searchParams.has('liff.state')) return Response.redirect(url.origin + '/app/' + url.search, 302);
     if (p === '/') return new Response(LANDING, { headers: { ...SAFE, 'content-type': 'text/html; charset=utf-8' } });
     if (p === '/app') return Response.redirect(url.origin + '/app/' + url.search, 301);

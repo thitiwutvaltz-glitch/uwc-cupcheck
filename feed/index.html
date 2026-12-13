@@ -319,7 +319,9 @@ function feedSave(r){var u=feedSub();if(!u)return;try{localStorage.setItem(FCK+u
 function feedDrop(){try{for(var i=localStorage.length-1;i>=0;i--){var k=localStorage.key(i);if(k&&k.indexOf(FCK)===0)localStorage.removeItem(k)}}catch(e){}}
 function uiBusy(){var a=document.activeElement;return S.view==='form'||S.view==='labels'||!!document.querySelector('.modal')||!!(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&a.id!=='brSel')}
 var FRESH=false;
-function gotAll(r,fromCache){var first=!D;if(!fromCache){FRESH=true;feedSave(r)}D=r;D.patients=D.patients.filter(function(p){return p.status!=='purged'});if(r.added&&!fromCache)toast('เพิ่มคนไข้ใหม่จากระบบสาขา '+r.added+' คน');init();if(first||!uiBusy())render();
+var T_SRC={local:'จากเครื่อง',server:'จากแคชเว็บ',fresh:'ข้อมูลสด'};
+function tMark(src){if(/^test\./.test(location.hostname))toast('⏱ '+T_SRC[src]+' ขึ้นใน '+(performance.now()/1000).toFixed(1)+' วิ')}
+function gotAll(r,fromCache){var first=!D;tMark(fromCache||'fresh');if(!fromCache){FRESH=true;feedSave(r)}D=r;D.patients=D.patients.filter(function(p){return p.status!=='purged'});if(r.added&&!fromCache)toast('เพิ่มคนไข้ใหม่จากระบบสาขา '+r.added+' คน');init();if(first||!uiBusy())render();
     if(!SYNCED&&!fromCache){SYNCED=true;api('syncNow',[],function(n){if(n){toast('อัปเดตรายชื่อตามแอปสาขา/รายงานประจำวันแล้ว');load()}})}}
 var SYNCED=false;
 var inited=false;
@@ -736,13 +738,17 @@ function boot(){
   if(!FC.LIFF_ID||!FC.API_URL){gate('ยังไม่ได้ตั้งค่าหน้า');return}
   liff.init({liffId:FC.LIFF_ID}).then(function(){
     if(!liff.isLoggedIn()){if(!liff.isInClient()&&uwcPhoneOutside()){uwcLineCard('อาหาร',FC.LIFF_ID);return}liff.login({redirectUri:location.href});return}
-    var c=feedCache();if(c&&KEY)gotAll(c.d,true);
-    apiPost({action:'me',withData:true}).then(function(m){
+    var c=feedCache();if(c&&KEY)gotAll(c.d,'local');
+    /* เปิดเร็ว: ถ้ามีแคชฝั่งเว็บ (FC.ME_API) ขอชุดที่เก็บไว้ก่อน แล้วค่อยขอข้อมูลสด · 13/12/2569 */
+    function meCall(fresh){if(!FC.ME_API)return apiPost({action:'me',withData:true});return fetch(FC.ME_API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'me',idToken:liff.getIDToken(),fresh:fresh?1:0})}).then(function(r){return r.json()})}
+    function onMe(m,shown){
       if(m&&m.auth){feedDrop();authFail();return}
-      if(!m||!m.ok){if(c)toast('อัปเดตข้อมูลไม่สำเร็จ กำลังแสดงข้อมูลล่าสุดที่มี');else gate('เปิดไม่สำเร็จ ลองปิดแล้วเปิดใหม่');return}
-      if(m.status==='approved'){sessionStorage.removeItem('feedRelogin');if(m.data&&KEY)gotAll(m.data);else load();return}
+      if(!m||!m.ok){if(shown)toast('อัปเดตข้อมูลไม่สำเร็จ กำลังแสดงข้อมูลล่าสุดที่มี');else gate('เปิดไม่สำเร็จ ลองปิดแล้วเปิดใหม่');return}
+      if(m.status==='approved'){sessionStorage.removeItem('feedRelogin');if(m.data&&KEY)gotAll(m.data,m.cached?'server':0);else load();
+        if(m.cached)meCall(true).then(function(m2){onMe(m2,true)}).catch(function(){toast('เชื่อมต่อไม่ได้ กำลังแสดงข้อมูลล่าสุดที่มี')});return}
       feedDrop();D=null;showAsk(m)
-    }).catch(function(){if(c)toast('เชื่อมต่อไม่ได้ กำลังแสดงข้อมูลล่าสุดที่มี');else gate('เชื่อมต่อไม่ได้ ลองเปิดใหม่อีกครั้ง')})
+    }
+    meCall(false).then(function(m){onMe(m,!!c)}).catch(function(){if(c)toast('เชื่อมต่อไม่ได้ กำลังแสดงข้อมูลล่าสุดที่มี');else gate('เชื่อมต่อไม่ได้ ลองเปิดใหม่อีกครั้ง')})
   }).catch(function(e){gate('เปิดผ่าน LINE ไม่สำเร็จ: '+esc(e.message||e))})
 }
 function showAsk(m){
