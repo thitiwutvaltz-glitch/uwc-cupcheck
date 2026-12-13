@@ -1,0 +1,774 @@
+/**
+ * UWC Physio API — หลังบ้านของหน้าเว็บ uwellcareplus.com/physio/
+ * เข้าด้วย LINE (ตรวจ id token กับ LINE ทุกครั้ง) + ต้องอยู่ในรายชื่อที่อนุมัติ (แท็บ Web_Users)
+ * อ่าน/เขียนชีต "กายภาพบำบัด - Uwellcare (AppSheet)" ชุดเดิม รูปแบบข้อมูลเหมือนแอป AppSheet
+ * จึงใช้คู่กับแอปเดิม รายงาน Excel และรอบส่งญาติ 17:00 ได้ ไม่มีการลบข้อมูล
+ * สร้าง 12/12/2569
+ */
+var SHEET_ID = '1B6Jp5mdbg1JWoxENrqsNjDl_GKjnwnvK9RJQzt_oYOQ';
+var TZ = 'Asia/Bangkok';
+var BRANCHES = ['Victory', 'ศรีนครินทร์', 'พระราม 3'];
+var SEP = ' · ';
+var FOLDERS = {
+  logImg: { id: '1UFcJA1YH309JcgGmPhk3M-3n5hh2X_s3', prefix: 'บันทึกกายภาพ_Images/' },
+  logVid: { id: '1hCpMY-z3yiWa7WM1-OuU46CREUO10Jzw', prefix: 'บันทึกกายภาพ_Files_/' },
+  grpImg: { id: '1yL7Dav_O3h4AmMWLXkD41cDzoSQ_ZMSZ', prefix: 'กิจกรรมกลุ่ม_Images/' },
+  grpVid: { id: '1M0oPJPSCh2063jgvFJFPym4LmJtgn_K5', prefix: 'กิจกรรมกลุ่ม_Files_/' }
+};
+var USERS = 'Web_Users', AUDIT = 'Web_Log';
+var KINDS = ['PT', 'OT'];
+var FMTS = ['Standard', 'Extra (30 นาที)', 'Extra (60 นาที)', 'ไม่ได้ทำ'];
+var ROLES = ['นักกายภาพ', 'หัวหน้า', 'แอดมิน'];
+var TYPES = ['Full-time', 'Part-time'];
+var PLAN_FIELDS = ['อายุ', 'การวินิจฉัย', 'สถานะปัจจุบัน', 'ผลประเมินแรกรับ', 'การรักษา'];
+
+function doGet() { return json_({ ok: true, service: 'UWC Physio API' }); }
+
+function doPost(e) {
+  try {
+    var b = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+    var who = verify_(b.idToken);
+    if (b.action === 'me') return json_(me_(who));
+    var u = userOf_(who.sub);
+    if (!u || u.status !== 'approved') return json_({ ok: false, error: 'ยังไม่ได้รับอนุมัติ', code: 'pending' });
+    u.who = who;
+    var fn = ACTIONS[b.action];
+    if (!fn) return json_({ ok: false, error: 'ไม่รู้จักคำสั่ง' });
+    var out = fn(b, u) || {};
+    out.ok = true;
+    return json_(out);
+  } catch (err) {
+    console.error(err && err.stack || err);
+    return json_({ ok: false, error: String(err && err.message || err) });
+  }
+}
+
+var ACTIONS = {
+  boot: boot_, patient: patient_, savePlan: savePlan_,
+  upPhoto: upPhoto_, vidStart: vidStart_, vidChunk: vidChunk_,
+  saveLog: saveLog_, editLog: editLog_, logs: logs_,
+  saveGroup: saveGroup_, groups: groups_,
+  courses: courses_, saveCourse: saveCourse_, courseRenewed: courseRenewed_,
+  reports: reports_, reqReport: reqReport_,
+  users: users_, setUser: setUser_, staff: staff_, img: img_
+};
+
+/* ---------------- LINE + users ---------------- */
+function verify_(idToken) {
+  if (!idToken) throw new Error('ไม่มี LINE token');
+  var cid = PropertiesService.getScriptProperties().getProperty('LINE_CHANNEL_ID');
+  if (!cid) throw new Error('ยังไม่ได้ตั้ง LINE_CHANNEL_ID');
+  var vc = CacheService.getScriptCache();
+  var vk = 'v:' + Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, idToken)).slice(0, 40);
+  var vh = vc.get(vk);
+  if (vh) return JSON.parse(vh);
+  var res = UrlFetchApp.fetch('https://api.line.me/oauth2/v2.1/verify', { method: 'post', payload: { id_token: idToken, client_id: cid }, muteHttpExceptions: true });
+  if (res.getResponseCode() !== 200) throw new Error('ยืนยันตัวตน LINE ไม่ผ่าน กรุณาปิดแล้วเปิดใหม่');
+  var j = JSON.parse(res.getContentText());
+  var who = { sub: j.sub, name: j.name || '', picture: j.picture || '' };
+  try { vc.put(vk, JSON.stringify(who), 300); } catch (e) {}
+  return who;
+}
+
+function usersSheet_() {
+  var s = ss_(), sh = s.getSheetByName(USERS);
+  if (!sh) {
+    sh = s.insertSheet(USERS);
+    sh.appendRow(['LineUserId', 'LineName', 'ชื่อ', 'บทบาท', 'สาขา', 'สถานะ', 'ขอเมื่อ', 'อนุมัติเมื่อ', 'อนุมัติโดย']);
+    sh.setFrozenRows(1);
+  }
+  var w = sh.getLastColumn(), h = sh.getRange(1, 1, 1, w).getValues()[0].map(function (x) { return String(x).trim(); });
+  if (h.indexOf('ประเภท') < 0) sh.getRange(1, w + 1).setValue('ประเภท');
+  return sh;
+}
+function userOf_(sub) {
+  var c = CacheService.getScriptCache(), k = 'u:' + sub, h = c.get(k);
+  if (h) return JSON.parse(h);
+  usersSheet_();
+  var t = table_(USERS), r = null;
+  for (var i = 0; i < t.rows.length; i++) if (String(t.rows[i].LineUserId) === sub) { r = t.rows[i]; break; }
+  if (!r) return null;
+  var role = ROLES.indexOf(String(r['บทบาท']).trim()) >= 0 ? String(r['บทบาท']).trim() : 'นักกายภาพ';
+  var br = String(r['สาขา'] || '').trim();
+  var branches = (role === 'แอดมิน' || br === '' || br === 'ทุกสาขา') ? BRANCHES.slice()
+    : BRANCHES.filter(function (x) { return br.split(/\s*,\s*/).indexOf(x) >= 0; });
+  var u = { sub: sub, name: String(r['ชื่อ'] || r.LineName || ''), role: role, type: String(r['ประเภท'] || '').trim(), branches: branches, status: String(r['สถานะ']).trim() };
+  try { c.put(k, JSON.stringify(u), 120); } catch (e) {}
+  return u;
+}
+function me_(who) {
+  var u = userOf_(who.sub);
+  if (!u) {
+    var lock = LockService.getScriptLock(); lock.waitLock(20000);
+    try {
+      if (!userOf_(who.sub)) usersSheet_().appendRow([who.sub, who.name, who.name, 'นักกายภาพ', '', 'pending', new Date(), '', '']);
+    } finally { lock.releaseLock(); }
+    return { ok: true, status: 'pending', name: who.name };
+  }
+  return { ok: true, status: u.status, name: u.name, role: u.role, branches: u.branches, branchAll: BRANCHES };
+}
+function needBranch_(u, br) {
+  if (BRANCHES.indexOf(br) < 0) throw new Error('สาขาไม่ถูกต้อง');
+  if (u.branches.indexOf(br) < 0) throw new Error('ไม่มีสิทธิ์สาขานี้');
+}
+function needHead_(u) { if (u.role === 'นักกายภาพ') throw new Error('เฉพาะหัวหน้าหรือแอดมิน'); }
+function brList_(s) { return String(s || '').split(/\s*,\s*/).filter(function (x) { return BRANCHES.indexOf(x) >= 0; }); }
+/* หัวหน้าดูแลได้เฉพาะสาขาของตัวเอง ช่องสาขาว่าง = ทุกสาขา */
+function within_(u, list) {
+  if (!list.length) return u.branches.length === BRANCHES.length;
+  return list.every(function (x) { return u.branches.indexOf(x) >= 0; });
+}
+function headCan_(u, r) {
+  if (u.role === 'แอดมิน') return true;
+  var role = String(r['บทบาท'] || '').trim() || 'นักกายภาพ';
+  if (role !== 'นักกายภาพ') return false;
+  var list = brList_(r['สาขา']);
+  return (String(r['สถานะ']).trim() === 'pending' && !list.length) || within_(u, list);
+}
+function branchOfKey_(key) { var p = String(key || '').split(SEP); return p.length > 1 ? p[p.length - 1].trim() : ''; }
+
+function audit_(u, action, ref, detail) {
+  try {
+    var s = ss_(), sh = s.getSheetByName(AUDIT);
+    if (!sh) { sh = s.insertSheet(AUDIT); sh.appendRow(['เวลา', 'LineUserId', 'ชื่อ', 'คำสั่ง', 'อ้างอิง', 'รายละเอียด']); sh.setFrozenRows(1); }
+    sh.appendRow([new Date(), u.sub, u.name, action, ref || '', String(detail || '').slice(0, 500)]);
+  } catch (e) { console.error('audit ' + e); }
+}
+
+/* ---------------- sheet helpers ---------------- */
+var SS_ = null;
+function ss_() { return SS_ || (SS_ = SpreadsheetApp.openById(SHEET_ID)); }
+function table_(name) {
+  var sh = ss_().getSheetByName(name);
+  if (!sh) throw new Error('ไม่พบแท็บ ' + name);
+  var v = sh.getDataRange().getValues(), h = v[0].map(function (x) { return String(x).trim(); }), rows = [];
+  for (var i = 1; i < v.length; i++) {
+    if (v[i].every(function (x) { return x === '' || x === null; })) continue;
+    var o = { _row: i + 1 }; h.forEach(function (k, j) { if (k) o[k] = v[i][j]; }); rows.push(o);
+  }
+  return { sh: sh, h: h, rows: rows };
+}
+/* fast reads of บันทึกกายภาพ: only the columns a call needs (ข้อความถึงญาติ is the heavy one) */
+var LOGS = 'บันทึกกายภาพ';
+function logIndex_() {
+  var sh = ss_().getSheetByName(LOGS); if (!sh) throw new Error('ไม่พบแท็บ ' + LOGS);
+  var n = sh.getLastRow(), w = sh.getLastColumn();
+  var h = sh.getRange(1, 1, 1, w).getValues()[0].map(function (x) { return String(x).trim(); });
+  if (h[0] !== 'ID' || h[1] !== 'วันที่' || h[2] !== 'ผู้ป่วย' || h[3] !== 'สาขา') throw new Error('หัวคอลัมน์บันทึกกายภาพเปลี่ยน');
+  var v = n > 1 ? sh.getRange(2, 1, n - 1, 4).getValues() : [];
+  return { sh: sh, h: h, n: n, w: w, v: v };
+}
+/* 60-second shared copies of slow reads (chunked, Dates kept); any web write to a tab clears its copy */
+var CCH_ = 30000;
+function cPut_(key, obj, ttl) {
+  try {
+    var s = JSON.stringify(obj, function (k, v) { var o = this[k]; return o instanceof Date ? { $d: o.getTime() } : v; });
+    var tag = String(Date.now()), m = {}, n = 0, at = 0;
+    while (at < s.length || n === 0) {   // never split an emoji (surrogate pair) between pieces
+      var end = Math.min(at + CCH_, s.length), cc = s.charCodeAt(end - 1);
+      if (end < s.length && cc >= 0xD800 && cc <= 0xDBFF) end--;
+      m[key + ':' + tag + ':' + n] = s.substring(at, end); n++; at = end;
+    }
+    if (n > 900) return;
+    m[key] = n + ':' + tag;
+    CacheService.getScriptCache().putAll(m, ttl || 60);
+  } catch (e) {}
+}
+function cGet_(key) {
+  try {
+    var c = CacheService.getScriptCache(), hd = c.get(key); if (!hd) return null;
+    var n = +hd.split(':')[0], tag = hd.split(':')[1], ks = [];
+    for (var i = 0; i < n; i++) ks.push(key + ':' + tag + ':' + i);
+    var g = c.getAll(ks), s = '';
+    for (i = 0; i < n; i++) { if (g[ks[i]] == null) return null; s += g[ks[i]]; }
+    return JSON.parse(s, function (k, v) { return v && typeof v === 'object' && typeof v.$d === 'number' && Object.keys(v).length === 1 ? new Date(v.$d) : v; });
+  } catch (e) { return null; }
+}
+function cDrop_(key) { try { CacheService.getScriptCache().remove(key); } catch (e) {} }
+// read-only copy of a tab (rows like table_); never use it to write
+function ctable_(name) {
+  var k = 'tbl:' + name, c = cGet_(k); if (c && c.rows) return c;
+  var t = table_(name), o = { h: t.h, rows: t.rows }; cPut_(k, o, 60); return o;
+}
+// log index from the shared copy when there is one (reads only; writes always use logIndex_)
+function logIndexC_() {
+  var c = cGet_('ix');
+  if (c && c.v) {
+    return { sh: ss_().getSheetByName(LOGS), h: c.h, n: c.n, w: c.w, cached: true,
+      v: c.v.map(function (r) { return [r[0], r[1], c.p[r[2]], c.b[r[3]]]; }) };
+  }
+  var ix = logIndex_();
+  try {
+    var p = [], pm = Object.create(null), bl = [], bm = Object.create(null);
+    var v = ix.v.map(function (r) {
+      var pk = String(r[2]), bk = String(r[3]);
+      if (!(pk in pm)) { pm[pk] = p.length; p.push(pk); }
+      if (!(bk in bm)) { bm[bk] = bl.length; bl.push(bk); }
+      return [String(r[0]), dayOf_(r[1]) || String(r[1]), pm[pk], bm[bk]];
+    });
+    cPut_('ix', { h: ix.h, n: ix.n, w: ix.w, v: v, p: p, b: bl }, 60);
+  } catch (e) {}
+  return ix;
+}
+// run fn with the shared index; if its rows no longer line up with the sheet, run again on a fresh read
+function withIx_(fn) {
+  try { return fn(logIndexC_()); }
+  catch (e) { if (String(e && e.message) !== 'IXSTALE') throw e; cDrop_('ix'); return fn(logIndex_()); }
+}
+function ixBranch_(r) { return String(r[3]).trim() || branchOfKey_(r[2]); }
+// objects for the given sheet rows, reading columns c1..c2 (1-based) in one block from the first to the last wanted row
+function ixRows_(ix, rowNums, c1, c2) {
+  if (!rowNums.length) return [];
+  var lo = Math.min.apply(null, rowNums), hi = Math.max.apply(null, rowNums);
+  var blk = ix.sh.getRange(lo, c1, hi - lo + 1, c2 - c1 + 1).getValues();
+  if (ix.cached && (c1 !== 1 || rowNums.some(function (rn) { return String(blk[rn - lo][0]) !== String(ix.v[rn - 2][0]); }))) throw new Error('IXSTALE');
+  return rowNums.map(function (rn) {
+    var a = ix.v[rn - 2], o = { _row: rn, ID: a[0], 'วันที่': a[1], 'ผู้ป่วย': a[2], 'สาขา': a[3] }, b = blk[rn - lo];
+    for (var j = c1; j <= c2; j++) { var k = ix.h[j - 1]; if (k && j > 4) o[k] = b[j - c1]; }
+    return o;
+  });
+}
+function ixFind_(ix, id) { for (var i = ix.v.length - 1; i >= 0; i--) if (String(ix.v[i][0]) === id) return i + 2; return 0; }
+function ixHeadT_(ix) { return { sh: ix.sh, h: ix.h }; }
+
+/* short shared cache of the home screen per branch; cleared on every write from the web */
+function bootKey_(br) { return 'boot2:' + today_() + ':' + br; }
+function bust_(br) { try { CacheService.getScriptCache().remove(bootKey_(br)); } catch (e) {} }
+
+function dropCopies_(t) { var n = t.sh.getName(); cDrop_('tbl:' + n); if (n === LOGS) cDrop_('ix'); }
+function colIdx_(t, name) { var i = t.h.indexOf(name); if (i < 0) throw new Error('ไม่พบคอลัมน์ ' + name); return i + 1; }
+function rowArray_(t, obj) { return t.h.map(function (k) { return obj.hasOwnProperty(k) ? obj[k] : ''; }); }
+function appendObj_(t, obj, formats) {
+  dropCopies_(t);
+  var row = t.sh.getLastRow() + 1;
+  if (row > t.sh.getMaxRows()) t.sh.insertRowsAfter(t.sh.getMaxRows(), 50);
+  t.sh.getRange(row, 1, 1, t.h.length).setValues([rowArray_(t, obj)]);
+  Object.keys(formats || {}).forEach(function (k) { var i = t.h.indexOf(k); if (i >= 0) t.sh.getRange(row, i + 1).setNumberFormat(formats[k]); });
+  return row;
+}
+function setCells_(t, rowNum, obj) {
+  dropCopies_(t);
+  Object.keys(obj).forEach(function (k) { t.sh.getRange(rowNum, colIdx_(t, k)).setValue(obj[k]); });
+}
+function today_() { return Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd'); }
+function dayOf_(v) {
+  if (v instanceof Date) return Utilities.formatDate(v, TZ, 'yyyy-MM-dd');
+  var s = String(v || '').trim(), m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+  if (m) return m[3] + '-' + ('0' + m[1]).slice(-2) + '-' + ('0' + m[2]).slice(-2);
+  m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  return m ? m[0] : '';
+}
+function dateFrom_(ymd) {
+  var m = String(ymd || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) throw new Error('วันที่ไม่ถูกต้อง');
+  return new Date(+m[1], +m[2] - 1, +m[3]);
+}
+function addDays_(ymd, n) { var d = dateFrom_(ymd); d.setDate(d.getDate() + n); return Utilities.formatDate(d, TZ, 'yyyy-MM-dd'); }
+function stamp_(v) { return v instanceof Date ? Utilities.formatDate(v, TZ, 'yyyy-MM-dd HH:mm') : String(v || ''); }
+function truthy_(v) { return v === true || /^(true|y|yes)$/i.test(String(v)); }
+function str_(v, max) { return String(v == null ? '' : v).replace(/\u0000/g, '').slice(0, max || 4000); }
+function newId_() { return Utilities.getUuid().replace(/-/g, '').slice(0, 8); }
+function checkId_(id) { if (!/^[0-9a-f]{8}$/.test(String(id || ''))) throw new Error('รหัสรายการไม่ถูกต้อง'); return String(id); }
+function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
+
+/* ---------------- data shaping ---------------- */
+function patientsBase_(branch) {
+  return ctable_('ผู้ป่วย').rows.filter(function (r) { return String(r['สาขา']).trim() === branch && String(r['รหัสผู้ป่วย']).trim(); })
+    .map(function (r) {
+      return { key: String(r['รหัสผู้ป่วย']).trim(), name: String(r['ชื่อผู้ป่วย'] || '').trim(), zone: String(r['Zone'] || ''),
+        admit: dayOf_(r['วันที่เข้าพัก']), lastShift: dayOf_(r['บันทึกเวรล่าสุด']) };
+    });
+}
+function logOut_(r) {
+  return {
+    id: String(r.ID), date: dayOf_(r['วันที่']), patient: String(r['ผู้ป่วย']), branch: String(r['สาขา']),
+    kind: String(r['ชนิดกายภาพ'] || ''), fmt: String(r['รูปแบบเวลา'] || ''), msg: String(r['ข้อความถึงญาติ'] || ''),
+    photos: ['รูป 1', 'รูป 2', 'รูป 3'].map(function (k) { return String(r[k] || ''); }),
+    videos: ['วิดีโอ', 'วิดีโอ 2', 'วิดีโอ 3'].map(function (k) { return String(r[k] || ''); }),
+    send: truthy_(r['ส่งให้ญาติ']), sentAt: stamp_(r['ส่งแล้วเมื่อ']), savedAt: stamp_(r['บันทึกเมื่อ'])
+  };
+}
+function billable_(l) {
+  if (l.fmt === 'ไม่ได้ทำ') return false;
+  return l.photos.concat(l.videos).some(function (x) { return x && x.indexOf('Unable to load') < 0; });
+}
+
+/* ---------------- actions ---------------- */
+function boot_(b, u) {
+  needBranch_(u, b.branch);
+  var cache = CacheService.getScriptCache(), ck = bootKey_(b.branch), hit = cache.get(ck);
+  if (hit) { var o = JSON.parse(hit); o.me = { sub: u.sub, role: u.role }; o.cached = true; return o; }
+  var today = today_(), pts = patients_(b.branch), lastLog = {};
+  var todays = withIx_(function (ix) {
+    var todayRows = []; lastLog = {};
+    ix.v.forEach(function (r, i) {
+      if (String(r[3]).trim() !== b.branch && branchOfKey_(r[2]) !== b.branch) return;
+      var d = dayOf_(r[1]), k = String(r[2]);
+      if (!lastLog[k] || d > lastLog[k]) lastLog[k] = d;
+      if (d === today) todayRows.push(i + 2);
+    });
+    return ixRows_(ix, todayRows, 1, ix.w).map(logOut_);
+  });
+  var plans = {};
+  ctable_('แผนกายภาพ').rows.forEach(function (r) { var k = String(r['ผู้ป่วย']); if (branchOfKey_(k) === b.branch) plans[k] = stamp_(r['อัปเดตล่าสุด']); });
+  var y = addDays_(today, -1), d3 = addDays_(today, -3), d30 = addDays_(today, -30), d7 = addDays_(today, -7);
+  pts.forEach(function (p) {
+    p.lastLog = lastLog[p.key] || '';
+    p.hasPlan = !!plans[p.key];
+    p.away = !!(p.lastShift && p.lastShift < y);
+    p.future = !!(p.admit && p.admit > today);
+    p.isNew = !!(p.admit && p.admit >= d7 && p.admit <= today);
+    p.waiting = !!(p.admit && p.admit <= d3 && p.admit >= d30 && !p.lastLog);
+  });
+  var openCourses = ctable_('คอร์สใกล้หมด').rows.filter(function (r) { return String(r['สาขา']).trim() === b.branch && !truthy_(r['ต่อคอร์สแล้ว']); }).length;
+  var out = { today: today, patients: pts, logs: todays, openCourses: openCourses };
+  try { cache.put(ck, JSON.stringify(out), 60); } catch (e) {}
+  out.me = { sub: u.sub, role: u.role };
+  return out;
+}
+
+function patient_(b, u) {
+  var key = str_(b.key, 300), br = branchOfKey_(key); needBranch_(u, br);
+  var from = addDays_(today_(), -90);
+  var logs = withIx_(function (ix) {
+    var rows = [];
+    ix.v.forEach(function (r, i) { if (String(r[2]) === key && dayOf_(r[1]) >= from) rows.push(i + 2); });
+    return ixRows_(ix, rows, 1, ix.w);
+  }).map(logOut_).sort(function (a, c) { return a.date < c.date ? 1 : a.date > c.date ? -1 : (a.savedAt < c.savedAt ? 1 : -1); });
+  var plan = null;
+  ctable_('แผนกายภาพ').rows.forEach(function (r) {
+    if (String(r['ผู้ป่วย']) === key) { plan = {}; PLAN_FIELDS.forEach(function (k) { plan[k] = String(r[k] == null ? '' : r[k]); }); plan.updated = stamp_(r['อัปเดตล่าสุด']); }
+  });
+  var courses = ctable_('คอร์สใกล้หมด').rows.filter(function (r) { return String(r['ผู้ป่วย']) === key; }).map(courseOut_);
+  var groups = ctable_('กิจกรรมกลุ่ม').rows.filter(function (r) { return String(r['ผู้เข้าร่วม']).indexOf(key) >= 0 && dayOf_(r['วันที่']) >= from; })
+    .map(function (r) { return { id: String(r.ID), date: dayOf_(r['วันที่']), title: String(r['ชื่อกิจกรรม'] || '') }; });
+  return { key: key, plan: plan, logs: logs, courses: courses, groups: groups };
+}
+
+function savePlan_(b, u) {
+  var key = str_(b.key, 300), br = branchOfKey_(key); needBranch_(u, br);
+  var f = b.fields || {}, lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var t = table_('แผนกายภาพ'), row = null;
+    t.rows.forEach(function (r) { if (String(r['ผู้ป่วย']) === key) row = r; });
+    var obj = {}; PLAN_FIELDS.forEach(function (k) { if (f.hasOwnProperty(k)) obj[k] = str_(f[k], 4000); });
+    obj['อัปเดตล่าสุด'] = new Date();
+    if (row) setCells_(t, row._row, obj);
+    else { obj['ผู้ป่วย'] = key; appendObj_(t, obj, { 'อัปเดตล่าสุด': 'M/d/yyyy H:mm:ss' }); }
+    SpreadsheetApp.flush();
+  } finally { lock.releaseLock(); }
+  bust_(br);
+  audit_(u, 'savePlan', key, Object.keys(f).join(','));
+  return {};
+}
+
+/* ---- media ---- */
+function folderFor_(kind, video) {
+  if (kind === 'log') return video ? FOLDERS.logVid : FOLDERS.logImg;
+  if (kind === 'group') return video ? FOLDERS.grpVid : FOLDERS.grpImg;
+  throw new Error('ชนิดไฟล์ไม่ถูกต้อง');
+}
+function slotLabel_(video, slot) {
+  slot = Number(slot);
+  if (video) { if (!(slot >= 1 && slot <= 3)) throw new Error('ช่องวิดีโอไม่ถูกต้อง'); return slot === 1 ? 'วิดีโอ' : 'วิดีโอ ' + slot; }
+  if (!(slot >= 1 && slot <= 10)) throw new Error('ช่องรูปไม่ถูกต้อง');
+  return 'รูป ' + slot;
+}
+function upPhoto_(b, u) {
+  var id = checkId_(b.id), f = folderFor_(b.kind, false), label = slotLabel_(false, b.slot);
+  var bytes = Utilities.base64Decode(String(b.b64 || ''));
+  if (bytes.length < 500 || bytes.length > 8 * 1024 * 1024) throw new Error('ขนาดรูปไม่ถูกต้อง');
+  var name = id + '.' + label + '.' + Utilities.formatDate(new Date(), TZ, 'HHmmss') + '.jpg';
+  DriveApp.getFolderById(f.id).createFile(Utilities.newBlob(bytes, 'image/jpeg', name));
+  return { path: f.prefix + name };
+}
+function vidStart_(b, u) {
+  var id = checkId_(b.id), f = folderFor_(b.kind, true), label = slotLabel_(true, b.slot);
+  var size = Number(b.size);
+  if (!(size > 1000 && size <= 300 * 1024 * 1024)) throw new Error('ขนาดวิดีโอต้องไม่เกิน 300 MB');
+  var ext = (String(b.ext || 'mp4').toLowerCase().match(/^(mp4|mov|m4v|3gp|webm)$/) || ['mp4'])[0];
+  var mime = ext === 'mov' ? 'video/quicktime' : ext === 'webm' ? 'video/webm' : ext === '3gp' ? 'video/3gpp' : 'video/mp4';
+  var name = id + '.' + label + '.' + Utilities.formatDate(new Date(), TZ, 'HHmmss') + '.' + ext;
+  var res = UrlFetchApp.fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable', {
+    method: 'post', contentType: 'application/json; charset=UTF-8',
+    headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken(), 'X-Upload-Content-Type': mime, 'X-Upload-Content-Length': String(size) },
+    payload: JSON.stringify({ name: name, parents: [f.id], mimeType: mime }), muteHttpExceptions: true
+  });
+  if (res.getResponseCode() !== 200) throw new Error('เริ่มอัปโหลดวิดีโอไม่ได้ (' + res.getResponseCode() + ')');
+  var loc = res.getHeaders()['Location'] || res.getHeaders()['location'];
+  var token = Utilities.getUuid();
+  CacheService.getScriptCache().put('vid:' + token, JSON.stringify({ loc: loc, size: size, mime: mime, path: f.prefix + name, sub: u.sub }), 21600);
+  return { token: token, path: f.prefix + name };
+}
+function vidChunk_(b, u) {
+  var c = CacheService.getScriptCache(), s = c.get('vid:' + String(b.token || ''));
+  if (!s) throw new Error('การอัปโหลดหมดเวลา กรุณาเลือกวิดีโอใหม่');
+  var st = JSON.parse(s);
+  if (st.sub !== u.sub) throw new Error('ไม่มีสิทธิ์');
+  var bytes = Utilities.base64Decode(String(b.b64 || '')), off = Number(b.offset), end = off + bytes.length - 1;
+  if (!(off >= 0) || end >= st.size) throw new Error('ช่วงข้อมูลไม่ถูกต้อง');
+  var res = UrlFetchApp.fetch(st.loc, {
+    method: 'put', contentType: st.mime, payload: bytes, muteHttpExceptions: true, followRedirects: false,
+    headers: { 'Content-Range': 'bytes ' + off + '-' + end + '/' + st.size }
+  });
+  var code = res.getResponseCode();
+  if (code === 200 || code === 201) { c.remove('vid:' + b.token); return { done: true, path: st.path }; }
+  if (code === 308) {
+    var r = res.getHeaders()['Range'] || res.getHeaders()['range'] || '';
+    var m = String(r).match(/-(\d+)$/);
+    return { done: false, next: m ? Number(m[1]) + 1 : 0 };
+  }
+  throw new Error('อัปโหลดวิดีโอไม่สำเร็จ (' + code + ')');
+}
+function img_(b, u) {
+  var name = String(b.path || '').split('/').pop();
+  var f = String(b.path || '').indexOf('กิจกรรมกลุ่ม_') === 0 ? FOLDERS.grpImg : FOLDERS.logImg;
+  if (!name || !/\.(jpe?g|png)$/i.test(name)) throw new Error('ไฟล์ไม่ถูกต้อง');
+  var it = DriveApp.getFolderById(f.id).getFilesByName(name);
+  if (!it.hasNext()) return { missing: true };
+  var file = it.next();
+  try {
+    var meta = UrlFetchApp.fetch('https://www.googleapis.com/drive/v3/files/' + file.getId() + '?fields=thumbnailLink',
+      { headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, muteHttpExceptions: true });
+    var tl = JSON.parse(meta.getContentText()).thumbnailLink;
+    if (tl) {
+      var th = UrlFetchApp.fetch(tl.replace(/=s\d+$/, '=s' + (b.big ? 1200 : 480)), { headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, muteHttpExceptions: true });
+      if (th.getResponseCode() === 200) return { b64: Utilities.base64Encode(th.getContent()), mime: th.getHeaders()['Content-Type'] || 'image/jpeg' };
+    }
+  } catch (e) { console.error('thumb ' + e); }
+  var blob = file.getBlob();
+  if (blob.getBytes().length > 6 * 1024 * 1024) return { missing: true };
+  return { b64: Utilities.base64Encode(blob.getBytes()), mime: blob.getContentType() };
+}
+function cleanPath_(p, kind, video) {
+  p = String(p || '').trim();
+  if (!p) return '';
+  var f = folderFor_(kind, video);
+  if (p.indexOf(f.prefix) !== 0 || /[\\]|\.\./.test(p)) throw new Error('ไฟล์แนบไม่ถูกต้อง');
+  return p;
+}
+
+/* ---- physio logs ---- */
+function logFields_(b) {
+  var kind = KINDS.indexOf(b.kind) >= 0 ? b.kind : null, fmt = FMTS.indexOf(b.fmt) >= 0 ? b.fmt : null;
+  if (!kind) throw new Error('เลือกชนิดกายภาพ PT หรือ OT');
+  if (!fmt) throw new Error('เลือกรูปแบบเวลา');
+  var photos = (b.photos || []).slice(0, 3), videos = (b.videos || []).slice(0, 3);
+  var o = { 'ชนิดกายภาพ': kind, 'รูปแบบเวลา': fmt, 'ข้อความถึงญาติ': str_(b.msg, 5000), 'ส่งให้ญาติ': !!b.send };
+  ['รูป 1', 'รูป 2', 'รูป 3'].forEach(function (k, i) { o[k] = cleanPath_(photos[i], 'log', false); });
+  ['วิดีโอ', 'วิดีโอ 2', 'วิดีโอ 3'].forEach(function (k, i) { o[k] = cleanPath_(videos[i], 'log', true); });
+  if (fmt !== 'ไม่ได้ทำ' && !o['ข้อความถึงญาติ'].trim()) throw new Error('กรุณาเขียนข้อความถึงญาติ');
+  return o;
+}
+function saveLog_(b, u) {
+  var id = checkId_(b.id), key = str_(b.patient, 300), br = branchOfKey_(key); needBranch_(u, br);
+  var day = String(b.date || today_());
+  if (day > today_() || day < addDays_(today_(), -7)) throw new Error('บันทึกย้อนหลังได้ไม่เกิน 7 วัน');
+  var pt = patients_(br).filter(function (p) { return p.key === key; })[0];
+  if (!pt) throw new Error('ไม่พบผู้ป่วยในรายชื่อสาขานี้');
+  regEnsure_(br, [pt]);
+  var o = logFields_(b);
+  o.ID = id; o['วันที่'] = dateFrom_(day); o['ผู้ป่วย'] = key; o['สาขา'] = br; o['นักกายภาพ'] = 'ทีมกายภาพ'; o['บันทึกเมื่อ'] = new Date();
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var ix = logIndex_();
+    if (ixFind_(ix, id)) throw new Error('รายการนี้บันทึกไปแล้ว');
+    appendObj_(ixHeadT_(ix), o, { 'วันที่': 'M/d/yyyy', 'บันทึกเมื่อ': 'M/d/yyyy H:mm:ss' });
+    SpreadsheetApp.flush();
+  } finally { lock.releaseLock(); }
+  bust_(br);
+  audit_(u, 'saveLog', id, key + ' ' + o['ชนิดกายภาพ'] + ' ' + o['รูปแบบเวลา']);
+  return { id: id };
+}
+function ownedBy_(id, sub) {
+  var sh = ss_().getSheetByName(AUDIT); if (!sh) return false;
+  var v = sh.getDataRange().getValues();
+  for (var i = v.length - 1; i > 0; i--) if (String(v[i][4]) === id && (v[i][3] === 'saveLog' || v[i][3] === 'saveGroup')) return String(v[i][1]) === sub;
+  return false;
+}
+function editLog_(b, u) {
+  var id = checkId_(b.id), lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var ix = logIndex_(), rn = ixFind_(ix, id);
+    if (!rn) throw new Error('ไม่พบรายการ');
+    var t = ixHeadT_(ix), r = ixRows_(ix, [rn], 1, 4)[0];
+    var br = ixBranch_(ix.v[rn - 2]); needBranch_(u, br);
+    if (u.role === 'นักกายภาพ' && (dayOf_(r['วันที่']) !== today_() || !ownedBy_(id, u.sub)))
+      throw new Error('นักกายภาพแก้ได้เฉพาะรายการของตัวเองในวันนี้ ให้หัวหน้าแก้แทน');
+    var o = logFields_(b);
+    setCells_(t, r._row, o);
+    SpreadsheetApp.flush();
+  } finally { lock.releaseLock(); }
+  bust_(br);
+  audit_(u, 'editLog', id, '');
+  return { id: id };
+}
+function logs_(b, u) {
+  var brs = b.branch === 'ทุกสาขา' ? u.branches : [b.branch];
+  brs.forEach(function (x) { needBranch_(u, x); });
+  var to = String(b.to || today_()), from = String(b.from || addDays_(to, -89));
+  if (from < addDays_(to, -400)) throw new Error('ช่วงวันที่ยาวเกินไป');
+  var ix = logIndex_(), rows = [], c1 = ix.h.indexOf('รูป 1') + 1;
+  if (c1 < 5) throw new Error('ไม่พบคอลัมน์ รูป 1');
+  ix.v.forEach(function (r, i) { var d = dayOf_(r[1]); if (d >= from && d <= to && brs.indexOf(ixBranch_(r)) >= 0) rows.push(i + 2); });
+  var out = ixRows_(ix, rows, c1, ix.w).map(function (r) {
+    var l = logOut_(r);
+    return { id: l.id, date: l.date, patient: l.patient, branch: l.branch, kind: l.kind, fmt: l.fmt, billable: billable_(l), send: l.send };
+  });
+  return { from: from, to: to, logs: out };
+}
+
+/* ---- group activity ---- */
+function saveGroup_(b, u) {
+  var id = checkId_(b.id); needBranch_(u, b.branch);
+  var day = String(b.date || today_());
+  if (day > today_() || day < addDays_(today_(), -7)) throw new Error('บันทึกย้อนหลังได้ไม่เกิน 7 วัน');
+  var pl_ = patients_(b.branch), keys = pl_.map(function (p) { return p.key; });
+  var who = (b.people || []).filter(function (k) { return keys.indexOf(k) >= 0; });
+  regEnsure_(b.branch, pl_.filter(function (p) { return who.indexOf(p.key) >= 0; }));
+  if (!who.length) throw new Error('เลือกผู้เข้าร่วมอย่างน้อย 1 คน');
+  var title = str_(b.title, 200).trim(); if (!title) throw new Error('กรุณาใส่ชื่อกิจกรรม');
+  var o = { ID: id, 'วันที่': dateFrom_(day), 'สาขา': b.branch, 'ชื่อกิจกรรม': title, 'ผู้เข้าร่วม': who.join(' , '),
+    'รายละเอียดกิจกรรม': str_(b.detail, 5000), 'ข้อความถึงญาติ': str_(b.msg, 8000), 'ส่งให้ญาติ': !!b.send,
+    'นักกายภาพ': 'ทีมกายภาพ', 'บันทึกเมื่อ': new Date() };
+  var photos = (b.photos || []).slice(0, 10), videos = (b.videos || []).slice(0, 2);
+  for (var i = 0; i < 10; i++) o['รูป ' + (i + 1)] = cleanPath_(photos[i], 'group', false);
+  o['วิดีโอ'] = cleanPath_(videos[0], 'group', true); o['วิดีโอ 2'] = cleanPath_(videos[1], 'group', true);
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var t = table_('กิจกรรมกลุ่ม');
+    if (t.rows.some(function (r) { return String(r.ID) === id; })) throw new Error('รายการนี้บันทึกไปแล้ว');
+    appendObj_(t, o, { 'วันที่': 'M/d/yyyy', 'บันทึกเมื่อ': 'M/d/yyyy H:mm:ss' });
+    SpreadsheetApp.flush();
+  } finally { lock.releaseLock(); }
+  audit_(u, 'saveGroup', id, b.branch + ' ' + title + ' (' + who.length + ' คน)');
+  return { id: id };
+}
+function groups_(b, u) {
+  needBranch_(u, b.branch);
+  var from = addDays_(today_(), -30);
+  var out = ctable_('กิจกรรมกลุ่ม').rows.filter(function (r) { return String(r['สาขา']).trim() === b.branch && dayOf_(r['วันที่']) >= from; })
+    .map(function (r) {
+      var photos = []; for (var i = 1; i <= 10; i++) if (String(r['รูป ' + i] || '')) photos.push(String(r['รูป ' + i]));
+      return { id: String(r.ID), date: dayOf_(r['วันที่']), title: String(r['ชื่อกิจกรรม'] || ''), count: String(r['ผู้เข้าร่วม'] || '').split(' , ').filter(String).length,
+        detail: String(r['รายละเอียดกิจกรรม'] || ''), msg: String(r['ข้อความถึงญาติ'] || ''), photos: photos,
+        video: !!(String(r['วิดีโอ'] || '') || String(r['วิดีโอ 2'] || '')), send: truthy_(r['ส่งให้ญาติ']), sent: !!String(r['ส่งแล้วถึง'] || '') };
+    }).sort(function (a, c) { return a.date < c.date ? 1 : -1; });
+  return { groups: out };
+}
+
+/* ---- courses ---- */
+function courseOut_(r) {
+  return { id: String(r.ID), date: dayOf_(r['วันที่แจ้ง']), patient: String(r['ผู้ป่วย']), branch: String(r['สาขา']),
+    left: String(r['ครั้งที่เหลือ'] || ''), end: dayOf_(r['วันที่คาดว่าหมด']), note: String(r['หมายเหตุ'] || ''), renewed: truthy_(r['ต่อคอร์สแล้ว']) };
+}
+function courses_(b, u) {
+  needBranch_(u, b.branch);
+  var out = ctable_('คอร์สใกล้หมด').rows.filter(function (r) { return String(r['สาขา']).trim() === b.branch; }).map(courseOut_)
+    .sort(function (a, c) { return (a.renewed - c.renewed) || (a.date < c.date ? 1 : -1); });
+  return { courses: out.slice(0, 120) };
+}
+function saveCourse_(b, u) {
+  var key = str_(b.patient, 300), br = branchOfKey_(key); needBranch_(u, br);
+  var left = Number(b.left); if (!(left >= 0 && left < 200)) throw new Error('ใส่จำนวนครั้งที่เหลือ');
+  var o = { ID: newId_(), 'วันที่แจ้ง': dateFrom_(today_()), 'ผู้ป่วย': key, 'สาขา': br, 'ครั้งที่เหลือ': left,
+    'วันที่คาดว่าหมด': b.end ? dateFrom_(b.end) : '', 'หมายเหตุ': str_(b.note, 1000), 'นักกายภาพ': '', 'ต่อคอร์สแล้ว': false };
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try { appendObj_(table_('คอร์สใกล้หมด'), o, { 'วันที่แจ้ง': 'M/d/yyyy', 'วันที่คาดว่าหมด': 'M/d/yyyy' }); SpreadsheetApp.flush(); }
+  finally { lock.releaseLock(); }
+  bust_(br);
+  audit_(u, 'saveCourse', o.ID, key + ' เหลือ ' + left);
+  return { id: o.ID };
+}
+function courseRenewed_(b, u) {
+  var id = checkId_(b.id), lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var t = table_('คอร์สใกล้หมด'), r = t.rows.filter(function (x) { return String(x.ID) === id; })[0];
+    if (!r) throw new Error('ไม่พบรายการ');
+    needBranch_(u, String(r['สาขา']).trim());
+    setCells_(t, r._row, { 'ต่อคอร์สแล้ว': !!b.value });
+    SpreadsheetApp.flush();
+    bust_(String(r['สาขา']).trim());
+  } finally { lock.releaseLock(); }
+  audit_(u, 'courseRenewed', id, String(!!b.value));
+  return {};
+}
+
+/* ---- doctor reports (สคริปต์ UWellCare_PhysioExcel ทำไฟล์ทุก 5 นาที) ---- */
+function reports_(b, u) {
+  needHead_(u);
+  var out = table_('รายงานแพทย์กายภาพ').rows.filter(function (r) { return String(r['รหัสรายงาน'] || ''); }).map(function (r) {
+    var link = String(r['ไฟล์ Excel'] || '');
+    return { id: String(r['รหัสรายงาน']), scope: String(r['ขอบเขต'] || ''), branch: String(r['เลือกสาขา'] || ''), patient: String(r['ผู้ป่วย'] || ''),
+      from: dayOf_(r['วันที่เริ่ม']), to: dayOf_(r['วันที่สิ้นสุด']), created: stamp_(r['สร้างเมื่อ']),
+      file: /^https:\/\/(drive|docs)\.google\.com\//.test(link) ? link : '' };
+  }).reverse();
+  return { reports: out.slice(0, 30) };
+}
+function reqReport_(b, u) {
+  needHead_(u);
+  var br = b.branch === 'ทุกสาขา' ? 'ทุกสาขา' : b.branch; if (br !== 'ทุกสาขา') needBranch_(u, br);
+  var key = str_(b.patient, 300);
+  if (key && branchOfKey_(key) !== br) throw new Error('ผู้ป่วยไม่อยู่ในสาขาที่เลือก');
+  if (!(b.from && b.to && b.from <= b.to)) throw new Error('เลือกช่วงวันที่');
+  var o = { 'รหัสรายงาน': newId_(), 'ขอบเขต': key ? 'รายคน' : 'ทุกคน', 'เลือกสาขา': br, 'ผู้ป่วย': key, 'วันที่เริ่ม': dateFrom_(b.from), 'วันที่สิ้นสุด': dateFrom_(b.to) };
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try { appendObj_(table_('รายงานแพทย์กายภาพ'), o, { 'วันที่เริ่ม': 'M/d/yyyy', 'วันที่สิ้นสุด': 'M/d/yyyy' }); SpreadsheetApp.flush(); }
+  finally { lock.releaseLock(); }
+  audit_(u, 'reqReport', o['รหัสรายงาน'], br + ' ' + b.from + '..' + b.to + ' ' + key);
+  return { id: o['รหัสรายงาน'] };
+}
+
+/* ---- users (แอดมิน) ---- */
+function users_(b, u) {
+  needHead_(u);
+  usersSheet_();
+  return { users: table_(USERS).rows.filter(function (r) { return headCan_(u, r); }).map(function (r) {
+    return { sub: String(r.LineUserId), lineName: String(r.LineName || ''), name: String(r['ชื่อ'] || ''), role: String(r['บทบาท'] || ''),
+      branch: String(r['สาขา'] || ''), type: String(r['ประเภท'] || ''), status: String(r['สถานะ'] || ''), asked: stamp_(r['ขอเมื่อ']) };
+  }) };
+}
+function setUser_(b, u) {
+  needHead_(u);
+  if (['approved', 'pending', 'blocked'].indexOf(b.status) < 0) throw new Error('สถานะไม่ถูกต้อง');
+  if (ROLES.indexOf(b.role) < 0) throw new Error('บทบาทไม่ถูกต้อง');
+  var type = String(b.type || ''); if (type && TYPES.indexOf(type) < 0) throw new Error('ประเภทไม่ถูกต้อง');
+  var br = String(b.branch || '').split(/\s*,\s*/).filter(function (x) { return BRANCHES.indexOf(x) >= 0; }).join(', ');
+  if (b.sub === u.sub && (b.status !== 'approved' || b.role !== 'แอดมิน')) throw new Error('เปลี่ยนสิทธิ์ของตัวเองไม่ได้');
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    usersSheet_();
+    var t = table_(USERS), r = t.rows.filter(function (x) { return String(x.LineUserId) === String(b.sub); })[0];
+    if (!r) throw new Error('ไม่พบผู้ใช้');
+    if (u.role !== 'แอดมิน') {
+      var cur = ROLES.indexOf(String(r['บทบาท']).trim()) >= 0 ? String(r['บทบาท']).trim() : 'นักกายภาพ';
+      if (cur !== 'นักกายภาพ' || b.role !== 'นักกายภาพ') throw new Error('หัวหน้าจัดการได้เฉพาะบัญชีนักกายภาพ');
+      if (!headCan_(u, r)) throw new Error('หัวหน้าจัดการได้เฉพาะนักกายภาพในสาขาของตัวเอง');
+      if (!within_(u, brList_(br))) throw new Error('เลือกได้เฉพาะสาขาที่คุณดูแล');
+    }
+    var o = { 'ชื่อ': str_(b.name, 100) || String(r['ชื่อ']), 'บทบาท': b.role, 'สาขา': br, 'สถานะ': b.status, 'ประเภท': type };
+    if (b.status === 'approved' && String(r['สถานะ']) !== 'approved') { o['อนุมัติเมื่อ'] = new Date(); o['อนุมัติโดย'] = u.name; }
+    setCells_(t, r._row, o);
+    SpreadsheetApp.flush();
+  } finally { lock.releaseLock(); }
+  CacheService.getScriptCache().remove('u:' + b.sub);
+  audit_(u, 'setUser', b.sub, b.role + ' ' + (type || '-') + ' ' + br + ' ' + b.status);
+  return {};
+}
+
+/* ---- นับงานแยกตามนักกายภาพ (หัวหน้า/แอดมิน) ใช้ประวัติการใช้งานว่าใครบันทึก ---- */
+function staff_(b, u) {
+  needHead_(u);
+  var brs = b.branch === 'ทุกสาขา' ? u.branches : [b.branch];
+  brs.forEach(function (x) { needBranch_(u, x); });
+  var to = String(b.to || today_()), from = String(b.from || addDays_(to, -89));
+  if (from < addDays_(to, -400)) throw new Error('ช่วงวันที่ยาวเกินไป');
+  var by = {}, ash = ss_().getSheetByName(AUDIT);
+  if (ash) ash.getDataRange().getValues().slice(1).forEach(function (r) {
+    if (r[3] === 'saveLog' || r[3] === 'saveGroup') by[String(r[4])] = { sub: String(r[1]), name: String(r[2] || '') };
+  });
+  usersSheet_();
+  var users = {}; table_(USERS).rows.forEach(function (r) { users[String(r.LineUserId)] = { name: String(r['ชื่อ'] || r.LineName || ''), type: String(r['ประเภท'] || '') }; });
+  var st = {}, other = 0;
+  function row_(w) {
+    if (!st[w.sub]) { var x = users[w.sub] || {}; st[w.sub] = { sub: w.sub, name: x.name || w.name, type: x.type || '', logs: 0, billable: 0, pt: 0, ot: 0, groups: 0 }; }
+    return st[w.sub];
+  }
+  var ix = logIndex_(), rows = [], c1 = ix.h.indexOf('รูป 1') + 1;
+  if (c1 < 5) throw new Error('ไม่พบคอลัมน์ รูป 1');
+  ix.v.forEach(function (r, i) { var d = dayOf_(r[1]); if (d >= from && d <= to && brs.indexOf(ixBranch_(r)) >= 0) rows.push(i + 2); });
+  ixRows_(ix, rows, c1, ix.w).forEach(function (r) {
+    var l = logOut_(r), w = by[l.id];
+    if (!w) { other++; return; }
+    var s = row_(w); s.logs++; if (billable_(l)) s.billable++; if (l.kind === 'PT') s.pt++; else if (l.kind === 'OT') s.ot++;
+  });
+  ctable_('กิจกรรมกลุ่ม').rows.forEach(function (r) {
+    var d = dayOf_(r['วันที่']), w = by[String(r.ID)];
+    if (w && d >= from && d <= to && brs.indexOf(String(r['สาขา']).trim()) >= 0) row_(w).groups++;
+  });
+  var list = Object.keys(st).map(function (k) { return st[k]; })
+    .sort(function (a, c) { return (a.type || 'z').localeCompare(c.type || 'z') || c.logs - a.logs; });
+  return { from: from, to: to, staff: list, other: other };
+}
+
+/* ทดสอบในตัวแก้: ตรวจว่าเปิดชีตและโฟลเดอร์ได้ (ไม่เขียนอะไร) */
+function selfTest() {
+  var t = table_('บันทึกกายภาพ');
+  console.log('logs ' + t.rows.length + ' cols ' + t.h.join('|'));
+  Object.keys(FOLDERS).forEach(function (k) { console.log(k + ' ' + DriveApp.getFolderById(FOLDERS[k].id).getName()); });
+  BRANCHES.forEach(function (b) { console.log(b + ' patients ' + patients_(b).length); });
+  console.log('token ' + (ScriptApp.getOAuthToken() ? 'ok' : 'none'));
+}
+
+/* ---------------- รายชื่อคนไข้ชุดเดียวกันทุกระบบ (ทะเบียนผู้ป่วยกลาง) · 13/12/2569 ----------------
+   ซ่อนชื่อที่ทะเบียนกลางบอกว่า "ออกแล้ว" ในสาขานั้น (ถ้าไม่ได้ Active อยู่) และเพิ่มคนไข้ Active ในทะเบียนกลางที่ยังไม่มีในแท็บ ผู้ป่วย
+   ชื่อที่ทะเบียนไม่รู้จักยังแสดงเหมือนเดิม · คนที่เพิ่มจากทะเบียนจะถูกเขียนลงแท็บ ผู้ป่วย (+ UWC_Map) ตอนบันทึกครั้งแรกเท่านั้น
+   อ่านทะเบียนไม่ได้ = ใช้รายชื่อเดิมทั้งหมด */
+var REG_ID = '1yZJqZWSzkHc9Fnn9eml-nsBcY-IsgGe0g8Owx3TflBU';
+var REG_BR = { 'Victory': 'VIC', 'ศรีนครินทร์': 'SRI', 'พระราม 3': 'RM3' };
+function regNm_(n) { return String(n == null ? '' : n).replace(/[\u200b-\u200d\u2060\ufeff]/g, '').replace(/\s+/g, '').toLowerCase(); }
+function reg_() {
+  var c = CacheService.getScriptCache(), s = c.get('reg:v1');
+  if (s) { try { return JSON.parse(s); } catch (e) {} }
+  var out = { act: {}, k: {} };
+  try {
+    var v = SpreadsheetApp.openById(REG_ID).getSheetByName('Residents').getDataRange().getValues();
+    var h = v[0].map(function (x) { return String(x).trim(); }), ix = function (n) { return h.indexOf(n); };
+    var iI = ix('ResidentID'), iN = ix('ชื่อ-สกุล'), iA = ix('ชื่อในแอปสาขา'), iB = ix('Branch'), iZ = ix('Zone'), iS = ix('Status'), iD = ix('วันที่เข้าพัก');
+    if (iA < 0 || iB < 0 || iS < 0) return null;
+    var t = function (r, i) { return i < 0 ? '' : String(r[i] == null ? '' : r[i]).trim(); };
+    for (var i = 1; i < v.length; i++) {
+      var r = v[i], name = t(r, iN), app = t(r, iA) || name, br = t(r, iB), st = t(r, iS);
+      if (!app || !br) continue;
+      var ka = br + '|' + regNm_(app), kn = br + '|' + regNm_(name);
+      if (st === 'Active') {
+        out.k[ka] = 'act'; if (name) out.k[kn] = 'act';
+        var d = iD < 0 ? '' : r[iD];
+        (out.act[br] = out.act[br] || []).push({ id: t(r, iI), app: app, name: name || app, zone: t(r, iZ),
+          admit: d instanceof Date ? Utilities.formatDate(d, TZ, 'yyyy-MM-dd') : '' });
+      } else if (st === 'ออกแล้ว') {
+        if (!out.k[ka]) out.k[ka] = 'left';
+      }
+    }
+  } catch (e) { console.log('reg_ ' + e); return null; }
+  try { c.put('reg:v1', JSON.stringify(out), 300); } catch (e) {}
+  return out;
+}
+// list = [{key:'ชื่อ · สาขา', name}], make(r) builds an item for a registry-only resident (r = {id, app, name, zone, admit})
+function regApply_(branch, list, make) {
+  var g = reg_(), b = REG_BR[branch]; if (!g || !b) return list;
+  var have = {};
+  var out = list.filter(function (p) {
+    var a = regNm_(p.name), k = regNm_(String(p.key).split(SEP)[0]); have[a] = 1; have[k] = 1;
+    var sa = g.k[b + '|' + a], sk = g.k[b + '|' + k];
+    return sa === 'act' || sk === 'act' || (sa !== 'left' && sk !== 'left');
+  });
+  (g.act[b] || []).forEach(function (r) {
+    if (have[regNm_(r.app)] || have[regNm_(r.name)]) return;
+    have[regNm_(r.app)] = 1; out.push(make(r));
+  });
+  return out;
+}
+
+function patients_(branch) {
+  return regApply_(branch, patientsBase_(branch), function (r) {
+    return { key: r.app + SEP + branch, name: r.app, zone: r.zone, admit: r.admit, lastShift: '', reg: r.id };
+  });
+}
+// a registry-only resident gets its row in ผู้ป่วย (and UWC_Map) the first time something is saved for them
+function regEnsure_(branch, pts) {
+  pts = (pts || []).filter(function (p) { return p && p.reg; }); if (!pts.length) return;
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var t = table_('ผู้ป่วย'), have = {};
+    t.rows.forEach(function (r) { have[String(r['รหัสผู้ป่วย']).trim()] = 1; });
+    var m = null; try { m = table_('UWC_Map'); } catch (e) {}
+    var mh = {}; if (m) m.rows.forEach(function (r) { mh[String(r['รหัสผู้ป่วย']).trim()] = 1; });
+    pts.forEach(function (p) {
+      if (have[p.key]) return; have[p.key] = 1;
+      appendObj_(t, { 'รหัสผู้ป่วย': p.key, 'ชื่อผู้ป่วย': p.name, 'สาขา': branch, 'Zone': p.zone, 'วันที่เข้าพัก': p.admit ? dateFrom_(p.admit) : '' }, { 'วันที่เข้าพัก': 'M/d/yyyy' });
+      if (m && !mh[p.key]) { mh[p.key] = 1; appendObj_(m, { 'รหัสผู้ป่วย': p.key, 'UWC_ID': p.reg }); }
+    });
+    SpreadsheetApp.flush();
+  } finally { lock.releaseLock(); }
+}
