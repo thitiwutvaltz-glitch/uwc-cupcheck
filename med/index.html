@@ -335,7 +335,8 @@ function showGuide(){
     '① <b>เลือกยา</b>: พิมพ์ชื่อ (ไทย/อังกฤษ) แตะยาที่ขึ้น · ไม่มีในรายการ กด ✏️ ใช้ชื่อที่พิมพ์ → เลือกความแรง หน่วย และ ยาประจำ / PRN',
     '② <b>วิธีกิน</b>: แตะตามฉลาก ไม่เจอกด <b>แบบอื่น ▾</b> (คนไข้ฟีดขึ้นเวลาแบบฟีดให้เอง · ยาฉีดเลือกเวลาฉีดได้) → ครั้งละกี่เม็ด (+/− ทีละ ¼ จนถึง 1 เม็ด เกินนั้นทีละ ½) → เก็บที่ตลับจัดยา/หัวเตียง',
     'ใส่จำนวนที่ญาตินำมา + ถ่ายรูปฉลาก (ยังไม่ได้รับยา ใส่ 0 ได้)',
-    '③ <b>ยืนยัน</b>: ตรวจสรุป → ✅ บันทึกยาใหม่'
+    '③ <b>ยืนยัน</b>: ตรวจสรุป → ✅ บันทึกยาใหม่',
+    '<b>ยาตัวเดียวกันแต่หลายเวลา/หลายขนาด</b> (เช่น Lasix 40 mg เช้า 1 เม็ด เที่ยง ½ เม็ด + ½ เม็ด PRN เมื่อหอบเหนื่อย) → กด ➕ ยาใหม่ ทีละเวลา ระบบเพิ่มเป็นอีกรายการของยาเดิม · หน้ารับยาจะรวมเป็นกลุ่ม ใส่จำนวนครั้งเดียว ระบบแบ่งให้เอง (กด ✏️ แบ่งเอง ถ้าจะใส่ทีละรายการ)'
   ], 'ยาประจำเข้าถ้วยที่ยังรอจัดของวันนี้ทันที (มื้อที่จัดไปแล้วไม่เปลี่ยน)') +
   g('✏️','หมอเปลี่ยนวิธีกิน / ขนาด (ยาเดิม)','',[
     'แตะยาที่หมอสั่งเปลี่ยน → เลือกวิธีกินใหม่ + ครั้งละใหม่ (ใส่หมายเหตุได้ เช่น หมอนัดวันไหน)',
@@ -449,16 +450,57 @@ function msPrint(){ if (!msInLine()) return window.print();   // ในแอป
 function msClose(){ $('modal').style.zIndex = ''; const v = $('msv'); if (v){ if (v.dataset.t) document.title = v.dataset.t; v.style.display = 'none'; v.innerHTML = ''; } }
 function rxMedLine(m, js){ return `<div class="rxm${m.low?' low':''}"${js?` style="cursor:pointer" onclick="${js}"`:''}><div class="rxh"><div style="flex:1;min-width:0"><div class="nm">${esc(m.name)}</div><div class="mt">${esc(m.dose||'')}${m.storage==='หัวเตียง'?' · <b>หัวเตียง</b>':''}${m.type==='PRN'?' · PRN':''}</div></div>${js?'<span style="font-size:24px;color:#98a2b3;align-self:center">›</span>':rxBalBox(m)}</div></div>`; }
 function renderRxAll(){ const w = work;
-  $('app').innerHTML = rxHead('💊 ยาทั้งหมด', `${esc(w.res.name)} · ${w.meds.length} ตัว`) + errBox() + (w.meds.map(m=>rxMedLine(m)).join('') || '<div class="sec">ยังไม่มียาในรายการ</div>') + '<div style="height:30px"></div>'; }
+  const html = rxGroups(w.meds).map(g=>{ if (g.lines.length<2) return rxMedLine(g.lines[0]); const m0 = g.lines[0], bal = rxGrpBal(g), daily = g.lines.reduce((a,m)=>a+rxDaily(m),0);
+    return `<div class="rxm${rxGrpLow(g)?' low':''}"><div class="rxh"><div style="flex:1;min-width:0"><div class="nm">${esc(m0.name)} <span class="pill">${g.lines.length} รายการ</span></div>${g.lines.map(m=>`<div class="mt">• ${esc(m.dose||'')}${m.storage==='หัวเตียง'?' · <b>หัวเตียง</b>':''}${m.type==='PRN'&&!/PRN/.test(m.dose||'')?' · PRN':''}${m.bal!==null?` <span style="color:var(--muted)">(เหลือ ${fmt(m.bal)})</span>`:''}</div>`).join('')}</div>${rxBalBox({bal, low:rxGrpLow(g), unit:m0.unit, daily, days: bal!==null && bal>0 && daily>0 ? Math.floor(bal/daily) : null})}</div></div>`; }).join('');
+  $('app').innerHTML = rxHead('💊 ยาทั้งหมด', `${esc(w.res.name)} · ${w.meds.length} รายการ`) + errBox() + (html || '<div class="sec">ยังไม่มียาในรายการ</div>') + '<div style="height:30px"></div>'; }
 function renderRxPick(){ const w = work;
   $('app').innerHTML = rxHead('✏️ หมอเปลี่ยนวิธีกิน', esc(w.res.name)) + errBox() + `<p class="meta" style="margin:10px 16px 0">แตะยาที่หมอสั่งเปลี่ยน</p>` +
     (w.meds.map(m=>rxMedLine(m, `nmOpenChange('${esc(m.id)}')`)).join('') || '<div class="sec">ยังไม่มียาในรายการ</div>') +
     `<div class="sec" style="background:#eef5fc;border-color:#cfe0f3;font-size:14px">ℹ️ ระบบจะหยุดยาตัวเดิม (เก็บประวัติไว้) แล้วสร้างตัวใหม่ตามคำสั่งใหม่ ยอดคงเหลือย้ายตามไปด้วย</div><div style="height:30px"></div>`; }
 function renderRxFix(){ const w = work;
   $('app').innerHTML = rxHead('↩️ แก้รายการที่บันทึกผิด', esc(w.res.name)) + errBox() + nmListHtml() + rxRecentHtml() + '<div style="height:30px"></div>'; }
+/* 13/12/2569 ยาตัวเดียวกันหลายรายการ (หลายเวลา/หลายขนาด/PRN) → หน้าเว็บรวมเป็นกลุ่ม: ยอดรวม + รับยาใส่ครั้งเดียว แบ่งให้แต่ละรายการตามที่ใช้ต่อวัน
+   ในชีต/AppSheet ยังเป็นแถวแยกตามเดิม (ยอดคงเหลือนับต่อ MedID) · กด "แบ่งเอง" เพื่อใส่ทีละรายการได้ */
+const rxKey = m => nmKey(m.raw&&m.raw.n||m.name, m.raw?m.raw.s:'');
+function rxGroups(meds){ const by = {}, out = []; meds.forEach(m=>{ const k = rxKey(m); if (!by[k]){ by[k] = {gid:'G'+m.id, key:k, lines:[]}; out.push(by[k]); } by[k].lines.push(m); }); return out; }
+function rxPerDay(f){ f = String(f||'').split(' — ')[0];
+  if (/prn|stat/i.test(f)) return 0; if (/อาทิตย์ละครั้ง/.test(f)) return 1/7;
+  let mm = f.match(/q\s*(\d+)\s*hr\s*(\d+)-(\d+)/i); if (mm) return Math.floor((Number(mm[3])-Number(mm[2]))/Number(mm[1])) + 1;
+  mm = f.match(/q\s*(\d+)\s*hr/i); if (mm) return Math.max(1, Math.round(24/Number(mm[1])));
+  const n = /qid/i.test(f) ? 4 : /tid/i.test(f) ? 3 : /bid/i.test(f) ? 2 : 1; return n + (/&\s*hs/i.test(f) ? 1 : 0); }
+function rxDaily(m){ if (m.daily > 0) return m.daily; if (m.type==='PRN') return 0; const q = m.raw && m.raw.q || 0; return q ? q * rxPerDay(m.raw.f) : 0; }
+/* แบ่งจำนวนที่รับ: ยา PRN ในกลุ่มได้สำรองก่อนให้พอใช้ ~7 ครั้ง (ไม่เกิน 20% ของที่รับ) ที่เหลือแบ่งให้ยาประจำตามที่ใช้ต่อวัน
+   ปัดเป็นจำนวนเต็ม ผลรวมเท่าที่รับพอดี · กลุ่มที่ไม่มียาประจำ แบ่งเท่า ๆ กัน */
+function rxSplit(lines, q){ const out = lines.map(()=>0); let wts = lines.map(rxDaily); if (!wts.some(x=>x>0)) wts = lines.map(()=>1);
+  else { let cap = Math.floor(q*0.2); lines.forEach((m,i)=>{ if (wts[i] > 0 || cap <= 0) return; const need = Math.max(0, Math.ceil((m.raw&&m.raw.q||1)*7 - Math.max(0, m.bal||0))), n = Math.min(need, cap); out[i] = n; cap -= n; }); }
+  const rest = q - out.reduce((a,b)=>a+b,0), tot = wts.reduce((a,b)=>a+b,0), raw = wts.map(x=>rest*x/tot), base = raw.map(Math.floor); let left = rest - base.reduce((a,b)=>a+b,0);
+  raw.map((x,i)=>[x-base[i],i]).sort((a,b)=>b[0]-a[0]).forEach(([,i])=>{ if (left > 0 && wts[i] > 0){ base[i]++; left--; } });
+  return out.map((n,i)=>n+base[i]); }
+const rxGrpLow = g => { const reg = g.lines.filter(m=>m.type!=='PRN'); return (reg.length ? reg : g.lines).some(m=>m.low); };
+function rxGrpBal(g){ const known = g.lines.filter(m=>m.bal!==null); return known.length ? known.reduce((a,m)=>a+m.bal,0) : null; }
+function rxGrpHtml(g){ const w = work, q = w.qty[g.gid]||0, id = g.gid, m0 = g.lines[0], bal = rxGrpBal(g), daily = g.lines.reduce((a,m)=>a+rxDaily(m),0);
+  const after = bal===null ? null : bal + q, days = after!==null && after>0 && daily>0 ? Math.floor(after/daily) : null, low = rxGrpLow(g), sp = q ? rxSplit(g.lines, q) : null;
+  const box = rxBalBox({bal, low, unit:m0.unit, days: bal!==null && bal>0 && daily>0 ? Math.floor(bal/daily) : null, daily});
+  return `<div class="rxm ${q?'on':low?'low':''}"><div class="rxh"><div style="flex:1;min-width:0"><div class="nm">${esc(m0.name)} <span class="pill">${g.lines.length} รายการ</span></div>
+      ${g.lines.map((m,i)=>`<div class="mt">• ${esc(m.dose||'')}${m.storage==='หัวเตียง'?' · <b>หัวเตียง</b>':''}${m.type==='PRN'&&!/PRN/.test(m.dose||'')?' · PRN':''}${m.bal!==null?` <span style="color:var(--muted)">(เหลือ ${fmt(m.bal)})</span>`:''}${sp?` <b style="color:var(--ok)">+${fmt(sp[i])}</b>`:''}</div>`).join('')}</div>${box}</div>
+    <div class="rxq"><span class="lb">รับมา</span><button class="pm" onclick="rxAdd('${id}',-1)" aria-label="ลด">−</button><input type="number" inputmode="numeric" min="0" value="${q||''}" placeholder="0" onchange="rxSet('${id}',this.value)"><button class="pm" onclick="rxAdd('${id}',1)" aria-label="เพิ่ม">+</button><span class="un">${esc(m0.unit)}</span></div>
+    <div class="rxc"><button onclick="rxAdd('${id}',10)">+10</button><button onclick="rxAdd('${id}',14)">+14</button><button onclick="rxAdd('${id}',30)">+30</button>${q?`<button class="clr" onclick="rxSet('${id}',0)">ล้าง</button>`:''}<button onclick="rxSplitOwn('${id}')">✏️ แบ่งเอง</button></div>
+    ${q?`<div class="rxa">${after!==null?`ยอดรวม ${fmt(bal)} → <b>${fmt(after)} ${esc(m0.unit)}</b>${days!==null?` · พอใช้ ~${days} วัน`:''}`:`รับ <b>${fmt(q)} ${esc(m0.unit)}</b>`}<br><small>ระบบแบ่งให้แต่ละรายการตามที่ใช้ต่อวัน (ตัวเลขสีเขียว) · PRN ได้สำรองพอใช้ ~7 ครั้ง</small></div>
+    <div class="rxx"><label>หมดอายุ <input type="month" value="${esc(w.exp[id]||'')}" onchange="work.exp['${id}']=this.value"></label><label><input type="checkbox" ${w.dose[id]?'checked':''} onchange="work.dose['${id}']=this.checked"> หมอเปลี่ยนขนาดยา</label></div>`:''}
+  </div>`; }
+function rxSplitOwn(gid){ const w = work, g = rxGroups(w.meds).find(x=>x.gid===gid); if (!g) return; const q = w.qty[gid]||0;
+  if (q){ rxSplit(g.lines, q).forEach((n,i)=>{ const id = g.lines[i].id; if (n) w.qty[id] = n; if (w.exp[gid]) w.exp[id] = w.exp[gid]; if (w.dose[gid]) w.dose[id] = true; }); }
+  delete w.qty[gid]; delete w.exp[gid]; delete w.dose[gid]; (w.own = w.own || {})[gid] = 1; renderRx(); }
+/* รายการที่จะแสดงในหน้ารับยา: กลุ่ม (ยา >1 รายการ) หรือยาเดี่ยว */
+function rxRecvCards(meds){ const w = work; return rxGroups(meds).map(g=> g.lines.length>1 && !(w.own||{})[g.gid] ? {g, low:rxGrpLow(g)} : g.lines.map(m=>({m, low:m.low}))).flat(); }
+const rxCardHtml = c => c.g ? rxGrpHtml(c.g) : rxMedHtml(c.m);
+function rxItems(){ const w = work, out = [];
+  rxGroups(w.meds).forEach(g=>{ const q = w.qty[g.gid]||0; if (q && g.lines.length>1) rxSplit(g.lines, q).forEach((n,i)=>{ if (n) out.push({medId:g.lines[i].id, qty:n, expiry: w.exp[g.gid] ? w.exp[g.gid] + '-01' : '', doseChanged: !!w.dose[g.gid]}); }); });
+  w.meds.forEach(m=>{ const q = w.qty[m.id]; if (q) out.push({medId:m.id, qty:q, expiry: w.exp[m.id] ? w.exp[m.id] + '-01' : '', doseChanged: !!w.dose[m.id]}); });
+  return out; }
 function renderRxRecv(){
   const w = work, n = rxCount(), up = w.up > 0, nPh = w.photos.filter(p=>p.file).length, ok = n && nPh && !up;
-  const low = w.meds.filter(m=>m.low), rest = w.meds.filter(m=>!m.low);
+  const cards = rxRecvCards(w.meds), low = cards.filter(c=>c.low), rest = cards.filter(c=>!c.low);
   const ph = w.photos.map((p,i)=>`<div class="ph" style="background-image:url(${p.thumb})">${p.file?'':`<b>${p.err?'⚠️ ลองใหม่':'กำลังส่ง…'}</b>`}</div>`).join('');
   const cam = (cls, txt) => `<label class="${cls}">${txt}<input type="file" accept="image/*" capture="environment" style="display:none" onchange="rxPhoto(this)"></label>`;
   const st = (on, i, t) => `<div class="${on?'done':''}"><i>${on?'✓':i}</i>${t}</div>`;
@@ -468,8 +510,8 @@ function renderRxRecv(){
   $('app').innerHTML = rxHead('📦 ญาตินำยามาเติม', `${esc(w.res.name)} · ห้อง ${esc(w.res.room||'-')}`) + errBox() +
     `<div class="rxst">${st(n,1,'ใส่จำนวน')}${st(nPh,2,'ถ่ายรูป')}${st(false,3,'บันทึก')}</div>
     <p class="meta" style="margin:8px 16px 0">ใส่จำนวนเฉพาะยาที่ญาตินำมา ตัวอื่นเว้นว่างไว้ · ยาที่ไม่มีในรายการ <button class="lnk" onclick="nmOpen()">➕ เพิ่มเป็นยาใหม่</button></p>
-    ${low.length?`<div class="rxg warn">⚠️ ใกล้หมด / หมดแล้ว (${low.length})</div>${low.map(rxMedHtml).join('')}`:''}
-    ${rest.length?`<div class="rxg">${low.length?'ยาอื่น ๆ':'รายการยา'} (${rest.length})</div>${rest.map(rxMedHtml).join('')}`:''}
+    ${low.length?`<div class="rxg warn">⚠️ ใกล้หมด / หมดแล้ว (${low.length})</div>${low.map(rxCardHtml).join('')}`:''}
+    ${rest.length?`<div class="rxg">${low.length?'ยาอื่น ๆ':'รายการยา'} (${rest.length})</div>${rest.map(rxCardHtml).join('')}`:''}
     ${w.meds.length?'':'<div class="sec">คนไข้นี้ยังไม่มียาในรายการ</div>'}
     <div class="sec"><h2 style="margin:0 0 8px">📷 รูปยาที่รับ ${nPh?`(${nPh})`:''}</h2><div class="rxp">${ph}${cam('', '<span>📷</span>ถ่ายรูป')}</div>
       <p class="meta" style="margin:8px 0">ถ่ายได้หลายรูป ให้เห็นฉลากยา</p><input class="rxn" placeholder="หมายเหตุ เช่น ญาติที่นำยามา" value="${esc(w.note)}" oninput="work.note=this.value"></div>
@@ -506,7 +548,7 @@ async function rxDoCancel(id){ const reason = ($('rxreason').value||'').trim(); 
   catch(e){ er.textContent = e.message; er.style.display='block'; } }
 async function rxSave(){
   if (busy) return; const w = work; busy = true;
-  const items = Object.keys(w.qty).map(id=>({medId:id, qty:w.qty[id], expiry: w.exp[id] ? w.exp[id] + '-01' : '', doseChanged: !!w.dose[id]}));
+  const items = rxItems(); if (!items.length){ busy = false; lastErr = 'ยังไม่ได้ใส่จำนวนยาที่รับ'; renderRx(); return; }
   loading('กำลังบันทึก…');
   try{ const r = await api('rxSave',{residentId:w.res.id, items, photos:w.photos.map(p=>p.file).filter(Boolean), note:w.note});
     busy = false; lastErr = ''; cDelRes(w.res.id); const rr = RXR.find(x=>x.id===w.res.id); if (rr) rr.low = Math.max(0, rr.low - r.items.length);
@@ -519,7 +561,7 @@ async function rxSave(){
 }
 /* ---------- ➕ เพิ่มยาใหม่ (ยาที่ยังไม่มีในรายการ) + หยุดยาที่เพิ่มผิด ---------- */
 let CAT = null; const NM_COMMON = ['OD pc','bid pc','tid pc','hs','OD ac','bid ac','tid ac','OD pc เย็น'];
-async function nmOpen(){ const res = work.res; work = {nm:true, res, step:1, q:'', drug:null, name:'', strength:'', unit:'', type:'ประจำ', freq:'', more:false, ftime:'', dose:1, storage:'ตลับจัดยา', instr:'', qty:0, exp:'', photos:[], up:0, note:'', fi:null, start:'', startPick:false};
+async function nmOpen(){ const res = work.res, meds = work.meds||[]; work = {nm:true, res, meds, step:1, q:'', drug:null, name:'', strength:'', unit:'', type:'ประจำ', freq:'', more:false, ftime:'', dose:1, storage:'ตลับจัดยา', instr:'', qty:0, exp:'', photos:[], up:0, note:'', fi:null, start:'', startPick:false};
   loading('กำลังโหลดรายชื่อยา…');
   try{ const [c, f] = await Promise.all([api('rxCatalog'), api('rxFreq',{residentId:res.id})]); CAT = c.items; work.fi = f; lastErr=''; renderNm(); window.scrollTo(0,0); }
   catch(e){ lastErr = e.message; openRx(res.id); } }
@@ -546,20 +588,29 @@ function nmHitsHtml(){ const w = work, h = nmHits(), q = w.q.trim();
     (q.length>=2 ? `<div class="drug nmhit" onclick="nmTyped()">✏️ ไม่มีในรายการ ใช้ชื่อที่พิมพ์: <b>${esc(q)}</b></div>` : '<p class="meta">พิมพ์ชื่อยาอย่างน้อย 2 ตัวอักษร (ไทยหรืออังกฤษ)</p>'); }
 function nmFreqs(){ const w = work; return w.type==='PRN' ? w.fi.prn : w.fi.freq; }
 const nmShort = f => String(f).split(' — ')[1] || f;
+/* 13/12/2569 ยาตัวเดียวกันหลายเวลา/หลายขนาด (เช่น Lasix 40 mg: 1 เม็ด ac เช้า · ½ เม็ด ac เที่ยง · ½ เม็ด PRN หอบเหนื่อย)
+   = เพิ่มเป็นอีกรายการของยาเดิม (แบบเดียวกับที่แอประบบยาทำได้อยู่แล้ว) · ส่ง allowDup ให้ API · กันเฉพาะวิธีกินซ้ำกับรายการเดิม */
+const nmKey = (n, s) => String(n||'').trim().toLowerCase() + '|' + String(s||'').trim();
+function nmSame(){ const w = work; if (!w.name) return []; const k = nmKey(w.name, w.strength); return (w.meds||[]).filter(m=>nmKey(m.raw&&m.raw.n||m.name, m.raw?m.raw.s:'')===k); }
+function nmSameClash(){ const w = work; return nmSame().find(m=>(m.type==='PRN'?'PRN':'ประจำ')===w.type && m.raw && m.raw.f===w.freq && String(m.raw.ft||'')===String(w.ftime||'')); }
+function nmSameBox(full){ const same = nmSame(); if (!same.length) return '';
+  return `<div class="sec" style="background:#fdf6e9;border-color:#f0c36d"><b>💊 คนไข้มียานี้อยู่แล้ว ${same.length} รายการ</b>${same.map(m=>`<div class="meta">• ${esc(m.dose||'-')}${m.type==='PRN'?' (PRN)':''}${m.bal!==null&&m.bal!==undefined?` · เหลือ ${fmt(m.bal)} ${esc(m.unit)}`:''}</div>`).join('')}
+    ${full?`<p class="meta" style="margin:8px 0 0">หมอสั่ง<b>ยาตัวเดียวกันอีกเวลา/อีกขนาด</b> (เช่น เช้า 1 เม็ด เที่ยง ½ เม็ด หรือ PRN เพิ่ม) → กด ถัดไป เพิ่มเป็นอีกรายการได้เลย</p>
+    <p class="meta" style="margin:4px 0 0">ถ้า<b>ญาตินำยาเดิมมาเพิ่ม</b> ไม่ต้องเพิ่มยาใหม่ → <a href="#" onclick="openRx('${esc(work.res.id)}');return false">ไปที่ 📦 ญาตินำยามาเติม</a> · ถ้า<b>หมอเปลี่ยนขนาดของเดิม</b> → ใช้ ✏️ หมอเปลี่ยนวิธีกิน / ขนาด</p>`:''}</div>`; }
 function nmStep1(){ const w = work;
   if (!w.name) return `<div class="sec"><h2 style="margin:0 0 8px">1 · ค้นหายา</h2><input id="nmq" class="rxn" placeholder="เช่น amlo, พารา, metformin" value="${esc(w.q)}" oninput="nmQ(this.value)" autocomplete="off"><div id="nmhits" style="margin-top:6px">${nmHitsHtml()}</div></div>`;
   const ss = nmStrengths(w.drug), units = w.fi.units.slice(); if (w.unit && !units.includes(w.unit)) units.unshift(w.unit);
   return `<div class="sec"><div style="display:flex;align-items:center;gap:8px"><div style="flex:1"><div class="meta">ยาที่เลือก</div><b style="font-size:18px">${esc(w.name)}</b>${w.drug?'':' <span class="pill">พิมพ์เอง</span>'}</div><button class="btn ghost" style="width:auto;font-size:14px;padding:8px 10px" onclick="nmClear()">เปลี่ยนยา</button></div></div>
     <div class="sec"><h2 style="margin:0 0 8px">ความแรง</h2>${ss.length?`<div class="chips">${ss.map(s=>nmChip(w.strength===s, esc(s), `nmSet('strength',${esc(JSON.stringify(s))})`)).join('')}</div>`:''}
-      <input class="rxn" style="margin-top:8px" placeholder="หรือพิมพ์ เช่น 5 mg" value="${esc(w.strength)}" onchange="work.strength=this.value.trim()"></div>
+      <input class="rxn" style="margin-top:8px" placeholder="หรือพิมพ์ เช่น 5 mg" value="${esc(w.strength)}" onchange="work.strength=this.value.trim();renderNm()"></div>
     <div class="sec"><h2 style="margin:0 0 8px">หน่วย</h2><div class="chips">${units.map(u=>nmChip(w.unit===u, esc(u), `nmSet('unit',${esc(JSON.stringify(u))})`)).join('')}</div></div>
-    <div class="sec"><h2 style="margin:0 0 8px">ประเภท</h2><div class="chips">${nmChip(w.type==='ประจำ','ยาประจำ (ให้ตามมื้อ)',"nmSet('type','ประจำ')")}${nmChip(w.type==='PRN','PRN (เมื่อมีอาการ)',"nmSet('type','PRN')")}</div></div>`; }
-function nmStep2(){ const w = work, all = nmFreqs();
+    <div class="sec"><h2 style="margin:0 0 8px">ประเภท</h2><div class="chips">${nmChip(w.type==='ประจำ','ยาประจำ (ให้ตามมื้อ)',"nmSet('type','ประจำ')")}${nmChip(w.type==='PRN','PRN (เมื่อมีอาการ)',"nmSet('type','PRN')")}</div></div>${nmSameBox(true)}`; }
+function nmStep2(){ const w = work, all = nmFreqs(), sameBox = w.change ? '' : nmSameBox(false);
   const common = w.type==='PRN' ? all : NM_COMMON.map(k=>all.find(f=>f.split(' — ')[0]===k)).filter(Boolean);
   const showMore = w.more || (w.freq && !common.includes(w.freq));
   const ph = w.photos.map(p=>`<div class="ph" style="background-image:url(${p.thumb})">${p.file?'':`<b>${p.err?'⚠️':'กำลังส่ง…'}</b>`}</div>`).join('');
   const ft = nmFtOpts(w.freq);
-  return (w.change ? `<div class="sec" style="background:#fdf6e9;border-color:#f0c36d"><div class="meta">ยาเดิม</div><b style="font-size:17px">${esc(w.change.name)}</b><div class="meta">ตอนนี้: ${esc(w.change.dose||'-')}${w.change.bal!==null&&w.change.bal!==undefined?` · เหลือ ${fmt(w.change.bal)} ${esc(w.unit)}`:''}</div></div>` : '') + `<div class="sec"><h2 style="margin:0 0 4px">${w.change?'วิธีกินใหม่':'วิธีกิน'} ${w.fi.feed&&w.type!=='PRN'?'<span class="pill">คนไข้ฟีด</span>':''}</h2><p class="meta" style="margin:0 0 8px">เลือกตามฉลาก/คำสั่งแพทย์</p>
+  return (w.change ? `<div class="sec" style="background:#fdf6e9;border-color:#f0c36d"><div class="meta">ยาเดิม</div><b style="font-size:17px">${esc(w.change.name)}</b><div class="meta">ตอนนี้: ${esc(w.change.dose||'-')}${w.change.bal!==null&&w.change.bal!==undefined?` · เหลือ ${fmt(w.change.bal)} ${esc(w.unit)}`:''}</div></div>` : sameBox) + `<div class="sec"><h2 style="margin:0 0 4px">${w.change?'วิธีกินใหม่':'วิธีกิน'} ${w.fi.feed&&w.type!=='PRN'?'<span class="pill">คนไข้ฟีด</span>':''}</h2><p class="meta" style="margin:0 0 8px">เลือกตามฉลาก/คำสั่งแพทย์</p>
       <div class="chips">${common.map(f=>nmChip(w.freq===f, esc(w.type==='PRN'?f:nmShort(f)), `nmSet('freq',${esc(JSON.stringify(f))})`)).join('')}${w.type==='PRN'?'':nmChip(showMore, 'แบบอื่น ▾', "nmSet('more',true)")}</div>
       ${showMore && w.type!=='PRN' ? `<select class="rxn" style="margin-top:8px" onchange="nmSet('freq',this.value)"><option value="">— เลือกวิธีกินแบบอื่น —</option>${all.map(f=>`<option ${w.freq===f?'selected':''} value="${esc(f)}">${esc(f)}</option>`).join('')}</select>` : ''}
       ${w.freq?`<div class="rxa" style="margin-top:8px">✓ ${esc(w.freq)}</div>`:''}
@@ -595,9 +646,9 @@ function nmStep3(){ const w = work, nPh = w.photos.filter(p=>p.file).length;
   if (w.change) return `<div class="sec"><h2 style="margin:0 0 8px">ตรวจก่อนบันทึก</h2>${row('ยา', esc(w.change.name))}<div style="display:flex;gap:10px;padding:7px 0;border-bottom:1px solid var(--line)"><span class="meta" style="width:90px;flex:none">เดิม</span><span style="flex:1;text-decoration:line-through;color:var(--muted)">${esc(w.change.dose||'-')}</span></div>${row('ใหม่', esc(w.freq) + (ftl?' · ฉีด '+esc(ftl[1]):''))}${row('ครั้งละ', fmt(w.dose)+' '+esc(w.unit))}${row('ประเภท', w.type==='PRN'?'PRN':'ยาประจำ')}${row('เก็บที่', esc(w.storage))}${w.note?row('หมายเหตุ', esc(w.note)):''}</div>
     <div class="sec" style="background:#eef5fc;border-color:#cfe0f3;font-size:14px">ℹ️ ยาเดิมจะหยุด (เก็บประวัติไว้) · ยอดคงเหลือย้ายไปตัวใหม่ · ถ้วยวันนี้ที่ยังรอจัดเปลี่ยนตามทันที (ที่จัดไปแล้วไม่เปลี่ยน) · เปลี่ยนผิด กด "ยกเลิกการเปลี่ยน" ในเมนู ↩️ แก้รายการที่บันทึกผิด</div>`;
   return `<div class="sec"><h2 style="margin:0 0 8px">ตรวจก่อนบันทึก</h2>${row('ยา', esc(w.name + (w.strength?' '+w.strength:'')))}${row('ประเภท', w.type==='PRN'?'PRN (เมื่อมีอาการ)':'ยาประจำ')}${row('วิธีกิน', esc(w.freq))}${row('ครั้งละ', fmt(w.dose)+' '+esc(w.unit))}${row('เก็บที่', esc(w.storage))}${w.instr?row('คำแนะนำ', esc(w.instr)):''}${row('เริ่มกิน', w.start ? '<b style="color:var(--bad)">'+esc(startTh(w.start))+'</b>' : 'วันนี้')}${row('รับมา', w.qty ? fmt(w.qty)+' '+esc(w.unit)+(w.exp?' · หมดอายุ '+esc(w.exp):'') : 'ยังไม่รับยา (เพิ่มแค่รายการ)')}${row('รูป', nPh+' รูป')}</div>
-    <div class="sec" style="background:#eef5fc;border-color:#cfe0f3;font-size:14px">ℹ️ ${w.type==='PRN'?'ยา PRN ไม่ใส่ถ้วยประจำมื้อ'+(w.start?' · ใช้ได้ตั้งแต่ '+esc(startTh(w.start)):''):w.start?'ยายังไม่เข้าถ้วยวันนี้ จะเข้าถ้วยตั้งแต่ '+esc(startTh(w.start))+' · ระบบเริ่มนับยาที่ใช้และวันยาหมดจากวันนั้น':'บันทึกแล้วยาจะเข้าถ้วยที่ยังรอจัดของวันนี้ทันที (มื้อที่จัดไปแล้วไม่เปลี่ยน)'} · เพิ่มผิดกด "หยุดยานี้" ในหน้าคนไข้ได้</div>`; }
+    <div class="sec" style="background:#eef5fc;border-color:#cfe0f3;font-size:14px">ℹ️ ${w.type==='PRN'?'ยา PRN ไม่ใส่ถ้วยประจำมื้อ'+(w.start?' · ใช้ได้ตั้งแต่ '+esc(startTh(w.start)):''):w.start?'ยายังไม่เข้าถ้วยวันนี้ จะเข้าถ้วยตั้งแต่ '+esc(startTh(w.start))+' · ระบบเริ่มนับยาที่ใช้และวันยาหมดจากวันนั้น':'บันทึกแล้วยาจะเข้าถ้วยที่ยังรอจัดของวันนี้ทันที (มื้อที่จัดไปแล้วไม่เปลี่ยน)'} · เพิ่มผิดกด "หยุดยานี้" ในหน้าคนไข้ได้</div>${nmSame().length?`<div class="sec" style="background:#fdf6e9;border-color:#f0c36d;font-size:14px">💊 เพิ่มเป็น<b>รายการที่ ${nmSame().length+1}</b> ของ ${esc(w.name+(w.strength?' '+w.strength:''))} · รายการเดิมยังใช้ต่อ · หน้า 📦 รับยาจะรวมเป็นกลุ่มเดียว ใส่จำนวนครั้งเดียว ระบบแบ่งให้แต่ละรายการตามที่ใช้ต่อวัน</div>`:''}`; }
 function nmOk(){ const w = work; if (w.step===1) return w.name && w.unit ? '' : (!w.name ? 'เลือกหรือพิมพ์ชื่อยาก่อน' : 'เลือกหน่วยยาก่อน');
-  if (w.step===2){ if (!w.freq) return 'เลือกวิธีกินก่อน'; if (w.up) return 'กำลังส่งรูป…'; if (w.qty && !w.photos.some(p=>p.file)) return 'ถ่ายรูปยาก่อน'; } return ''; }
+  if (w.step===2){ if (!w.freq) return 'เลือกวิธีกินก่อน'; if (!w.change && nmSameClash()) return 'วิธีกินนี้มีอยู่แล้ว เลือกเวลาอื่น หรือใช้ ✏️ เปลี่ยนขนาด'; if (w.up) return 'กำลังส่งรูป…'; if (w.qty && !w.photos.some(p=>p.file)) return 'ถ่ายรูปยาก่อน'; } return ''; }
 function renderNm(){ const w = work; if (!w || !w.nm) return; const bad = nmOk();
   const st = (i, t) => `<div class="${w.step>i?'done':''}"><i>${w.step>i?'✓':(w.change?i-1:i)}</i>${t}</div>`;
   const btn = w.step<3 ? `<button class="btn main" ${bad?'disabled':''} onclick="nmNext()">${bad||'ถัดไป ›'}</button>` : `<button class="btn main" onclick="${w.change?'nmChange()':'nmSave()'}">${w.change?'✅ บันทึกการเปลี่ยน':'✅ บันทึกยาใหม่'}</button>`;
@@ -613,7 +664,7 @@ async function nmUp(p){ const w = work; w.up++;
   catch(e){ lastErr = 'ส่งรูปไม่สำเร็จ ถ่ายใหม่อีกครั้ง'; w.photos = w.photos.filter(x=>x!==p); }
   w.up--; if (work===w) renderNm(); }
 async function nmSave(){ const w = work; if (busy) return; busy = true; loading('กำลังบันทึกยาใหม่…');
-  try{ const r = await api('rxAddMed',{residentId:w.res.id, drugName:w.name, strength:w.strength, unit:w.unit, drugCode:w.drug?w.drug.c:'', type:w.type, frequency:w.freq, freqTime:w.ftime||'', doseQty:w.dose, storage:w.storage, instruction:w.instr, qty:w.qty, expiry:w.exp?w.exp+'-01':'', photos:w.photos.map(p=>p.file).filter(Boolean), note:w.note, startDate:w.start||''});
+  try{ const r = await api('rxAddMed',{residentId:w.res.id, drugName:w.name, strength:w.strength, unit:w.unit, drugCode:w.drug?w.drug.c:'', type:w.type, frequency:w.freq, freqTime:w.ftime||'', doseQty:w.dose, storage:w.storage, instruction:w.instr, qty:w.qty, expiry:w.exp?w.exp+'-01':'', photos:w.photos.map(p=>p.file).filter(Boolean), note:w.note, startDate:w.start||'', allowDup: nmSame().length>0 && !nmSameClash()});
     busy = false; lastErr = ''; cDelRes(w.res.id); const rr = RXR.find(x=>x.id===w.res.id); if (rr) rr.n++;
     $('app').innerHTML = nmHead() + `<div class="sec"><div class="res ok"><div class="big">✅</div><h2>เพิ่มยาใหม่แล้ว</h2></div><div class="drug"><b>${esc(w.name+(w.strength?' '+w.strength:''))}</b><div class="meta">${esc(w.freq)} · ครั้งละ ${fmt(w.dose)} ${esc(w.unit)}${w.qty?' · รับ '+fmt(w.qty):''}</div></div>
       <p class="meta">${w.start?'📅 เริ่มกิน '+esc(startTh(w.start))+(w.type==='PRN'?'':' · ยาจะเข้าถ้วยตั้งแต่วันนั้น'):w.type==='PRN'?'ยา PRN ไม่ใส่ถ้วยประจำมื้อ':r.sync&&r.sync.ok?'ยาเข้าถ้วยที่ยังรอจัดของวันนี้แล้ว':'ยาจะเข้าถ้วยภายใน 30 นาที'} · ยอดคงเหลือในแอปอัปเดตภายใน 15 นาที</p></div>
