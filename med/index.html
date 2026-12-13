@@ -235,12 +235,30 @@ const fmt = n => { const w = Math.floor(n), f = Math.round((n - w) * 100) / 100,
 const qStep = (v, dir) => dir > 0 ? (v < 1 ? 0.25 : 0.5) : (v <= 1 ? -0.25 : -0.5);
 
 async function api(action, data){
+  if (!WEB) await freshToken();
   const auth = WEB ? {key:WEB.key, by:WEB.by} : {idToken: liff.getIDToken()};
   const r = await fetch(C.API_URL, {method:'POST', body: JSON.stringify(Object.assign({action, branch: BRANCH || 'Srinakarin'}, auth, data||{}))});
   const j = await r.json();
   if (!j.ok) throw new Error(j.error || 'ระบบขัดข้อง');
   return j;
 }
+/* LINE token มีอายุ 1 ชั่วโมง: เปิดค้างไว้นานหรือสลับแท็บระบบไปมา token ในเครื่องหมดอายุ ระบบยาจะตอบ "ยืนยันตัวตน LINE ไม่ผ่าน"
+   ใกล้หมด (เหลือไม่ถึง 90 วินาที) ให้เข้าสู่ระบบใหม่เองแบบเดียวกับหน้ากายภาพ/หัตถการ/เบิกของ · 13/12/2569 */
+function tokLeft(){ let exp = 0; try{ exp = (liff.getDecodedIDToken()||{}).exp || 0; }catch(e){} return exp ? exp*1000 - Date.now() : Infinity; }
+function tokTestExpire(){ try{ if (/^test\./.test(location.hostname) && QS.get('tokx') && !sessionStorage.getItem('uwc_tokx_done')){ sessionStorage.setItem('uwc_tokx_done', '1'); return true; } }catch(e){} return false; }
+async function freshToken(){
+  if (tokLeft() > 90000 && !tokTestExpire()) return;
+  /* กันวนโหลดซ้ำ: ถ้าเพิ่งลองเข้าใหม่ไปไม่ถึง 1 นาที ให้หยุดและแจ้ง */
+  if (Date.now() - (+(lsGet('uwc_med_relogin') || 0)) < 60000) throw new Error('เข้าสู่ระบบ LINE ใหม่ไม่สำเร็จ กรุณาปิดหน้านี้แล้วเปิดลิงก์ใหม่ในแอป LINE');
+  lsSet('uwc_med_relogin', String(Date.now()));
+  try{ $('app').insertAdjacentHTML('afterbegin', '<div class="err" style="margin:10px">กำลังเข้าสู่ระบบ LINE ใหม่…</div>'); }catch(e){}
+  /* ล้าง token เก่าที่ LINE จำไว้ก่อน ไม่อย่างนั้นจะได้ token หมดอายุตัวเดิมกลับมา แล้วให้ start() เข้าสู่ระบบใหม่ */
+  try{ liff.logout(); }catch(e){}
+  location.reload();
+  await new Promise(()=>{});
+}
+/* กลับมาที่หน้านี้หลังวางไว้นาน (token เหลือไม่ถึง 5 นาที) เข้าสู่ระบบใหม่ทันที ไม่ต้องรอให้กดแล้วขึ้นแดง */
+document.addEventListener('visibilitychange', function(){ if (document.visibilityState !== 'visible' || WEB || busy) return; try{ if (!window.__liffReady || !liff.isLoggedIn()) return; }catch(e){ return; } if (tokLeft() < 300000) freshToken().catch(()=>{}); });
 function loading(t){ $('app').innerHTML = `<div class="center"><div class="spin"></div>${t||'กำลังโหลด…'}</div>`; }
 function head(title, sub, back){ return `${back?'':'<div class="uwcbar">'+uwcSysBar('med')+'</div>'}<header>${back?'<button class="back" onclick="goList()" aria-label="กลับ">‹</button>':''}<h1>${title}<div class="sub">${sub||''}</div></h1>${ME?`<span class="me" ${RECV?'onclick="pickNA()" style="cursor:pointer"':''}>👤 ${esc(ME)}${RECV?' ▾':''}</span>`:''}</header>`; }
 function modeBar(){ if (WEB) return ''; const T = (on, m, n, t, c) => `<button class="${c||''} ${on?'on':''}" onclick="setMode('${m}')"><b>${n}</b>${t}</button>`;
