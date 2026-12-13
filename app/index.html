@@ -71,6 +71,9 @@ liff.init({liffId: C.LIFF_ID}).then(function(){
   if (!liff.isLoggedIn()) { if (!liff.isInClient() && phoneOutside()) return lineCard(); say('กำลังพาไปหน้าเข้าสู่ระบบ LINE…'); return liff.login({redirectUri: location.origin + '/app/'}); }
   var tok = liff.getIDToken(); if (!tok) return fail('ไม่พบข้อมูลยืนยันตัวตน LINE กรุณาปิดแล้วเปิดใหม่');
   var s = sub(), t = null; try{ t = JSON.parse(ls('uwc_tabs_' + s) || 'null'); }catch(e){}
+  /* เร็วขึ้น 13/12/2569: เคยเข้าแล้ว (มีสิทธิ์จำไว้ในเครื่อง) ไปหน้าระบบทันที ไม่ต้องรอระบบตอบ
+     หน้าระบบปลายทางถามสิทธิ์และรายชื่อคนไข้ใหม่เองเบื้องหลังอยู่แล้ว */
+  if (t && SYS.some(function(x){ return t[x[0]]; })) return go(t);
   say('กำลังตรวจสิทธิ์…');
   ask(tok, 0);
 }).catch(function(e){ if (ST) return goState(); fail('เปิด LINE ไม่สำเร็จ: ' + (e && e.message || e)); });
