@@ -242,7 +242,7 @@ function showGuide(){
   <div class="bottom"><button class="btn main" onclick="pickMode()">‹ กลับเมนู</button></div>`;
   window.scrollTo(0,0);
 }
-function pickMode(){ WCUR = ''; setTimeout(mPrefetch, 300); $('app').innerHTML = head('ระบบยา U Well Care', BTH() + ' · วันนี้') + `<div class="brbar" onclick="mBranch()">📍 <b>${esc(BTH())}</b> <span>เปลี่ยนสาขา ▾</span></div><div class="sec"><button class="btn ghost" style="width:100%;margin-bottom:12px" onclick="showGuide()">📖 0 · คู่มือการใช้งาน</button><h2>รอบถ้วยยา (ทำตามลำดับ)</h2><button class="btn main" style="margin-bottom:10px" onclick="setMode('prep',1)">① จัดยาใส่ถ้วย <small style="font-weight:400">· พยาบาลคนที่ 1</small></button><button class="btn main" style="margin-bottom:6px" onclick="setMode('check',1)">② ตรวจนับถ้วยยา <small style="font-weight:400">· พยาบาลคนที่ 2</small></button><button class="btn main" style="margin:4px 0 14px" onclick="setMode('recv',1)">③ รับถ้วยไปให้ยา <small style="font-weight:400">· NA</small></button><h2>งานอื่น</h2><button class="btn main" style="background:#2563a8" onclick="setMode('rx',1)">💊 ยาจากญาติ <small style="font-weight:400">· เติมยา · ยาใหม่ · หมอเปลี่ยนวิธีกิน</small></button><h2 style="margin-top:16px">ดูข้อมูล (เมนูจากแอประบบยา)</h2><button class="btn ghost" style="width:100%" onclick="openViews()">📊 ยาใกล้หมด · ยอดไม่ตรง · กลับจาก รพ. · ADL · อื่นๆ</button><p class="meta">เปลี่ยนสาขาได้จากแถบด้านบน ทั้งหน้านี้และหน้ารายชื่อ · รุ่น 13/12${camTag()}</p></div>`; }
+function pickMode(){ WCUR = ''; setTimeout(mPrefetch, 300); $('app').innerHTML = head('ระบบยา U Well Care', BTH() + ' · วันนี้') + `<div class="brbar" onclick="mBranch()">📍 <b>${esc(BTH())}</b> <span>เปลี่ยนสาขา ▾</span></div><div class="sec"><button class="btn ghost" style="width:100%;margin-bottom:12px" onclick="showGuide()">📖 0 · คู่มือการใช้งาน</button><h2>รอบถ้วยยา (ทำตามลำดับ)</h2><button class="btn main" style="margin-bottom:10px" onclick="setMode('prep',1)">① จัดยาใส่ถ้วย <small style="font-weight:400">· พยาบาลคนที่ 1</small></button><button class="btn main" style="margin-bottom:6px" onclick="setMode('check',1)">② ตรวจนับถ้วยยา <small style="font-weight:400">· พยาบาลคนที่ 2</small></button><button class="btn main" style="margin:4px 0 14px" onclick="setMode('recv',1)">③ รับถ้วยไปให้ยา <small style="font-weight:400">· NA</small></button><h2>งานอื่น</h2><button class="btn main" style="background:#2563a8" onclick="setMode('rx',1)">💊 ยาจากญาติ <small style="font-weight:400">· เติมยา · ยาใหม่ · หมอเปลี่ยนวิธีกิน</small></button><h2 style="margin-top:16px">งานพยาบาล</h2><button class="btn main" style="background:#0f7b6c;margin-bottom:8px" onclick="nfList()">📋 แฟ้มผู้รับบริการ / ADL <small style="font-weight:400">· เซ็นยินยอม</small></button><button class="btn main" style="background:#0f7b6c;margin-bottom:8px" onclick="nfRecon()">🏥 กลับจาก รพ. <small style="font-weight:400">· รอตรวจยืนยัน</small></button><button class="btn main" style="background:#0f7b6c" onclick="nfMis()">⚖️ ยอดนับไม่ตรง <small style="font-weight:400">· นับซ้ำ / ปิดรายการ</small></button><h2 style="margin-top:16px">ดูข้อมูล (เมนูจากแอประบบยา)</h2><button class="btn ghost" style="width:100%" onclick="openViews()">📊 ยาใกล้หมด · ยอดไม่ตรง · กลับจาก รพ. · ADL · อื่นๆ</button><p class="meta">เปลี่ยนสาขาได้จากแถบด้านบน ทั้งหน้านี้และหน้ารายชื่อ · รุ่น 13/12 งานพยาบาล${camTag()}</p></div>`; }
 /* เปลี่ยนสาขาจากเมนูหลัก (12/12/2569) ให้เหมือนหน้าหัตถการ */
 async function mBranch(){ if (busy) return; const nb = await pickBranch(); if (!nb) return; BRANCH = nb; lsSet('uwc_branch', nb); cups = []; RXR = []; lastErr = ''; pickMode(); }
 /* เร็วขึ้น (12/12/2569): ตอนเปิดเมนูหลัก โหลดรายการ ② ③ และรายชื่อยาจากญาติไว้ล่วงหน้า (อ่านอย่างเดียว) เปิดแล้วขึ้นทันที */
@@ -955,6 +955,210 @@ function snapCam(){
     catch(e) { const m = (inp.getAttribute('onchange')||'').match(/^(\w+)\(this\)/); if (m && typeof window[m[1]] === 'function') window[m[1]]({files:[f]}); }
   }, 'image/jpeg', 0.9);
 }
+/* ---------- งานพยาบาล (เพิ่ม 13/12/2569) ทำงานเหมือนแอประบบยา เขียนลงชีตเดียวกัน
+   📋 แฟ้มผู้รับบริการ A–D + ADL + ใบยินยอม (เซ็นในจอ) · 🏥 กลับจาก รพ. / รอตรวจยืนยัน · ⚖️ ยอดนับไม่ตรง (นับซ้ำ / ปิดรายการ) ---------- */
+const NFL = {}; let nfw = null, nfF = 'all', nfQ = '', nfPick = null;
+const NF_DOCS = [['PDPA','PDPA (ข้อมูลส่วนบุคคล)'],['ยินยอมรับการดูแล','ใบยินยอมรับการดูแล'],['ระเบียบปฏิบัติ','ระเบียบปฏิบัติ'],['ความเสี่ยงพลัดตกหกล้ม','ประเมินความเสี่ยงหกล้ม'],['สัญญาบริการ','สัญญาบริการ']];
+const NF_SECT = {A:'A · ข้อมูลทั่วไป', B:'B · สิทธิการรักษา / รพ.', C:'C · ประวัติสุขภาพ / แพ้ยา', D:'D · ประเมินแรกรับ'};
+const NF_LONG = {'อาการแรกรับ':1,'แผนการดูแล':1,'ประวัติผ่าตัด':1,'โรคอื่นๆ':1,'ยาที่แพ้':1,'อาหารที่แพ้':1,'รายละเอียดการติดเชื้อ':1,'สูตรอาหาร':1,'ตำแหน่งแผล':1};
+const NF_HINT = {BP:'เช่น 120/80', HR:'ครั้ง/นาที', RR:'ครั้ง/นาที', Temp:'°C', O2sat:'%', DTX:'mg/dL', 'น้ำหนัก':'กก.', 'ส่วนสูง':'ซม.', 'อายุ':'ปี', Braden:'คะแนน', Morse:'คะแนน'};
+const NF_PDPA = [['ยินยอม_6_1','6.1 ข้อมูลสุขภาพเพื่อการดูแลและส่งต่อ (จำเป็น)'],['ยินยอม_6_2','6.2 ส่งรายงาน รูป และข้อมูลสุขภาพทาง LINE'],['ยินยอม_6_3','6.3 ถ่ายรูปกิจกรรมกลุ่ม'],['ยินยอม_6_4','6.4 ใช้รูป/วิดีโอประชาสัมพันธ์']];
+const nfToday = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); };
+const nfTone = s => /^✅/.test(s||'') ? 'ok' : /^(⏰|🗂️|🔄)/.test(s||'') ? 'warn' : 'bad';
+const nfAdlTone = s => s==='ปกติ' ? 'ok' : s==='ใกล้ครบรอบ' ? 'warn' : 'bad';
+const nfApi = (op, data) => api('nurseForm', Object.assign({op}, data||{}));
+async function nfLoad(force){ const k = BRANCH, c = NFL[k]; if (!force && c && Date.now() - c.t < 180000) return c.d; const d = await nfApi('list'); NFL[k] = {t:Date.now(), d}; return d; }
+function nfStaffSel(list){ if (!list || !list.length) return ''; const sv = lsGet('uwc_nfn_' + BRANCH) || '';
+  return `<div style="margin-top:12px"><b style="font-size:14px">พยาบาลผู้บันทึก <b style="color:var(--bad)">*</b></b><select id="nfst" class="rxn" style="margin-top:4px" onchange="lsSet('uwc_nfn_'+BRANCH,this.value)"><option value="">— เลือกชื่อพยาบาล —</option>${list.map(n=>`<option value="${esc(n.id)}"${n.id===sv?' selected':''}>${esc(n.name)}</option>`).join('')}</select></div>`; }
+function nfStaffVal(list){ if (!list || !list.length) return ''; const v = ($('nfst')||{}).value || ''; if (!v) throw new Error('กรุณาเลือกชื่อพยาบาลผู้บันทึก'); return v; }
+const nfBr = fn => `<div class="brbar" onclick="nfBranch('${fn}')">📍 <b>${esc(BTH())}</b> <span>เปลี่ยนสาขา ▾</span></div>`;
+async function nfBranch(fn){ if (busy) return; const nb = await pickBranch(); if (!nb) return; BRANCH = nb; lsSet('uwc_branch', nb); nfPick = null; window[fn](); }
+function nfErr(render){ return e => { busy = false; lastErr = e.message; render(); window.scrollTo(0,0); }; }
+function nfDone(msg, back){ window.__nfBack = back; $('app').innerHTML = `<div class="res ok"><div class="big">✅</div><h2>บันทึกแล้ว</h2><p>${esc(msg)}</p></div><div class="sec"><button class="btn main" onclick="window.__nfBack()">กลับ</button></div>`; window.scrollTo(0,0); }
+function nfImg(inp, cb){ const f0 = inp.files && inp.files[0]; if (!f0) return; const img = new Image();
+  img.onload = () => { const s = Math.min(1, 1280/Math.max(img.width, img.height)), cv = document.createElement('canvas'); cv.width = Math.round(img.width*s); cv.height = Math.round(img.height*s); cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height); URL.revokeObjectURL(img.src); cb(cv.toDataURL('image/jpeg', 0.75)); };
+  img.src = URL.createObjectURL(f0); }
+async function nfUpload(kind, data, h, render){ h.up = 1; render(); try{ const r = await nfApi('photo', {kind, photo:data}); h.up = 0; lastErr = ''; return r.file; }catch(e){ h.up = 0; lastErr = 'ส่งรูปไม่สำเร็จ ลองถ่ายใหม่อีกครั้ง (' + e.message + ')'; return ''; } }
+const nfCam = (fn, has, up) => `<div class="rxp">${has?'<div class="ph" style="background:#e6f6ef;display:flex;align-items:center;justify-content:center;font-size:13px;color:var(--ok);font-weight:700">✅ มีรูป</div>':''}<label><span>📷</span>${has?'ถ่ายใหม่':'ถ่ายรูป'}<input type="file" accept="image/*" capture="environment" style="display:none" onchange="${fn}(this)"></label>${up?'<span class="meta" style="align-self:center">กำลังส่งรูป…</span>':''}</div>`;
+
+/* ----- 📋 รายชื่อผู้รับบริการ ----- */
+async function nfList(force, pick){ WCUR = ''; nfPick = pick || null; if (!NFL[BRANCH] || force) loading('กำลังโหลดรายชื่อ…'); try{ await nfLoad(force); lastErr = ''; }catch(e){ lastErr = e.message; } nfRenderList(); window.scrollTo(0,0); }
+function nfRenderList(){ const d = (NFL[BRANCH]||{}).d, R = d ? d.residents : [];
+  const nA = R.filter(r=>r.adl.status!=='ปกติ').length, nF = R.filter(r=>r.file.indexOf('ครบถ้วน')<0).length;
+  $('app').innerHTML = (nfPick ? vHead('🏥 เลือกคนไข้ที่กลับจาก รพ.', BTH(), 'nfRecon()') : vHead('📋 แฟ้มผู้รับบริการ / ADL', BTH() + ' · ' + R.length + ' คน', 'pickMode()')) + nfBr('nfList') + errBox()
+    + `<div class="rxs"><input placeholder="🔍 ค้นหาชื่อ หรือห้อง" value="${esc(nfQ)}" oninput="nfQ=this.value;nfRows()"></div>`
+    + (nfPick ? '' : `<div class="rxf"><button class="${nfF==='all'?'on':''}" onclick="nfF='all';nfRenderList()">ทั้งหมด</button><button class="${nfF==='adl'?'on warn':''}" onclick="nfF='adl';nfRenderList()">ADL ถึงรอบ ${nA}</button><button class="${nfF==='file'?'on warn':''}" onclick="nfF='file';nfRenderList()">แฟ้มไม่ครบ ${nF}</button></div>`)
+    + `<div id="nfrows"></div>`; nfRows(); }
+function nfRows(){ const el = $('nfrows'); if (!el) return; const d = (NFL[BRANCH]||{}).d, q = nfQ.trim().toLowerCase();
+  const R = (d ? d.residents : []).filter(r=>(!q || (r.name + ' ' + r.room).toLowerCase().includes(q)) && (nfPick || nfF==='all' || (nfF==='adl' ? r.adl.status!=='ปกติ' : r.file.indexOf('ครบถ้วน')<0)));
+  el.innerHTML = R.map(r=>{ const a = r.adl; return `<div class="rxr" onclick="nfTap('${esc(r.id)}')"><div class="rm"><small>ห้อง</small>${esc(r.room||'-')}</div><div style="flex:1;min-width:0"><div class="nm">${esc(r.name)}</div>`
+    + (nfPick ? '' : `<div class="mt">ADL ${a.last ? esc(a.score) + ' คะแนน · ' + esc(a.group) : '-'}</div><span class="pill ${nfAdlTone(a.status)}">ADL ${esc(a.status)}${a.due && a.status!=='ปกติ' ? ' · ครบ ' + vDay(a.due) : ''}</span> <span class="pill ${nfTone(r.file)}">${esc(r.file)}</span>`)
+    + `</div><span class="chev">›</span></div>`; }).join('') || '<p class="meta" style="text-align:center;padding:20px">ไม่พบคนไข้</p>'; }
+function nfTap(id){ if (nfPick) return nfPick(id); nfOpen(id); }
+
+/* ----- หน้าคนไข้ ----- */
+async function nfOpen(id){ loading(); try{ const [d, r] = await Promise.all([nfLoad(), nfApi('res', {residentId:id})]); nfw = {res:r, d}; lastErr = ''; nfRenderRes(); window.scrollTo(0,0); }catch(e){ lastErr = e.message; nfRenderList(); } }
+function nfRenderRes(){ const w = nfw, r = w.res, s = r.status, a = s.adl;
+  const row = (t, st, btn) => `<div class="pd" style="cursor:default"><div class="t"><b>${t}</b><div><span class="pill ${nfTone(st)}">${esc(st)}</span></div></div>${btn}</div>`;
+  const b = (txt, js) => `<button class="btn ghost" style="padding:8px 12px;font-size:15px" onclick="${js}">${txt}</button>`;
+  const docSt = [s.PDPA, s.CARE, s.RULES, s.FALL, s.CONTRACT];
+  $('app').innerHTML = vHead(esc(r.name), 'ห้อง ' + esc(r.room||'-') + ' · ' + BTH(), 'nfList()') + errBox()
+    + `<div class="sec"><h2>สถานะแฟ้ม</h2><span class="pill ${nfTone(s.file)}" style="font-size:15px">${esc(s.file)}</span>${s.missing ? `<p class="meta" style="margin:8px 0 0">${esc(s.missing)}</p>` : ''}${s.legacy ? '<p class="meta" style="margin:6px 0 0">🗂️ มีข้อมูลจากระบบเก่า กรอกเพิ่มได้</p>' : ''}</div>`
+    + `<div class="sec"><h2>ADL (ประเมินทุก 90 วัน)</h2>${a.last ? `<div class="nm">${esc(a.score)} คะแนน · ${esc(a.group)}</div><div class="meta">ล่าสุด ${vDay(a.last)} · ครบรอบ ${vDay(a.due)}</div>` : ''}<span class="pill ${nfAdlTone(a.status)}">${esc(a.status)}</span><button class="btn main" style="margin-top:10px" onclick="nfAdl()">📝 ประเมิน ADL</button>`
+    + ((r.adlHist||[]).length ? `<table style="margin-top:10px"><tr><th>วันที่</th><th>คะแนน</th><th>เหตุผล · ผู้ประเมิน</th></tr>${r.adlHist.map(h=>`<tr><td>${vDay(h.date)}</td><td class="n">${esc(h.score)}</td><td style="font-size:13px">${esc(h.reason)}<br>${esc(h.by)}</td></tr>`).join('')}</table>` : '') + `</div>`
+    + `<div class="sec"><h2>แฟ้มผู้รับบริการ</h2>${['A','B','C','D'].map(k=>row(esc(NF_SECT[k]), s[k], b('แก้ไข', `nfSec('${k}')`))).join('')}<p class="meta" style="margin:8px 0 0">ญาติผู้ติดต่อ ${s.rel} คน · เพิ่มญาติ เลขบัตร ที่อยู่ และรูปบัตร ทำในแอประบบยา</p></div>`
+    + `<div class="sec"><h2>ใบยินยอม / เอกสาร</h2>${NF_DOCS.map((x,i)=>row(esc(x[1]), docSt[i], b(i===4 ? 'แนบ' : 'บันทึก', `nfCons(${i})`))).join('')}`
+    + ((r.consents||[]).length ? `<details style="margin-top:8px"><summary class="meta">เอกสารที่บันทึกไว้ ${r.consents.length} รายการ</summary>${r.consents.map(c=>`<div class="meta" style="padding:5px 0;border-top:1px solid var(--line)">${esc(c.type)} · ${vDay(c.date)} · ${esc(c.how||'')}${c.by ? ' · ' + esc(c.by) + (c.rel ? ' (' + esc(c.rel) + ')' : '') : ''}${c.status==='ถอนแล้ว' ? ' · <b style="color:var(--bad)">ถอนแล้ว</b>' : ''}</div>`).join('')}</details>` : '') + `</div>`
+    + `<div class="sec"><h2>กลับจากโรงพยาบาล</h2><button class="btn sec2" onclick="nfRcNew(nfw.res.id,'res')">🏥 บันทึกยาที่เปลี่ยนหลังกลับจาก รพ.</button></div>`; }
+
+/* ----- 📝 ADL ----- */
+function nfAdl(){ const w = nfw; w.adl = {items:{}, reason: w.res.status.adl.last ? 'ครบรอบ 3 เดือน' : 'แรกรับ', date:nfToday(), note:''}; lastErr = ''; nfRenderAdl(); window.scrollTo(0,0); }
+function nfRenderAdl(){ const w = nfw, f = w.adl, O = w.d.adlOptions, codes = [];
+  O.forEach(o=>{ if (!codes.includes(o.item)) codes.push(o.item); });
+  let total = 0, done = 0; codes.forEach(c=>{ const o = O.find(x=>x.id===f.items[c]); if (o){ total += o.score; done++; } });
+  const grp = total>=12 ? 'กลุ่ม 1 ติดสังคม' : total>=5 ? 'กลุ่ม 2 ติดบ้าน' : 'กลุ่ม 3 ติดเตียง';
+  $('app').innerHTML = vHead('📝 ประเมิน ADL', esc(w.res.name) + ' · ห้อง ' + esc(w.res.room||'-'), 'nfOpen(nfw.res.id)') + errBox()
+    + `<div class="sec"><h2>เหตุผลการประเมิน</h2><div class="chips">${w.d.reasons.map((x,i)=>nmChip(f.reason===x, esc(x), `nfw.adl.reason=nfw.d.reasons[${i}];nfRenderAdl()`)).join('')}</div><div style="margin-top:10px"><b style="font-size:14px">วันที่ประเมิน</b><input type="date" class="rxn" style="margin-top:4px" value="${f.date}" max="${nfToday()}" onchange="nfw.adl.date=this.value"></div></div>`
+    + codes.map(c=>{ const os = O.filter(o=>o.item===c); return `<div class="sec"><h2 style="color:var(--ink)">${esc(os[0].name)}</h2>${os.map(o=>`<div class="pd${f.items[c]===o.id ? ' on' : ''}" onclick="nfw.adl.items['${c}']='${esc(o.id)}';nfRenderAdl()"><div class="q">${o.score}</div><div class="t">${esc(o.label)}</div><div class="ck">✓</div></div>`).join('')}</div>`; }).join('')
+    + `<div class="sec"><h2>หมายเหตุ</h2><textarea class="rxn" rows="2" oninput="nfw.adl.note=this.value">${esc(f.note)}</textarea>${nfStaffSel(w.d.nurses)}</div>`
+    + `<div class="bottom"><div class="hint">ประเมินแล้ว ${done}/10 ข้อ · รวม ${total} คะแนน${done===codes.length ? ' · ' + grp : ''}</div><button class="btn main" ${done<codes.length ? 'disabled' : ''} onclick="nfAdlSave()">บันทึก ADL</button></div>`; }
+async function nfAdlSave(){ const w = nfw, f = w.adl; if (busy) return; let st; try{ st = nfStaffVal(w.d.nurses); }catch(e){ return nfErr(nfRenderAdl)(e); }
+  busy = true; loading('กำลังบันทึก ADL…');
+  try{ const r = await nfApi('adlSave', {residentId:w.res.id, items:f.items, reason:f.reason, date:f.date, note:f.note, staffId:st}); busy = false; delete NFL[BRANCH]; nfDone(`ADL ${r.total} คะแนน · ${r.group}`, ()=>nfOpen(w.res.id)); }
+  catch(e){ nfErr(nfRenderAdl)(e); } }
+
+/* ----- ✏️ แฟ้ม A–D ----- */
+function nfSec(k){ const w = nfw, spec = w.d.sec[k], v = {};
+  Object.keys(spec).forEach(c=>{ const x = w.res.intake[c], t = spec[c][0]; v[c] = t==='l' ? String(x||'').split(',').map(s=>s.trim()).filter(Boolean) : t==='b' ? x===true : (x==null ? '' : String(x)); });
+  w.form = {k, v, up:0}; lastErr = ''; nfRenderSec(); window.scrollTo(0,0); }
+function nfShow(c, v){ if (c==='ยาที่แพ้') return !v['ไม่มีประวัติแพ้ยา']; if (c==='รายละเอียดการติดเชื้อ') return !!v['การติดเชื้อ'] && v['การติดเชื้อ']!=='ไม่มี'; if (c==='สูตรอาหาร') return !!v['การกิน'] && v['การกิน']!=='ทางปาก'; if (c==='ตำแหน่งแผล' || c==='รูปแผล') return !!v['แผลกดทับ'] && v['แผลกดทับ']!=='ไม่มี'; return true; }
+function nfOpts(c){ const f = nfw.form, s = nfw.d.sec[f.k][c], cur = f.v[c], o = s[1].filter(x=>x!=='ใช้ข้อมูลระบบเก่า');
+  (Array.isArray(cur) ? cur : cur ? [cur] : []).forEach(x=>{ if (!o.includes(x)) o.push(x); }); return o; }
+function nfRenderSec(){ const w = nfw, f = w.form, spec = w.d.sec[f.k], cols = Object.keys(spec), by = w.res.intake[f.k + '_ผู้บันทึก'], at = w.res.intake[f.k + '_เวลา'];
+  const fld = (c, i) => { if (!nfShow(c, f.v)) return ''; const s = spec[c], t = s[0], val = f.v[c], req = s[2] ? ' <b style="color:var(--bad)">*</b>' : ''; let inp;
+    if (t==='e') inp = `<div class="chips">${nfOpts(c).map((o,j)=>nmChip(val===o, esc(o), `nfSet(${i},${j})`)).join('')}</div>`;
+    else if (t==='l') inp = `<div class="chips">${nfOpts(c).map((o,j)=>nmChip(val.includes(o), esc(o), `nfTog(${i},${j})`)).join('')}</div>`;
+    else if (t==='b') return `<div style="margin:12px 0"><div class="chips">${nmChip(val, (val ? '☑️ ' : '⬜ ') + esc(c), `nfBool(${i})`)}</div></div>`;
+    else if (t==='img') inp = nfCam('nfWoundPhoto', !!val, f.up);
+    else if (t==='d') inp = `<input type="date" class="rxn" max="${nfToday()}" value="${esc(val)}" onchange="nfIn(${i},this.value)">`;
+    else if (NF_LONG[c]) inp = `<textarea class="rxn" rows="3" oninput="nfIn(${i},this.value)">${esc(val)}</textarea>`;
+    else inp = `<input class="rxn" ${t==='n' ? 'inputmode="decimal"' : ''} value="${esc(val)}" placeholder="${esc(NF_HINT[c]||'')}" oninput="nfIn(${i},this.value)">`;
+    return `<div style="margin:14px 0"><b style="font-size:15px">${esc(c)}${req}</b><div style="height:5px"></div>${inp}</div>`; };
+  $('app').innerHTML = vHead('✏️ ' + esc(NF_SECT[f.k]), esc(w.res.name) + ' · ห้อง ' + esc(w.res.room||'-'), 'nfOpen(nfw.res.id)') + errBox()
+    + `<div class="sec">${by ? `<p class="meta" style="margin:0">บันทึกล่าสุด: ${esc(by)}${at ? ' · ' + esc(at) : ''}</p>` : ''}${f.k==='A' ? '<p class="meta" style="margin:4px 0 0">วันเกิด หรือ อายุ อย่างใดอย่างหนึ่ง <b style="color:var(--bad)">*</b></p>' : ''}${cols.map(fld).join('')}${f.k==='C' || f.k==='D' ? nfStaffSel(w.d.nurses) : ''}</div>`
+    + `<div class="bottom"><div class="hint"><b style="color:var(--bad)">*</b> ต้องกรอก</div><button class="btn main" ${f.up ? 'disabled' : ''} onclick="nfSecSave()">บันทึกส่วน ${f.k}</button></div>`; }
+const nfCol = i => Object.keys(nfw.d.sec[nfw.form.k])[i];
+function nfSet(i, j){ const c = nfCol(i), o = nfOpts(c)[j], v = nfw.form.v; v[c] = v[c]===o ? '' : o; nfRenderSec(); }
+function nfTog(i, j){ const c = nfCol(i), o = nfOpts(c)[j], a = nfw.form.v[c]; nfw.form.v[c] = a.includes(o) ? a.filter(x=>x!==o) : a.concat([o]); nfRenderSec(); }
+function nfBool(i){ const c = nfCol(i), v = nfw.form.v; v[c] = !v[c]; nfRenderSec(); }
+function nfIn(i, val){ nfw.form.v[nfCol(i)] = val; }
+function nfWoundPhoto(inp){ const f = nfw.form; nfImg(inp, async d => { const p = await nfUpload('wound', d, f, nfRenderSec); if (p) f.v['รูปแผล'] = p; if (nfw && nfw.form===f) nfRenderSec(); }); }
+async function nfSecSave(){ const w = nfw, f = w.form; if (busy) return; let st = ''; try{ if (f.k==='C' || f.k==='D') st = nfStaffVal(w.d.nurses); }catch(e){ return nfErr(nfRenderSec)(e); }
+  busy = true; loading('กำลังบันทึก…');
+  try{ await nfApi('intakeSave', {residentId:w.res.id, section:f.k, fields:f.v, staffId:st}); busy = false; delete NFL[BRANCH]; nfDone('บันทึกแฟ้มส่วน ' + f.k + ' แล้ว', ()=>nfOpen(w.res.id)); }
+  catch(e){ nfErr(nfRenderSec)(e); } }
+
+/* ----- ✍️ ใบยินยอม / เอกสาร ----- */
+function nfCons(i){ const t = NF_DOCS[i][0], lv = nfw.res.intake['ระดับการรักษา'];
+  nfw.cf = {i, t, up:0, sig:'', v:{'วิธีลงนาม': t==='สัญญาบริการ' ? '' : 'ลงนามในแอป', 'วันที่ลงนาม':nfToday(), 'ผู้ลงนาม':'', 'ความสัมพันธ์':'', 'เหตุที่ลงนามแทน':'', 'พยาน':'', 'หมายเหตุ':'',
+    'ยินยอม_6_1':false, 'ยินยอม_6_2':false, 'ยินยอม_6_3':false, 'ยินยอม_6_4':false, 'ระดับการรักษา':['Full','No CPR','Palliative'].includes(lv) ? lv : '', 'โรงพยาบาลที่ต้องการ':'', 'ยินยอมผูกยึด':false, LivingWill:false, 'ผู้อธิบาย':'',
+    'ความเสี่ยงหกล้ม':[], 'ประเภทห้อง':'', 'มีผู้เฝ้า':'', 'เลขที่สัญญา':'', 'ไฟล์สแกน':''}};
+  lastErr = ''; nfRenderCons(); window.scrollTo(0,0); }
+function nfRenderCons(){ const w = nfw, cf = w.cf, v = cf.v, K = cf.t==='สัญญาบริการ', inApp = !K && v['วิธีลงนาม']==='ลงนามในแอป', R = ' <b style="color:var(--bad)">*</b>';
+  const L = (t, h) => `<div style="margin:14px 0"><b style="font-size:15px">${t}</b><div style="height:5px"></div>${h}</div>`;
+  const ch = (k, opts) => `<div class="chips">${opts.map((o,j)=>nmChip(v[k]===o, esc(o), `nfCv('${k}',${JSON.stringify(o).replace(/"/g,'&quot;')})`)).join('')}</div>`;
+  const tx = (k, ph) => `<input class="rxn" value="${esc(v[k])}" placeholder="${esc(ph||'')}" oninput="nfw.cf.v['${k}']=this.value">`;
+  const bo = (k, t) => `<div class="chips" style="margin:6px 0">${nmChip(v[k], (v[k] ? '☑️ ' : '⬜ ') + esc(t), `nfw.cf.v['${k}']=!nfw.cf.v['${k}'];nfRenderCons()`)}</div>`;
+  let h = '';
+  if (!K) h += L('วิธีลงนาม' + R, ch('วิธีลงนาม', ['ลงนามในแอป','กระดาษ (แนบสแกน)']));
+  h += L('วันที่ลงนาม' + R, `<input type="date" class="rxn" max="${nfToday()}" value="${esc(v['วันที่ลงนาม'])}" onchange="nfw.cf.v['วันที่ลงนาม']=this.value">`);
+  if (!K){ h += L('ผู้ลงนาม' + R, tx('ผู้ลงนาม', 'ชื่อ-นามสกุล')) + L('ความสัมพันธ์กับผู้รับบริการ' + R, ch('ความสัมพันธ์', ['ตนเอง','คู่สมรส','บุตร','ญาติ','ผู้แทนโดยชอบธรรม']));
+    if (v['ความสัมพันธ์'] && v['ความสัมพันธ์']!=='ตนเอง') h += L('เหตุที่ลงนามแทน', tx('เหตุที่ลงนามแทน', 'เช่น ผู้รับบริการสื่อสารไม่ได้')); }
+  if (cf.t==='PDPA') h += L('ความยินยอม (ติ๊กตามที่ผู้ลงนามเลือก)', NF_PDPA.map(x=>bo(x[0], x[1])).join(''));
+  if (cf.t==='ยินยอมรับการดูแล') h += L('ระดับการรักษา' + R, ch('ระดับการรักษา', ['Full','No CPR','Palliative'])) + L('โรงพยาบาลที่ต้องการ', tx('โรงพยาบาลที่ต้องการ')) + bo('ยินยอมผูกยึด', 'ยินยอมให้ผูกยึดเมื่อจำเป็น') + bo('LivingWill', 'มี Living Will') + L('ผู้อธิบาย', tx('ผู้อธิบาย', 'ชื่อเจ้าหน้าที่ที่อธิบาย'));
+  if (cf.t==='ความเสี่ยงพลัดตกหกล้ม'){ h += L('ปัจจัยเสี่ยง (เลือกได้หลายข้อ)', `<div class="chips">${w.d.fall.map((o,j)=>nmChip(v['ความเสี่ยงหกล้ม'].includes(o), esc(o), `nfFall(${j})`)).join('')}</div>`) + L('ประเภทห้อง', ch('ประเภทห้อง', ['เดี่ยว','ห้องรวม']));
+    if (v['ประเภทห้อง']==='เดี่ยว') h += L('มีผู้เฝ้า', ch('มีผู้เฝ้า', ['มี','ไม่มี'])); }
+  if (K) h += L('เลขที่สัญญา' + R, tx('เลขที่สัญญา'));
+  if (!K) h += L('พยาน', tx('พยาน', 'ชื่อพยาน (ถ้ามี)'));
+  if (inApp) h += L('ลายเซ็นผู้ลงนาม' + R, `<p class="meta" style="margin:0 0 6px">ให้ผู้ลงนามอ่านเอกสารฉบับเต็มก่อน แล้วเซ็นในกรอบด้วยนิ้ว</p><canvas id="nfsig" style="width:100%;height:190px;border:2px dashed #b9c2cf;border-radius:12px;background:#fff;touch-action:none;display:block"></canvas><button class="lnk" onclick="nfw.cf.sig='';nfRenderCons()">ล้างลายเซ็น เซ็นใหม่</button>`);
+  else h += L((K ? 'รูปสัญญา' : 'รูปเอกสารที่เซ็นแล้ว') + R, nfCam('nfScanPhoto', !!v['ไฟล์สแกน'], cf.up));
+  h += L('หมายเหตุ', tx('หมายเหตุ'));
+  $('app').innerHTML = vHead('✍️ ' + esc(NF_DOCS[cf.i][1]), esc(w.res.name) + ' · ห้อง ' + esc(w.res.room||'-'), 'nfOpen(nfw.res.id)') + errBox() + `<div class="sec">${h}</div>`
+    + `<div class="bottom"><button class="btn main" ${cf.up ? 'disabled' : ''} onclick="nfConsSave()">บันทึก${K ? 'สัญญา' : 'เอกสาร'}</button></div>`;
+  if (inApp) nfSigInit(); }
+function nfCv(k, o){ const v = nfw.cf.v; v[k] = v[k]===o ? '' : o; nfRenderCons(); }
+function nfFall(j){ const o = nfw.d.fall[j], v = nfw.cf.v, a = v['ความเสี่ยงหกล้ม']; v['ความเสี่ยงหกล้ม'] = a.includes(o) ? a.filter(x=>x!==o) : a.concat([o]); nfRenderCons(); }
+function nfScanPhoto(inp){ const cf = nfw.cf; nfImg(inp, async d => { const p = await nfUpload('scan', d, cf, nfRenderCons); if (p) cf.v['ไฟล์สแกน'] = p; if (nfw && nfw.cf===cf) nfRenderCons(); }); }
+function nfSigInit(){ const cv = $('nfsig'); if (!cv) return; const cf = nfw.cf, b0 = cv.getBoundingClientRect(), W = b0.width, H = b0.height, dpr = Math.min(2, window.devicePixelRatio||1);
+  cv.width = Math.round(W*dpr); cv.height = Math.round(H*dpr); const x = cv.getContext('2d'); x.scale(dpr, dpr); x.fillStyle = '#fff'; x.fillRect(0, 0, W, H); x.lineWidth = 2.6; x.lineCap = 'round'; x.lineJoin = 'round'; x.strokeStyle = '#111';
+  if (cf.sig){ const im = new Image(); im.onload = () => x.drawImage(im, 0, 0, W, H); im.src = cf.sig; }
+  let on = false; const P = e => { const b = cv.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
+  cv.onpointerdown = e => { on = true; try{ cv.setPointerCapture(e.pointerId); }catch(_){} const [a, c] = P(e); x.beginPath(); x.moveTo(a, c); x.lineTo(a + 0.1, c + 0.1); x.stroke(); e.preventDefault(); };
+  cv.onpointermove = e => { if (!on) return; const [a, c] = P(e); x.lineTo(a, c); x.stroke(); e.preventDefault(); };
+  cv.onpointerup = cv.onpointercancel = () => { if (!on) return; on = false; cf.sig = cv.toDataURL('image/png'); }; }
+async function nfConsSave(){ const w = nfw, cf = w.cf, v = cf.v; if (busy) return;
+  const inApp = cf.t!=='สัญญาบริการ' && v['วิธีลงนาม']==='ลงนามในแอป';
+  if (inApp && !cf.sig) return nfErr(nfRenderCons)(new Error('กรุณาให้ผู้ลงนามเซ็นชื่อในกรอบ'));
+  busy = true; loading('กำลังบันทึก…');
+  try{ await nfApi('consentSave', {residentId:w.res.id, type:cf.t, fields:v, signature: inApp ? cf.sig : ''}); busy = false; delete NFL[BRANCH]; nfDone('บันทึก ' + NF_DOCS[cf.i][1] + ' แล้ว', ()=>nfOpen(w.res.id)); }
+  catch(e){ nfErr(nfRenderCons)(e); } }
+
+/* ----- 🏥 กลับจาก รพ. / รอตรวจยืนยัน ----- */
+async function nfRecon(){ WCUR = ''; nfPick = null; loading(); try{ nfw = {rl: await nfApi('reconList')}; lastErr = ''; }catch(e){ nfw = {rl:{items:[], nurses:[]}}; lastErr = e.message; } nfRenderRecon(); window.scrollTo(0,0); }
+function nfRenderRecon(){ const L = nfw.rl, I = L.items, P = I.filter(x=>x.status==='รอตรวจ'), D = I.filter(x=>x.status!=='รอตรวจ').slice(0, 15);
+  const card = x => { const i = I.indexOf(x); return `<div class="wvc"><div class="rt"><span class="pill ${x.status==='รอตรวจ' ? 'warn' : 'ok'}">${esc(x.status)}</span></div><div class="nm">${esc(x.res)} <small class="meta">ห้อง ${esc(x.room||'-')}</small></div><div class="mt">กลับจาก ${esc(x.hospital||'-')} · ${vDay(x.date)}</div><div style="white-space:pre-wrap;margin:6px 0;font-size:15px">${esc(x.changes||'')}</div><div class="mt">บันทึกโดย ${esc(x.checkedBy||'-')}${x.verifiedBy ? '<br>ยืนยันโดย ' + esc(x.verifiedBy) + ' ' + esc(x.verifiedAt||'') : ''}${x.note ? '<br>หมายเหตุ: ' + esc(x.note) : ''}</div>`
+    + (x.photo ? `<button class="lnk" onclick="nfRcPhoto(${i})">📷 ดูใบสรุปจาก รพ.</button>` : '')
+    + (x.status==='รอตรวจ' ? (x.mine ? '<p class="meta" style="margin:6px 0 0">รอพยาบาลอีกคนตรวจยืนยัน</p>' : `<button class="btn main" style="margin-top:8px" onclick="nfRcAsk(${i})">✓ ยืนยันว่าตรวจแล้ว</button>`) : '') + `</div>`; };
+  $('app').innerHTML = vHead('🏥 กลับจาก รพ. / รอตรวจยืนยัน', BTH(), 'pickMode()') + nfBr('nfRecon') + errBox()
+    + `<div class="sec"><button class="btn main" onclick="nfList(false, id=>nfRcNew(id,'recon'))">➕ บันทึกคนไข้กลับจาก รพ.</button><p class="meta" style="margin:8px 0 0">บันทึกยาที่หมอเปลี่ยน แล้วให้พยาบาลอีกคนตรวจยืนยัน (คนยืนยันต้องไม่ใช่คนบันทึก)</p></div>`
+    + `<div class="wvg">รอตรวจยืนยัน (${P.length})</div>` + (P.map(card).join('') || '<p class="meta" style="text-align:center">ไม่มีรายการรอตรวจ</p>')
+    + (D.length ? `<div class="wvg">ยืนยันแล้ว ล่าสุด</div>` + D.map(card).join('') : ''); }
+async function nfRcNew(id, from){ loading(); let d; try{ d = await nfLoad(); }catch(e){ lastErr = e.message; return from==='res' ? nfRenderRes() : nfRecon(); }
+  const src = (nfw && nfw.res && nfw.res.id===id) ? nfw.res : d.residents.find(x=>x.id===id); if (!src) return nfRecon();
+  const hosp = nfw && nfw.res && nfw.res.id===id ? String(nfw.res.intake['โรงพยาบาลประจำ']||'') : '';
+  nfw = Object.assign({}, nfw && nfw.res && nfw.res.id===id ? nfw : {}, {d, rcRes:{id:src.id, name:src.name, room:src.room}, rcFrom:from, rc:{date:nfToday(), hospital: hosp==='ใช้ข้อมูลระบบเก่า' ? '' : hosp, changes:'', note:'', photo:'', up:0}});
+  lastErr = ''; nfRenderRc(); window.scrollTo(0,0); }
+function nfRenderRc(){ const w = nfw, f = w.rc, R = ' <b style="color:var(--bad)">*</b>';
+  $('app').innerHTML = vHead('🏥 กลับจาก รพ.', esc(w.rcRes.name) + ' · ห้อง ' + esc(w.rcRes.room||'-'), w.rcFrom==='res' ? 'nfOpen(nfw.rcRes.id)' : 'nfRecon()') + errBox()
+    + `<div class="sec"><b>วันที่ไป รพ.${R}</b><input type="date" class="rxn" style="margin:4px 0 12px" max="${nfToday()}" value="${f.date}" onchange="nfw.rc.date=this.value">`
+    + `<b>โรงพยาบาล${R}</b><input class="rxn" style="margin:4px 0 12px" value="${esc(f.hospital)}" oninput="nfw.rc.hospital=this.value">`
+    + `<b>ยาที่เปลี่ยน${R}</b><textarea class="rxn" rows="5" style="margin-top:4px" placeholder="เช่น หยุด Amlodipine 5 mg / เพิ่ม Metformin 500 mg 1x2 pc / ลด ..." oninput="nfw.rc.changes=this.value">${esc(f.changes)}</textarea>`
+    + `<div style="margin:12px 0"><b>รูปใบสรุป / ใบสั่งยาจาก รพ.</b><div style="height:5px"></div>${nfCam('nfRcDoc', !!f.photo, f.up)}</div>`
+    + `<b>หมายเหตุ</b><input class="rxn" style="margin-top:4px" value="${esc(f.note)}" oninput="nfw.rc.note=this.value">${nfStaffSel(w.d.nurses)}`
+    + `<p class="meta" style="margin:10px 0 0">บันทึกแล้วจะขึ้นใน "รอตรวจยืนยัน" · แก้รายการยาในเมนู 💊 ยาจากญาติ → หมอเปลี่ยนวิธีกิน</p></div>`
+    + `<div class="bottom"><button class="btn main" ${f.up ? 'disabled' : ''} onclick="nfRcSave()">บันทึก (รอตรวจยืนยัน)</button></div>`; }
+function nfRcDoc(inp){ const f = nfw.rc; nfImg(inp, async d => { const p = await nfUpload('recon', d, f, nfRenderRc); if (p) f.photo = p; if (nfw && nfw.rc===f) nfRenderRc(); }); }
+async function nfRcSave(){ const w = nfw, f = w.rc; if (busy) return; let st;
+  try{ if (!f.hospital.trim()) throw new Error('กรุณาใส่ชื่อโรงพยาบาล'); if (!f.changes.trim()) throw new Error('กรุณาใส่ยาที่เปลี่ยน'); st = nfStaffVal(w.d.nurses); }catch(e){ return nfErr(nfRenderRc)(e); }
+  busy = true; loading('กำลังบันทึก…');
+  try{ await nfApi('reconSave', {residentId:w.rcRes.id, date:f.date, hospital:f.hospital, changes:f.changes, photo:f.photo, note:f.note, staffId:st}); busy = false; delete NFL[BRANCH]; nfDone('บันทึกแล้ว รอพยาบาลอีกคนตรวจยืนยัน', nfRecon); }
+  catch(e){ nfErr(nfRenderRc)(e); } }
+async function nfRcPhoto(i){ const x = nfw.rl.items[i]; openModal(`<h3>ใบสรุปจาก รพ.</h3><p class="meta">${esc(x.res)}</p><div id="nfph"><div class="spin"></div></div><div class="acts"><button class="btn ghost" onclick="closeModal()">ปิด</button></div>`);
+  try{ const r = await nfApi('reconPhoto', {recId:x.id}); $('nfph').innerHTML = `<img class="photo" src="${r.data}" style="max-height:60vh;object-fit:contain" alt="รูป">`; }catch(e){ $('nfph').innerHTML = `<div class="err" style="margin:0">⚠️ ${esc(e.message)}</div>`; } }
+function nfRcAsk(i){ const x = nfw.rl.items[i];
+  openModal(`<h3>✓ ยืนยันว่าตรวจแล้ว</h3><p style="margin:4px 0">${esc(x.res)} · กลับจาก ${esc(x.hospital||'-')}</p><div style="white-space:pre-wrap;background:#f6f7f9;border-radius:10px;padding:8px 10px;font-size:15px;max-height:30vh;overflow:auto">${esc(x.changes||'')}</div><p class="meta">ยืนยันว่าตรวจรายการยาที่เปลี่ยนกับใบสรุปจาก รพ. และในระบบยาแล้ว</p>${nfStaffSel(nfw.rl.nurses)}<div id="nfmerr"></div><div class="acts"><button class="btn ghost" onclick="closeModal()">ยกเลิก</button><button class="btn main" onclick="nfRcGo(${i})">ยืนยัน</button></div>`); }
+const nfMErr = m => { const e = $('nfmerr'); if (e) e.innerHTML = m ? `<div class="err" style="margin:8px 0 0">⚠️ ${esc(m)}</div>` : '<p class="meta">กำลังบันทึก…</p>'; };
+async function nfRcGo(i){ const x = nfw.rl.items[i]; if (busy) return; let st; try{ st = nfStaffVal(nfw.rl.nurses); }catch(e){ return nfMErr(e.message); }
+  busy = true; nfMErr(''); try{ await nfApi('reconVerify', {recId:x.id, staffId:st}); busy = false; closeModal(); nfDone('ยืนยันแล้ว · ' + x.res, nfRecon); }catch(e){ busy = false; nfMErr(e.message); } }
+
+/* ----- ⚖️ ยอดนับไม่ตรง ----- */
+async function nfMis(){ WCUR = ''; loading(); try{ nfw = {ml: await nfApi('mismatch')}; lastErr = ''; }catch(e){ nfw = {ml:{items:[], nurses:[]}}; lastErr = e.message; } nfRenderMis(); window.scrollTo(0,0); }
+function nfRenderMis(){ const L = nfw.ml;
+  $('app').innerHTML = vHead('⚖️ ยอดนับไม่ตรง', BTH() + ' · ' + L.items.length + ' รายการ', 'pickMode()') + nfBr('nfMis') + errBox()
+    + (L.items.map((x,i)=>`<div class="wvc"><div class="rt"><span class="pill bad">ต่าง ${Number(x.diff)>0 ? '+' : ''}${esc(x.diff)}</span></div><div class="nm">${esc(x.drug)}</div><div class="mt">${esc(x.res)} · ห้อง ${esc(x.room||'-')}<br>นับได้ ${esc(x.qty)} · ระบบคาด ${esc(x.expected)} · ${esc(x.at)}<br>นับโดย ${esc(x.by||'-')}${x.note ? ' · ' + esc(x.note) : ''}</div><div class="acts" style="margin-top:8px"><button class="btn sec2" onclick="nfRc2(${i})">🔢 นับซ้ำ</button><button class="btn ghost" onclick="nfCl(${i})">ปิดรายการ</button></div></div>`).join('') || '<div class="empty">✅ ไม่มียอดนับไม่ตรงค้าง</div>')
+    + '<p class="note">นับซ้ำ = นับยาจริงอีกครั้ง ระบบบันทึกยอดใหม่และเทียบกับยอดที่ควรเหลือตอนนี้ · ปิดรายการ = ตรวจแล้วไม่ต้องนับใหม่ (ใส่เหตุผล)</p>'; }
+function nfRc2(i){ const x = nfw.ml.items[i];
+  openModal(`<h3>🔢 นับซ้ำ</h3><p class="meta" style="margin:2px 0 10px">${esc(x.drug)} · ${esc(x.res)}</p><b>จำนวนที่นับได้ตอนนี้</b><input id="nfq" class="rxn" inputmode="decimal" style="font-size:22px;font-weight:700;margin-top:4px"><textarea id="nfnote" class="rxn" rows="2" placeholder="หมายเหตุ (ถ้ามี)" style="margin-top:8px"></textarea>${nfStaffSel(nfw.ml.nurses)}<div id="nfmerr"></div><div class="acts"><button class="btn ghost" onclick="closeModal()">ยกเลิก</button><button class="btn main" onclick="nfRc2Go(${i})">บันทึก</button></div>`); }
+async function nfRc2Go(i){ const x = nfw.ml.items[i], q = ($('nfq').value||'').trim(); if (busy) return; let st;
+  try{ if (q==='' || isNaN(Number(q))) throw new Error('กรุณาใส่จำนวนที่นับได้'); st = nfStaffVal(nfw.ml.nurses); }catch(e){ return nfMErr(e.message); }
+  busy = true; nfMErr(''); try{ const r = await nfApi('recount', {txnId:x.id, qty:Number(q), note:$('nfnote').value, staffId:st}); busy = false; closeModal();
+    nfDone(`${x.drug} · นับได้ ${q} · ระบบคาด ${r.expected} · ` + (Number(r.diff)===0 ? 'ยอดตรงแล้ว' : 'ยังต่าง ' + r.diff + ' (ขึ้นเป็นรายการใหม่)'), nfMis); }catch(e){ busy = false; nfMErr(e.message); } }
+function nfCl(i){ const x = nfw.ml.items[i];
+  openModal(`<h3>ปิดรายการยอดไม่ตรง</h3><p class="meta" style="margin:2px 0 10px">${esc(x.drug)} · ${esc(x.res)} · ต่าง ${esc(x.diff)}</p><b>เหตุผล</b><textarea id="nfnote" class="rxn" rows="2" placeholder="เช่น ตรวจแล้ว ยาให้ไปตอนเช้ายังไม่ได้ลงระบบ" style="margin-top:4px"></textarea>${nfStaffSel(nfw.ml.nurses)}<div id="nfmerr"></div><div class="acts"><button class="btn ghost" onclick="closeModal()">ยกเลิก</button><button class="btn main" onclick="nfClGo(${i})">ปิดรายการ</button></div>`); }
+async function nfClGo(i){ const x = nfw.ml.items[i], n = ($('nfnote').value||'').trim(); if (busy) return; let st;
+  try{ if (!n) throw new Error('กรุณาใส่เหตุผล'); st = nfStaffVal(nfw.ml.nurses); }catch(e){ return nfMErr(e.message); }
+  busy = true; nfMErr(''); try{ await nfApi('recountClose', {txnId:x.id, note:n, staffId:st}); busy = false; closeModal(); nfDone('ปิดรายการแล้ว · ' + x.drug, nfMis); }catch(e){ busy = false; nfMErr(e.message); } }
+
 </script>
 </body>
 </html>
