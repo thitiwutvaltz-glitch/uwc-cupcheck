@@ -209,11 +209,16 @@ tr.x td{background:var(--bad-bg)}
   var asked = false;
   function refresh(){
     if (asked || !window.UWC_TABS_API) return; asked = true;
+    /* ไม่ถามซ้ำ 13/12/2569: ถ้าเครื่องนี้เพิ่งถามสิทธิ์ของบัญชีนี้ไม่ถึง 1 นาที (หน้าแรก /app หรือหน้าระบบก่อนหน้า) ใช้ที่จำไว้เลย
+       แถบนี้แค่แสดงปุ่มระบบ สิทธิ์จริงยังตรวจที่ระบบหลังบ้านทุกคำขอ */
+    var pk = 'uwc_perm_at_' + sub(), pa = 0; try{ pa = +localStorage.getItem(pk) || 0; }catch(e){}
+    if (Date.now() - pa < 60000 && cached()) return;
     var tok = ''; try{ tok = liff.getIDToken(); }catch(e){} if (!tok) { asked = false; return; }
     var c = window.UWC_CORE, need = !c || c.sub !== sub() || Date.now() - (c.t || 0) > 300000;
     fetch(window.UWC_TABS_API, {method:'POST', body: JSON.stringify({action: need ? 'core' : 'tabs', idToken: tok})})
       .then(function(r){ return r.json(); }).then(function(j){
         if (!j || !j.ok) return;
+        try{ localStorage.setItem(pk, String(Date.now())); }catch(e){}
         if (j.tabs) uwcTabsSave(j.tabs);
         if (Array.isArray(j.patients) && j.patients.length) saveCore(j);
         else if (need && Array.isArray(j.patients)) { try{ localStorage.removeItem(CK); }catch(e){} window.UWC_CORE = null; IDX = null; }
@@ -325,6 +330,9 @@ async function mBranch(){ if (busy) return; const nb = await pickBranch(); if (!
 /* เร็วขึ้น (12/12/2569): ตอนเปิดเมนูหลัก โหลดรายการ ② ③ และรายชื่อยาจากญาติไว้ล่วงหน้า (อ่านอย่างเดียว) เปิดแล้วขึ้นทันที */
 let mPfAt = {};
 function mPrefetch(){ if (WEB) return; const br = BRANCH; if (!br || Date.now() - (mPfAt[br]||0) < 90000) return; mPfAt[br] = Date.now();
+  /* 13/12/2569: รอให้ตรวจบัญชี (me) เสร็จก่อน แล้วค่อยโหลดล่วงหน้า หลังบ้านจะได้ตรวจสิทธิ์จากที่จำไว้ ไม่ต้องอ่านรายชื่อผู้ใช้ 4 รอบพร้อมกัน (รอไม่เกิน 4 วิ) */
+  Promise.race([Promise.resolve(window.__meP).catch(()=>{}), new Promise(r=>setTimeout(r, 4000))]).then(()=>mPrefetchGo(br)); }
+function mPrefetchGo(br){
   api('list',{branch:br}).then(r=>{ if (Array.isArray(r.cups)) cSet('L:'+br+':check', {cups:r.cups, staff:r.staff||null}); }).catch(()=>{});
   api('list',{mode:'receive', branch:br}).then(r=>{ if (Array.isArray(r.cups)) cSet('L:'+br+':receive', {cups:r.cups, staff:r.staff||null}); }).catch(()=>{});
   api('rxResidents',{branch:br}).then(r=>{ if (r.residents) cSet('R:'+br, r.residents); }).catch(()=>{}); }
@@ -620,7 +628,7 @@ async function start(){
     if (!liff.isLoggedIn()){ if (!liff.isInClient() && uwcPhoneOutside()) return uwcLineCard('ระบบยา', C.LIFF_ID); liff.login({redirectUri: location.href}); return; }
     // โหลดเร็ว: ถ้าเครื่องนี้เคยยืนยันว่าอนุมัติแล้ว เข้าหน้าใช้งานทันที แล้วตรวจสถานะจริงเบื้องหลัง (ทุกคำขอยังตรวจสิทธิ์ที่ระบบอีกชั้น)
     let sub = ''; try{ sub = (liff.getDecodedIDToken()||{}).sub || ''; }catch(e){}
-    const mk = 'uwc_me_' + sub, meP = api('me'); let cm = null; try{ cm = JSON.parse(lsGet(mk) || 'null'); }catch(e){}
+    const mk = 'uwc_me_' + sub, meP = api('me'); window.__meP = meP; let cm = null; try{ cm = JSON.parse(lsGet(mk) || 'null'); }catch(e){}
     let me;
     if (sub && cm && cm.status === 'approved' && cm.name){ me = cm;
       meP.then(m => { if (m.status === 'approved'){ lsSet(mk, JSON.stringify({status:'approved', name:m.name})); if (m.name !== cm.name){ NURSE = m.name; if (ME === cm.name) ME = m.name; } } else { lsSet(mk, ''); location.reload(); } }).catch(()=>{}); }

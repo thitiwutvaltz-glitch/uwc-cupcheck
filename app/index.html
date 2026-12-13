@@ -44,7 +44,7 @@ function ask(tok, n){
     .then(function(r){ return r.json(); })
     .then(function(j){
       if (!j || !j.ok || !j.tabs) throw new Error((j && j.error) || 'ระบบยังไม่ตอบ');
-      var s = sub(); if (s) ls('uwc_tabs_' + s, JSON.stringify(j.tabs));
+      var s = sub(); if (s) { ls('uwc_tabs_' + s, JSON.stringify(j.tabs)); ls('uwc_perm_at_' + s, String(Date.now())); }
       if (Array.isArray(j.patients) && j.patients.length) ls('uwc_core_v1', JSON.stringify({sub: s, t: Date.now(), at: j.at || '', patients: j.patients, left: j.left || []}));
       go(j.tabs);
     })

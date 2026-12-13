@@ -175,11 +175,16 @@ table.t{width:100%;border-collapse:collapse;font-size:14px}table.t th,table.t td
   var asked = false;
   function refresh(){
     if (asked || !window.UWC_TABS_API) return; asked = true;
+    /* ไม่ถามซ้ำ 13/12/2569: ถ้าเครื่องนี้เพิ่งถามสิทธิ์ของบัญชีนี้ไม่ถึง 1 นาที (หน้าแรก /app หรือหน้าระบบก่อนหน้า) ใช้ที่จำไว้เลย
+       แถบนี้แค่แสดงปุ่มระบบ สิทธิ์จริงยังตรวจที่ระบบหลังบ้านทุกคำขอ */
+    var pk = 'uwc_perm_at_' + sub(), pa = 0; try{ pa = +localStorage.getItem(pk) || 0; }catch(e){}
+    if (Date.now() - pa < 60000 && cached()) return;
     var tok = ''; try{ tok = liff.getIDToken(); }catch(e){} if (!tok) { asked = false; return; }
     var c = window.UWC_CORE, need = !c || c.sub !== sub() || Date.now() - (c.t || 0) > 300000;
     fetch(window.UWC_TABS_API, {method:'POST', body: JSON.stringify({action: need ? 'core' : 'tabs', idToken: tok})})
       .then(function(r){ return r.json(); }).then(function(j){
         if (!j || !j.ok) return;
+        try{ localStorage.setItem(pk, String(Date.now())); }catch(e){}
         if (j.tabs) uwcTabsSave(j.tabs);
         if (Array.isArray(j.patients) && j.patients.length) saveCore(j);
         else if (need && Array.isArray(j.patients)) { try{ localStorage.removeItem(CK); }catch(e){} window.UWC_CORE = null; IDX = null; }
