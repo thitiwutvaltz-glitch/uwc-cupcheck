@@ -153,51 +153,12 @@ tr.x td{background:var(--bad-bg)}
     try{ if (localStorage.getItem(k) === v) return; localStorage.setItem(k, v); }catch(e){}
     uwcTabsPaint();
   };
-  /* รายชื่อคนไข้ชุดเดียวกันทุกระบบ (ทะเบียนกลาง: Active + ออกแล้ว) เก็บในเครื่อง ถามใหม่ไม่เกินทุก 5 นาที · 13/12/2569 */
-  var CK = 'uwc_core_v1', IDX = null;
-  function core(){ try{ var c = JSON.parse(localStorage.getItem(CK) || 'null'); return c && c.patients ? c : null; }catch(e){ return null; } }
-  window.UWC_CORE = core();
-  var BRC = {'victory':'VIC','vic':'VIC','อนุสาวรีย์':'VIC','srinakarin':'SRI','sri':'SRI','ศรีนครินทร์':'SRI','rama3':'RM3','rama 3':'RM3','rm3':'RM3','พระราม 3':'RM3','พระราม3':'RM3'};
-  window.uwcBr = function(b){ return BRC[String(b || '').trim().toLowerCase()] || ''; };
-  window.uwcNm = function(n){ return String(n || '').replace(/[\u200b-\u200d\u2060\ufeff]/g, '').replace(/\s+/g, '').toLowerCase(); };
-  function idx(){
-    if (IDX) return IDX; var c = window.UWC_CORE; if (!c) return null;
-    IDX = {act:{}, left:{}};
-    (c.patients || []).forEach(function(p){ IDX.act[p.br + '|' + uwcNm(p.app)] = p; IDX.act[p.br + '|' + uwcNm(p.name)] = p; });
-    (c.left || []).forEach(function(p){ IDX.left[p.br + '|' + uwcNm(p.app)] = p; });
-    return IDX;
-  }
-  /* true = แสดงชื่อนี้: ซ่อนเฉพาะชื่อที่ทะเบียนกลางบอกว่า "ออกแล้ว" ในสาขานั้น (และไม่ Active อยู่) ชื่อที่ทะเบียนไม่รู้จักยังแสดงเหมือนเดิม */
-  window.uwcKeep = function(branch, name){
-    var x = idx(), b = uwcBr(branch); if (!x || !b) return true;
-    var k = b + '|' + uwcNm(name); return !!x.act[k] || !x.left[k];
-  };
-  /* คนไข้ Active ในทะเบียนกลางของสาขานี้ที่ยังไม่มีในรายชื่อ names */
-  window.uwcMissing = function(branch, names){
-    var c = window.UWC_CORE, b = uwcBr(branch); if (!c || !b) return [];
-    var have = {}; (names || []).forEach(function(n){ have[uwcNm(n)] = 1; });
-    return (c.patients || []).filter(function(p){ return p.br === b && !have[uwcNm(p.app)] && !have[uwcNm(p.name)]; });
-  };
-  function saveCore(j){
-    var o = {sub: sub(), t: Date.now(), at: j.at || '', patients: j.patients, left: j.left || []};
-    try{ localStorage.setItem(CK, JSON.stringify(o)); }catch(e){}
-    var was = window.UWC_CORE, same = was && JSON.stringify(was.patients) === JSON.stringify(o.patients) && JSON.stringify(was.left) === JSON.stringify(o.left);
-    window.UWC_CORE = o; IDX = null;
-    if (!same) try{ window.dispatchEvent(new Event('uwc-core')); }catch(e){}
-  }
-  try{ var here = location.pathname.split('/')[1]; if (SYS.some(function(x){ return x[0] === here; })) localStorage.setItem('uwc_last_sys', here); }catch(e){}
   var asked = false;
   function refresh(){
     if (asked || !window.UWC_TABS_API) return; asked = true;
     var tok = ''; try{ tok = liff.getIDToken(); }catch(e){} if (!tok) { asked = false; return; }
-    var c = window.UWC_CORE, need = !c || c.sub !== sub() || Date.now() - (c.t || 0) > 300000;
-    fetch(window.UWC_TABS_API, {method:'POST', body: JSON.stringify({action: need ? 'core' : 'tabs', idToken: tok})})
-      .then(function(r){ return r.json(); }).then(function(j){
-        if (!j || !j.ok) return;
-        if (j.tabs) uwcTabsSave(j.tabs);
-        if (Array.isArray(j.patients) && j.patients.length) saveCore(j);
-        else if (need && Array.isArray(j.patients)) { try{ localStorage.removeItem(CK); }catch(e){} window.UWC_CORE = null; IDX = null; }
-      }).catch(function(){});
+    fetch(window.UWC_TABS_API, {method:'POST', body: JSON.stringify({action:'tabs', idToken: tok})})
+      .then(function(r){ return r.json(); }).then(function(j){ if (j && j.ok && j.tabs) uwcTabsSave(j.tabs); }).catch(function(){});
   }
   var tries = 0, iv = setInterval(function(){
     tries++;
@@ -299,18 +260,16 @@ async function rxLoad(){ const key = 'R:' + BRANCH, c = cGet(key);
   upd(false); if (RX && !work) renderRxList(); }
 let rxF = 'all';
 function rxRowHtml(r){ return `<div class="rxr" onclick="openRx('${esc(r.id)}')"><div class="rm"><small>ห้อง</small>${esc(r.room||'-')}</div><div style="flex:1;min-width:0"><div class="nm">${esc(r.name)}</div><div class="mt">ยา ${r.n} ตัว</div></div>${r.low?`<span class="lowb">⚠️ ใกล้หมด ${r.low}</span>`:''}<span class="chev">›</span></div>`; }
-const uwcK = r => !window.uwcKeep || uwcKeep(BRANCH, r.name); // ซ่อนคนไข้ที่ทะเบียนกลางบอกว่าออกแล้ว (รายชื่อชุดเดียวกันทุกระบบ)
-function rxFilter(){ const q = rxQ.trim().toLowerCase(); return RXR.filter(r=>uwcK(r) && (!q || (r.name+' '+r.room).toLowerCase().includes(q)) && (rxF!=='low' || r.low)); }
+function rxFilter(){ const q = rxQ.trim().toLowerCase(); return RXR.filter(r=>(!q || (r.name+' '+r.room).toLowerCase().includes(q)) && (rxF!=='low' || r.low)); }
 function renderRxList(){
-  const RL = RXR.filter(uwcK), nLow = RL.filter(r=>r.low).length;
+  const nLow = RXR.filter(r=>r.low).length;
   $('app').innerHTML = head('💊 ยาจากญาติ', BTH() + ' · เลือกคนไข้') + modeBar() + errBox() +
     `<div class="rxs"><input id="rxq" type="search" placeholder="🔎 พิมพ์ชื่อหรือเลขห้อง" value="${esc(rxQ)}" oninput="rxQ=this.value;rxRows()"></div>
-     <div class="rxf"><button class="${rxF==='all'?'on':''}" onclick="rxF='all';renderRxList()">ทั้งหมด ${RL.length}</button><button class="${rxF==='low'?'on warn':''}" onclick="rxF='low';renderRxList()">⚠️ มียาใกล้หมด ${nLow}</button></div>
+     <div class="rxf"><button class="${rxF==='all'?'on':''}" onclick="rxF='all';renderRxList()">ทั้งหมด ${RXR.length}</button><button class="${rxF==='low'?'on warn':''}" onclick="rxF='low';renderRxList()">⚠️ มียาใกล้หมด ${nLow}</button></div>
      <p class="meta" style="margin:8px 16px 0">แตะชื่อคนไข้ → เลือกว่าจะเติมยา เพิ่มยาใหม่ หรือเปลี่ยนวิธีกิน</p><div id="rxrows"></div><div style="height:90px"></div>` +
     `<div class="bottom"><button class="btn ghost" style="width:100%" onclick="rxLoad()">↻ โหลดใหม่</button></div>`;
   rxRows();
 }
-window.addEventListener('uwc-core', ()=>{ try{ if ($('rxrows')) rxRows(); if ($('nfrows')) nfRows(); }catch(e){} });
 function rxRows(){ const el = $('rxrows'); if (!el) return; el.innerHTML = rxFilter().map(rxRowHtml).join('') || '<p class="meta" style="text-align:center;padding:20px">ไม่พบคนไข้</p>'; }
 async function openRx(id, view){ const key = 'M:' + BRANCH + ':' + id, c = cGet(key);
   const mk = d => ({rx:true, view:view||'menu', res:d.resident, meds:d.meds, qty:{}, exp:{}, dose:{}, photos:[], up:0, note:'', recent:d.recent||null, newMeds:d.newMeds||[]});
@@ -1024,14 +983,14 @@ const nfCam = (fn, has, up) => `<div class="rxp">${has?'<div class="ph" style="b
 
 /* ----- 📋 รายชื่อผู้รับบริการ ----- */
 async function nfList(force, pick){ WCUR = ''; nfPick = pick || null; if (!NFL[BRANCH] || force) loading('กำลังโหลดรายชื่อ…'); try{ await nfLoad(force); lastErr = ''; }catch(e){ lastErr = e.message; } nfRenderList(); window.scrollTo(0,0); }
-function nfRenderList(){ const d = (NFL[BRANCH]||{}).d, R = (d ? d.residents : []).filter(uwcK);
+function nfRenderList(){ const d = (NFL[BRANCH]||{}).d, R = d ? d.residents : [];
   const nA = R.filter(r=>r.adl.status!=='ปกติ').length, nF = R.filter(r=>r.file.indexOf('ครบถ้วน')<0).length;
   $('app').innerHTML = (nfPick ? vHead('🏥 เลือกคนไข้ที่กลับจาก รพ.', BTH(), 'nfRecon()') : vHead('📋 แฟ้มผู้รับบริการ / ADL', BTH() + ' · ' + R.length + ' คน', 'pickMode()')) + nfBr('nfList') + errBox()
     + `<div class="rxs"><input placeholder="🔍 ค้นหาชื่อ หรือห้อง" value="${esc(nfQ)}" oninput="nfQ=this.value;nfRows()"></div>`
     + (nfPick ? '' : `<div class="rxf"><button class="${nfF==='all'?'on':''}" onclick="nfF='all';nfRenderList()">ทั้งหมด</button><button class="${nfF==='adl'?'on warn':''}" onclick="nfF='adl';nfRenderList()">ADL ถึงรอบ ${nA}</button><button class="${nfF==='file'?'on warn':''}" onclick="nfF='file';nfRenderList()">แฟ้มไม่ครบ ${nF}</button></div>`)
     + `<div id="nfrows"></div>`; nfRows(); }
 function nfRows(){ const el = $('nfrows'); if (!el) return; const d = (NFL[BRANCH]||{}).d, q = nfQ.trim().toLowerCase();
-  const R = (d ? d.residents : []).filter(r=>uwcK(r) && (!q || (r.name + ' ' + r.room).toLowerCase().includes(q)) && (nfPick || nfF==='all' || (nfF==='adl' ? r.adl.status!=='ปกติ' : r.file.indexOf('ครบถ้วน')<0)));
+  const R = (d ? d.residents : []).filter(r=>(!q || (r.name + ' ' + r.room).toLowerCase().includes(q)) && (nfPick || nfF==='all' || (nfF==='adl' ? r.adl.status!=='ปกติ' : r.file.indexOf('ครบถ้วน')<0)));
   el.innerHTML = R.map(r=>{ const a = r.adl; return `<div class="rxr" onclick="nfTap('${esc(r.id)}')"><div class="rm"><small>ห้อง</small>${esc(r.room||'-')}</div><div style="flex:1;min-width:0"><div class="nm">${esc(r.name)}</div>`
     + (nfPick ? '' : `<div class="mt">ADL ${a.last ? esc(a.score) + ' คะแนน · ' + esc(a.group) : '-'}</div><span class="pill ${nfAdlTone(a.status)}">ADL ${esc(a.status)}${a.due && a.status!=='ปกติ' ? ' · ครบ ' + vDay(a.due) : ''}</span> <span class="pill ${nfTone(r.file)}">${esc(r.file)}</span>`)
     + `</div><span class="chev">›</span></div>`; }).join('') || '<p class="meta" style="text-align:center;padding:20px">ไม่พบคนไข้</p>'; }
