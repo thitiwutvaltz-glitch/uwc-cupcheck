@@ -2,7 +2,7 @@
 // Live since 13 Dec 2026 (Note approved after testing on test.uwellcareplus.com). Before: version db6a7844 (12 Dec code).
 // Pages are read from one fixed, tested commit of the GitHub repo (PAGES_SHA), so nothing changes until this worker is redeployed.
 // No secrets here (the repo is public). No resident data in the pages: data only after LINE sign-in, from the Apps Script APIs.
-const PAGES_SHA = '519d94542a8d091985d6b8336910477430d2fec6';
+const PAGES_SHA = '0beba5c084287a58fd877878c406481759066575';
 const RAW = 'https://raw.githubusercontent.com/thitiwutvaltz-glitch/uwc-cupcheck/' + PAGES_SHA + '/';
 const HOST_KEY = 'https://uwellcareplus.com/__core_cache/';
 // One LIFF app for /app/ pages, endpoint https://uwellcareplus.com/app/ (so LINE never returns people to the home page).
@@ -171,6 +171,9 @@ async function feedApi(request) {
 }
 
 
+const inLineApp = (req) => / Line\/|LIFF/i.test(req.headers.get('user-agent') || '');
+const liffReturn = (u) => ['liff.state', 'code', 'state', 'liffClientId', 'liffRedirectUri', 'error', 'k', 'old'].some((k) => u.searchParams.has(k));
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
@@ -186,6 +189,9 @@ export default {
       const underApp = !!m[1], tab = m[2].toLowerCase(), rest = m[3] || '';
       // typed links without the slash (/physio, /app/physio) go to the page under /app/ (one LINE login)
       if (rest === '') return Response.redirect(url.origin + '/app/' + tab + '/' + url.search, 301);
+      // เปิดลิงก์เดิม (/med/ ฯลฯ) ในเบราว์เซอร์ (ไม่ใช่ในแอป LINE): พาไปหน้าเดียวกันใต้ /app/ ที่ใช้ LINE login เดียว จะได้ไม่ต้องล็อกอินใหม่และเร็วเท่า /app
+      // ในแอป LINE (ลิงก์ LIFF เดิมจากแชท) และขากลับจากหน้า LINE login ยังใช้ LIFF เดิมของหน้านั้นเหมือนเดิม · 13/12/2569
+      if (!underApp && rest !== '/config.js' && !inLineApp(request) && !liffReturn(url)) return Response.redirect(url.origin + '/app/' + tab + '/' + url.search, 302);
       if (rest === '/config.js') return js(underApp ? CONFIG[tab] : CONFIG_OLD[tab]);
       return page(tab + '/index.html');
     }
