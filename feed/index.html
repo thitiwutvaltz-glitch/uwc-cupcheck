@@ -238,6 +238,12 @@ header{background:var(--grad);border-bottom:0;box-shadow:0 4px 16px rgba(167,139
     var x = idx(), b = uwcBr(branch); if (!x || !b) return true;
     var k = b + '|' + uwcNm(name); return !!x.act[k] || !x.left[k];
   };
+  /* true = แสดงชื่อนี้: แสดงเฉพาะคนไข้ที่ทะเบียนกลางบอกว่า Active ในสาขานั้น (ซ่อนคนที่ออกแล้ว จองล่วงหน้า ชื่อทดสอบ และชื่อที่ทะเบียนไม่รู้จัก) ถ้ายังไม่มีข้อมูลทะเบียนของสาขานั้น แสดงทุกชื่อเหมือนเดิม */
+  window.uwcActive = function(branch, name){
+    var x = idx(), b = uwcBr(branch); if (!x || !b) return true;
+    var c = window.UWC_CORE; if (!(c.patients || []).some(function(p){ return p.br === b; })) return true;
+    return !!x.act[b + '|' + uwcNm(name)];
+  };
   /* คนไข้ Active ในทะเบียนกลางของสาขานี้ที่ยังไม่มีในรายชื่อ names */
   window.uwcMissing = function(branch, names){
     var c = window.UWC_CORE, b = uwcBr(branch); if (!c || !b) return [];
@@ -336,7 +342,7 @@ function init(){if(inited)return;inited=true;
   $('brSel').onchange=function(){S.branch=this.value;S.ward='';render()};
 }
 /* รายชื่อชุดเดียวกันทุกระบบ: ซ่อนคนไข้ 'ปัจจุบัน' ที่ทะเบียนกลางบอกว่าออกแล้ว · 13/12/2569 */
-function uwcK(p){return p.status!=='current'||!window.uwcKeep||uwcKeep(p.branch,p.name)}
+function uwcK(p){return !window.uwcActive||uwcActive(p.branch,p.name)}
 function pats(st){return D.patients.filter(function(p){return (!S.branch||p.branch===S.branch)&&(!st||p.status===st)&&uwcK(p)})}
 window.addEventListener('uwc-core',function(){try{if(window.D&&D.patients)render()}catch(e){}});
 function P(id){return D.patients.filter(function(p){return p.id===id})[0]}
