@@ -1,8 +1,9 @@
 // uwellcareplus.com – home page, privacy policy, and the U Well Care staff pages (one LINE login, one entry /app/, one shared patient list).
+// 13 Dec 2026 ~21:40: physio opens from each LINE account's kept copy (/physio/api), Note phone-tested and said ขึ้นเว็บ. Rollback 0e523824.
 // Live since 13 Dec 2026 (Note approved after testing on test.uwellcareplus.com). Before: version db6a7844 (12 Dec code).
 // Pages are read from one fixed, tested commit of the GitHub repo (PAGES_SHA), so nothing changes until this worker is redeployed.
 // No secrets here (the repo is public). No resident data in the pages: data only after LINE sign-in, from the Apps Script APIs.
-const PAGES_SHA = '519d94542a8d091985d6b8336910477430d2fec6';
+const PAGES_SHA = '99658c03e4f4bc92cd5a5820692981ad9244ce34';
 const RAW = 'https://raw.githubusercontent.com/thitiwutvaltz-glitch/uwc-cupcheck/' + PAGES_SHA + '/';
 const HOST_KEY = 'https://uwellcareplus.com/__core_cache/';
 // One LIFF app for /app/ pages, endpoint https://uwellcareplus.com/app/ (so LINE never returns people to the home page).
@@ -66,11 +67,12 @@ const commonOld = () => `window.UWC_TABS_API = '${CORE_API}';`;
 const KEYS = { med: 'CUPCHECK_CONFIG', physio: 'PHYSIO_CONFIG', proc: 'PROC_CONFIG', supply: 'SUPPLY_CONFIG', feed: 'FEED_CONFIG' };
 const APIS = { med: MED_API, physio: PHYSIO_API, proc: PROC_API, supply: SUPPLY_API, feed: FEED_API };
 const extra = (tab) => (tab === 'feed' ? ", ME_API: '/feed/api'" : '');
+const extraApp = (tab) => (tab === 'physio' ? ", PROXY: '/physio/api'" : ''); // only the page under /app/ (the tested one)
 // pages under /app/ (one LIFF) and the old pages (their own LIFF)
 const CONFIG = { app: `window.APP_CONFIG = { LIFF_ID: '${SHARED_LIFF}', LIFF_URL: '${liffUrl('')}' }; ${common('')}` };
 const CONFIG_OLD = {};
 for (const tab of Object.keys(KEYS)) {
-  CONFIG[tab] = `window.${KEYS[tab]} = { LIFF_ID: '${SHARED_LIFF}', API_URL: '${APIS[tab]}'${extra(tab)} }; ${common(tab)}`;
+  CONFIG[tab] = `window.${KEYS[tab]} = { LIFF_ID: '${SHARED_LIFF}', API_URL: '${APIS[tab]}'${extra(tab)}${extraApp(tab)} }; ${common(tab)}`;
   CONFIG_OLD[tab] = `window.${KEYS[tab]} = { LIFF_ID: '${OWN_LIFF[tab]}', API_URL: '${APIS[tab]}'${extra(tab)} }; ${commonOld()}`;
 }
 const TABS = ['med', 'physio', 'proc', 'supply', 'feed'];
@@ -171,12 +173,46 @@ async function feedApi(request) {
 }
 
 
+// ---- /physio/api: the Physio page's calls go through here; each LINE account gets its own latest copy of what it read ----
+// Only after LINE confirms who it is. A copy is shown only when the page asks for it (cached=1; none kept -> {miss:true}) and the page then always asks for fresh data.
+// warm=1: get a patient page ready ahead (fresh from Google only if this account's copy is older than 20 min).
+const PH_READ = { me: 1, boot: 1, patient: 1, groups: 1, courses: 1 };
+const PH_KEEP_S = 3 * 24 * 3600, PH_WARM_MS = 20 * 60 * 1000;
+async function physioApi(request, ctx) {
+  if (request.method !== 'POST') return jres({ ok: false, error: 'POST only' }, 405);
+  let raw = '', b = {};
+  try { raw = await request.text(); b = JSON.parse(raw); } catch (e) { return jres({ ok: false, error: 'bad request' }, 400); }
+  const read = PH_READ[b.action] === 1;
+  const fwd = async () => {
+    const body = read ? JSON.stringify(Object.assign({}, b, { cached: undefined, warm: undefined })) : raw;
+    try {
+      const r = await fetch(PHYSIO_API, { method: 'POST', body, redirect: 'follow' });
+      return JSON.parse(await r.text());
+    } catch (e) { return null; }
+  };
+  if (!read) { const j = await fwd(); return j ? jres(j) : jres({ ok: false, error: 'เชื่อมต่อระบบไม่ได้ ลองใหม่อีกครั้ง' }, 502); }
+  const who = await verifyLine(b.idToken);
+  if (!who) { const j = await fwd(); return j ? jres(j) : jres({ ok: false, error: 'เชื่อมต่อระบบไม่ได้ ลองใหม่อีกครั้ง' }, 502); }
+  const k = 'ph/' + who.sub + '/' + (await sha(b.action + '|' + String(b.branch || '') + '|' + String(b.key || ''))).slice(0, 40);
+  if (b.cached || b.warm) {
+    const c = await cGet(k);
+    if (c && c.j && (b.cached || Date.now() - c.t < PH_WARM_MS)) return jres(b.warm ? { ok: true, warm: 'kept' } : Object.assign({}, c.j, { cached: true, cachedAt: c.t }));
+    if (b.cached) return jres({ ok: true, miss: true });   // nothing kept yet: the page asks for fresh data next
+  }
+  const j = await fwd();
+  if (!j) return jres({ ok: false, error: 'เชื่อมต่อระบบไม่ได้ ลองใหม่อีกครั้ง' }, 502);
+  if (j.ok && (b.action !== 'me' || j.status === 'approved')) { const put = cPut(k, { t: Date.now(), j }, PH_KEEP_S); if (ctx) ctx.waitUntil(put); else await put; }
+  else if (j.code === 'pending' || (b.action === 'me' && j.status && j.status !== 'approved')) await cDel(k);
+  return jres(b.warm ? { ok: !!j.ok, warm: 'new', error: j.ok ? undefined : j.error } : j);
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const p = url.pathname;
     if (p === '/core/api') return coreApi(request, ctx);
     if (p === '/feed/api') return feedApi(request);
+    if (p === '/physio/api') return physioApi(request, ctx);
     if (p === '/' && url.searchParams.has('liff.state')) return Response.redirect(url.origin + '/app/' + url.search, 302);
     if (p === '/app') return Response.redirect(url.origin + '/app/' + url.search, 301);
     if (p === '/app/' || p === '/app/index.html') return page('app/index.html');
