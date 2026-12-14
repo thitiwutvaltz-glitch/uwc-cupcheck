@@ -495,8 +495,9 @@ async function loadThumbs(){
       return true; };
     for (const b of pick()){ if (!b.isConnected) break; b.dataset.done = 1;
       try{ if (!(await one(b, !!C.PROXY && b.tagName === 'BUTTON'))) pend.push(b); }catch(e){ if (b.tagName === 'BUTTON') b.textContent = 'โหลดไม่ได้'; } }
-    for (let round = 0; pend.length && round < 6; round++){
-      await new Promise(r => setTimeout(r, 4000));
+    if (pend.length) dlog(`รูปย่อรอ ${pend.length} รูป`);
+    for (let round = 0; pend.length && round < 12; round++){
+      await new Promise(r => setTimeout(r, 2500));
       pend = pend.filter(b => b.isConnected); const left = [];
       for (const b of pend){ try{ if (!(await one(b, true))) left.push(b); }catch(e){ b.textContent = 'โหลดไม่ได้'; } }
       pend = left;

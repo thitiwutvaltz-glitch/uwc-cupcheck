@@ -262,6 +262,23 @@ async function procApi(request, ctx) {
   };
   const fail = () => jres({ ok: false, error: 'เชื่อมต่อระบบไม่ได้ ลองใหม่อีกครั้ง' }, 502);
   const pass = (t) => new Response(t, { headers: { ...SAFE, 'content-type': 'application/json; charset=utf-8' } });
+  // fetch one picture from Google and keep it (also used to get a patient's first pictures ready ahead)
+  const imgKeep = async (path, big, tok, ik) => {
+    ik = ik || 'pri/' + (await sha(String(path) + '|' + (big ? 1 : 0))).slice(0, 40);
+    if (await caches.default.match(cacheKey(ik))) return;
+    const t = await fwdText(JSON.stringify({ action: 'img', path, big: big ? 1 : undefined, idToken: tok }));
+    if (t && t.indexOf('"b64"') > 0 && t.indexOf('"ok":true') >= 0) await caches.default.put(cacheKey(ik), new Response(t, { headers: { 'content-type': 'application/json', 'cache-control': 'max-age=' + PR_IMG_KEEP_S } })).catch(() => {});
+    else if (t && t.indexOf('"missing":true') >= 0) await caches.default.put(cacheKey(ik), new Response(t, { headers: { 'content-type': 'application/json', 'cache-control': 'max-age=3600' } })).catch(() => {});
+  };
+  // 14/12/2569 16:1x: after a patient page is read in the background, get its first 12 pictures ready too (4 at a time),
+  // so the page finds them kept when it asks a moment later (iPhone showed only 📷 while each picture waited its turn).
+  const imgAhead = async (j, tok) => {
+    const ps = [];
+    (j.docs || []).slice(0, 5).forEach((x) => (x.photos || []).forEach((p) => ps.push(p)));
+    (j.items || []).forEach((x) => (x.photos || []).forEach((p) => ps.push(p)));
+    const list = [...new Set(ps.filter(Boolean))].slice(0, 12);
+    for (let i = 0; i < list.length; i += 4) await Promise.all(list.slice(i, i + 4).map((p) => imgKeep(p, 0, tok).catch(() => {})));
+  };
   // 14/12/2569: photos never change (each upload has its own file name) -> keep each small/big picture once for everyone signed in
   // and approved (kept 'me'), so list thumbnails come back at once instead of a 3-5 s Google call each.
   if (b.action === 'img' && b.path) {
@@ -277,12 +294,7 @@ async function procApi(request, ctx) {
       const pk = 'prip/' + ik.slice(4);
       if (!(await cGet(pk))) {
         await cPut(pk, { t: Date.now() }, 60);   // one background fetch per picture per minute
-        const bg = (async () => {
-          const t = await fwdText(JSON.stringify(Object.assign({}, b, { soon: undefined })));
-          if (t && t.indexOf('"b64"') > 0 && t.indexOf('"ok":true') >= 0) await caches.default.put(cacheKey(ik), new Response(t, { headers: { 'content-type': 'application/json', 'cache-control': 'max-age=' + PR_IMG_KEEP_S } })).catch(() => {});
-          else if (t && t.indexOf('"missing":true') >= 0) await caches.default.put(cacheKey(ik), new Response(t, { headers: { 'content-type': 'application/json', 'cache-control': 'max-age=3600' } })).catch(() => {});
-          await cDel(pk);
-        })();
+        const bg = imgKeep(b.path, b.big, b.idToken, ik).then(() => cDel(pk));
         if (ctx) ctx.waitUntil(bg); else await bg;
       }
       return jres({ ok: true, pending: true });
@@ -326,6 +338,7 @@ async function procApi(request, ctx) {
         await caches.default.put(cacheKey(jk), new Response(out, { headers: { 'content-type': 'application/json', 'cache-control': 'max-age=300' } })).catch(() => {});
         let j = null; try { j = JSON.parse(out); } catch (e) {}
         if (j && j.ok) { const m = await prMayShare(who.sub, b.key); if (m) await cPut(await prShared(m.role, b.key), { t: t0, j }, PR_KEEP_S); }
+        if (j && j.ok) await imgAhead(j, b.idToken);
       })();
       if (ctx) ctx.waitUntil(bg); else await bg;
       return jres({ ok: true, pending: true, job });
