@@ -683,8 +683,11 @@ async function openPatient(key){
   await swr('p_' + key, () => fresh, r => { PCACHE[key] = Object.assign({}, r, {at: Date.now()}); drawPatient(key, r); },
     () => $('pm') && CURP === key, e => { $('pm').innerHTML = errHtml(e); });
 }
+/* 14/12/2569 Note: หน้าคนไข้ดูประวัติไม่เกิน 30 วัน (ถ้ายังช้าลดเหลือ 7) · 120 วันทำให้หน้ายาว iPhone จัดหน้านานจนค้าง */
+const HIST_DAYS = 30;
 function drawPatient(key, r){
-  const days = {}; r.items.forEach(x => (days[x.date] = days[x.date] || []).push(x));
+  const hFrom = addDays(todayBkk(), -(HIST_DAYS - 1));
+  const days = {}; r.items.forEach(x => { if (x.date >= hFrom) (days[x.date] = days[x.date] || []).push(x); });
   const sum = {}; r.items.forEach(x => { if (x.date >= addDays(todayBkk(), -29)){ sum[x.item] = (sum[x.item]||0) + x.qty; } });
   const tot = money() ? r.items.filter(x=>x.date >= todayBkk().slice(0,8)+'01').reduce((s,x)=>s+(+x.fee||0),0) : 0;
   const canAdd = !isCS();
@@ -695,8 +698,8 @@ function drawPatient(key, r){
     ${Object.keys(sum).length ? `<div class="card"><h2>สรุป 30 วัน</h2><table class="t"><tr><th>หัตถการ</th><th>จำนวน</th></tr>${Object.keys(sum).sort().map(k=>`<tr><td>${esc(k)}</td><td>${sum[k]}</td></tr>`).join('')}</table></div>` : ''}
     ${r.rounds && r.rounds.length ? `<div class="card"><h2>🩺 เยี่ยมไข้ล่าสุด</h2>${r.rounds.slice(0,5).map(roundItem).join('')}</div>` : ''}
     ${r.docs && r.docs.length ? `<div class="card"><h2>👨‍⚕️ แพทย์เยี่ยม</h2>${r.docs.slice(0,5).map(x=>`<div class="it"><div class="hd"><b>${thDate(x.date)} · ${esc(x.doctor)}</b><span class="chip ${x.send?'teal':''}">${x.send?(x.sendStatus?esc(x.sendStatus):'ส่งญาติ'):'ไม่ส่งญาติ'}</span></div><div class="tx">${esc(x.says)}</div>${thumbsHtml(x.photos)}</div>`).join('')}</div>` : ''}
-    <div class="sec-h">ประวัติหัตถการ <small>120 วัน</small></div>
-    ${Object.keys(days).length ? Object.keys(days).sort().reverse().map(d=>`<div class="card"><h2>${thDate(d)}</h2>${days[d].map(x=>logItem(x, key)).join('')}</div>`).join('') : '<div class="card meta">ยังไม่มีบันทึกหัตถการ</div>'}`;
+    <div class="sec-h">ประวัติหัตถการ <small>${HIST_DAYS} วันล่าสุด</small></div>
+    ${Object.keys(days).length ? Object.keys(days).sort().reverse().map(d=>`<div class="card"><h2>${thDate(d)}</h2>${days[d].map(x=>logItem(x, key)).join('')}</div>`).join('') : `<div class="card meta">ยังไม่มีบันทึกหัตถการใน ${HIST_DAYS} วันนี้</div>`}`;
   loadThumbs();
 }
 function logItem(x, key){
