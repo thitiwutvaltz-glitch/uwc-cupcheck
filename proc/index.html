@@ -73,7 +73,7 @@ nav.bottom button b{font-size:21px;font-weight:400;line-height:1.1}nav.bottom bu
 .it{border-top:1px solid var(--line);padding:9px 0}.it:first-of-type{border-top:0;padding-top:2px}
 .it .hd{display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:14.5px}
 .it .tx{white-space:pre-wrap;font-size:14px;line-height:1.55;margin-top:4px;color:var(--muted)}
-.thumbs{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}.thumbs button{width:60px;height:60px;border-radius:10px;border:0;background:#e7ecea center/cover;font-size:11px;color:var(--muted);cursor:pointer}
+.thumbs{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}.thumbs img{width:60px;height:60px;border-radius:10px;object-fit:cover;background:#e7ecea;cursor:pointer;display:block}.thumbs button{width:60px;height:60px;border-radius:10px;border:0;background:#e7ecea center/cover;font-size:11px;color:var(--muted);cursor:pointer}
 .kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:14.5px;margin:0}.kv dt{color:var(--muted)}.kv dd{margin:0;white-space:pre-wrap}
 table.t{width:100%;border-collapse:collapse;font-size:14px}table.t th,table.t td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:right;vertical-align:top}table.t th:first-child,table.t td:first-child{text-align:left}table.t th{color:var(--muted);font-weight:600;font-size:12.5px}
 .sheet{position:fixed;inset:0;background:#0007;z-index:20;display:flex;align-items:flex-end;justify-content:center}
@@ -324,7 +324,7 @@ async function api(action, data){
   /* เน็ตหลุดชั่วขณะ: ลองส่งเองอีก 2 ครั้ง ปุ่มบันทึกปลอดภัยเพราะระบบเช็กรหัสของแต่ละรายการ ไม่บันทึกซ้ำ */
   /* 14/12/2569: คำขอที่อ่านอย่างเดียวรอได้ 60 วิ และไม่ส่งซ้ำเมื่อหมดเวลา (ส่งซ้ำ = งานฝั่ง Google ซ้อนกัน ยิ่งช้า)
      ส่งซ้ำเฉพาะตอนเน็ตหลุดจริง · คำขอบันทึกเหมือนเดิม (25 วิ × 3 ครั้ง ระบบกันบันทึกซ้ำด้วยรหัส) */
-  const READ = /^(me|boot|patient|day|rounds|docRounds|shifts|incidents|billing|reports|prices|users|photos|img)$/.test(action);
+  const READ = /^(me|boot|patient|day|rounds|docRounds|shifts|incidents|billing|reports|prices|users|photos|img|imgTicket)$/.test(action);
   const tries = action === 'reqReport' ? 1 : READ ? 2 : 3, wait = READ ? 60000 : 25000;
   let j = null;
   for (let n = 1; n <= tries; n++){
@@ -469,7 +469,7 @@ function warmBranch(){
   WARM_P = api('warmBranch', {branch: br}).then(j => {
     const pg = (j && j.pages) || {}; let n = 0;
     Object.keys(pg).forEach(k => { const o = pg[k]; if (o && Array.isArray(o.items) && !(PCACHE[k] && PCACHE[k].at)){ PCACHE[k] = Object.assign(o, {at: 0}); n++; } });
-    dlog(`เตรียมคนไข้ทั้งสาขา ${n} คน`); return true;
+    dlog(`เตรียมคนไข้ทั้งสาขา ${n} คน`); thTicket(); return true;
   }).catch(e => { if (WARM_BR === br) WARM_P = null; return false; });
   return WARM_P;
 }
@@ -521,7 +521,30 @@ async function viewImg(p){
   const v = document.createElement('div'); v.className = 'viewer'; v.onclick = () => v.remove(); v.innerHTML = '<div class="spin"></div>'; document.body.appendChild(v);
   try{ const r = await api('img', {path:p, big:1}); v.innerHTML = r.missing ? '<div style="color:#fff">ไม่พบรูปนี้</div>' : `<img src="data:${r.mime};base64,${r.b64}" alt="">`; }catch(e){ v.innerHTML = `<div style="color:#fff">${esc(e.message)}</div>`; }
 }
-const thumbsHtml = list => list && list.length ? `<div class="thumbs">${list.map(x=>`<button data-img="${attr(x)}" onclick="viewImg(this.dataset.img)">📷 ดูรูป</button>`).join('')}</div>` : '';
+/* 14/12/2569 18:xx: รูปย่อแทนปุ่ม 📷 · ทดสอบ 7 บน iPhone: รูปที่เครื่องโหลดเองด้วย <img> ไม่ทำให้ค้าง (ต่างจากการรอด้วย JS)
+   จึงให้ <img src="/proc/thumb?p=..."> โหลดเอง (loading=lazy = โหลดเฉพาะที่ใกล้จะเห็นบนจอ) Cloudflare เก็บรูปย่อไว้ 30 วัน
+   ยืนยันตัวตนด้วยบัตรผ่าน (imgTicket) ที่ Cloudflare ตั้งเป็นคุกกี้ให้ /proc/ เท่านั้น · ไม่มีบัตรหรือโหลดไม่ได้ = กลับเป็นปุ่ม 📷 ดูรูป */
+let TH_OK = 0, TH_P = null;
+const thBase = () => (C.PROXY || '').replace(/api$/, 'thumb');
+function thTicket(){
+  if (!C.PROXY || !ME || ME.status !== 'approved') return Promise.resolve(false);
+  if (TH_P) return TH_P;
+  TH_P = api('imgTicket').then(j => { TH_P = null; if (!(j && j.ok)) return false; TH_OK = Date.now() + Math.max(60, (j.ttl|0) - 300) * 1000; thUpgrade(); return true; })
+    .catch(e => { TH_P = null; return false; });
+  return TH_P;
+}
+const thOn = () => TH_OK > Date.now() && !!thBase();
+const thImg = (p, r) => `<img data-img="${attr(p)}" src="${attr(thBase() + '?p=' + encodeURIComponent(p) + (r ? '&r=' + r : ''))}" loading="lazy" decoding="async" alt="" onclick="viewImg(this.dataset.img)" onerror="thErr(this)">`;
+const thBtn = p => `<button data-img="${attr(p)}" onclick="viewImg(this.dataset.img)">📷 ดูรูป</button>`;
+function thUpgrade(){ document.querySelectorAll('.thumbs button[data-img]').forEach(b => { if (!b.dataset.fail) b.outerHTML = thImg(b.dataset.img); }); }
+/* โหลดไม่ได้: ขอบัตรใหม่แล้วลองอีกครั้งเดียว ยังไม่ได้ก็เป็นปุ่มเดิม */
+function thErr(el){
+  const p = el.dataset.img;
+  if (el.dataset.r){ const d = document.createElement('div'); d.innerHTML = thBtn(p); const b = d.firstChild; b.dataset.fail = 1; el.replaceWith(b); return; }
+  el.dataset.r = 1; TH_OK = 0;
+  thTicket().then(ok => { if (!el.isConnected) return; if (ok) el.src = thBase() + '?p=' + encodeURIComponent(p) + '&r=' + Date.now(); else el.onerror(); });
+}
+const thumbsHtml = list => list && list.length ? `<div class="thumbs">${list.map(x => thOn() ? thImg(x) : thBtn(x)).join('')}</div>` : '';
 const slotHtml = (path, onAdd, onDel) => path
   ? `<div class="slot has" data-img="${attr(path)}" style="${IMGC[path]?`background-image:url(${IMGC[path]})`:''}" onclick="viewImg(this.dataset.img)"><button class="x" onclick="event.stopPropagation();${onDel}">✕</button></div>`
   : `<div class="slot" onclick="${onAdd}"><span class="ic">📷</span>เพิ่มรูป</div>`;

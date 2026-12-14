@@ -289,6 +289,48 @@ async function prbWarm(b, ctx) {
   return t ? pass(t) : jres({ ok: false, error: 'เชื่อมต่อระบบไม่ได้ ลองใหม่อีกครั้ง' }, 502);
 }
 async function prbDropAll(br) { for (const role of ['พยาบาล', 'CS', 'แอดมิน']) await cDel(await prbStamp(role, br)); }
+// 14/12/2569: picture thumbnails the phone loads itself (<img src="/proc/thumb?p=...">), because a JS fetch that waits freezes
+// iPhone LINE but a plain <img> does not (test 7). Sign-in: the page asks action imgTicket once (answered here, no Google call);
+// the worker keeps {sub, LINE token} under a random ticket (until the token expires) and sets it as a cookie for /proc/ only.
+// A thumbnail is fetched from the Proc API (action img, 480 px) with that token once, then kept here 30 days (pri/...).
+// No ticket / ticket unknown in this Cloudflare location -> 403, the page asks a new ticket once, else shows the 📷 button.
+const PRI_KEEP_S = 30 * 24 * 3600;
+const priKey = async (path) => 'pri/' + (await sha(String(path || ''))).slice(0, 40);
+async function imgTicket(b) {
+  const who = await verifyLine(b.idToken);
+  if (!who) return jres({ ok: false, error: 'ยืนยันตัวตน LINE ไม่ผ่าน', code: 'auth' });
+  const c = await cGet(prMe(who.sub)), m = c && c.j;
+  if (!(m && m.status === 'approved')) return jres({ ok: false, error: 'not ready', code: 'noapproved' });
+  let exp = 0; try { exp = JSON.parse(atob(String(b.idToken).split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).exp | 0; } catch (e) {}
+  const ttl = Math.min(6 * 3600, exp - Math.floor(Date.now() / 1000) - 60);
+  if (!(ttl > 60)) return jres({ ok: false, error: 'token old', code: 'auth' });
+  const t = [...crypto.getRandomValues(new Uint8Array(24))].map((x) => x.toString(16).padStart(2, '0')).join('');
+  await cPut('pit/' + t, { sub: who.sub, tok: b.idToken }, ttl);
+  return new Response(JSON.stringify({ ok: true, ttl }), { headers: { ...SAFE, 'content-type': 'application/json; charset=utf-8',
+    'set-cookie': `uwcpt=${t}; Path=/proc/; Max-Age=${ttl}; HttpOnly; Secure; SameSite=Strict` } });
+}
+async function procThumb(request, url, ctx) {
+  const no = (s, msg) => new Response(msg || '', { status: s, headers: { ...SAFE, 'content-type': 'text/plain; charset=utf-8' } });
+  const p = String(url.searchParams.get('p') || '');
+  if (!p || p.length > 400 || /\.\./.test(p)) return no(400);
+  const ck = (request.headers.get('cookie') || '').match(/(?:^|;\s*)uwcpt=([0-9a-f]{48})/);
+  const tk = ck && (await cGet('pit/' + ck[1]));
+  if (!tk || !tk.tok) return no(403);
+  const img = (body, type) => new Response(body, { headers: { ...SAFE, 'content-type': type, 'cache-control': 'private, max-age=604800' } });
+  const k = cacheKey(await priKey(p));
+  const hit = await caches.default.match(k);
+  if (hit) return img(hit.body, hit.headers.get('content-type') || 'image/jpeg');
+  let j = null;
+  try { const r = await fetch(PROC_API, { method: 'POST', body: JSON.stringify({ action: 'img', path: p, idToken: tk.tok }), redirect: 'follow' }); j = JSON.parse(await r.text()); }
+  catch (e) { return no(502); }
+  if (!j || !j.ok) return no(j && (j.code === 'auth' || j.code === 'pending') ? 403 : 502);
+  if (j.missing || !j.b64) return no(404);
+  const bytes = Uint8Array.from(atob(j.b64), (c) => c.charCodeAt(0));
+  const type = /^image\/(jpeg|png|webp)$/.test(j.mime) ? j.mime : 'image/jpeg';
+  const put = caches.default.put(k, new Response(bytes, { headers: { 'content-type': type, 'cache-control': 'max-age=' + PRI_KEEP_S } })).catch(() => {});
+  if (ctx) ctx.waitUntil(put); else await put;
+  return img(bytes, type);
+}
 async function procApi(request, ctx) {
   if (request.method !== 'POST') return jres({ ok: false, error: 'POST only' }, 405);
   let raw = '', b = {};
@@ -299,6 +341,7 @@ async function procApi(request, ctx) {
   const fail = () => jres({ ok: false, error: 'เชื่อมต่อระบบไม่ได้ ลองใหม่อีกครั้ง' }, 502);
   const pass = (t) => new Response(t, { headers: { ...SAFE, 'content-type': 'application/json; charset=utf-8' } });
   if (b.action === 'warmBranch') return prbWarm(b, ctx);
+  if (b.action === 'imgTicket') return imgTicket(b);
   const isPt = b.action === 'patient' && b.key;
   if (isPt && b.cached) {
     const who = await verifyLine(b.idToken);
@@ -352,6 +395,7 @@ export default {
     if (p === '/feed/api') return feedApi(request);
     if (p === '/physio/api') return physioApi(request, ctx);
     if (p === '/proc/api' || p === '/app/proc/api') return procApi(request, ctx);
+    if ((p === '/proc/thumb' || p === '/app/proc/thumb') && request.method === 'GET') return procThumb(request, url, ctx);
     // 14/12/2569 test only: a harmless grey picture answered after ?ms= (max 8 s), to test whether pictures the iPhone loads itself (<img>) freeze LINE
     if (p === '/proc/tdelay') { const ms = Math.min(8000, Math.max(0, +url.searchParams.get('ms') || 0)); await new Promise(r => setTimeout(r, ms)); return new Response(Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAIAAAAlC+aJAAAAeklEQVR4nO3PsQkAIBDAwN9/MhsbJ3IIi0MIZIDLrLO/brigAS1oQAsa0IIGtKABLWhACxrQgga0oAEtaEALGtCCBrSgAS1oQAsa0IIGtKABLWhACxrQgga0oAEtaEALGtCCBrSgAS1oQAsa0IIGtKABLWhACxrQgscuOPxyO9tU2dIAAAAASUVORK5CYII='), c => c.charCodeAt(0)), { headers: { 'content-type': 'image/png', 'cache-control': 'no-store' } }); }
     // 14/12/2569: the TEST proc page sends its event log here (timings only); read live with `npx wrangler tail uwellcareplus-test`
