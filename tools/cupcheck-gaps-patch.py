@@ -12,6 +12,8 @@ def ext(name):
 P = [
   ('AdminSettings', "settings:[asSetList_, asSetSave_]}",
    "settings:[asSetList_, asSetSave_], staff:[gsStaffList_, gsStaffSave_]}"),
+  ('AdminSettings', "  var t = String(req.table || ''), op = String(req.op || 'list');",
+   "  if (req.rk !== undefined) req.key = String(req.rk || ''); // หน้าเว็บส่งรหัสแถวเป็น rk (key = รหัสลิงก์แอป)\n  var t = String(req.table || ''), op = String(req.op || 'list');"),
   ('NurseForms', "intakeSave:nfIntakeSave_, consentSave:nfConsentSave_}",
    "intakeSave:nfIntakeSave_, consentSave:nfConsentSave_, feedSet:gsFeedSet_, priv:gsPriv_, privSave:gsPrivSave_, privImg:gsPrivImg_}"),
   ('NurseForms', "return {ok:true, id:r.ResidentID, name:r.Name, room:String(r.Room||''), status:st,",
