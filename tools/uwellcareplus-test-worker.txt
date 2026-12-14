@@ -352,6 +352,8 @@ export default {
     if (p === '/feed/api') return feedApi(request);
     if (p === '/physio/api') return physioApi(request, ctx);
     if (p === '/proc/api' || p === '/app/proc/api') return procApi(request, ctx);
+    // 14/12/2569 test only: a harmless grey picture answered after ?ms= (max 8 s), to test whether pictures the iPhone loads itself (<img>) freeze LINE
+    if (p === '/proc/tdelay') { const ms = Math.min(8000, Math.max(0, +url.searchParams.get('ms') || 0)); await new Promise(r => setTimeout(r, ms)); return new Response(Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAIAAAAlC+aJAAAAeklEQVR4nO3PsQkAIBDAwN9/MhsbJ3IIi0MIZIDLrLO/brigAS1oQAsa0IIGtKABLWhACxrQgga0oAEtaEALGtCCBrSgAS1oQAsa0IIGtKABLWhACxrQgga0oAEtaEALGtCCBrSgAS1oQAsa0IIGtKABLWhACxrQgscuOPxyO9tU2dIAAAAASUVORK5CYII='), c => c.charCodeAt(0)), { headers: { 'content-type': 'image/png', 'cache-control': 'no-store' } }); }
     // 14/12/2569: the TEST proc page sends its event log here (timings only); read live with `npx wrangler tail uwellcareplus-test`
     if ((p === '/proc/log' || p === '/app/proc/log') && request.method === 'POST') {
       const t = (await request.text()).slice(0, 20000);
