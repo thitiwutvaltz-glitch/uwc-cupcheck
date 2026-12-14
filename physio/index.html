@@ -208,10 +208,23 @@ async function api(action, data){
 }
 /* สำเนาล่าสุดของบัญชีนี้ที่เก็บไว้บน Cloudflare (ขึ้นทันที) แล้วหน้าเว็บขอข้อมูลสดต่อเบื้องหลังเสมอ · ถ้าไม่มีที่เก็บ ใช้ข้อมูลสดตามเดิม */
 async function apiC(action, data){ return api(action, C.PROXY ? Object.assign({}, data||{}, {cached:1}) : data); }
-/* เตรียมหน้าคนไข้ของสาขานี้ไว้ล่วงหน้า (ทีละ 2 คน, ไม่เกินทุก 20 นาทีต่อสาขา) เพื่อให้กดชื่อแล้วขึ้นทันที */
-let WARMING = '';
+/* 14/12/2569 เตรียมหน้าคนไข้ทั้งสาขาไว้ล่วงหน้าในรอบเดียว (warmBranch): Cloudflare เก็บไว้ทั้งสาขา ขึ้นทันทีเมื่อกดชื่อ
+   แล้วหน้าคนไข้ยังขอข้อมูลสดตามเดิมทุกครั้ง · ถ้าเตรียมทั้งสาขาไม่ได้ ใช้วิธีเดิม (ทีละ 2 คน, ไม่เกินทุก 20 นาทีต่อสาขา) */
+let WARMING = '', WARM_P = null, WARM_BR = '';
+function warmBranch(){
+  if (!C.PROXY || !BRANCH) return null;
+  if (WARM_P && WARM_BR === BRANCH) return WARM_P;
+  const br = BRANCH; WARM_BR = br;
+  WARM_P = api('warmBranch', {branch: br}).then(j => {
+    const pg = (j && j.pages) || {};
+    Object.keys(pg).forEach(k => { const o = pg[k]; if (o && o.key === k && !(PCACHE[k] && PCACHE[k].at)) PCACHE[k] = Object.assign(o, {at: 0}); });
+    return true;
+  }).catch(e => { if (WARM_BR === br) WARM_P = null; return false; });
+  return WARM_P;
+}
 async function warmPatients(){
   if (!C.PROXY || !DATA || !DATA.patients || WARMING === BRANCH) return;
+  if (await warmBranch()) return;
   const br = BRANCH, k = 'uwc_physio_warm_' + br;
   if (Date.now() - (+(lsGet(k) || 0)) < 20*60000) return;
   WARMING = br; lsSet(k, String(Date.now()));
@@ -326,6 +339,7 @@ function statusOf(p, logs){
   return {c:'', t:'ยังไม่ทำ', sub: p.lastLog ? 'ครั้งล่าสุด '+thDate(p.lastLog) : (p.isNew ? 'ผู้ป่วยใหม่ เข้าพัก '+thDate(p.admit) : 'ยังไม่เคยทำ')};
 }
 async function renderHome(force){
+  warmBranch();
   if (!DATA || DATA.branch !== BRANCH){ const c = bootLocal(); if (c) DATA = c; }
   const fresh = DATA && DATA.branch === BRANCH && Date.now() - DATA.at < 60000;
   if (DATA && DATA.branch === BRANCH){ if (!fresh || force){ DATA.stale = true; } paintHome(''); if (fresh && !force) return; }
@@ -381,6 +395,9 @@ async function openPatient(key, force){
   paintPatient(key, c || null, '', !fresh);
   window.scrollTo(0,0);
   if (fresh) return;
+  if (!c && !force && WARM_P && WARM_BR === BRANCH){ await Promise.race([WARM_P, new Promise(r=>setTimeout(r, 8000))]);
+    if (PT_SHOWN !== key || !$('ptv')) return;
+    if (PCACHE[key]){ c = PCACHE[key]; paintPatient(key, c, '', true); } }
   if (!c && !force && C.PROXY){ try{ const k = await apiC('patient', {key}); if (k.cached && PT_SHOWN === key && $('ptv') && !PCACHE[key]){ k.at = 0; c = k; paintPatient(key, k, '', true); } }catch(e){} }
   let p = null, err = '';
   try{ p = await api('patient', {key}); p.at = Date.now(); PCACHE[key] = p; ptSave(key, p); }catch(e){ err = errHtml(e); }

@@ -48,7 +48,7 @@ function doPost(e) {
 }
 
 var ACTIONS = {
-  boot: boot_, patient: patient_, savePlan: savePlan_,
+  boot: boot_, patient: patient_, branchPages: branchPages_, savePlan: savePlan_,
   upPhoto: upPhoto_, vidStart: vidStart_, vidChunk: vidChunk_,
   saveLog: saveLog_, editLog: editLog_, logs: logs_,
   saveGroup: saveGroup_, groups: groups_,
@@ -349,6 +349,38 @@ function patient_(b, u) {
   var groups = ctable_('กิจกรรมกลุ่ม').rows.filter(function (r) { return String(r['ผู้เข้าร่วม']).indexOf(key) >= 0 && dayOf_(r['วันที่']) >= from; })
     .map(function (r) { return { id: String(r.ID), date: dayOf_(r['วันที่']), title: String(r['ชื่อกิจกรรม'] || '') }; });
   return { key: key, plan: plan, logs: logs, courses: courses, groups: groups };
+}
+
+/* 14/12/2569: every patient page of one branch in one call (same content as patient_ per key), so the web can get the whole
+   branch ready at once instead of one patient at a time. "ok" first so the worker can check the reply without reading it all. */
+function branchPages_(b, u) {
+  var br = str_(b.branch, 50); needBranch_(u, br);
+  var from = addDays_(today_(), -90), pages = {};
+  patients_(br).forEach(function (p) { if (p && p.key) pages[p.key] = { key: p.key, plan: null, logs: [], courses: [], groups: [] }; });
+  withIx_(function (ix) {
+    var rows = [];
+    ix.v.forEach(function (r, i) { if (pages[String(r[2])] && dayOf_(r[1]) >= from) rows.push(i + 2); });
+    return ixRows_(ix, rows, 1, ix.w);
+  }).forEach(function (r) { var pg = pages[String(r['ผู้ป่วย'])]; if (pg) pg.logs.push(logOut_(r)); });
+  Object.keys(pages).forEach(function (k) {
+    pages[k].logs.sort(function (a, c) { return a.date < c.date ? 1 : a.date > c.date ? -1 : (a.savedAt < c.savedAt ? 1 : -1); });
+  });
+  ctable_('แผนกายภาพ').rows.forEach(function (r) {
+    var pg = pages[String(r['ผู้ป่วย'])]; if (!pg) return;
+    var plan = {}; PLAN_FIELDS.forEach(function (k) { plan[k] = String(r[k] == null ? '' : r[k]); }); plan.updated = stamp_(r['อัปเดตล่าสุด']); pg.plan = plan;
+  });
+  ctable_('คอร์สใกล้หมด').rows.forEach(function (r) { var pg = pages[String(r['ผู้ป่วย'])]; if (pg) pg.courses.push(courseOut_(r)); });
+  var keys = Object.keys(pages);
+  ctable_('กิจกรรมกลุ่ม').rows.forEach(function (r) {
+    if (dayOf_(r['วันที่']) < from) return;
+    var who = String(r['ผู้เข้าร่วม']), g = null;
+    keys.forEach(function (k) {
+      if (who.indexOf(k) < 0) return;
+      g = g || { id: String(r.ID), date: dayOf_(r['วันที่']), title: String(r['ชื่อกิจกรรม'] || '') };
+      pages[k].groups.push(g);
+    });
+  });
+  return { ok: true, branch: br, at: Date.now(), pages: pages };
 }
 
 function savePlan_(b, u) {

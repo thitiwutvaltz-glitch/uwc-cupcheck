@@ -152,10 +152,51 @@ async function phMayShare(sub, key) {
   const br = phBranch(key);
   return !!(m && m.status === 'approved' && m.role !== 'CS' && br && Array.isArray(m.branches) && m.branches.indexOf(br) >= 0);
 }
+// 14/12/2569: the whole branch's patient pages in ONE copy (phb/...), filled by ONE backend call (branchPages) and given to
+// approved non-CS accounts of that branch, so the first tap on any patient opens at once. Fresh for 20 min; older -> given at once
+// and refreshed behind. A saved plan/record marks that branch's copy old. The copy is passed on as text (never re-read here).
+const PHB_FRESH_S = 20 * 60, PHB_KEEP_S = 3 * 24 * 3600;
+const phbKey = async (br) => 'phb/' + (await sha(String(br || ''))).slice(0, 40);
+const phbStamp = async (br) => 'phbt/' + (await sha(String(br || ''))).slice(0, 40);
+async function phMayBranch(sub, br) {
+  const me = await cGet(await phKey(sub, 'me', '', ''));
+  const m = me && me.j;
+  return !!(m && m.status === 'approved' && m.role !== 'CS' && br && Array.isArray(m.branches) && m.branches.indexOf(br) >= 0);
+}
+async function phbFetch(tok, br) {
+  let t = '';
+  try {
+    const r = await fetch(PHYSIO_API, { method: 'POST', body: JSON.stringify({ action: 'branchPages', branch: br, idToken: tok }), redirect: 'follow' });
+    t = await r.text();
+  } catch (e) { return null; }
+  if (t.slice(0, 10) !== '{"ok":true') { await cDel(await phbStamp(br)); return t || null; }
+  try {
+    await caches.default.put(cacheKey(await phbKey(br)), new Response(t, { headers: { 'content-type': 'application/json', 'cache-control': 'max-age=' + PHB_KEEP_S } }));
+    await cPut(await phbStamp(br), { t: Date.now() }, PHB_FRESH_S);
+  } catch (e) {}
+  return t;
+}
+async function phbWarm(b, ctx) {
+  const who = await verifyLine(b.idToken);
+  if (!who) return jres({ ok: false, error: 'ยืนยันตัวตน LINE ไม่ผ่าน', code: 'auth' });
+  const br = String(b.branch || '');
+  if (!(await phMayBranch(who.sub, br))) return jres({ ok: false, error: 'not ready', code: 'nobranch' });
+  const hit = await caches.default.match(cacheKey(await phbKey(br)));
+  if (hit) {
+    if (!(await cGet(await phbStamp(br)))) {
+      await cPut(await phbStamp(br), { t: Date.now() }, PHB_FRESH_S);   // only one refresh at a time
+      if (ctx) ctx.waitUntil(phbFetch(b.idToken, br));
+    }
+    return new Response(hit.body, { headers: { ...SAFE, 'content-type': 'application/json; charset=utf-8' } });
+  }
+  const t = await phbFetch(b.idToken, br);
+  return t ? new Response(t, { headers: { ...SAFE, 'content-type': 'application/json; charset=utf-8' } }) : jres({ ok: false, error: 'เชื่อมต่อระบบไม่ได้ ลองใหม่อีกครั้ง' }, 502);
+}
 async function physioApi(request, ctx) {
   if (request.method !== 'POST') return jres({ ok: false, error: 'POST only' }, 405);
   let raw = '', b = {};
   try { raw = await request.text(); b = JSON.parse(raw); } catch (e) { return jres({ ok: false, error: 'bad request' }, 400); }
+  if (b.action === 'warmBranch') return phbWarm(b, ctx);
   const read = PH_READ[b.action] === 1;
   const fwd = async () => {
     const body = read ? JSON.stringify(Object.assign({}, b, { cached: undefined, warm: undefined })) : raw;
@@ -170,6 +211,7 @@ async function physioApi(request, ctx) {
     // a saved plan / record changes that patient's page: drop the shared copy (the page then reads fresh)
     const pk = b.action === 'savePlan' ? b.key : b.action === 'saveLog' ? b.patient : '';
     if (j && j.ok && pk) await cDel(await phShared(pk));
+    if (j && j.ok && pk) await cDel(await phbStamp(phBranch(pk)));
     return j ? jres(j) : jres({ ok: false, error: 'เชื่อมต่อระบบไม่ได้ ลองใหม่อีกครั้ง' }, 502);
   }
   const who = await verifyLine(b.idToken);
