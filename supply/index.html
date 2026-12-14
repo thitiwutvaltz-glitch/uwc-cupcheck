@@ -634,9 +634,11 @@ function drawStock(){
 }
 /* คงเหลือทุกสาขา (เหมือน "สต็อกคงเหลือ (ตาราง)" ในแอปเดิม) */
 function loadStockAll(){
-  if (SK.allP) return;
-  SK.allP = swr('stockall', () => api('stockAll'), d => { SK.all = d; if (TAB === 'stock' && SK.f === 'br' && $('klist')) drawStockList(); }, () => true,
-    e => { if (TAB === 'stock' && SK.f === 'br' && $('klist')) $('klist').innerHTML = errHtml(e) + `<button class="btn ghost" onclick="SK.allP=null;loadStockAll()">ลองใหม่</button>`; }).finally(() => { SK.allP = null; SK.allAt = Date.now(); });
+  if (SK.allP) return SK.allP;
+  SK.allAt = Date.now();   // set first: the kept copy is drawn right away and must not start another load
+  SK.allP = Promise.resolve().then(() => swr('stockall', () => api('stockAll'), d => { SK.all = d; if (TAB === 'stock' && SK.f === 'br' && $('klist')) drawStockList(); }, () => true,
+    e => { if (TAB === 'stock' && SK.f === 'br' && $('klist')) $('klist').innerHTML = errHtml(e) + `<button class="btn ghost" onclick="SK.allP=null;SK.allAt=0;loadStockAll()">ลองใหม่</button>`; })).finally(() => { SK.allP = null; });
+  return SK.allP;
 }
 const BR_SHORT = {'พระราม 3':'ส่วนกลาง<br>พระราม 3', 'Victory':'อนุสาวรีย์', 'ศรีนครินทร์':'ศรีนครินทร์'};
 function drawStockAll(q){
@@ -854,7 +856,7 @@ function centralLeft(id){ const a = SK.all; if (!a) return ''; const r = a.rows.
 FORMS.tr = () => drawTrForm();
 function drawTrForm(){
   const f = F;
-  if (!SK.all && !SK.allP && !SK.allAt) { loadStockAll(); SK.allP && SK.allP.then(d => { if (d && F && F.kind === 'tr' && document.activeElement.tagName !== 'INPUT') drawTrForm(); }); }
+  if (!SK.all && !SK.allP && !SK.allAt) { loadStockAll().then(d => { if (d && F && F.kind === 'tr' && document.activeElement.tagName !== 'INPUT') drawTrForm(); }); }
   $('app').innerHTML = head('ขอของจากพระราม 3', BR_TH[STORE]||STORE, "openTr()") + `<main>
     ${f.lines.map((l,i) => { const it = itemOf(l.item); return `<div class="icard"><div class="tt"><div><b>${esc(it.name)}</b>${centralLeft(l.item)}</div><button class="chip" onclick="F.lines.splice(${i},1);saveDraft();drawTrForm()">ลบ</button></div><div class="qty"><button onclick="F.lines[${i}].qty=Math.max(1,F.lines[${i}].qty-1);saveDraft();drawTrForm()">−</button><span>${l.qty}</span><button onclick="F.lines[${i}].qty++;saveDraft();drawTrForm()">＋</button><span class="meta" style="font-weight:400">${esc(it.unit)}</span></div></div>`; }).join('')}
     <button class="btn sec" onclick="pickItem(x=>{const l=F.lines.find(l=>l.item===x.id);if(l)l.qty++;else F.lines.push({item:x.id,qty:1});saveDraft();drawTrForm()})">＋ เพิ่มของ</button>
