@@ -311,7 +311,7 @@ async function api(action, data){
     /* เน็ตค้างโดยไม่ตอบ: ตัดเมื่อครบเวลา แทนที่จะหมุนค้างไปเรื่อย ๆ */
     const ac = new AbortController(), tm = setTimeout(() => ac.abort(), wait);
     const pk = ++PSEQ; PEND[pk] = {a: action, t: Date.now()};
-    try{ const r = await fetch(C.API_URL, {method:'POST', body, signal: ac.signal}); j = await r.json(); clearTimeout(tm); delete PEND[pk]; break; }
+    try{ const r = await fetch(C.API_URL, {method:'POST', body, signal: ac.signal}); const tx = await r.text(), tj = performance.now(); j = JSON.parse(tx); { const d = performance.now() - tj; if (d > 150) dlog(`แปลงข้อมูล ${action} ${Math.round(tx.length/1024)}KB ${Math.round(d)}ms`); } clearTimeout(tm); delete PEND[pk]; break; }
     catch(e){ clearTimeout(tm); delete PEND[pk]; if (READ && e && e.name === 'AbortError') throw new Error('ระบบตอบช้ากว่าปกติ กรุณาลองใหม่อีกครั้ง'); if (n === tries) throw new Error('เชื่อมต่อระบบไม่ได้ ข้อมูลที่กรอกยังอยู่ กดบันทึกอีกครั้งได้เลย'); await new Promise(res => setTimeout(res, 1500 * n)); }
   }
   if (!j.ok){
@@ -1070,6 +1070,12 @@ async function saveUser(sub){
 }
 
 start();
+/* 14/12/2569 13:0x: iPhone ยังค้าง 3–8 วิ ตอนไม่มีคำขอค้าง (หลังคำตอบ core/boot มาถึง) → จดเวลาวาดหน้าแต่ละแบบที่เกิน 0.15 วิ และเวลาจริงต่อเฟรม */
+['drawHome','drawPatient','renderMore','renderPeople','drawVisit','drawEdit','renderRounds','drawBill','renderBilling'].forEach(n => {
+  const f = window[n]; if (typeof f !== 'function') return;
+  window[n] = function(){ const t = performance.now(); try{ return f.apply(this, arguments); } finally { const d = performance.now() - t; if (d > 150) dlog(`วาด ${n} ${Math.round(d)}ms`); } };
+});
+{ let lf = 0; const fr = t => { if (lf && t - lf > 700 && document.visibilityState === 'visible') dlog(`จอไม่ขยับ ${Math.round(t - lf)}ms`); lf = t; requestAnimationFrame(fr); }; requestAnimationFrame(fr); }
 </script>
 </body>
 </html>
