@@ -479,15 +479,29 @@ function b64Url(mime, b64){
    - โหลดทีละรูป เฉพาะที่อยู่บนจอ (ถึง 2 จอ) เลื่อนลงแล้วค่อยโหลดต่อ · ออกจากหน้าแล้วหยุดทันที
    - ยังแตะเพื่อดูรูปใหญ่ได้เหมือนเดิม · ถ้าไม่มี C.PROXY (เว็บจริงตอนนี้) ทำงานแบบเดิม: แตะ "📷 ดูรูป" */
 let THB = 0, THAGAIN = 0, THT = 0;
+/* 14/12/2569 15:5x: บน iPhone LINE ทั้งหน้าค้างตลอดเวลาที่รอคำขอ (บันทึก: จอไม่ขยับ = เวลารอ img 3–10 วิ)
+   → ขอรูปย่อแบบ soon: Cloudflare ตอบทันที (มีรูปแล้ว = ได้รูป, ยังไม่มี = pending แล้วไปดึงจาก Google ให้เบื้องหลัง)
+   รูปที่ pending ค่อยถามใหม่ทุก 4 วิ (สูงสุด 6 รอบ) คำขอแต่ละครั้งจึงสั้น หน้าไม่ค้าง */
 async function loadThumbs(){
   if (THB){ THAGAIN = 1; return; }
   THB = 1;
   try{
-    const vh = innerHeight * 2, t0 = Date.now(); let n = 0;
-    const bs = [...document.querySelectorAll('[data-img]')].filter(b => !b.dataset.done && (b.tagName !== 'BUTTON' || (C.PROXY && b.getBoundingClientRect().top < vh))).slice(0, 16);
-    for (const b of bs){ if (!b.isConnected) break; b.dataset.done = 1; const p = b.dataset.img;
-      try{ if (IMGC[p] === undefined){ const r = await api('img', {path:p}); IMGC[p] = r.missing ? '' : b64Url(r.mime, r.b64); n++; if (!b.isConnected) break; }
-        if (IMGC[p]){ b.style.backgroundImage = `url(${IMGC[p]})`; if (b.tagName === 'BUTTON') b.textContent = ''; } else if (b.tagName === 'BUTTON') b.textContent = 'ไม่พบรูป'; }catch(e){ if (b.tagName === 'BUTTON') b.textContent = 'โหลดไม่ได้'; } }
+    const vh = innerHeight * 2, t0 = Date.now(); let n = 0, pend = [];
+    const pick = () => [...document.querySelectorAll('[data-img]')].filter(b => !b.dataset.done && (b.tagName !== 'BUTTON' || (C.PROXY && b.getBoundingClientRect().top < vh))).slice(0, 16);
+    const one = async (b, soon) => { const p = b.dataset.img;
+      if (IMGC[p] === undefined){ const r = await api('img', soon ? {path:p, soon:1} : {path:p}); if (r.pending) return false; IMGC[p] = r.missing ? '' : b64Url(r.mime, r.b64); n++; }
+      if (!b.isConnected) return true;
+      if (IMGC[p]){ b.style.backgroundImage = `url(${IMGC[p]})`; if (b.tagName === 'BUTTON') b.textContent = ''; } else if (b.tagName === 'BUTTON') b.textContent = 'ไม่พบรูป';
+      return true; };
+    for (const b of pick()){ if (!b.isConnected) break; b.dataset.done = 1;
+      try{ if (!(await one(b, !!C.PROXY && b.tagName === 'BUTTON'))) pend.push(b); }catch(e){ if (b.tagName === 'BUTTON') b.textContent = 'โหลดไม่ได้'; } }
+    for (let round = 0; pend.length && round < 6; round++){
+      await new Promise(r => setTimeout(r, 4000));
+      pend = pend.filter(b => b.isConnected); const left = [];
+      for (const b of pend){ try{ if (!(await one(b, true))) left.push(b); }catch(e){ b.textContent = 'โหลดไม่ได้'; } }
+      pend = left;
+    }
+    pend.forEach(b => { if (b.isConnected) b.dataset.done = ''; });
     if (n) dlog(`รูปย่อ ${n} รูป ${Math.round((Date.now() - t0) / 100) / 10} วิ`);
   } finally { THB = 0; }
   if (THAGAIN){ THAGAIN = 0; loadThumbs(); }
