@@ -1,0 +1,87 @@
+# CupCheck API Code.js v40 -> v41 (14 Dec 2026): today-only cup list. Deployment C only (test). B (live) stays v40.
+# Full Code.js is not in this repo (v40 = 67,346 bytes, v41 = 70,067 bytes); Mac copy: ~/UWC/cupcheck-today-fix.
+diff --git a/Code.js b/Code.js
+index d826a6a..33b5e19 100644
+--- a/Code.js
++++ b/Code.js
+@@ -163,9 +163,9 @@ function register_(who, staffId){
+ function list_(){
+   var today = today_();
+   var names = {}; tableC_('Residents').rows.forEach(function(r){ names[r.ResidentID] = {name:r.Name, room:r.Room}; });
+-  var items = {}; tableToday_('Med_Cup_Item').rows.forEach(function(r){ (items[r.CupID] = items[r.CupID]||[]).push(r); });
++  var cd = cupsToday_(), items = {}; cd.items.rows.forEach(function(r){ (items[r.CupID] = items[r.CupID]||[]).push(r); });
+   var out = [];
+-  tableToday_('Med_Cup').rows.forEach(function(c){
++  cd.cups.rows.forEach(function(c){
+     if (c.Branch!==BRANCH || dayOf_(c.CupDate)!==today) return;
+     if (['รอตรวจ','ไม่ตรง','ตรวจแล้ว'].indexOf(c.Status)<0) return;
+     var nm = names[c.ResidentID] || {name:c.ResidentID, room:''};
+@@ -244,9 +244,9 @@ function listPrep_(){
+   try{ cupPrune_(); }catch(e){ console.log('cupPrune_ ' + e); }
+   var today = today_();
+   var names = {}; tableC_('Residents').rows.forEach(function(r){ names[r.ResidentID] = {name:r.Name, room:r.Room}; });
+-  var items = {}; tableToday_('Med_Cup_Item').rows.forEach(function(r){ (items[r.CupID] = items[r.CupID]||[]).push(r); });
++  var cd = cupsToday_(), items = {}; cd.items.rows.forEach(function(r){ (items[r.CupID] = items[r.CupID]||[]).push(r); });
+   var out = [];
+-  tableToday_('Med_Cup').rows.forEach(function(c){
++  cd.cups.rows.forEach(function(c){
+     if (c.Branch!==BRANCH || dayOf_(c.CupDate)!==today) return;
+     if (['รอจัด','ไม่ตรง','รอตรวจ'].indexOf(c.Status)<0) return;
+     var nm = names[c.ResidentID] || {name:c.ResidentID, room:''};
+@@ -313,9 +313,9 @@ function branchStaffRead_(){
+ function listReceive_(){
+   var today = today_();
+   var names = {}; tableC_('Residents').rows.forEach(function(r){ names[r.ResidentID] = {name:r.Name, room:r.Room}; });
+-  var items = {}; tableToday_('Med_Cup_Item').rows.forEach(function(r){ (items[r.CupID] = items[r.CupID]||[]).push(r); });
++  var cd = cupsToday_(), items = {}; cd.items.rows.forEach(function(r){ (items[r.CupID] = items[r.CupID]||[]).push(r); });
+   var out = [];
+-  tableToday_('Med_Cup').rows.forEach(function(c){
++  cd.cups.rows.forEach(function(c){
+     if (c.Branch!==BRANCH || dayOf_(c.CupDate)!==today) return;
+     if (['ตรวจแล้ว','รับแล้ว'].indexOf(c.Status)<0) return;
+     var nm = names[c.ResidentID] || {name:c.ResidentID, room:''};
+@@ -623,9 +623,10 @@ function cupPrune_(){
+   var c = CacheService.getScriptCache(); if (c.get('cupPrune')) return 0; c.put('cupPrune','1',30);
+   var act = {}; table_('Medications').rows.forEach(function(m){ act[m.MedID] = String(m.Active).toUpperCase()==='TRUE' && String(m.Storage||'').trim()!=='หัวเตียง'; }); // หยุดแล้ว หรือเปลี่ยนเป็นยาหัวเตียง → ไม่เข้าถ้วย
+   var pre = Utilities.formatDate(new Date(), TZ, 'yyyyMMdd') + '-', wait = {};
+-  tableToday_('Med_Cup').rows.forEach(function(x){ if (String(x.CupID).indexOf(pre)===0 && x.Status==='รอจัด') wait[x.CupID] = 1; });
++  var cd = cupsToday_(); // 14/12/69 อ่านแค่ท้ายตาราง (ส่วนลบแถวใน rxCupRemove_ ยังอ่านทั้งตารางตามเดิม)
++  cd.cups.rows.forEach(function(x){ if (String(x.CupID).indexOf(pre)===0 && x.Status==='รอจัด') wait[x.CupID] = 1; });
+   var stale = {};
+-  tableToday_('Med_Cup_Item').rows.forEach(function(i){ if (wait[i.CupID] && i.MedID && act[i.MedID]===false) stale[i.MedID] = 1; });
++  cd.items.rows.forEach(function(i){ if (wait[i.CupID] && i.MedID && act[i.MedID]===false) stale[i.MedID] = 1; });
+   var ids = Object.keys(stale); if (!ids.length) return 0;
+   var lock = LockService.getScriptLock(); if (!lock.tryLock(10000)) return 0;
+   try{ ids.forEach(function(id){ rxCupRemove_(id); }); } finally { lock.releaseLock(); }
+@@ -689,6 +690,31 @@ function tableC_(name){
+     if (n2 <= 60){ for (var k=0;k<n2;k++) parts['tc:' + name + ':' + k] = str.substr(k*size, size); c.putAll(parts, ttl); c.put('tc:' + name, String(n2), ttl); } }catch(e){}
+   return t;
+ }
++/* 14/12/69 ถ้วยวันนี้แบบอ่านจากท้ายตาราง (ใช้เฉพาะหน้าที่อ่านอย่างเดียว: list_ listPrep_ listReceive_ และส่วนตรวจของ cupPrune_)
++   เดิม tableToday_ ถูกปิด (16/11) เพราะ TextFinder ช้ากว่าอ่านทั้งตาราง → ตัวนี้ไม่ใช้ TextFinder อ่านทีละก้อน CUP_TAIL แถวจากล่างขึ้นบน
++   แถวเรียงตามวันที่ (สร้างถ้วยต่อท้ายทุกวัน) ระยะปลอดภัย: หยุดเมื่ออ่านครบหนึ่งก้อนเต็มที่ไม่มีแถวของวันนี้เลย
++   ถ้วย = CupID ขึ้นต้น yyyyMMdd- ของวันนี้ หรือ CupDate = วันนี้ · รายการยา = CupID อยู่ในถ้วยวันนี้ หรือขึ้นต้น yyyyMMdd- ของวันนี้
++   ผลลัพธ์ของหน้ารายการเหมือนเดิมทุกอย่าง (กรองด้วยเงื่อนไขเดิม) ส่วนที่เขียน/ลบแถวยังใช้ table_ / tableToday_ เดิม */
++var CUP_TAIL = 1500;
++function tailRows_(name, isToday){
++  var sh = ss_().getSheetByName(name), last = sh.getLastRow(), lc = sh.getLastColumn();
++  var h = sh.getRange(1, 1, 1, lc).getValues()[0].map(String), rows = [], end = last;
++  while (end >= 2){
++    var start = Math.max(2, end - CUP_TAIL + 1), v = sh.getRange(start, 1, end - start + 1, lc).getValues(), part = [], hit = false;
++    for (var i=0;i<v.length;i++){ var o = {_row:start+i}; for (var j=0;j<h.length;j++) o[h[j]] = v[i][j]; part.push(o); if (!hit && isToday(o)) hit = true; }
++    rows = part.concat(rows);
++    if (!hit) break;
++    end = start - 1;
++  }
++  return {sh:sh, h:h, rows:rows};
++}
++function cupsToday_(){
++  var today = today_(), pre = today.replace(/-/g,'') + '-', ids = {};
++  var cups = tailRows_('Med_Cup', function(c){ return String(c.CupID).indexOf(pre)===0 || dayOf_(c.CupDate)===today; });
++  cups.rows.forEach(function(c){ if (String(c.CupID).indexOf(pre)===0 || dayOf_(c.CupDate)===today) ids[c.CupID] = 1; });
++  var items = tailRows_('Med_Cup_Item', function(i){ return ids[i.CupID]===1 || String(i.CupID).indexOf(pre)===0; });
++  return {cups:cups, items:items};
++}
+ function tableToday_(name){
+   return table_(name); // วัดแล้ว: TextFinder ช้ากว่าอ่านทั้งตาราง (16/11/2569) จึงอ่านทั้งตารางตามเดิม
+   var sh = ss_().getSheetByName(name), last = sh.getLastRow(), lc = sh.getLastColumn();
