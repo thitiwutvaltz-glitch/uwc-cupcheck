@@ -5,8 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>หัตถการ · U Well Care</title>
 <meta name="robots" content="noindex">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script>window.LIFFP = new Promise((ok, no) => { window.__lok = ok; window.__lno = no; });</script>
 <script src="https://static.line-scdn.net/liff/edge/2/sdk.js" async onload="__lok()" onerror="__lno(new Error('โหลดระบบ LINE ไม่สำเร็จ ลองเปิดใหม่อีกครั้ง'))"></script>
 <script src="config.js?v=2"></script>
@@ -411,7 +409,7 @@ async function uploadPhoto(kind, id, slot){
 }
 const IMGC = {};
 async function loadThumbs(){
-  const bs = [...document.querySelectorAll('[data-img]')].filter(b=>!b.dataset.done).slice(0, 16);
+  const bs = [...document.querySelectorAll('[data-img]')].filter(b=>!b.dataset.done && b.tagName !== 'BUTTON').slice(0, 16);  // 14/12/2569: รูปย่อในรายการไม่โหลดเอง แตะ 📷 ดูรูป (iPhone ค้างระหว่างรอรูป)
   for (const b of bs){ b.dataset.done = 1; const p = b.dataset.img;
     try{ if (IMGC[p] === undefined){ const r = await api('img', {path:p}); IMGC[p] = r.missing ? '' : `data:${r.mime};base64,${r.b64}`; }
       if (IMGC[p]){ b.style.backgroundImage = `url(${IMGC[p]})`; if (b.tagName === 'BUTTON') b.textContent = ''; } else if (b.tagName === 'BUTTON') b.textContent = 'ไม่พบรูป'; }catch(e){ if (b.tagName === 'BUTTON') b.textContent = 'โหลดไม่ได้'; } }
@@ -420,7 +418,7 @@ async function viewImg(p){
   const v = document.createElement('div'); v.className = 'viewer'; v.onclick = () => v.remove(); v.innerHTML = '<div class="spin"></div>'; document.body.appendChild(v);
   try{ const r = await api('img', {path:p, big:1}); v.innerHTML = r.missing ? '<div style="color:#fff">ไม่พบรูปนี้</div>' : `<img src="data:${r.mime};base64,${r.b64}" alt="">`; }catch(e){ v.innerHTML = `<div style="color:#fff">${esc(e.message)}</div>`; }
 }
-const thumbsHtml = list => list && list.length ? `<div class="thumbs">${list.map(x=>`<button data-img="${attr(x)}" onclick="viewImg(this.dataset.img)">รูป</button>`).join('')}</div>` : '';
+const thumbsHtml = list => list && list.length ? `<div class="thumbs">${list.map(x=>`<button data-img="${attr(x)}" onclick="viewImg(this.dataset.img)">📷 ดูรูป</button>`).join('')}</div>` : '';
 const slotHtml = (path, onAdd, onDel) => path
   ? `<div class="slot has" data-img="${attr(path)}" style="${IMGC[path]?`background-image:url(${IMGC[path]})`:''}" onclick="viewImg(this.dataset.img)"><button class="x" onclick="event.stopPropagation();${onDel}">✕</button></div>`
   : `<div class="slot" onclick="${onAdd}"><span class="ic">📷</span>เพิ่มรูป</div>`;
