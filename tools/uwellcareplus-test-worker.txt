@@ -271,22 +271,6 @@ async function procApi(request, ctx) {
     const ik = 'pri/' + (await sha(String(b.path) + '|' + (b.big ? 1 : 0))).slice(0, 40);
     const hit = await caches.default.match(cacheKey(ik));
     if (hit) return new Response(hit.body, { headers: { ...SAFE, 'content-type': 'application/json; charset=utf-8', 'x-uwc-kept': '1' } });
-    // 14/12/2569 15:5x: on iPhone LINE the whole page freezes while any request is waiting (log: "จอไม่ขยับ" = img wait, 3-10 s).
-    // soon=1: answer at once {pending:true} and fetch the picture from Google in the background; the page asks again a few seconds later.
-    if (b.soon) {
-      const pk = 'prip/' + ik.slice(4);
-      if (!(await cGet(pk))) {
-        await cPut(pk, { t: Date.now() }, 60);   // one background fetch per picture per minute
-        const bg = (async () => {
-          const t = await fwdText(JSON.stringify(Object.assign({}, b, { soon: undefined })));
-          if (t && t.indexOf('"b64"') > 0 && t.indexOf('"ok":true') >= 0) await caches.default.put(cacheKey(ik), new Response(t, { headers: { 'content-type': 'application/json', 'cache-control': 'max-age=' + PR_IMG_KEEP_S } })).catch(() => {});
-          else if (t && t.indexOf('"missing":true') >= 0) await caches.default.put(cacheKey(ik), new Response(t, { headers: { 'content-type': 'application/json', 'cache-control': 'max-age=3600' } })).catch(() => {});
-          await cDel(pk);
-        })();
-        if (ctx) ctx.waitUntil(bg); else await bg;
-      }
-      return jres({ ok: true, pending: true });
-    }
     const t = await fwdText(raw);
     if (t === null) return fail();
     if (t.indexOf('"b64"') > 0 && t.indexOf('"ok":true') >= 0) {
