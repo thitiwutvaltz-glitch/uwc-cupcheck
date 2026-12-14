@@ -435,7 +435,22 @@ async function loadBoot(force){
   lsSet(LSP+'boot_' + br, JSON.stringify(r));
   if (br !== BRANCH) return DATA;
   DATA = Object.assign(r, {branch: br, at: Date.now()});
+  warmBranch();
   return DATA;
+}
+/* 14/12/2569 17:3x: เตรียมหน้าคนไข้ทั้งสาขาไว้ในรอบเดียว (เหมือนกายภาพ) Cloudflare เก็บไว้ต่อสาขา กดชื่อแล้วขึ้นทันที
+   แล้วหน้าคนไข้ยังขอข้อมูลสดตามเดิมทุกครั้ง · บน iPhone หน้าคนไข้ที่ต้องรอข้อมูลค้าง ส่วนที่มีข้อมูลในเครื่องแล้วขึ้นใน 0.2 วิ */
+let WARM_BR = '', WARM_P = null;
+function warmBranch(){
+  if (!C.PROXY || !BRANCH || !ME || ME.status !== 'approved') return null;
+  if (WARM_P && WARM_BR === BRANCH) return WARM_P;
+  const br = BRANCH; WARM_BR = br;
+  WARM_P = api('warmBranch', {branch: br}).then(j => {
+    const pg = (j && j.pages) || {}; let n = 0;
+    Object.keys(pg).forEach(k => { const o = pg[k]; if (o && Array.isArray(o.items) && !(PCACHE[k] && PCACHE[k].at)){ PCACHE[k] = Object.assign(o, {at: 0}); n++; } });
+    dlog(`เตรียมคนไข้ทั้งสาขา ${n} คน`); return true;
+  }).catch(e => { if (WARM_BR === br) WARM_P = null; return false; });
+  return WARM_P;
 }
 function bootLocal(){
   let c = null; try{ c = JSON.parse(lsGet(LSP+'boot_' + BRANCH) || 'null'); }catch(e){}
@@ -654,12 +669,23 @@ async function openPatient(key){
   $('app').innerHTML = head(esc(p.name), esc([p.zone?'Zone '+p.zone:'', p.uwc].filter(Boolean).join(' · ')), `go('${TAB}')`) + `<main id="pm"><div class="center"><div class="spin"></div></div></main>`;
   CURP = key;
   if (PCACHE[key] && Date.now() - PCACHE[key].at < 60000){ drawPatient(key, PCACHE[key]); return; }
+  /* ข้อมูลที่เตรียมไว้ทั้งสาขา (at:0): วาดทันที แล้วขอข้อมูลสดต่อ · ยังเตรียมอยู่: รอได้ไม่เกิน 3 วิ */
+  if (!PCACHE[key] && WARM_P && WARM_BR === BRANCH){ await Promise.race([WARM_P, new Promise(r => setTimeout(r, 3000))]); if (!$('pm') || CURP !== key) return; }
+  const warm = PCACHE[key] && !PCACHE[key].at;
+  if (warm){ drawPatient(key, PCACHE[key]); dlog('คนไข้จากที่เตรียมไว้ทั้งสาขา'); }
   /* 14/12/2569: ไม่มีข้อมูลในเครื่อง → ขอสำเนาที่ Cloudflare เก็บไว้ (มีคนเปิดคนไข้นี้แล้ว) วาดทันที พร้อมกับขอข้อมูลสดคู่กันไป */
   const fresh = api('patient', {key}); fresh.catch(()=>{});
-  if (C.PROXY && !lsGet(viewKey('p_' + key))){
+  if (C.PROXY && !warm && !lsGet(viewKey('p_' + key))){
     try{ const k = await api('patient', {key, cached: 1});
       if (k && !k.miss && Array.isArray(k.items) && $('pm') && CURP === key && !PCACHE[key]){ delete k.cached; delete k.cachedAt; delete k.shared; PCACHE[key] = Object.assign({}, k, {at: 0}); drawPatient(key, k); dlog('คนไข้จากสำเนา Cloudflare'); }
     }catch(e){}
+  }
+  if (warm){
+    /* วาดจากที่เตรียมไว้แล้ว: ข้อมูลสดมาถึงค่อยวาดใหม่เฉพาะเมื่อต่างจากที่เห็นอยู่ */
+    const sig = o => JSON.stringify([o.items, o.due, o.rounds, o.docs]), w = sig(PCACHE[key]);
+    try{ const r = await fresh; viewPut('p_' + key, r); PCACHE[key] = Object.assign({}, r, {at: Date.now()}); if ($('pm') && CURP === key && sig(r) !== w) drawPatient(key, r); }
+    catch(e){ if ($('pm') && CURP === key) toast(e.message); }
+    return;
   }
   await swr('p_' + key, () => fresh, r => { PCACHE[key] = Object.assign({}, r, {at: Date.now()}); drawPatient(key, r); },
     () => $('pm') && CURP === key, e => { $('pm').innerHTML = errHtml(e); });
