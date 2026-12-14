@@ -255,13 +255,33 @@ let STAGE = 'โหลดระบบ LINE'; const PEND = {}; let PSEQ = 0;
 /* ข้อผิดพลาดในหน้า (เช่นวาดหน้าไม่ได้) แสดงใต้ตัวหมุนด้วย ไม่ใช่หมุนเงียบ ๆ */
 let LASTERR = '';
 document.addEventListener('touchstart', () => {}, {passive: true});
+/* 14/12/2569 บันทึกเหตุการณ์บนมือถือ (เก็บ 40 รายการล่าสุดในเครื่อง ดูที่ เพิ่มเติม): หาว่าหน้าค้างเพราะอะไร
+   จด: หน้าค้าง > 0.7 วิ, แตะแล้วหน้ารับช้า > 0.3 วิ, อ่าน/เขียนที่เก็บในเครื่องช้า > 0.15 วิ, คำขอเน็ตนาน > 3 วิ หรือล้ม, ซ่อน/กลับมา */
+const DIAG = (() => { try{ return JSON.parse(Storage.prototype.getItem.call(localStorage, LSP+'diag') || '[]'); }catch(e){ return []; } })();
+const _lsg = Storage.prototype.getItem, _lss = Storage.prototype.setItem;
+function dlog(s){
+  DIAG.push(new Date().toLocaleTimeString('th-TH',{hour12:false}) + ' ' + s); while (DIAG.length > 40) DIAG.shift();
+  try{ _lss.call(localStorage, LSP+'diag', JSON.stringify(DIAG)); }catch(e){}
+}
+Storage.prototype.getItem = function(k){ const t = performance.now(), r = _lsg.call(this, k), d = performance.now() - t; if (d > 150) dlog(`อ่านเครื่อง ${String(k).slice(0,24)} ${Math.round(d)}ms`); return r; };
+Storage.prototype.setItem = function(k, v){ const t = performance.now(); try{ return _lss.call(this, k, v); } finally { const d = performance.now() - t; if (d > 150) dlog(`เขียนเครื่อง ${String(k).slice(0,24)} ${Math.round((v||'').length/1024)}KB ${Math.round(d)}ms`); } };
+{ const _f = window.fetch; window.fetch = function(u, o){
+  const t = performance.now(); let a = ''; try{ a = JSON.parse((o && o.body) || '{}').action || ''; }catch(e){}
+  const id = String(u).split('/')[2].split('.')[0] + (a ? ':' + a : '');
+  return _f.apply(this, arguments).then(r => { const d = performance.now() - t; if (d > 3000) dlog(`เน็ต ${id} ${Math.round(d)}ms`); return r; },
+    e => { dlog(`เน็ต ${id} ล้ม ${Math.round(performance.now() - t)}ms ${e && e.name || ''}`); throw e; });
+}; }
+document.addEventListener('touchstart', e => { const d = performance.now() - e.timeStamp; if (d > 300) dlog(`แตะแล้วหน้ารับช้า ${Math.round(d)}ms`); }, {passive: true, capture: true});
+document.addEventListener('visibilitychange', () => dlog(document.visibilityState === 'visible' ? 'กลับมาที่หน้า' : 'ออกจากหน้า (ซ่อน)'));
+addEventListener('pageshow', e => dlog('เปิดหน้า' + (e.persisted ? ' (จากที่ค้างไว้)' : '')));
 /* ตัวบันทึกหน้าค้าง: ถ้าหน้าไม่ตอบเกิน 1 วิ (ขณะเปิดอยู่บนจอ) จดไว้ในเครื่อง 10 ครั้งล่าสุด ดูได้ที่ เพิ่มเติม */
 let FZT = Date.now();
 document.addEventListener('visibilitychange', () => { FZT = Date.now(); });
 setInterval(() => {
   const n = Date.now(), gap = n - FZT - 250; FZT = n;
+  if (gap > 700) dlog(`หน้าค้าง ${(gap/1000).toFixed(1)} วิ${document.visibilityState !== 'visible' ? ' (ซ่อนอยู่)' : ''} · ${$('pm') ? 'หน้าคนไข้' : TAB} · รอ: ${Object.values(PEND).map(x=>x.a).join(',') || '-'}`);
   if (gap < 1000 || document.visibilityState !== 'visible') return;
-  try{ const a = JSON.parse(localStorage.getItem(LSP+'freeze') || '[]'); a.unshift({at: new Date(n).toLocaleTimeString('th-TH',{hour12:false}), s: +(gap/1000).toFixed(1), tab: TAB, pend: Object.values(PEND).map(x=>x.a).join(',')}); localStorage.setItem(LSP+'freeze', JSON.stringify(a.slice(0,10))); }catch(e){}
+  try{ const a = JSON.parse(localStorage.getItem(LSP+'freeze') || '[]'); a.unshift({at: new Date(n).toLocaleTimeString('th-TH',{hour12:false}), s: +(gap/1000).toFixed(1), tab: $('pm') ? 'หน้าคนไข้' : TAB, pend: Object.values(PEND).map(x=>x.a).join(',')}); localStorage.setItem(LSP+'freeze', JSON.stringify(a.slice(0,10))); }catch(e){}
 }, 250);
 window.addEventListener('error', e => { LASTERR = (e && e.message) || 'error'; });
 window.addEventListener('unhandledrejection', e => { const r = e && e.reason; LASTERR = (r && r.message) || String(r || 'error'); });
@@ -346,7 +366,7 @@ async function start(){
     await LIFFP;
     STAGE = 'ระบบ LINE เริ่มทำงาน (liff.init)';
     await liff.init({liffId: C.LIFF_ID});
-    STAGE = '';
+    STAGE = ''; dlog('LINE พร้อม');
     if (!liff.isLoggedIn()){
       const mobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) && !/ Line\//i.test(navigator.userAgent);
       const recent = Date.now() - (+(lsGet(LSP+'login_try') || 0)) < 120000;
@@ -750,6 +770,7 @@ function renderMore(){
       ${it('👩‍⚕️','รายชื่อพยาบาล','openNurses()')}
     </div>
     ${(() => { let a = []; try{ a = JSON.parse(localStorage.getItem(LSP+'freeze') || '[]'); }catch(e){} return a.length ? `<div class="meta" style="margin-top:10px;font-size:12px">หน้าค้างล่าสุด: ${a.map(x=>esc(`${x.at} ${x.s} วิ (${x.tab||'-'}${x.pend?' · '+x.pend:''})`)).join(' · ')}</div>` : ''; })()}
+    ${DIAG.length ? `<div class="card" style="margin-top:10px;font-size:12px;line-height:1.5;color:#4B5551"><b>บันทึกเหตุการณ์ (ล่าสุดอยู่ล่าง)</b> <a href="#" onclick="DIAG.length=0;dlog('ล้างบันทึก');renderMore();return false" style="color:var(--pri)">ล้าง</a><br>${DIAG.slice(-25).map(esc).join('<br>')}</div>` : ''}
     ${money() ? `<div class="sec-h">สำหรับ CS และแอดมิน</div><div class="list">
       ${it('💰','คิดเงิน','go(\'bill\')','ยอดค่าบริการตามช่วงวันที่')}
       ${it('📄','รายงาน Excel','go(\'excel\')')}
