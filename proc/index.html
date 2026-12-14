@@ -256,14 +256,17 @@ let LASTERR = '';
 document.addEventListener('touchstart', () => {}, {passive: true});
 /* 14/12/2569 บันทึกเหตุการณ์บนมือถือ (เก็บ 40 รายการล่าสุดในเครื่อง ดูที่ เพิ่มเติม): หาว่าหน้าค้างเพราะอะไร
    จด: หน้าค้าง > 0.7 วิ, แตะแล้วหน้ารับช้า > 0.3 วิ, อ่าน/เขียนที่เก็บในเครื่องช้า > 0.15 วิ, คำขอเน็ตนาน > 3 วิ หรือล้ม, ซ่อน/กลับมา */
+/* 14/12/2569 16:4x: สวิตช์ทดสอบ (เพิ่มเติม): ปิดตัวจับค้างทั้งหมด ให้หน้านี้เหมือนหน้ากายภาพที่ไม่ค้าง เพื่อดูว่าตัวจับค้างเองทำ iPhone ค้างไหม */
+const NODIAG = (() => { try{ return localStorage.getItem('uwc_proc_nodiag') === '1'; }catch(e){ return false; } })();
+function setNoDiag(on){ try{ on ? localStorage.setItem('uwc_proc_nodiag', '1') : localStorage.removeItem('uwc_proc_nodiag'); }catch(e){} location.reload(); }
 const DIAG = (() => { try{ return JSON.parse(Storage.prototype.getItem.call(localStorage, LSP+'diag') || '[]'); }catch(e){ return []; } })();
 const _lsg = Storage.prototype.getItem, _lss = Storage.prototype.setItem;
 /* 14/12/2569 16:xx: ส่งบันทึกเหตุการณ์ไปที่ Cloudflare ด้วย (เฉพาะเว็บทดสอบที่มี C.PROXY) เพราะตอนเครื่องค้างกดเข้าเมนูเพิ่มเติมไม่ได้
    ส่งแบบ sendBeacon ทุก 5 วิ และตอนออกจากหน้า ไม่มีชื่อคนไข้ มีแค่เวลา/ชื่อคำขอ */
 const RLOG = [], RLID = Math.random().toString(36).slice(2, 8);
-function rlog(s){ if (C.PROXY && RLOG.length < 200) RLOG.push(Math.round(performance.now()) + ' ' + s); }
+function rlog(s){ if (C.PROXY && !NODIAG && RLOG.length < 200) RLOG.push(Math.round(performance.now()) + ' ' + s); }
 function rflush(){ if (!RLOG.length || !navigator.sendBeacon) return; try{ navigator.sendBeacon('/proc/log', JSON.stringify({id: RLID, ua: navigator.userAgent.slice(0, 160), l: RLOG.splice(0)})); }catch(e){} }
-if (C.PROXY){ setInterval(rflush, 5000); addEventListener('pagehide', rflush); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') rflush(); }); }
+if (C.PROXY && !NODIAG){ setInterval(rflush, 5000); addEventListener('pagehide', rflush); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') rflush(); }); }
 function dlog(s){
   rlog(s);
   DIAG.push(new Date().toLocaleTimeString('th-TH',{hour12:false}) + ' ' + s); while (DIAG.length > 40) DIAG.shift();
@@ -276,6 +279,7 @@ addEventListener('pagehide', diagSave); document.addEventListener('visibilitycha
 /* ขนาดที่เก็บในเครื่อง + ปุ่มล้างสำเนาหน้า (ไม่ลบฟอร์มที่กรอกค้าง) — ใช้ทดสอบว่าเครื่องค้างเพราะที่เก็บในเครื่องใหญ่ไหม */
 function lsInfo(){ let n = 0, v = 0, vk = 0; try{ for (let i = 0; i < localStorage.length; i++){ const k = localStorage.key(i), l = (_lsg.call(localStorage, k) || '').length; n += l; if (k.indexOf(LSP+'v_') === 0 || k.indexOf(LSP+'boot_') === 0){ v += l; vk++; } } }catch(e){} return {kb: Math.round(n/1024), vkb: Math.round(v/1024), vk}; }
 function lsClearViews(){ const t = performance.now(); let c = 0; try{ Object.keys(localStorage).filter(k => k.indexOf(LSP+'v_') === 0 || k.indexOf(LSP+'boot_') === 0).forEach(k => { localStorage.removeItem(k); c++; }); }catch(e){} dlog(`ล้างสำเนาในเครื่อง ${c} รายการ ${Math.round(performance.now() - t)}ms`); diagSave(); renderMore(); }
+if (!NODIAG){
 Storage.prototype.getItem = function(k){ const t = performance.now(), r = _lsg.call(this, k), d = performance.now() - t; if (d > 150) dlog(`อ่านเครื่อง ${String(k).slice(0,24)} ${Math.round(d)}ms`); return r; };
 Storage.prototype.setItem = function(k, v){ const t = performance.now(); try{ return _lss.call(this, k, v); } finally { const d = performance.now() - t; if (d > 150) dlog(`เขียนเครื่อง ${String(k).slice(0,24)} ${Math.round((v||'').length/1024)}KB ${Math.round(d)}ms`); } };
 { const _f = window.fetch; window.fetch = function(u, o){
@@ -287,12 +291,13 @@ Storage.prototype.setItem = function(k, v){ const t = performance.now(); try{ re
     e => { dlog(`เน็ต ${id} ล้ม ${Math.round(performance.now() - t)}ms ${e && e.name || ''}`); throw e; });
 }; }
 document.addEventListener('touchstart', e => { const d = performance.now() - e.timeStamp; if (d > 300) dlog(`แตะแล้วหน้ารับช้า ${Math.round(d)}ms`); }, {passive: true, capture: true});
+}
 document.addEventListener('visibilitychange', () => dlog(document.visibilityState === 'visible' ? 'กลับมาที่หน้า' : 'ออกจากหน้า (ซ่อน)'));
 addEventListener('pageshow', e => dlog('เปิดหน้า' + (e.persisted ? ' (จากที่ค้างไว้)' : '')));
 /* ตัวบันทึกหน้าค้าง: ถ้าหน้าไม่ตอบเกิน 1 วิ (ขณะเปิดอยู่บนจอ) จดไว้ในเครื่อง 10 ครั้งล่าสุด ดูได้ที่ เพิ่มเติม */
 let FZT = Date.now();
 document.addEventListener('visibilitychange', () => { FZT = Date.now(); });
-setInterval(() => {
+if (!NODIAG) setInterval(() => {
   const n = Date.now(), gap = n - FZT - 250; FZT = n;
   if (gap > 700) dlog(`หน้าค้าง ${(gap/1000).toFixed(1)} วิ${document.visibilityState !== 'visible' ? ' (ซ่อนอยู่)' : ''} · ${$('pm') ? 'หน้าคนไข้' : TAB} · รอ: ${Object.values(PEND).map(x=>x.a).join(',') || '-'}`);
   if (gap < 1000 || document.visibilityState !== 'visible') return;
@@ -324,9 +329,9 @@ async function api(action, data){
   let j = null;
   for (let n = 1; n <= tries; n++){
     /* เน็ตค้างโดยไม่ตอบ: ตัดเมื่อครบเวลา แทนที่จะหมุนค้างไปเรื่อย ๆ */
-    const ac = new AbortController(), tm = setTimeout(() => ac.abort(), wait);
+    const ac = NODIAG ? null : new AbortController(), tm = NODIAG ? 0 : setTimeout(() => ac.abort(), wait);
     const pk = ++PSEQ; PEND[pk] = {a: action, t: Date.now()};
-    try{ const r = await fetch(C.PROXY || C.API_URL, {method:'POST', body, signal: ac.signal}); const tx = await r.text(), tj = performance.now(); j = JSON.parse(tx); { const d = performance.now() - tj; if (d > 150) dlog(`แปลงข้อมูล ${action} ${Math.round(tx.length/1024)}KB ${Math.round(d)}ms`); } clearTimeout(tm); delete PEND[pk]; break; }
+    try{ const r = await fetch(C.PROXY || C.API_URL, NODIAG ? {method:'POST', body} : {method:'POST', body, signal: ac.signal}); const tx = await r.text(), tj = performance.now(); j = JSON.parse(tx); { const d = performance.now() - tj; if (d > 150) dlog(`แปลงข้อมูล ${action} ${Math.round(tx.length/1024)}KB ${Math.round(d)}ms`); } clearTimeout(tm); delete PEND[pk]; break; }
     catch(e){ clearTimeout(tm); delete PEND[pk]; if (READ && e && e.name === 'AbortError') throw new Error('ระบบตอบช้ากว่าปกติ กรุณาลองใหม่อีกครั้ง'); if (n === tries) throw new Error('เชื่อมต่อระบบไม่ได้ ข้อมูลที่กรอกยังอยู่ กดบันทึกอีกครั้งได้เลย'); await new Promise(res => setTimeout(res, 1500 * n)); }
   }
   if (!j.ok){
@@ -794,6 +799,7 @@ function renderMore(){
       ${it('👩‍⚕️','รายชื่อพยาบาล','openNurses()')}
     </div>
     ${(() => { let a = []; try{ a = JSON.parse(localStorage.getItem(LSP+'freeze') || '[]'); }catch(e){} return a.length ? `<div class="meta" style="margin-top:10px;font-size:12px">หน้าค้างล่าสุด: ${a.map(x=>esc(`${x.at} ${x.s} วิ (${x.tab||'-'}${x.pend?' · '+x.pend:''})`)).join(' · ')}</div>` : ''; })()}
+    <div class="meta" style="margin-top:10px;font-size:12px">ตัวจับค้าง: <b>${NODIAG ? 'ปิดอยู่' : 'เปิดอยู่'}</b> · <a href="#" onclick="setNoDiag(${NODIAG ? 0 : 1});return false" style="color:var(--pri)">${NODIAG ? 'เปิดตัวจับค้างกลับ' : 'ปิดตัวจับค้าง (ทดสอบ)'}</a></div>
     ${(() => { const i = lsInfo(); return `<div class="meta" style="margin-top:10px;font-size:12px">ที่เก็บในเครื่อง ${i.kb} KB · สำเนาหน้า ${i.vk} รายการ ${i.vkb} KB · <a href="#" onclick="lsClearViews();return false" style="color:var(--pri)">ล้างสำเนาในเครื่อง</a></div>`; })()}
     ${DIAG.length ? `<div class="card" style="margin-top:10px;font-size:12px;line-height:1.5;color:#4B5551"><b>บันทึกเหตุการณ์ (ล่าสุดอยู่ล่าง)</b> <a href="#" onclick="DIAG.length=0;dlog('ล้างบันทึก');renderMore();return false" style="color:var(--pri)">ล้าง</a><br>${DIAG.slice(-25).map(esc).join('<br>')}</div>` : ''}
     ${money() ? `<div class="sec-h">สำหรับ CS และแอดมิน</div><div class="list">
@@ -1094,11 +1100,11 @@ async function saveUser(sub){
 
 start();
 /* 14/12/2569 13:0x: iPhone ยังค้าง 3–8 วิ ตอนไม่มีคำขอค้าง (หลังคำตอบ core/boot มาถึง) → จดเวลาวาดหน้าแต่ละแบบที่เกิน 0.15 วิ และเวลาจริงต่อเฟรม */
-['drawHome','drawPatient','renderMore','renderPeople','drawVisit','drawEdit','renderRounds','drawBill','renderBilling'].forEach(n => {
+if (!NODIAG) ['drawHome','drawPatient','renderMore','renderPeople','drawVisit','drawEdit','renderRounds','drawBill','renderBilling'].forEach(n => {
   const f = window[n]; if (typeof f !== 'function') return;
   window[n] = function(){ const t = performance.now(); try{ return f.apply(this, arguments); } finally { const d = performance.now() - t; if (d > 150) dlog(`วาด ${n} ${Math.round(d)}ms`); } };
 });
-{ let lf = 0; const fr = t => { if (lf && t - lf > 700 && document.visibilityState === 'visible') dlog(`จอไม่ขยับ ${Math.round(t - lf)}ms`); lf = t; requestAnimationFrame(fr); }; requestAnimationFrame(fr); }
+if (!NODIAG){ let lf = 0; const fr = t => { if (lf && t - lf > 700 && document.visibilityState === 'visible') dlog(`จอไม่ขยับ ${Math.round(t - lf)}ms`); lf = t; requestAnimationFrame(fr); }; requestAnimationFrame(fr); }
 </script>
 </body>
 </html>
