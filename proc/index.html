@@ -260,8 +260,15 @@ const DIAG = (() => { try{ return JSON.parse(Storage.prototype.getItem.call(loca
 const _lsg = Storage.prototype.getItem, _lss = Storage.prototype.setItem;
 function dlog(s){
   DIAG.push(new Date().toLocaleTimeString('th-TH',{hour12:false}) + ' ' + s); while (DIAG.length > 40) DIAG.shift();
-  try{ _lss.call(localStorage, LSP+'diag', JSON.stringify(DIAG)); }catch(e){}
+  /* 14/12/2569 16:3x: ไม่เขียนลงเครื่องทุกบรรทัดแล้ว (สงสัยว่าการเขียนที่เก็บในเครื่องทำให้ iPhone ค้างเป็นช่วง ๆ) รวมเขียนทีเดียวหลัง 5 วิ หรือตอนออกจากหน้า */
+  clearTimeout(DIAGT); DIAGT = setTimeout(diagSave, 5000);
 }
+let DIAGT = 0;
+function diagSave(){ clearTimeout(DIAGT); try{ _lss.call(localStorage, LSP+'diag', JSON.stringify(DIAG)); }catch(e){} }
+addEventListener('pagehide', diagSave); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') diagSave(); });
+/* ขนาดที่เก็บในเครื่อง + ปุ่มล้างสำเนาหน้า (ไม่ลบฟอร์มที่กรอกค้าง) — ใช้ทดสอบว่าเครื่องค้างเพราะที่เก็บในเครื่องใหญ่ไหม */
+function lsInfo(){ let n = 0, v = 0, vk = 0; try{ for (let i = 0; i < localStorage.length; i++){ const k = localStorage.key(i), l = (_lsg.call(localStorage, k) || '').length; n += l; if (k.indexOf(LSP+'v_') === 0 || k.indexOf(LSP+'boot_') === 0){ v += l; vk++; } } }catch(e){} return {kb: Math.round(n/1024), vkb: Math.round(v/1024), vk}; }
+function lsClearViews(){ const t = performance.now(); let c = 0; try{ Object.keys(localStorage).filter(k => k.indexOf(LSP+'v_') === 0 || k.indexOf(LSP+'boot_') === 0).forEach(k => { localStorage.removeItem(k); c++; }); }catch(e){} dlog(`ล้างสำเนาในเครื่อง ${c} รายการ ${Math.round(performance.now() - t)}ms`); diagSave(); renderMore(); }
 Storage.prototype.getItem = function(k){ const t = performance.now(), r = _lsg.call(this, k), d = performance.now() - t; if (d > 150) dlog(`อ่านเครื่อง ${String(k).slice(0,24)} ${Math.round(d)}ms`); return r; };
 Storage.prototype.setItem = function(k, v){ const t = performance.now(); try{ return _lss.call(this, k, v); } finally { const d = performance.now() - t; if (d > 150) dlog(`เขียนเครื่อง ${String(k).slice(0,24)} ${Math.round((v||'').length/1024)}KB ${Math.round(d)}ms`); } };
 { const _f = window.fetch; window.fetch = function(u, o){
@@ -778,6 +785,7 @@ function renderMore(){
       ${it('👩‍⚕️','รายชื่อพยาบาล','openNurses()')}
     </div>
     ${(() => { let a = []; try{ a = JSON.parse(localStorage.getItem(LSP+'freeze') || '[]'); }catch(e){} return a.length ? `<div class="meta" style="margin-top:10px;font-size:12px">หน้าค้างล่าสุด: ${a.map(x=>esc(`${x.at} ${x.s} วิ (${x.tab||'-'}${x.pend?' · '+x.pend:''})`)).join(' · ')}</div>` : ''; })()}
+    ${(() => { const i = lsInfo(); return `<div class="meta" style="margin-top:10px;font-size:12px">ที่เก็บในเครื่อง ${i.kb} KB · สำเนาหน้า ${i.vk} รายการ ${i.vkb} KB · <a href="#" onclick="lsClearViews();return false" style="color:var(--pri)">ล้างสำเนาในเครื่อง</a></div>`; })()}
     ${DIAG.length ? `<div class="card" style="margin-top:10px;font-size:12px;line-height:1.5;color:#4B5551"><b>บันทึกเหตุการณ์ (ล่าสุดอยู่ล่าง)</b> <a href="#" onclick="DIAG.length=0;dlog('ล้างบันทึก');renderMore();return false" style="color:var(--pri)">ล้าง</a><br>${DIAG.slice(-25).map(esc).join('<br>')}</div>` : ''}
     ${money() ? `<div class="sec-h">สำหรับ CS และแอดมิน</div><div class="list">
       ${it('💰','คิดเงิน','go(\'bill\')','ยอดค่าบริการตามช่วงวันที่')}
