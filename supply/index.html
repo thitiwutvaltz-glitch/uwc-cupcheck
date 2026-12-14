@@ -623,17 +623,36 @@ function drawStock(){
       <div class="stat" onclick="SK.f='due';drawStock()"><b>${due}</b><small>ถึงรอบนับ</small></div>
       <div class="stat" onclick="SK.f='exp';drawStock()"><b style="color:${exp?'var(--warn)':'inherit'}">${exp}</b><small>ใกล้หมดอายุ</small></div>
     </div>
-    <div class="seg">${[['all','ทั้งหมด'],['low','ใกล้หมด'],['due','ถึงรอบนับ'],['exp','หมดอายุ']].map(x=>`<button class="${SK.f===x[0]?'on':''}" onclick="SK.f='${x[0]}';drawStock()">${x[1]}</button>`).join('')}</div>
+    <div class="seg">${[['all','ทั้งหมด'],['low','ใกล้หมด'],['due','ถึงรอบนับ'],['exp','หมดอายุ'],['br','คงเหลือทุกสาขา']].map(x=>`<button class="${SK.f===x[0]?'on':''}" onclick="SK.f='${x[0]}';drawStock()">${x[1]}</button>`).join('')}</div>
     <input class="search" placeholder="🔍 ค้นหาของ" value="${esc(SK.q)}" oninput="SK.q=this.value;clearTimeout(window._kq);window._kq=setTimeout(drawStockList,250)">
-    <button class="btn ghost" onclick="stockCsv()">⬇️ ส่งออก Excel (ตารางสต็อก${SK.f==='all'?'':' ที่กรองอยู่'})</button>
-    ${SK.f!=='exp'?`<div class="toggle" onclick="SK.count=!SK.count;drawStock()"><div><b>โหมดนับสต็อก</b><div class="meta">กรอกจำนวนที่นับได้หลายรายการแล้วบันทึกทีเดียว</div></div><div class="sw ${SK.count?'on':''}"></div></div>`:''}
+    <button class="btn ghost" onclick="stockCsv()">⬇️ ส่งออก Excel (${SK.f==='br'?'คงเหลือทุกสาขา':'ตารางสต็อก'+(SK.f==='all'?'':' ที่กรองอยู่')})</button>
+    ${SK.f!=='exp'&&SK.f!=='br'?`<div class="toggle" onclick="SK.count=!SK.count;drawStock()"><div><b>โหมดนับสต็อก</b><div class="meta">กรอกจำนวนที่นับได้หลายรายการแล้วบันทึกทีเดียว</div></div><div class="sw ${SK.count?'on':''}"></div></div>`:''}
     <div id="klist"></div>
-    ${SK.count && SK.f!=='exp' ? `<button class="btn" onclick="saveCount(this)">บันทึกการนับ (<span id="kn">${Object.keys(SK.cnt).length}</span> รายการ)</button><div class="meta">ระบบปรับยอดให้ภายใน 1-2 นาทีหลังบันทึก เหมือนนับในแอปเดิม</div>` : ''}
+    ${SK.count && SK.f!=='exp' && SK.f!=='br' ? `<button class="btn" onclick="saveCount(this)">บันทึกการนับ (<span id="kn">${Object.keys(SK.cnt).length}</span> รายการ)</button><div class="meta">ระบบปรับยอดให้ภายใน 1-2 นาทีหลังบันทึก เหมือนนับในแอปเดิม</div>` : ''}
   </main>`;
   drawStockList();
 }
+/* คงเหลือทุกสาขา (เหมือน "สต็อกคงเหลือ (ตาราง)" ในแอปเดิม) */
+function loadStockAll(){
+  if (SK.allP) return;
+  SK.allP = swr('stockall', () => api('stockAll'), d => { SK.all = d; if (TAB === 'stock' && SK.f === 'br' && $('klist')) drawStockList(); }, () => true,
+    e => { if (TAB === 'stock' && SK.f === 'br' && $('klist')) $('klist').innerHTML = errHtml(e) + `<button class="btn ghost" onclick="SK.allP=null;loadStockAll()">ลองใหม่</button>`; }).finally(() => { SK.allP = null; SK.allAt = Date.now(); });
+}
+const BR_SHORT = {'พระราม 3':'ส่วนกลาง<br>พระราม 3', 'Victory':'อนุสาวรีย์', 'ศรีนครินทร์':'ศรีนครินทร์'};
+function drawStockAll(q){
+  const a = SK.all;
+  if (!SK.allAt || Date.now() - SK.allAt > 60000) loadStockAll();
+  if (!a){ $('klist').innerHTML = '<div class="center"><div class="spin"></div>กำลังโหลดคงเหลือทุกสาขา…</div>'; return; }
+  const list = a.rows.filter(r => !q || r.name.toLowerCase().includes(q) || r.id.toLowerCase() === q);
+  const cell = (r, s) => { const v = r.q[s] || 0; return `<td style="${s===STORE?'background:var(--pri-3);':''}${v<0?'color:var(--bad);':v===0?'color:var(--muted);':''}${s===a.central&&r.min>0&&v<=r.min?'color:var(--warn);':''}"><b>${fmtN(v)}</b></td>`; };
+  let cat = '';
+  $('klist').innerHTML = `<div class="meta">ยอดคงเหลือของแต่ละคลังตอนนี้ (หน่วยตามรายการของ) · คอลัมน์สีเขียว = สาขาที่เลือกอยู่</div>` + (list.length ? `<table class="t"><tr><th>ของ</th>${a.stores.map(s => `<th style="${s===STORE?'background:var(--pri-3);':''}">${BR_SHORT[s]||esc(s)}</th>`).join('')}</tr>
+    ${list.slice(0, 400).map(r => { const h = r.cat !== cat ? `<tr><td colspan="${a.stores.length+1}" style="text-align:left;font-weight:700;color:var(--muted);padding-top:12px">${esc(r.cat || 'ไม่มีหมวด')}</td></tr>` : ''; cat = r.cat;
+      return h + `<tr><td>${esc(r.name)}<div class="meta">${esc(r.unit)}</div></td>${a.stores.map(s => cell(r, s)).join('')}</tr>`; }).join('')}</table>${list.length>400?'<div class="meta">แสดง 400 รายการแรก ค้นหาเพื่อดูรายการอื่น</div>':''}` : '<div class="card meta">ไม่มีรายการ</div>');
+}
 function drawStockList(){
   const d = SK.d, q = SK.q.trim().toLowerCase();
+  if (SK.f === 'br') return drawStockAll(q);
   if (SK.f === 'exp'){
     const ex = (d.expiring || []).filter(x => !q || x.name.toLowerCase().includes(q));
     $('klist').innerHTML = ex.length ? `<div class="list">${ex.map(x => `<div class="row" style="cursor:default"><div><div class="nm">${esc(x.name)}</div><div class="mt">หมดอายุ ${thDate(x.exp)}${x.lot?' · ล็อต '+esc(x.lot):''}</div></div><span class="chip ${x.days<0?'bad':x.days<=30?'warn':''}">${x.days<0?'หมดแล้ว':x.days+' วัน'}</span></div>`).join('')}</div>` : '<div class="card meta">ไม่มีของใกล้หมดอายุใน 60 วัน</div>';
@@ -652,7 +671,11 @@ function stockCsv(){
   const d = SK.d; if (!d) return;
   const q = SK.q.trim().toLowerCase(), cell = v => { v = String(v ?? ''); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
   let rows, head;
-  if (SK.f === 'exp'){
+  if (SK.f === 'br'){
+    const a = SK.all; if (!a) return toast('รอโหลดคงเหลือทุกสาขาก่อน');
+    head = ['รหัส','ชื่อของ','หมวด','หน่วย', ...a.stores.map(s => 'คงเหลือ ' + s)];
+    rows = a.rows.filter(r => !q || r.name.toLowerCase().includes(q) || r.id.toLowerCase() === q).map(r => [r.id, r.name, r.cat, r.unit, ...a.stores.map(s => r.q[s] || 0)]);
+  } else if (SK.f === 'exp'){
     head = ['รหัส','ชื่อของ','วันหมดอายุ','เลขล็อต','เหลืออีก (วัน)'];
     rows = (d.expiring || []).filter(x => !q || x.name.toLowerCase().includes(q)).map(x => [x.item, x.name, x.exp, x.lot, x.days]);
   } else {
@@ -661,7 +684,7 @@ function stockCsv(){
       .map(r => [r.id, r.name, r.cat, r.qty, r.unit, r.min, ...(d.store !== 'พระราม 3' ? [r.fill || ''] : []), r.low ? 'ใช่' : '', r.last, r.due ? 'ใช่' : '', ...(price() ? [r.value ?? ''] : [])]);
   }
   const csv = '﻿' + [head, ...rows].map(r => r.map(cell).join(',')).join('\r\n');
-  const name = `สต็อก_${d.store}_${todayBkk()}${SK.f==='all'?'':'_'+SK.f}.csv`;
+  const name = SK.f === 'br' ? `คงเหลือทุกสาขา_${todayBkk()}.csv` : `สต็อก_${d.store}_${todayBkk()}${SK.f==='all'?'':'_'+SK.f}.csv`;
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], {type: 'text/csv;charset=utf-8'})); a.download = name;
   document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
   toast(`ส่งออก ${rows.length} รายการ (เปิดด้วย Excel ได้)`);
@@ -787,7 +810,22 @@ function drawTr(){
     ${list.length ? `<div class="list">${list.map(t => { const l = lab(t), i = TR.indexOf(t); return `<div class="row" onclick="openTrOne(${i})"><div style="min-width:0"><div class="nm">${esc(BR_TH[t.store]||t.store)} · ${thDate(t.day)}${t.auto?' · เติมอัตโนมัติ':''}</div><div class="mt">${esc(t.lines.slice(0,4).map(x=>x.name+' ×'+fmtN(x.ask)).join(' · '))}${t.lines.length>4?' …':''}</div></div><span class="chip ${l[1]}">${esc(l[0])}</span></div>`; }).join('')}</div>` : '<div class="card meta">ไม่มีใบขอของใน 14 วัน</div>'}
   </main>`;
 }
+let TRPH = '';
+function trPhHtml(i){
+  const t = TR[i], canPay = isCentral() && ME.stores.includes(ME.central) && t.status !== 'จ่ายแล้ว';
+  if (canPay) return `<div class="sec-h" style="margin:12px 0 6px">รูปของที่จ่าย <span class="meta">(ต้องแนบ เหมือนแอปเดิม)</span></div><div class="phpick">${TRPH ? `<img src="${TRPH}" alt=""><button class="chip" onclick="TRPH='';$('trph').innerHTML=trPhHtml(${i})">ลบรูป</button>` : `<button class="btn ghost" onclick="pickPhoto(d=>{TRPH=d;$('trph').innerHTML=trPhHtml(${i})})">📷 ถ่ายรูปของที่จ่าย</button>`}</div>`;
+  const can = t.status === 'จ่ายแล้ว' && (ME.stores.includes(ME.central) || ME.stores.includes(t.store));
+  return (t.photo ? `<div class="sec-h" style="margin:12px 0 6px">รูปของที่จ่าย</div>${phBox(t.photo)}` : (t.status === 'จ่ายแล้ว' ? '<div class="meta" style="margin-top:10px">ยังไม่มีรูปของที่จ่าย</div>' : ''))
+    + (can ? (TRPH ? `<div class="phpick" style="margin-top:8px"><img src="${TRPH}" alt=""><button class="chip" onclick="TRPH='';$('trph').innerHTML=trPhHtml(${i})">ลบรูป</button></div><button class="btn" style="margin-top:8px" onclick="trPhoto(${i},this)">บันทึกรูป</button>`
+      : `<button class="btn ghost" style="margin-top:8px" onclick="pickPhoto(d=>{TRPH=d;$('trph').innerHTML=trPhHtml(${i})})">📷 ${t.photo?'เปลี่ยนรูป':'แนบรูปของที่รับ/จ่าย'}</button>`) : '');
+}
+async function trPhoto(i, btn){
+  const t = TR[i]; if (!TRPH) return toast('ถ่ายรูปก่อน');
+  busy(btn, true, 'กำลังส่งรูป…');
+  try{ const r = await api('trPhoto', {id: t.id, photo: TRPH}); TRPH = ''; t.photo = r.photo; toast('บันทึกรูปแล้ว'); $('trph').innerHTML = trPhHtml(i); phLoad(); } catch(e){ busy(btn, false); toast(e.message); }
+}
 function openTrOne(i){
+  TRPH = '';
   const t = TR[i], canPay = isCentral() && ME.stores.includes(ME.central) && t.status !== 'จ่ายแล้ว', canRecv = t.status === 'จ่ายแล้ว' && !t.recv && ME.stores.includes(t.store);
   sheet(`<h3>${esc(BR_TH[t.store]||t.store)} · ${thDate(t.day)}<button class="chip" onclick="closeSheet()">ปิด</button></h3>
     <dl class="kv"><dt>ผู้ขอ</dt><dd>${esc(t.by)}</dd><dt>สถานะ</dt><dd>${esc(t.status)}${t.payBy?' · '+esc(t.payBy)+' '+thDate(t.payDay):''}</dd>${t.recv?`<dt>รับของ</dt><dd>${esc(t.recv)} · ${esc(t.recvBy)} ${thDate(t.recvDay)}</dd>`:''}${t.note?`<dt>หมายเหตุ</dt><dd>${esc(t.note)}</dd>`:''}</dl>
@@ -795,13 +833,16 @@ function openTrOne(i){
     ${t.lines.map((l,k) => `<tr><td>${esc(l.name)}<div class="meta">${esc(l.unit)}</div></td><td>${fmtN(l.ask)}</td>
       <td>${canPay?`<input type="number" inputmode="decimal" style="width:70px;padding:6px" id="tp${k}" value="${l.ask}">`:(l.paid===''?(t.status==='จ่ายแล้ว'?fmtN(l.ask):'—'):fmtN(l.paid))}</td>
       <td>${canRecv?`<input type="number" inputmode="decimal" style="width:70px;padding:6px" id="tg${k}" value="${l.paid===''?l.ask:l.paid}">`:(l.got===''?'—':fmtN(l.got))}</td></tr>`).join('')}</table>
+    <div id="trph">${trPhHtml(i)}</div>
     ${canPay?`<div style="height:10px"></div><button class="btn" onclick="trPay(${i},this)">บันทึกจ่ายของแล้ว</button>`:''}
     ${canRecv?`<div style="height:10px"></div><label class="f">หมายเหตุการรับ</label><input type="text" id="tgn"><div style="height:10px"></div><button class="btn" onclick="trRecv(${i},this)">บันทึกรับของ</button>`:''}`);
+  phLoad();
 }
 async function trPay(i, btn){
   const t = TR[i], paid = {}; t.lines.forEach((l,k) => { const v = $('tp'+k).value; if (v !== '' && +v !== l.ask) paid[l.line] = +v; });
-  busy(btn, true);
-  try{ await api('trPay', {id: t.id, paid}); closeSheet(); toast('บันทึกจ่ายของแล้ว'); openTr(); } catch(e){ busy(btn, false); toast(e.message); }
+  if (!TRPH) return toast('ถ่ายรูปของที่จ่ายก่อน');
+  busy(btn, true, 'กำลังส่งรูปและบันทึก…');
+  try{ await api('trPay', {id: t.id, paid, photo: TRPH}); TRPH = ''; closeSheet(); toast('บันทึกจ่ายของแล้ว'); openTr(); } catch(e){ busy(btn, false); toast(e.message); }
 }
 async function trRecv(i, btn){
   const t = TR[i], got = {}; t.lines.forEach((l,k) => { got[l.line] = +$('tg'+k).value; });
@@ -809,11 +850,13 @@ async function trRecv(i, btn){
   try{ const r = await api('trRecv', {id: t.id, got, note: $('tgn').value}); closeSheet(); toast(r.short ? 'บันทึกแล้ว: ได้ไม่ครบ' : 'บันทึกแล้ว: รับครบ'); openTr(); } catch(e){ busy(btn, false); toast(e.message); }
 }
 function newTr(){ F = {kind:'tr', tab:'more', cid: hexId(), lines:[], note:''}; drawTrForm(); }
+function centralLeft(id){ const a = SK.all; if (!a) return ''; const r = a.rows.find(x => x.id === id); if (!r) return ''; const v = r.q[a.central] || 0; return `<div class="meta" style="color:${v>0?'var(--muted)':'var(--bad)'}">ส่วนกลางเหลือ ${fmtN(v)} ${esc(r.unit)}</div>`; }
 FORMS.tr = () => drawTrForm();
 function drawTrForm(){
   const f = F;
+  if (!SK.all && !SK.allP && !SK.allAt) { loadStockAll(); SK.allP && SK.allP.then(d => { if (d && F && F.kind === 'tr' && document.activeElement.tagName !== 'INPUT') drawTrForm(); }); }
   $('app').innerHTML = head('ขอของจากพระราม 3', BR_TH[STORE]||STORE, "openTr()") + `<main>
-    ${f.lines.map((l,i) => { const it = itemOf(l.item); return `<div class="icard"><div class="tt"><b>${esc(it.name)}</b><button class="chip" onclick="F.lines.splice(${i},1);saveDraft();drawTrForm()">ลบ</button></div><div class="qty"><button onclick="F.lines[${i}].qty=Math.max(1,F.lines[${i}].qty-1);saveDraft();drawTrForm()">−</button><span>${l.qty}</span><button onclick="F.lines[${i}].qty++;saveDraft();drawTrForm()">＋</button><span class="meta" style="font-weight:400">${esc(it.unit)}</span></div></div>`; }).join('')}
+    ${f.lines.map((l,i) => { const it = itemOf(l.item); return `<div class="icard"><div class="tt"><div><b>${esc(it.name)}</b>${centralLeft(l.item)}</div><button class="chip" onclick="F.lines.splice(${i},1);saveDraft();drawTrForm()">ลบ</button></div><div class="qty"><button onclick="F.lines[${i}].qty=Math.max(1,F.lines[${i}].qty-1);saveDraft();drawTrForm()">−</button><span>${l.qty}</span><button onclick="F.lines[${i}].qty++;saveDraft();drawTrForm()">＋</button><span class="meta" style="font-weight:400">${esc(it.unit)}</span></div></div>`; }).join('')}
     <button class="btn sec" onclick="pickItem(x=>{const l=F.lines.find(l=>l.item===x.id);if(l)l.qty++;else F.lines.push({item:x.id,qty:1});saveDraft();drawTrForm()})">＋ เพิ่มของ</button>
     <div><label class="f">หมายเหตุ</label><input type="text" value="${esc(f.note)}" oninput="F.note=this.value;saveDraft()"></div>
     <button class="btn" onclick="saveTr(this)">ส่งใบขอของ</button></main>`;

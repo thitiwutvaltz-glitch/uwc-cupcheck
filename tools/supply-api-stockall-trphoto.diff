@@ -1,0 +1,83 @@
+--- Code.orig.gs	2026-12-14 12:32:39.237187549 +0000
++++ Code.gs	2026-12-14 12:32:39.270008029 +0000
+@@ -74,8 +74,8 @@
+   boot: boot_, slips: slips_, slipSet: slipSet_,
+   withdraw: withdraw_, withdrawals: withdrawals_, multi: multi_,
+   receive: receive_, receipts: receipts_,
+-  stock: stock_, count: count_, adjust: adjust_,
+-  transfers: transfers_, trNew: trNew_, trPay: trPay_, trRecv: trRecv_,
++  stock: stock_, stockAll: stockAll_, count: count_, adjust: adjust_,
++  transfers: transfers_, trNew: trNew_, trPay: trPay_, trPhoto: trPhoto_, trRecv: trRecv_,
+   charges: charges_, chgAdd: chgAdd_, chgBill: chgBill_,
+   repairs: repairs_, repAdd: repAdd_, repSet: repSet_,
+   airLogs: airLogs_, airAdd: airAdd_,
+@@ -594,6 +594,16 @@
+   }).sort(function (a, c) { return a.cat === c.cat ? (a.name < c.name ? -1 : 1) : (a.cat < c.cat ? -1 : 1); });
+   return { store: store, rows: rows, expiring: exp };
+ }
++// คงเหลือทุกคลัง (เหมือนวิว "สต็อกคงเหลือ (ตาราง)" ในแอปเดิม): ทุกคนที่อนุมัติแล้วดูได้ ไม่มีราคา
++function stockAll_(b, u) {
++  var im = itemMap_(), bal = balances_();
++  var rows = Object.keys(im).filter(function (k) { return im[k].active || STORES.some(function (s) { return bal[s][k]; }); }).map(function (k) {
++    var it = im[k], q = {};
++    STORES.forEach(function (s) { q[s] = bal[s][k] || 0; });
++    return { id: k, name: it.name, cat: it.cat, unit: it.unit, min: it.min, q: q };
++  }).sort(function (a, c) { return a.cat === c.cat ? (a.name < c.name ? -1 : 1) : (a.cat < c.cat ? -1 : 1); });
++  return { stores: STORES, central: CENTRAL, rows: rows };
++}
+ // นับสต็อก: เขียนแถวในบันทึกนับ (สถานะว่าง) แล้ว stockTick ใน DoctorSummary ปรับยอดให้ภายในนาที
+ function count_(b, u) {
+   var store = String(b.store || ''); needStore_(u, store);
+@@ -642,7 +652,7 @@
+ function trOut_(h, lines, im, u) {
+   return { id: String(h.Transfer_ID), day: dayOf_(h['วันที่ขอ']), store: storeOf_(h['สาขาที่ขอ']), by: String(h['ผู้ขอ'] || ''), status: String(h['สถานะ'] || '').trim(),
+     payBy: String(h['ผู้จ่าย'] || ''), payDay: dayOf_(h['วันที่จ่าย']), note: String(h['หมายเหตุ'] || ''), recv: String(h['สถานะรับ'] || '').trim(),
+-    recvBy: String(h['ผู้รับของ'] || ''), recvDay: dayOf_(h['วันที่รับ']), recvNote: String(h['หมายเหตุการรับ'] || ''), auto: truthy_(h['เติมอัตโนมัติ']),
++    recvBy: String(h['ผู้รับของ'] || ''), recvDay: dayOf_(h['วันที่รับ']), recvNote: String(h['หมายเหตุการรับ'] || ''), auto: truthy_(h['เติมอัตโนมัติ']), photo: String(h['รูปของที่จ่าย'] || ''),
+     lines: (lines || []).map(function (r) {
+       var it = im[String(r.Item_ID).trim()] || {};
+       return { line: String(r.Line_ID), item: String(r.Item_ID), name: it.name || String(r.Item_ID), unit: it.unit || '', ask: num_(r['จำนวนขอ']),
+@@ -688,14 +698,31 @@
+   return withLock_(function () {
+     var t = wtable_(T.tr), h = findRow_(t, 'Transfer_ID', id); if (!h) throw new Error('ไม่พบใบขอของ');
+     if (String(h['สถานะ']).trim() === 'จ่ายแล้ว') throw new Error('ใบนี้จ่ายแล้ว');
++    var photo = b.photo ? savePhoto_(T.tr + '_Images', id, 'รูปของที่จ่าย', b.photo) : '';
+     var lt = wtable_(T.trl);
+     lt.rows.filter(function (r) { return String(r.Transfer_ID).trim() === id; }).forEach(function (r) {
+       var v = paid[String(r.Line_ID)];
+       if (v !== undefined && v !== '' && v !== null) setCells_(lt, r._row, { 'จำนวนจ่าย': qty_(v) });
+     });
+-    setCells_(t, h._row, { 'สถานะ': 'จ่ายแล้ว', 'ผู้จ่าย': 'เว็บ: ' + u.name, 'วันที่จ่าย': dateFrom_(today_()) }, { 'วันที่จ่าย': FMT_D });
+-    audit_(u, 'trPay', id, '');
+-    return {};
++    var o = { 'สถานะ': 'จ่ายแล้ว', 'ผู้จ่าย': 'เว็บ: ' + u.name, 'วันที่จ่าย': dateFrom_(today_()) };
++    if (photo) o['รูปของที่จ่าย'] = photo;
++    setCells_(t, h._row, o, { 'วันที่จ่าย': FMT_D });
++    audit_(u, 'trPay', id, photo ? 'มีรูป' : '');
++    return { photo: photo };
++  });
++}
++// แนบ/เปลี่ยนรูปของที่จ่ายภายหลัง (ส่วนกลาง หรือสาขาที่ขอ เช่น ไปหยิบของที่พระราม 3 เอง)
++function trPhoto_(b, u) {
++  var id = checkId_(b.id);
++  if (!b.photo) throw new Error('ถ่ายรูปก่อน');
++  return withLock_(function () {
++    var t = wtable_(T.tr), h = findRow_(t, 'Transfer_ID', id); if (!h) throw new Error('ไม่พบใบขอของ');
++    var st = storeOf_(h['สาขาที่ขอ']);
++    if (u.stores.indexOf(CENTRAL) < 0 && u.stores.indexOf(st) < 0) throw new Error('ไม่มีสิทธิ์ใบนี้');
++    var photo = savePhoto_(T.tr + '_Images', id, 'รูปของที่จ่าย', b.photo);
++    setCells_(t, h._row, { 'รูปของที่จ่าย': photo });
++    audit_(u, 'trPhoto', id, photo);
++    return { photo: photo };
+   });
+ }
+ // สาขารับของ: got = {Line_ID: จำนวนที่ได้รับ} (ส่งเฉพาะบรรทัดที่ได้ไม่ครบ)
+@@ -1026,7 +1053,7 @@
+ }
+ 
+ /* ---------------- รูปภาพ (โฟลเดอร์เดียวกับ AppSheet ใน Drive) ---------------- */
+-var PHOTO_DIRS = [T.rep + '_Images/', T.chg + '_Images/', T.items + '_Images/', 'appsheet/data/UWELLCARE_SRINAKARIN-885490349/Items_Images/'];
++var PHOTO_DIRS = [T.tr + '_Images/', T.rep + '_Images/', T.chg + '_Images/', T.items + '_Images/', 'appsheet/data/UWELLCARE_SRINAKARIN-885490349/Items_Images/'];
+ function folderPath_(parts, create) {
+   var f = DriveApp.getRootFolder();
+   for (var i = 0; i < parts.length; i++) {
