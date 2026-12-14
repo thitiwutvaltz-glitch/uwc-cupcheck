@@ -670,6 +670,8 @@ async function renderPeople(){
 function filterPeople(q){ q = q.trim().toLowerCase(); document.querySelectorAll('#pls .row').forEach(e => e.style.display = !q || e.dataset.n.includes(q) ? '' : 'none'); }
 async function openPatient(key){
   const p = ptOf(key);
+  /* 14/12/2569 17:2x ทดสอบ: ปุ่ม 4 (เลื่อนขึ้นบนสุดก่อนเปิด) ไม่ค้าง แต่กดจากรายการที่เลื่อนลงมาแล้วค้าง → เลื่อนขึ้นบนสุดก่อนเปลี่ยนหน้า เหมือนหน้ากายภาพ */
+  window.scrollTo(0, 0);
   $('app').innerHTML = head(esc(p.name), esc([p.zone?'Zone '+p.zone:'', p.uwc].filter(Boolean).join(' · ')), `go('${TAB}')`) + `<main id="pm"><div class="center"><div class="spin"></div></div></main>`;
   CURP = key;
   if (PCACHE[key] && Date.now() - PCACHE[key].at < 60000){ drawPatient(key, PCACHE[key]); return; }
