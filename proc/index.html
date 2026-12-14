@@ -447,10 +447,17 @@ async function uploadPhoto(kind, id, slot){
   return r.path;
 }
 const IMGC = {};
+/* 14/12/2569: ตัวจดหน้าค้างบน iPhone พบหน้าค้าง 3–6 วิ ทุกครั้งระหว่างโหลดรูปย่อ (img)
+   - รูปย่อเก็บเป็นไฟล์ในหน่วยความจำ (blob:) แทนข้อความ base64 ยาว ๆ ในสไตล์ ซึ่ง iPhone ประมวลผลช้า
+   - ออกจากหน้าคนไข้แล้ว หยุดโหลดรูปที่เหลือทันที ไม่ให้ไปค้างหน้าอื่น */
+function b64Url(mime, b64){
+  try{ const s = atob(b64), a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return URL.createObjectURL(new Blob([a], {type: mime})); }
+  catch(e){ return `data:${mime};base64,${b64}`; }
+}
 async function loadThumbs(){
   const bs = [...document.querySelectorAll('[data-img]')].filter(b=>!b.dataset.done).slice(0, 16);
-  for (const b of bs){ b.dataset.done = 1; const p = b.dataset.img;
-    try{ if (IMGC[p] === undefined){ const r = await api('img', {path:p}); IMGC[p] = r.missing ? '' : `data:${r.mime};base64,${r.b64}`; }
+  for (const b of bs){ if (!b.isConnected) return; b.dataset.done = 1; const p = b.dataset.img;
+    try{ if (IMGC[p] === undefined){ const r = await api('img', {path:p}); IMGC[p] = r.missing ? '' : b64Url(r.mime, r.b64); if (!b.isConnected) return; }
       if (IMGC[p]){ b.style.backgroundImage = `url(${IMGC[p]})`; if (b.tagName === 'BUTTON') b.textContent = ''; } else if (b.tagName === 'BUTTON') b.textContent = 'ไม่พบรูป'; }catch(e){ if (b.tagName === 'BUTTON') b.textContent = 'โหลดไม่ได้'; } }
 }
 async function viewImg(p){
