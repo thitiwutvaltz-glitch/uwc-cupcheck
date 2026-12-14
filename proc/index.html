@@ -246,6 +246,20 @@ const isCS = () => ME && ME.role === 'CS';
 
 /* หน้าแรกวาดจากข้อมูลที่เก็บไว้ได้ก่อน LINE พร้อม แต่การเรียกระบบทุกครั้งรอให้ LINE เข้าสู่ระบบเสร็จก่อน */
 let READY; const READYP = new Promise(r => READY = r);
+/* 14/12/2569: หมุนนานเกิน 5 วิ ให้บอกว่ารออะไรอยู่ (ระบบ LINE หรือเซิร์ฟเวอร์ คำขอไหน กี่วิ) จะได้รู้ว่าค้างตรงไหน */
+let STAGE = 'โหลดระบบ LINE'; const PEND = {}; let PSEQ = 0;
+{ const c0 = document.querySelector('#app .center'); if (c0) c0.dataset.t = performance.timeOrigin || Date.now(); }
+setInterval(() => {
+  document.querySelectorAll('#app .center').forEach(c => {
+    if (!c.querySelector('.spin')) return;
+    if (!c.dataset.t) c.dataset.t = Date.now();
+    const sec = Math.round((Date.now() - c.dataset.t) / 1000); if (sec < 5) return;
+    const ps = Object.values(PEND).map(x => `${x.a} ${Math.round((Date.now()-x.t)/1000)} วิ`);
+    const what = STAGE ? STAGE : ps.length ? 'เซิร์ฟเวอร์: ' + ps.join(', ') : 'วาดหน้า';
+    let d = c.querySelector('.ldt'); if (!d){ d = document.createElement('div'); d.className = 'ldt'; d.style.cssText = 'font-size:13px;margin-top:10px;color:#94A3B8'; c.appendChild(d); }
+    d.textContent = `${sec} วิ · กำลังรอ ${what}`;
+  });
+}, 1000);
 async function api(action, data){
   await READYP;
   await freshToken();
@@ -259,8 +273,9 @@ async function api(action, data){
   for (let n = 1; n <= tries; n++){
     /* เน็ตค้างโดยไม่ตอบ: ตัดเมื่อครบเวลา แทนที่จะหมุนค้างไปเรื่อย ๆ */
     const ac = new AbortController(), tm = setTimeout(() => ac.abort(), wait);
-    try{ const r = await fetch(C.API_URL, {method:'POST', body, signal: ac.signal}); j = await r.json(); clearTimeout(tm); break; }
-    catch(e){ clearTimeout(tm); if (READ && e && e.name === 'AbortError') throw new Error('ระบบตอบช้ากว่าปกติ กรุณาลองใหม่อีกครั้ง'); if (n === tries) throw new Error('เชื่อมต่อระบบไม่ได้ ข้อมูลที่กรอกยังอยู่ กดบันทึกอีกครั้งได้เลย'); await new Promise(res => setTimeout(res, 1500 * n)); }
+    const pk = ++PSEQ; PEND[pk] = {a: action, t: Date.now()};
+    try{ const r = await fetch(C.API_URL, {method:'POST', body, signal: ac.signal}); j = await r.json(); clearTimeout(tm); delete PEND[pk]; break; }
+    catch(e){ clearTimeout(tm); delete PEND[pk]; if (READ && e && e.name === 'AbortError') throw new Error('ระบบตอบช้ากว่าปกติ กรุณาลองใหม่อีกครั้ง'); if (n === tries) throw new Error('เชื่อมต่อระบบไม่ได้ ข้อมูลที่กรอกยังอยู่ กดบันทึกอีกครั้งได้เลย'); await new Promise(res => setTimeout(res, 1500 * n)); }
   }
   if (!j.ok){
     if (/บันทึกไปแล้ว/.test(j.error || '')) return {ok: true, already: true};   // ครั้งก่อนเข้าระบบแล้วแต่คำตอบหาย ถือว่าบันทึกแล้ว
@@ -312,7 +327,9 @@ async function start(){
     if (!C.LIFF_ID || !C.API_URL) throw new Error('ยังไม่ได้ตั้งค่า LIFF_ID / API_URL');
     const early = earlyDraw();
     await LIFFP;
+    STAGE = 'ระบบ LINE เริ่มทำงาน (liff.init)';
     await liff.init({liffId: C.LIFF_ID});
+    STAGE = '';
     if (!liff.isLoggedIn()){
       const mobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) && !/ Line\//i.test(navigator.userAgent);
       const recent = Date.now() - (+(lsGet(LSP+'login_try') || 0)) < 120000;
