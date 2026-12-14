@@ -985,7 +985,7 @@ async function openNurses(){
 }
 
 /* ---------------- คิดเงิน (CS / แอดมิน) ---------------- */
-let BILL = {from:'', to:'', branch:'', patient:'', view:'pt'}, BILLR = null;
+let BILL = {from:'', to:'', branch:'', patient:'', view:'pt', q:''}, BILLR = null;
 function renderBilling(){
   if (!money()){ go('home'); return; }
   const t = todayBkk(); if (!BILL.to){ BILL.to = t; BILL.from = t.slice(0,8)+'01'; BILL.branch = BRANCH; }
@@ -1013,13 +1013,21 @@ async function loadBill(){
 function drawBill(){
   const r = BILLR, v = BILL.view;
   const tbl = v === 'pt'
-    ? `<table class="t"><tr><th>ผู้ป่วย</th><th>รายการ</th><th>บาท</th></tr>${r.perPatient.map(p=>`<tr onclick="billPatient('${attr(p.patient)}')" style="cursor:pointer"><td>${esc(nameOf(p.patient))}${BILL.branch==='ทุกสาขา'?`<div class="meta">${esc(BR_TH[p.branch]||p.branch)}</div>`:''}</td><td>${p.count}</td><td class="money">${baht(p.total)}</td></tr>`).join('')}</table>`
-    : `<table class="t"><tr><th>หัตถการ</th><th>จำนวน</th><th>บาท</th></tr>${r.byItem.map(p=>`<tr><td>${esc(p.item)}<div class="meta">${esc(p.type)}</div></td><td>${p.qty}</td><td class="money">${baht(p.total)}</td></tr>`).join('')}</table>`;
+    ? `<table class="t"><tr><th>ผู้ป่วย</th><th>รายการ</th><th>บาท</th></tr>${r.perPatient.map(p=>`<tr data-n="${attr((nameOf(p.patient)+' '+p.patient).toLowerCase())}" onclick="billPatient('${attr(p.patient)}')" style="cursor:pointer"><td>${esc(nameOf(p.patient))}${BILL.branch==='ทุกสาขา'?`<div class="meta">${esc(BR_TH[p.branch]||p.branch)}</div>`:''}</td><td>${p.count}</td><td class="money">${baht(p.total)}</td></tr>`).join('')}</table>`
+    : `<table class="t"><tr><th>หัตถการ</th><th>จำนวน</th><th>บาท</th></tr>${r.byItem.map(p=>`<tr data-n="${attr((p.item+' '+(p.type||'')).toLowerCase())}"><td>${esc(p.item)}<div class="meta">${esc(p.type)}</div></td><td>${p.qty}</td><td class="money">${baht(p.total)}</td></tr>`).join('')}</table>`;
   $('bl').innerHTML = `<div class="stats" style="grid-template-columns:1fr 1fr"><div class="stat"><b class="money">${baht(r.total)}</b><small>บาท ${thDate(r.from)} ถึง ${thDate(r.to)}</small></div><div class="stat"><b>${r.rows.length}</b><small>รายการ · ${r.perPatient.length} คน</small></div></div>
     ${r.unpriced?`<div class="note">${r.unpriced} รายการยังไม่มีราคาในรายการหัตถการ จึงนับเป็น 0 บาท</div>`:''}
-    <div class="seg"><button class="${v==='pt'?'on':''}" onclick="BILL.view='pt';drawBill()">รายคน</button><button class="${v==='it'?'on':''}" onclick="BILL.view='it';drawBill()">รายหัตถการ</button></div>
-    <div class="card">${r.rows.length ? tbl : '<div class="meta">ไม่มีรายการในช่วงนี้</div>'}</div>
+    <div class="seg"><button class="${v==='pt'?'on':''}" onclick="BILL.view='pt';BILL.q='';drawBill()">รายคน</button><button class="${v==='it'?'on':''}" onclick="BILL.view='it';BILL.q='';drawBill()">รายหัตถการ</button></div>
+    ${r.rows.length?`<input class="search" id="bq" style="margin-bottom:8px" placeholder="${v==='pt'?'ค้นหาชื่อผู้ป่วย':'ค้นหาชื่อหัตถการ'}" value="${attr(BILL.q||'')}" oninput="filterBill(this.value)">`:''}
+    <div class="card" id="btbl">${r.rows.length ? tbl + '<div class="meta" id="bnone" style="display:none;padding:8px 2px">ไม่พบชื่อที่ค้นหา</div>' : '<div class="meta">ไม่มีรายการในช่วงนี้</div>'}</div>
     ${r.rows.length?`<button class="btn sec" onclick="billCsv()">ดาวน์โหลด CSV</button>`:''}`;
+  if (BILL.q) filterBill(BILL.q);
+}
+/* 14/12/2569: ค้นหาชื่อในตารางคิดเงิน (พนักงานขอ: เลื่อนหายาก) · ซ่อนแถวที่ไม่ตรง ไม่วาดใหม่ คีย์บอร์ดจึงไม่หุบ */
+function filterBill(q){
+  BILL.q = q; q = q.trim().toLowerCase(); let n = 0;
+  document.querySelectorAll('#btbl tr[data-n]').forEach(e => { const ok = !q || e.dataset.n.includes(q); e.style.display = ok ? '' : 'none'; if (ok) n++; });
+  const no = $('bnone'); if (no) no.style.display = n ? 'none' : '';
 }
 function billPatient(key){
   const rows = BILLR.rows.filter(x=>x.patient===key);
