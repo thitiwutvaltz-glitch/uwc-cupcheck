@@ -475,43 +475,17 @@ function b64Url(mime, b64){
 }
 /* 14/12/2569 12:3x: บันทึกจาก iPhone ค้าง 8 ใน 9 ครั้งระหว่างรอรูปย่อ (img) → ไม่โหลดรูปย่อในรายการเองแล้ว
    ปุ่ม "📷 ดูรูป" แตะแล้วค่อยเปิดรูป ส่วนช่องรูปในฟอร์มแก้ไข (.slot) ยังโหลดตามเดิม */
-/* 14/12/2569 15:xx: รูปย่อกลับมาแสดงเองอีกครั้ง เมื่อผ่าน Cloudflare (C.PROXY) ซึ่งเก็บรูปย่อไว้ให้ทุกคน
-   - โหลดทีละรูป เฉพาะที่อยู่บนจอ (ถึง 2 จอ) เลื่อนลงแล้วค่อยโหลดต่อ · ออกจากหน้าแล้วหยุดทันที
-   - ยังแตะเพื่อดูรูปใหญ่ได้เหมือนเดิม · ถ้าไม่มี C.PROXY (เว็บจริงตอนนี้) ทำงานแบบเดิม: แตะ "📷 ดูรูป" */
-let THB = 0, THAGAIN = 0, THT = 0;
-/* 14/12/2569 15:5x: บน iPhone LINE ทั้งหน้าค้างตลอดเวลาที่รอคำขอ (บันทึก: จอไม่ขยับ = เวลารอ img 3–10 วิ)
-   → ขอรูปย่อแบบ soon: Cloudflare ตอบทันที (มีรูปแล้ว = ได้รูป, ยังไม่มี = pending แล้วไปดึงจาก Google ให้เบื้องหลัง)
-   รูปที่ pending ค่อยถามใหม่ทุก 4 วิ (สูงสุด 6 รอบ) คำขอแต่ละครั้งจึงสั้น หน้าไม่ค้าง */
 async function loadThumbs(){
-  if (THB){ THAGAIN = 1; return; }
-  THB = 1;
-  try{
-    const vh = innerHeight * 2, t0 = Date.now(); let n = 0, pend = [];
-    const pick = () => [...document.querySelectorAll('[data-img]')].filter(b => !b.dataset.done && (b.tagName !== 'BUTTON' || (C.PROXY && b.getBoundingClientRect().top < vh))).slice(0, 16);
-    const one = async (b, soon) => { const p = b.dataset.img;
-      if (IMGC[p] === undefined){ const r = await api('img', soon ? {path:p, soon:1} : {path:p}); if (r.pending) return false; IMGC[p] = r.missing ? '' : b64Url(r.mime, r.b64); n++; }
-      if (!b.isConnected) return true;
-      if (IMGC[p]){ b.style.backgroundImage = `url(${IMGC[p]})`; if (b.tagName === 'BUTTON') b.textContent = ''; } else if (b.tagName === 'BUTTON') b.textContent = 'ไม่พบรูป';
-      return true; };
-    for (const b of pick()){ if (!b.isConnected) break; b.dataset.done = 1;
-      try{ if (!(await one(b, !!C.PROXY && b.tagName === 'BUTTON'))) pend.push(b); }catch(e){ if (b.tagName === 'BUTTON') b.textContent = 'โหลดไม่ได้'; } }
-    for (let round = 0; pend.length && round < 6; round++){
-      await new Promise(r => setTimeout(r, 4000));
-      pend = pend.filter(b => b.isConnected); const left = [];
-      for (const b of pend){ try{ if (!(await one(b, true))) left.push(b); }catch(e){ b.textContent = 'โหลดไม่ได้'; } }
-      pend = left;
-    }
-    pend.forEach(b => { if (b.isConnected) b.dataset.done = ''; });
-    if (n) dlog(`รูปย่อ ${n} รูป ${Math.round((Date.now() - t0) / 100) / 10} วิ`);
-  } finally { THB = 0; }
-  if (THAGAIN){ THAGAIN = 0; loadThumbs(); }
+  const bs = [...document.querySelectorAll('[data-img]')].filter(b=>!b.dataset.done && b.tagName !== 'BUTTON').slice(0, 16);
+  for (const b of bs){ if (!b.isConnected) return; b.dataset.done = 1; const p = b.dataset.img;
+    try{ if (IMGC[p] === undefined){ const r = await api('img', {path:p}); IMGC[p] = r.missing ? '' : b64Url(r.mime, r.b64); if (!b.isConnected) return; }
+      if (IMGC[p]){ b.style.backgroundImage = `url(${IMGC[p]})`; if (b.tagName === 'BUTTON') b.textContent = ''; } else if (b.tagName === 'BUTTON') b.textContent = 'ไม่พบรูป'; }catch(e){ if (b.tagName === 'BUTTON') b.textContent = 'โหลดไม่ได้'; } }
 }
-addEventListener('scroll', () => { if (!C.PROXY) return; clearTimeout(THT); THT = setTimeout(loadThumbs, 250); }, {passive: true});
 async function viewImg(p){
   const v = document.createElement('div'); v.className = 'viewer'; v.onclick = () => v.remove(); v.innerHTML = '<div class="spin"></div>'; document.body.appendChild(v);
   try{ const r = await api('img', {path:p, big:1}); v.innerHTML = r.missing ? '<div style="color:#fff">ไม่พบรูปนี้</div>' : `<img src="data:${r.mime};base64,${r.b64}" alt="">`; }catch(e){ v.innerHTML = `<div style="color:#fff">${esc(e.message)}</div>`; }
 }
-const thumbsHtml = list => list && list.length ? `<div class="thumbs">${list.map(x=>`<button data-img="${attr(x)}" onclick="viewImg(this.dataset.img)">${C.PROXY ? '📷' : '📷 ดูรูป'}</button>`).join('')}</div>` : '';
+const thumbsHtml = list => list && list.length ? `<div class="thumbs">${list.map(x=>`<button data-img="${attr(x)}" onclick="viewImg(this.dataset.img)">📷 ดูรูป</button>`).join('')}</div>` : '';
 const slotHtml = (path, onAdd, onDel) => path
   ? `<div class="slot has" data-img="${attr(path)}" style="${IMGC[path]?`background-image:url(${IMGC[path]})`:''}" onclick="viewImg(this.dataset.img)"><button class="x" onclick="event.stopPropagation();${onDel}">✕</button></div>`
   : `<div class="slot" onclick="${onAdd}"><span class="ic">📷</span>เพิ่มรูป</div>`;
@@ -673,26 +647,13 @@ async function renderPeople(){
     <div id="pls">${zones.map(z=>`<div class="sec-h" style="margin:6px 2px 6px" data-z>${z==='-'?'ไม่ระบุ Zone':'Zone '+esc(z)}</div><div class="list">${pts.filter(p=>(p.zone||'-')===z).map(p=>`<div class="row" data-n="${attr((p.name+' '+p.uwc).toLowerCase())}" onclick="openPatient('${attr(p.key)}')"><div><div class="nm">${esc(p.name)}</div><div class="mt">${p.uwc?esc(p.uwc)+' · ':''}${p.admit?'เข้าพัก '+thDate(p.admit):''}</div></div>${p.away?'<span class="chip">ไม่อยู่</span>':'<span class="meta">›</span>'}</div>`).join('')}</div>`).join('')}</div></main>`;
 }
 function filterPeople(q){ q = q.trim().toLowerCase(); document.querySelectorAll('#pls .row').forEach(e => e.style.display = !q || e.dataset.n.includes(q) ? '' : 'none'); }
-/* 14/12/2569 16:0x: บน iPhone LINE ทั้งหน้าค้างตลอดที่รอคำขอ → ข้อมูลสดของคนไข้: Cloudflare ตอบทันที (job) แล้วไปดึงจาก Google เบื้องหลัง
-   หน้าเว็บถามผลทุก 1.5 วิ (คำขอสั้น ๆ) ถ้าเกิน 40 วิ ขอแบบเดิมครั้งเดียว */
-async function patientSoon(key){
-  const r = await api('patient', {key, soon: 1});
-  if (!r.pending || !r.job) return r;
-  const t0 = Date.now();
-  while (Date.now() - t0 < 40000){
-    await new Promise(res => setTimeout(res, 1500));
-    const j = await api('patient', {key, job: r.job});
-    if (!j.pending) return j;
-  }
-  return api('patient', {key});
-}
 async function openPatient(key){
   const p = ptOf(key);
   $('app').innerHTML = head(esc(p.name), esc([p.zone?'Zone '+p.zone:'', p.uwc].filter(Boolean).join(' · ')), `go('${TAB}')`) + `<main id="pm"><div class="center"><div class="spin"></div></div></main>`;
   CURP = key;
   if (PCACHE[key] && Date.now() - PCACHE[key].at < 60000){ drawPatient(key, PCACHE[key]); return; }
   /* 14/12/2569: ไม่มีข้อมูลในเครื่อง → ขอสำเนาที่ Cloudflare เก็บไว้ (มีคนเปิดคนไข้นี้แล้ว) วาดทันที พร้อมกับขอข้อมูลสดคู่กันไป */
-  const fresh = C.PROXY ? patientSoon(key) : api('patient', {key}); fresh.catch(()=>{});
+  const fresh = api('patient', {key}); fresh.catch(()=>{});
   if (C.PROXY && !lsGet(viewKey('p_' + key))){
     try{ const k = await api('patient', {key, cached: 1});
       if (k && !k.miss && Array.isArray(k.items) && $('pm') && CURP === key && !PCACHE[key]){ delete k.cached; delete k.cachedAt; delete k.shared; PCACHE[key] = Object.assign({}, k, {at: 0}); drawPatient(key, k); dlog('คนไข้จากสำเนา Cloudflare'); }

@@ -242,7 +242,7 @@ async function physioApi(request, ctx) {
 // Like physio: ONE shared copy per patient page (prs/...), so a patient someone already opened opens at once for every approved
 // account of that patient's branch with the same role (fees differ by role). Given only when the page asks (cached=1; none -> {miss:true});
 // the page always asks for fresh data right after. A save for a patient marks every copy of that patient old (prg/... stamp).
-const PR_KEEP_S = 3 * 24 * 3600, PR_IMG_KEEP_S = 30 * 24 * 3600;
+const PR_KEEP_S = 3 * 24 * 3600;
 const PR_WRITE_PT = { saveVisit: 1, editItem: 1, saveRound: 1, saveDocPatient: 1 };
 const prMe = (sub) => 'prm/' + sub;
 const prShared = async (role, key) => 'prs/' + (await sha(String(role || '') + '|' + String(key || ''))).slice(0, 40);
@@ -262,39 +262,6 @@ async function procApi(request, ctx) {
   };
   const fail = () => jres({ ok: false, error: 'เชื่อมต่อระบบไม่ได้ ลองใหม่อีกครั้ง' }, 502);
   const pass = (t) => new Response(t, { headers: { ...SAFE, 'content-type': 'application/json; charset=utf-8' } });
-  // 14/12/2569: photos never change (each upload has its own file name) -> keep each small/big picture once for everyone signed in
-  // and approved (kept 'me'), so list thumbnails come back at once instead of a 3-5 s Google call each.
-  if (b.action === 'img' && b.path) {
-    const who = await verifyLine(b.idToken);
-    const mc = who && (await cGet(prMe(who.sub)));
-    if (!(mc && mc.j && mc.j.status === 'approved')) { const t = await fwdText(raw); return t === null ? fail() : pass(t); }
-    const ik = 'pri/' + (await sha(String(b.path) + '|' + (b.big ? 1 : 0))).slice(0, 40);
-    const hit = await caches.default.match(cacheKey(ik));
-    if (hit) return new Response(hit.body, { headers: { ...SAFE, 'content-type': 'application/json; charset=utf-8', 'x-uwc-kept': '1' } });
-    // 14/12/2569 15:5x: on iPhone LINE the whole page freezes while any request is waiting (log: "จอไม่ขยับ" = img wait, 3-10 s).
-    // soon=1: answer at once {pending:true} and fetch the picture from Google in the background; the page asks again a few seconds later.
-    if (b.soon) {
-      const pk = 'prip/' + ik.slice(4);
-      if (!(await cGet(pk))) {
-        await cPut(pk, { t: Date.now() }, 60);   // one background fetch per picture per minute
-        const bg = (async () => {
-          const t = await fwdText(JSON.stringify(Object.assign({}, b, { soon: undefined })));
-          if (t && t.indexOf('"b64"') > 0 && t.indexOf('"ok":true') >= 0) await caches.default.put(cacheKey(ik), new Response(t, { headers: { 'content-type': 'application/json', 'cache-control': 'max-age=' + PR_IMG_KEEP_S } })).catch(() => {});
-          else if (t && t.indexOf('"missing":true') >= 0) await caches.default.put(cacheKey(ik), new Response(t, { headers: { 'content-type': 'application/json', 'cache-control': 'max-age=3600' } })).catch(() => {});
-          await cDel(pk);
-        })();
-        if (ctx) ctx.waitUntil(bg); else await bg;
-      }
-      return jres({ ok: true, pending: true });
-    }
-    const t = await fwdText(raw);
-    if (t === null) return fail();
-    if (t.indexOf('"b64"') > 0 && t.indexOf('"ok":true') >= 0) {
-      const put = caches.default.put(cacheKey(ik), new Response(t, { headers: { 'content-type': 'application/json', 'cache-control': 'max-age=' + PR_IMG_KEEP_S } })).catch(() => {});
-      if (ctx) ctx.waitUntil(put); else await put;
-    }
-    return pass(t);
-  }
   const isPt = b.action === 'patient' && b.key;
   if (isPt && b.cached) {
     const who = await verifyLine(b.idToken);
@@ -305,32 +272,6 @@ async function procApi(request, ctx) {
       if (s && s.j && (!g || s.t > g.t)) return jres(Object.assign({}, s.j, { cached: true, cachedAt: s.t, shared: true }));
     }
     return jres({ ok: true, miss: true });
-  }
-  // 14/12/2569 16:0x: same idea for fresh patient data (Google ~3 s, iPhone LINE frozen meanwhile):
-  // soon=1 -> answer at once {pending, job} and fetch in the background; the page then asks {job} every 1.5 s (short answers only).
-  // The finished answer is kept 5 min for this LINE account only (prj/<sub+job>).
-  if (isPt && (b.soon || b.job)) {
-    const who = await verifyLine(b.idToken);
-    if (who && b.job) {
-      const jk = 'prj/' + (await sha(who.sub + '|' + String(b.job))).slice(0, 40);
-      const hit = await caches.default.match(cacheKey(jk));
-      return hit ? new Response(hit.body, { headers: { ...SAFE, 'content-type': 'application/json; charset=utf-8' } }) : jres({ ok: true, pending: true, job: b.job });
-    }
-    if (who) {
-      const job = crypto.randomUUID();
-      const jk = 'prj/' + (await sha(who.sub + '|' + job)).slice(0, 40);
-      const t0 = Date.now();
-      const bg = (async () => {
-        const t = await fwdText(JSON.stringify(Object.assign({}, b, { soon: undefined, job: undefined })));
-        const out = t === null ? JSON.stringify({ ok: false, error: 'เชื่อมต่อระบบไม่ได้ ลองใหม่อีกครั้ง' }) : t;
-        await caches.default.put(cacheKey(jk), new Response(out, { headers: { 'content-type': 'application/json', 'cache-control': 'max-age=300' } })).catch(() => {});
-        let j = null; try { j = JSON.parse(out); } catch (e) {}
-        if (j && j.ok) { const m = await prMayShare(who.sub, b.key); if (m) await cPut(await prShared(m.role, b.key), { t: t0, j }, PR_KEEP_S); }
-      })();
-      if (ctx) ctx.waitUntil(bg); else await bg;
-      return jres({ ok: true, pending: true, job });
-    }
-    b = Object.assign({}, b, { soon: undefined, job: undefined }); raw = JSON.stringify(b);   // not signed in: plain request (Google says why)
   }
   if (b.action === 'me' || isPt) {
     const t0 = Date.now();
