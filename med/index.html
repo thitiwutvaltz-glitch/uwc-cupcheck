@@ -268,7 +268,10 @@ const fmt = n => { const w = Math.floor(n), f = Math.round((n - w) * 100) / 100,
 // ขั้น +/− ของจำนวนเม็ด: ไม่เกิน 1 เม็ดทีละ ¼ เกิน 1 เม็ดทีละ ½ (มีคนไข้ทาน ¼ เม็ด — แจ้ง 26/11/2569)
 const qStep = (v, dir) => dir > 0 ? (v < 1 ? 0.25 : 0.5) : (v <= 1 ? -0.25 : -0.5);
 
+/* วาดจากของที่เก็บไว้ก่อน LINE พร้อม (14/12/2569): คำขอทุกตัวรอให้ LINE เข้าสู่ระบบเสร็จก่อน */
+let LIFF_OK = null; const LIFF_READY = new Promise(r => { LIFF_OK = r; });
 async function api(action, data){
+  if (!WEB && !window.__liffReady) await LIFF_READY;
   if (!WEB) await freshToken();
   const auth = WEB ? {key:WEB.key, by:WEB.by} : {idToken: liff.getIDToken()};
   const r = await fetch(C.API_URL, {method:'POST', body: JSON.stringify(Object.assign({action, branch: BRANCH || 'Srinakarin'}, auth, data||{}))});
@@ -710,6 +713,21 @@ function pickBranch(){
   return new Promise(res=>{ window.__brRes = res;
     $('app').innerHTML = head('เลือกสาขา','ระบบถ้วยยา') + `<div class="sec"><h2>เครื่องนี้ใช้ที่สาขาไหน</h2><div class="names">${Object.keys(BR_TH).map(k=>`<button onclick="window.__brRes('${k}')">${BR_TH[k]}</button>`).join('')}</div><p class="meta">เครื่องจะจำไว้</p></div>`; });
 }
+/* เปิดเร็ว (14/12/2569): เครื่องนี้เคยเข้าด้วยบัญชีที่อนุมัติแล้ว และมีรายการถ้วยของวันนี้เก็บไว้ (สาขา+โหมดเดียวกัน)
+   → วาดรายการจากของที่เก็บไว้ทันที ไม่รอ LINE · พอ LINE พร้อม ตรวจว่าเป็นบัญชีเดิม (ไม่ใช่ = โหลดหน้าใหม่) แล้วโหลดข้อมูลสดตามปกติ
+   คืนค่า sub ของบัญชีที่ใช้วาด หรือ '' ถ้าไม่ได้วาด */
+function earlyDraw(){
+  try{
+    const m = QS.get('m'); if (!BRANCH || RX || !m || !['prep','receive','check'].includes(m)) return '';
+    const last = JSON.parse(lsGet('uwc_med_last') || 'null'); if (!last || !last.sub || !last.name) return '';
+    const mode = PREP?'prep':RECV?'receive':'check', c = cGet('L:' + BRANCH + ':' + mode);
+    if (!c || !Array.isArray(c.cups)) return '';
+    ME = NURSE = last.name; view = {screen:'list', tab: PREP?'รอจัด':RECV?'ตรวจแล้ว':'รอตรวจ'};
+    if (RECV){ NA = lsGet('uwc_na_' + BRANCH); ME = NA || 'เลือกชื่อ'; }
+    cups = c.cups; if (c.staff) STAFF = c.staff; lastErr = ''; renderList(); upd(true);
+    return last.sub;
+  }catch(e){ return ''; }
+}
 async function start(){
   try{
     if (!BRANCH){ BRANCH = BR_TH[lsGet('uwc_branch')] ? lsGet('uwc_branch') : await pickBranch(); }
@@ -728,15 +746,20 @@ async function start(){
       if (!inClient){ location.replace('/app/med/' + location.search); return; }
     }
     if (!C.LIFF_ID || !C.API_URL) throw new Error('ยังไม่ได้ตั้งค่า LIFF_ID / API_URL');
+    const early = earlyDraw();
     if (!window.__liffReady){ await liff.init({liffId: C.LIFF_ID}); window.__liffReady = true; }
+    LIFF_OK();
     if (!liff.isLoggedIn()){ if (!liff.isInClient() && uwcPhoneOutside()) return uwcLineCard('ระบบยา', C.LIFF_ID); liff.login({redirectUri: location.href}); return; }
     // โหลดเร็ว: ถ้าเครื่องนี้เคยยืนยันว่าอนุมัติแล้ว เข้าหน้าใช้งานทันที แล้วตรวจสถานะจริงเบื้องหลัง (ทุกคำขอยังตรวจสิทธิ์ที่ระบบอีกชั้น)
     let sub = ''; try{ sub = (liff.getDecodedIDToken()||{}).sub || ''; }catch(e){}
     const mk = 'uwc_me_' + sub, meP = api('me'); window.__meP = meP; let cm = null; try{ cm = JSON.parse(lsGet(mk) || 'null'); }catch(e){}
     let me;
+    if (early && sub && early !== sub){ lsSet('uwc_med_last', ''); location.reload(); return; }
     if (sub && cm && cm.status === 'approved' && cm.name){ me = cm;
       meP.then(m => { if (m.status === 'approved'){ lsSet(mk, JSON.stringify({status:'approved', name:m.name})); if (m.name !== cm.name){ NURSE = m.name; if (ME === cm.name) ME = m.name; } } else { lsSet(mk, ''); location.reload(); } }).catch(()=>{}); }
     else { me = await meP; if (sub && me.status === 'approved') lsSet(mk, JSON.stringify({status:'approved', name:me.name})); }
+    if (me.status === 'approved' && sub) lsSet('uwc_med_last', JSON.stringify({sub, name: me.name}));
+    else lsSet('uwc_med_last', '');
     if (me.status === 'approved'){ ME = NURSE = me.name; if (!QS.get('m')) return pickMode(); view = {screen:'list', tab: PREP?'รอจัด':RECV?'ตรวจแล้ว':'รอตรวจ'}; if (RECV){ NA = lsGet('uwc_na_' + BRANCH); ME = NA || 'เลือกชื่อ'; } await loadList(); if (RECV && !NA) pickNA(); }
     else if (me.status === 'pending') showPending(me.name);
     else if (me.status === 'new' && Array.isArray(me.nurses)) showRegister(me);
