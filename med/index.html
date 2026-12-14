@@ -1343,10 +1343,48 @@ function nfRenderRes(){ const w = nfw, r = w.res, s = r.status, a = s.adl;
     + `<div class="sec"><h2>สถานะแฟ้ม</h2><span class="pill ${nfTone(s.file)}" style="font-size:15px">${esc(s.file)}</span>${s.missing ? `<p class="meta" style="margin:8px 0 0">${esc(s.missing)}</p>` : ''}${s.legacy ? '<p class="meta" style="margin:6px 0 0">🗂️ มีข้อมูลจากระบบเก่า กรอกเพิ่มได้</p>' : ''}</div>`
     + `<div class="sec"><h2>ADL (ประเมินทุก 90 วัน)</h2>${a.last ? `<div class="nm">${esc(a.score)} คะแนน · ${esc(a.group)}</div><div class="meta">ล่าสุด ${vDay(a.last)} · ครบรอบ ${vDay(a.due)}</div>` : ''}<span class="pill ${nfAdlTone(a.status)}">${esc(a.status)}</span><button class="btn main" style="margin-top:10px" onclick="nfAdl()">📝 ประเมิน ADL</button>`
     + ((r.adlHist||[]).length ? `<table style="margin-top:10px"><tr><th>วันที่</th><th>คะแนน</th><th>เหตุผล · ผู้ประเมิน</th></tr>${r.adlHist.map(h=>`<tr><td>${vDay(h.date)}</td><td class="n">${esc(h.score)}</td><td style="font-size:13px">${esc(h.reason)}<br>${esc(h.by)}</td></tr>`).join('')}</table>` : '') + `</div>`
-    + `<div class="sec"><h2>แฟ้มผู้รับบริการ</h2>${['A','B','C','D'].map(k=>row(esc(NF_SECT[k]), s[k], b('แก้ไข', `nfSec('${k}')`))).join('')}<p class="meta" style="margin:8px 0 0">ญาติผู้ติดต่อ ${s.rel} คน · เพิ่มญาติ เลขบัตร ที่อยู่ และรูปบัตร ทำในแอประบบยา</p></div>`
+    + `<div class="sec"><h2>แฟ้มผู้รับบริการ</h2>${['A','B','C','D'].map(k=>row(esc(NF_SECT[k]), s[k], b('แก้ไข', `nfSec('${k}')`))).join('')}<p class="meta" style="margin:8px 0 0">ญาติผู้ติดต่อ ${s.rel} คน · เพิ่ม/แก้ญาติ: ดูข้อมูล › ⚙️ ข้อมูลญาติ (แอดมิน)</p></div>`
+    + nfFeedHtml(r)
+    + (r.admin ? `<div class="sec"><h2>🔒 ข้อมูลส่วนตัว (แอดมิน)</h2><p class="meta" style="margin:0 0 8px">เลขบัตร ที่อยู่ รูปถ่าย สำเนาบัตร ลายเซ็นและไฟล์สแกนใบยินยอม</p><button class="btn sec2" onclick="nfPriv()">🔒 ดู / แก้ข้อมูลส่วนตัว</button></div>` : '')
     + `<div class="sec"><h2>ใบยินยอม / เอกสาร</h2>${NF_DOCS.map((x,i)=>row(esc(x[1]), docSt[i], b(i===4 ? 'แนบ' : 'บันทึก', `nfCons(${i})`))).join('')}`
     + ((r.consents||[]).length ? `<details style="margin-top:8px"><summary class="meta">เอกสารที่บันทึกไว้ ${r.consents.length} รายการ</summary>${r.consents.map(c=>`<div class="meta" style="padding:5px 0;border-top:1px solid var(--line)">${esc(c.type)} · ${vDay(c.date)} · ${esc(c.how||'')}${c.by ? ' · ' + esc(c.by) + (c.rel ? ' (' + esc(c.rel) + ')' : '') : ''}${c.status==='ถอนแล้ว' ? ' · <b style="color:var(--bad)">ถอนแล้ว</b>' : ''}</div>`).join('')}</details>` : '') + `</div>`
     + `<div class="sec"><h2>กลับจากโรงพยาบาล</h2><button class="btn sec2" onclick="nfRcNew(nfw.res.id,'res')">🏥 บันทึกยาที่เปลี่ยนหลังกลับจาก รพ.</button></div>`; }
+
+/* ----- 🍼 ฟีด / ทานทางปาก (ปุ่ม "สลับ Feed หรือ ทานเอง" ในแอป · 15/12/2569) · มีผลกับเวลาให้ยาแบบฟีดในหน้าจัดยา ----- */
+function nfFeedHtml(r){ const f = r.feed; if (!f) return '';
+  const src = f.mode ? 'ตั้งเองแล้ว' : 'ตามแฟ้ม (อัตโนมัติ)';
+  return `<div class="sec"><h2>การกินยา: ฟีด / ทานทางปาก</h2><div class="nm">${f.feed ? '🍼 ฟีดทางสาย' : '🥄 ทานทางปาก'} <span class="meta" style="font-weight:400">· ${src}</span></div>
+    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn ${f.feed?'main':'ghost'}" style="flex:1;min-width:120px" onclick="nfFeedSet('ฟีด')">🍼 ฟีด</button><button class="btn ${!f.feed?'main':'ghost'}" style="flex:1;min-width:120px" onclick="nfFeedSet('ทานทางปาก')">🥄 ทานทางปาก</button></div>
+    ${f.mode ? `<button class="btn ghost" style="margin-top:8px;font-size:14px" onclick="nfFeedSet('')">↺ กลับไปใช้ตามแฟ้ม (${f.auto ? 'ฟีด' : 'ทานทางปาก'})</button>` : ''}
+    <p class="meta" style="margin:8px 0 0">คนไข้ฟีดจะขึ้นเวลาแบบฟีดในหน้าจัดยา</p></div>`; }
+async function nfFeedSet(mode){ const w = nfw; if (busy || !w || !w.res) return; const f = w.res.feed || {};
+  if (mode === (f.mode||'') ) return;
+  busy = true; try{ const r = await nfApi('feedSet', {residentId:w.res.id, mode}); w.res.feed = r.feed; busy = false; lastErr = ''; nfRenderRes(); }
+  catch(e){ busy = false; lastErr = e.message; nfRenderRes(); window.scrollTo(0,0); } }
+
+/* ----- 🔒 ข้อมูลส่วนตัว (แอดมินเท่านั้น · 15/12/2569) ----- */
+const NF_PT = ['เลขบัตร','ที่อยู่','ที่อยู่ใบแจ้งหนี้'], NF_PI = ['รูปถ่าย','สำเนาบัตร'];
+async function nfPriv(){ const w = nfw; if (busy) return; loading(); try{ w.pv = await nfApi('priv', {residentId:w.res.id}); w.pv.v = Object.assign({}, w.pv.fields); w.pv.ph = {}; lastErr = ''; nfRenderPriv(); }
+  catch(e){ lastErr = e.message; nfRenderRes(); } window.scrollTo(0,0); }
+function nfRenderPriv(){ const w = nfw, p = w.pv, v = p.v;
+  const img = (path, k) => path ? `<button class="btn ghost" style="font-size:14px;padding:7px 10px;width:auto" onclick="nfPrivImg('${esc(path)}','${esc(k)}')">🖼️ ดู${esc(k)}</button>` : '<span class="meta">ยังไม่มี</span>';
+  $('app').innerHTML = vHead('🔒 ข้อมูลส่วนตัว', esc(p.name), 'nfRenderRes()') + `<div id="pverr">${errBox()}</div>`
+    + `<div class="sec">${NF_PT.map(c=>`<div style="margin:10px 0"><b>${esc(c)}</b>${c==='เลขบัตร' ? `<input id="pv_${c}" class="rxn" inputmode="numeric" value="${esc(v[c])}" style="margin-top:4px">` : `<textarea id="pv_${c}" class="rxn" rows="2" style="margin-top:4px">${esc(v[c])}</textarea>`}</div>`).join('')}</div>`
+    + `<div class="sec">${NF_PI.map(c=>`<div style="margin:10px 0"><b>${esc(c)}</b><div style="display:flex;gap:8px;align-items:center;margin-top:6px;flex-wrap:wrap">${p.ph[c] ? '<span class="pill ok">✅ รูปใหม่ (รอบันทึก)</span>' : img(v[c], c)}<label class="btn ghost" style="font-size:14px;padding:7px 10px;width:auto;cursor:pointer">📷 ${v[c]||p.ph[c]?'เปลี่ยนรูป':'แนบรูป'}<input type="file" accept="image/*" style="display:none" onchange="nfPrivPhoto(this,'${c}')"></label></div></div>`).join('')}</div>`
+    + `<div style="margin:12px"><button class="btn main" id="pvgo" onclick="nfPrivSave()">บันทึก</button></div>`
+    + `<div class="sec"><h2>ลายเซ็น / ไฟล์สแกนใบยินยอม</h2>${p.consents.length ? p.consents.map(c=>`<div style="padding:8px 0;border-top:1px solid var(--line)"><div class="nm" style="font-size:15px">${esc(c.type)} · ${vDay(c.date)}</div><div class="meta">${esc(c.by||'')}</div><div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap">${c.sig ? img(c.sig, 'ลายเซ็น') : ''}${c.scan ? img(c.scan, 'ไฟล์สแกน') : ''}</div></div>`).join('') : '<p class="meta">ยังไม่มีลายเซ็นหรือไฟล์สแกน</p>'}</div>`
+    + `<p class="meta" style="margin:14px 16px">เห็นเฉพาะแอดมิน · ข้อมูลชุดเดียวกับแฟ้มในแอประบบยา</p>`; }
+function nfPrivKeep(){ const v = nfw.pv.v; NF_PT.forEach(c => { const el = $('pv_' + c); if (el) v[c] = el.value; }); }
+function nfPrivPhoto(inp, c){ nfPrivKeep(); nfImg(inp, d => { nfw.pv.ph[c] = d; nfRenderPriv(); }); }
+async function nfPrivImg(path, k){ openModal(`<h3>${esc(k)}</h3><div id="pvimg"><div class="center"><div class="spin"></div></div></div><button class="btn ghost" style="margin-top:10px" onclick="closeModal()">ปิด</button>`);
+  try{ const r = await nfApi('privImg', {path}); $('pvimg').innerHTML = `<img src="${r.data}" style="width:100%;border-radius:10px">`; }
+  catch(e){ $('pvimg').innerHTML = `<div class="err">⚠️ ${esc(e.message)}</div>`; } }
+async function nfPrivSave(){ const w = nfw, p = w.pv; if (busy) return; nfPrivKeep();
+  const fields = {}; NF_PT.forEach(c => { if (String(p.v[c]||'').trim() !== String(p.fields[c]||'').trim()) fields[c] = String(p.v[c]||'').trim(); });
+  if (!Object.keys(fields).length && !Object.keys(p.ph).length){ nfRenderRes(); return; }
+  busy = true; const b = $('pvgo'); b.disabled = true; b.textContent = 'กำลังบันทึก…';
+  try{ await nfApi('privSave', {residentId:w.res.id, fields, photos:p.ph}); busy = false; lastErr = ''; nfDone('บันทึกข้อมูลส่วนตัวแล้ว · ' + p.name, () => nfOpen(w.res.id)); }
+  catch(e){ busy = false; b.disabled = false; b.textContent = 'บันทึก'; $('pverr').innerHTML = `<div class="err">⚠️ ${esc(e.message)}</div>`; window.scrollTo(0,0); } }
 
 /* ----- 📝 ADL ----- */
 function nfAdl(){ const w = nfw; w.adl = {items:{}, reason: w.res.status.adl.last ? 'ครบรอบ 3 เดือน' : 'แรกรับ', date:nfToday(), note:''}; lastErr = ''; nfRenderAdl(); window.scrollTo(0,0); }
@@ -1498,9 +1536,10 @@ async function nfClGo(i){ const x = nfw.ml.items[i], n = ($('nfnote').value||'')
 
 /* ---------- ⚙️ ตั้งค่า (แอดมิน): แก้รายชื่อยา DrugCatalog / ข้อมูลญาติ Relatives / ค่าตั้ง Settings แทนการเข้าแอป AppSheet · 14/12/2569
    เขียนชีตเดียวกับแอป (ไฟล์ tools/cupcheck-AdminSettings.gs) · ไม่ลบแถว ใช้ "ปิดใช้" แทน ---------- */
-const AS_T = {drugs:'รายชื่อยา (DrugCatalog)', relatives:'ข้อมูลญาติ (Relatives)', settings:'ค่าตั้งระบบยา (Settings)'};
+const AS_T = {drugs:'รายชื่อยา (DrugCatalog)', relatives:'ข้อมูลญาติ (Relatives)', staff:'รายชื่อพนักงาน (Staff)', settings:'ค่าตั้งระบบยา (Settings)'};
+const AS_BR = {Srinakarin:'ศรีนครินทร์', Victory:'อนุสาวรีย์', Rama3:'พระราม 3'};
 const AS_L = {DrugName:'ชื่อยา (อังกฤษ)', Strength:'ความแรง', Unit:'หน่วย', ThaiName:'ชื่อไทย', OtherNames:'ชื่ออื่น / ชื่อการค้า (คั่นด้วย ,)', Category:'หมวดยา', CostPrice:'ราคาทุน (บาท/หน่วย)', SellPrice:'ราคาขาย (บาท/หน่วย)', ReorderPoint:'จุดสั่งซื้อ', Supplier:'ผู้ขาย', CentralStock:'มีในสต็อกยากลาง', Active:'ใช้อยู่ (ไม่ติ๊ก = ปิดใช้)',
-  Name:'ชื่อญาติ', Relation:'ความสัมพันธ์', Phone:'เบอร์โทร', Phone2:'เบอร์โทร 2', Email:'อีเมล', Roles:'บทบาท', Consent:'ยินยอม PDPA แล้ว', ConsentDate:'วันที่ยินยอม'};
+  StaffName:'ชื่อพนักงาน (ชื่อที่ใช้เลือกตอนลงทะเบียน/บันทึก)', Branch:'สาขาที่ทำงาน', Role:'ตำแหน่ง', Name:'ชื่อญาติ', Relation:'ความสัมพันธ์', Phone:'เบอร์โทร', Phone2:'เบอร์โทร 2', Email:'อีเมล', Roles:'บทบาท', Consent:'ยินยอม PDPA แล้ว', ConsentDate:'วันที่ยินยอม'};
 const AS_DL = {Category:'categories', Unit:'units', Relation:'relations', Roles:'roles'};
 let AS = null, asQ = '', asOff = false;
 const asApi = (table, op, data) => api('adminTable', Object.assign({table, op}, data||{}));
@@ -1508,27 +1547,31 @@ async function asOpen(t, force){ WCUR = ''; if (busy) return;
   if (force || !AS || AS.t!==t || AS.br!==BRANCH){ if (!AS || AS.t!==t) asQ = ''; loading(); try{ AS = {t, br:BRANCH, d: await asApi(t, 'list')}; lastErr = ''; }catch(e){ AS = {t, br:BRANCH, d:{items:[]}}; lastErr = e.message; } }
   asList(); window.scrollTo(0,0); }
 async function asBranch(){ if (busy) return; const nb = await pickBranch(); if (!nb) return; BRANCH = nb; lsSet('uwc_branch', nb); asOpen(AS.t, true); }
-function asList(){ const t = AS.t, rel = t==='relatives', st = t==='settings';
+function asList(){ const t = AS.t, rel = t==='relatives', st = t==='settings', sf = t==='staff';
   $('app').innerHTML = vHead('⚙️ ' + AS_T[t], rel ? BTH() : 'ใช้ร่วมทุกสาขา', 'openViews()') +
     (rel ? `<div class="brbar" onclick="asBranch()">📍 <b>${esc(BTH())}</b> <span>เปลี่ยนสาขา ▾</span></div>` : '') + errBox() +
-    (st ? '' : `<div class="rxs"><input id="asq" type="search" placeholder="🔎 ${rel?'ชื่อญาติ / ผู้รับบริการ / ห้อง / เบอร์':'ชื่อยา / ชื่อไทย / ชื่อการค้า / รหัส'}" value="${esc(asQ)}" oninput="asQ=this.value;asRows()"></div>
+    (st ? '' : `<div class="rxs"><input id="asq" type="search" placeholder="🔎 ${rel?'ชื่อญาติ / ผู้รับบริการ / ห้อง / เบอร์':sf?'ชื่อ / ตำแหน่ง / สาขา':'ชื่อยา / ชื่อไทย / ชื่อการค้า / รหัส'}" value="${esc(asQ)}" oninput="asQ=this.value;asRows()"></div>
       <label class="meta" style="display:block;margin:8px 16px"><input type="checkbox" ${asOff?'checked':''} onchange="asOff=this.checked;asRows()"> แสดงรายการที่ปิดใช้แล้วด้วย</label>
-      <div style="margin:0 12px"><button class="btn sec2" onclick="asEdit(-1)">＋ ${rel?'เพิ่มญาติ':'เพิ่มยาใหม่ในรายชื่อ'}</button></div>`) +
-    `<div id="asrows"></div><p class="meta" style="margin:14px 16px">${st ? 'แสดงเฉพาะค่าที่คนตั้ง ค่าที่สคริปต์เขียนเองแก้ที่นี่ไม่ได้ · ราคากายภาพตั้งที่หน้ากายภาพ แท็บราคา' : rel ? 'แก้แล้วเห็นในแอประบบยาทันที · ไม่ลบแถว ใช้ "ปิดใช้" แทน · การผูก LINE ของญาติทำผ่านรหัสผูก LINE เหมือนเดิม' : 'ใช้ร่วมทุกสาขา · แก้ชื่อในรายชื่อไม่เปลี่ยนชื่อยาในคำสั่งยาที่บันทึกไว้แล้ว · ไม่ลบแถว ใช้ "ปิดใช้" แทน'}</p>`;
+      <div style="margin:0 12px"><button class="btn sec2" onclick="asEdit(-1)">＋ ${rel?'เพิ่มญาติ':sf?'เพิ่มพนักงาน':'เพิ่มยาใหม่ในรายชื่อ'}</button></div>`) +
+    `<div id="asrows"></div><p class="meta" style="margin:14px 16px">${sf ? 'ใช้ร่วมทุกสาขา · พนักงานที่ตำแหน่ง "พยาบาล" ขึ้นให้เลือกชื่อตอนลงทะเบียนและตอนบันทึกงานพยาบาลในสาขาที่ติ๊กไว้ · คนที่ลาออกให้เอาติ๊ก "ใช้อยู่" ออก (ไม่ลบแถว)' : st ? 'แสดงเฉพาะค่าที่คนตั้ง ค่าที่สคริปต์เขียนเองแก้ที่นี่ไม่ได้ · ราคากายภาพตั้งที่หน้ากายภาพ แท็บราคา' : rel ? 'แก้แล้วเห็นในแอประบบยาทันที · ไม่ลบแถว ใช้ "ปิดใช้" แทน · การผูก LINE ของญาติทำผ่านรหัสผูก LINE เหมือนเดิม' : 'ใช้ร่วมทุกสาขา · แก้ชื่อในรายชื่อไม่เปลี่ยนชื่อยาในคำสั่งยาที่บันทึกไว้แล้ว · ไม่ลบแถว ใช้ "ปิดใช้" แทน'}</p>`;
   asRows(); }
 function asRows(){ const el = $('asrows'); if (!el) return; const t = AS.t, I = AS.d.items || [], q = asQ.trim().toLowerCase();
   let L = I.map((x, i) => [x, i]);
   if (t!=='settings'){ if (!asOff) L = L.filter(([x]) => x.Active);
-    if (q) L = L.filter(([x]) => (t==='drugs' ? [x.key, x.DrugName, x.ThaiName, x.OtherNames, x.Category] : [x.Name, x.res, x.room, x.Phone, x.Phone2, x.Relation]).join(' ').toLowerCase().includes(q)); }
+    if (q) L = L.filter(([x]) => (t==='drugs' ? [x.key, x.DrugName, x.ThaiName, x.OtherNames, x.Category] : t==='staff' ? [x.key, x.StaffName, x.Role, x.Branch, asBrTh(x.Branch)] : [x.Name, x.res, x.room, x.Phone, x.Phone2, x.Relation]).join(' ').toLowerCase().includes(q)); }
   const more = L.length > 150; L = L.slice(0, 150);
   el.innerHTML = (L.length ? '' : `<p class="meta" style="margin:14px 16px">ไม่พบรายการ</p>`) + L.map(([x, i]) => {
     const off = t!=='settings' && !x.Active ? ' <small style="color:var(--bad)">· ปิดใช้</small>' : '';
     const [a, b] = t==='drugs' ? [x.DrugName + (x.Strength ? ' ' + x.Strength : ''), [x.key, x.ThaiName, x.Unit, x.Category].filter(Boolean).join(' · ')]
+      : t==='staff' ? [x.StaffName, [x.Role, asBrTh(x.Branch)].filter(Boolean).join(' · ')]
       : t==='relatives' ? [x.Name + (x.line ? ' 💬' : ''), [x.res + (x.room ? ' ห้อง ' + x.room : '') + (x.resActive ? '' : ' (ออกแล้ว)'), x.Relation, x.Phone].filter(Boolean).join(' · ')]
       : [x.desc || x.key, x.key];
     return `<button class="wvb" onclick="asEdit(${i})"><div style="min-width:0">${esc(a)}${off}<div class="meta" style="font-weight:400">${esc(b)}</div></div><span>${t==='settings' ? '<b style="font-size:17px;color:var(--ink)">' + esc(x.value) + '</b>' : '›'}</span></button>`; }).join('') +
     (more ? `<p class="meta" style="margin:10px 16px">แสดง 150 รายการแรก พิมพ์ค้นหาเพื่อหาเพิ่ม</p>` : ''); }
+function asBrTh(b){ return String(b||'').split(/\s*,\s*/).filter(Boolean).map(x=>AS_BR[x]||x).join(', '); }
 function asField(c, v){ const id = 'as_' + c;
+  if (AS.t==='staff' && c==='Branch'){ const on = String(v||'').split(/\s*,\s*/); return `<div style="margin:10px 0"><b>${esc(AS_L[c])}</b>${(AS.d.branches||[]).map(b=>`<label style="display:flex;align-items:center;gap:10px;margin:8px 0"><input type="checkbox" name="as_br" value="${esc(b)}" ${on.includes(b)?'checked':''} style="width:22px;height:22px"> ${esc(AS_BR[b]||b)}</label>`).join('')}</div>`; }
+  if (AS.t==='staff' && c==='Role') return `<div style="margin:10px 0"><b>${esc(AS_L[c])}</b><select id="${id}" class="rxn" style="margin-top:4px">${(AS.d.roles||[]).map(r=>`<option ${r===v?'selected':''}>${esc(r)}</option>`).join('')}</select></div>`;
   if (typeof v === 'boolean') return `<label style="display:flex;align-items:center;gap:10px;margin:12px 0;font-weight:600"><input type="checkbox" id="${id}" ${v?'checked':''} style="width:22px;height:22px"> ${esc(AS_L[c]||c)}</label>`;
   const dl = AS_DL[c] && (AS.d[AS_DL[c]] || []).length ? `<datalist id="dl_${c}">${AS.d[AS_DL[c]].map(o=>`<option value="${esc(o)}">`).join('')}</datalist>` : '';
   const ty = c==='ConsentDate' ? 'date' : c==='Email' ? 'email' : ['CostPrice','SellPrice','ReorderPoint'].includes(c) ? 'text" inputmode="decimal' : 'text';
@@ -1541,7 +1584,8 @@ function asEdit(i){ if (busy) return; const t = AS.t, d = AS.d, x = i >= 0 ? d.i
   } else {
     const blank = {}; d.cols.forEach(c => blank[c] = ['Active','Consent','CentralStock'].includes(c) ? c==='Active' : '');
     const v = x || blank;
-    if (t==='drugs'){ title = x ? x.DrugName : 'เพิ่มยาใหม่ในรายชื่อ'; sub = x ? 'รหัส ' + x.key : 'รหัสยาออกให้อัตโนมัติ'; }
+    if (t==='staff'){ v.Role = v.Role || 'พยาบาล'; title = x ? x.StaffName : 'เพิ่มพนักงาน'; sub = x ? 'รหัส ' + x.key : 'รหัสออกให้อัตโนมัติ'; }
+    else if (t==='drugs'){ title = x ? x.DrugName : 'เพิ่มยาใหม่ในรายชื่อ'; sub = x ? 'รหัส ' + x.key : 'รหัสยาออกให้อัตโนมัติ'; }
     else { title = x ? x.Name : 'เพิ่มญาติ'; sub = x ? x.res + (x.room ? ' · ห้อง ' + x.room : '') : BTH();
       if (!x) body += `<div style="margin:10px 0"><b>ญาติของผู้รับบริการ</b><select id="as_res" class="rxn" style="margin-top:4px"><option value="">— เลือก —</option>${(d.residents||[]).map(r=>`<option value="${esc(r.id)}">${esc(r.name)}${r.room?' · ห้อง '+esc(r.room):''}</option>`).join('')}</select></div>`;
       else body += `<p class="meta">รหัสผูก LINE: <b>${esc(x.linkCode||'-')}</b> · ${x.line ? '💬 ผูก LINE แล้ว' : 'ยังไม่ผูก LINE'}</p>`; }
@@ -1552,15 +1596,18 @@ function asEdit(i){ if (busy) return; const t = AS.t, d = AS.d, x = i >= 0 ? d.i
 async function asSave(){ if (busy) return; const t = AS.t, d = AS.d, x = AS.i >= 0 ? d.items[AS.i] : null, values = {}, data = {};
   if (t==='settings') values.Value = ($('as_Value').value||'').trim();
   else d.cols.forEach(c => { const el = $('as_' + c); if (el) values[c] = el.type==='checkbox' ? el.checked : el.value.trim(); });
+  if (t==='staff') values.Branch = [...document.querySelectorAll('input[name=as_br]:checked')].map(e=>e.value).join(', ');
   try{
     if (t==='drugs' && !values.DrugName) throw new Error('กรุณาใส่ชื่อยา');
     if (t==='relatives' && !values.Name) throw new Error('กรุณาใส่ชื่อญาติ');
+    if (t==='staff' && !values.StaffName) throw new Error('กรุณาใส่ชื่อพนักงาน');
+    if (t==='staff' && !values.Branch) throw new Error('เลือกสาขาอย่างน้อย 1 สาขา');
     if (t==='relatives' && !x){ data.residentId = ($('as_res')||{}).value || ''; if (!data.residentId) throw new Error('กรุณาเลือกผู้รับบริการ'); }
     if (t==='settings' && !values.Value) throw new Error('กรุณาใส่ค่า');
   }catch(e){ $('aserr').innerHTML = `<div class="err">⚠️ ${esc(e.message)}</div>`; window.scrollTo(0,0); return; }
   busy = true; const b = $('asgo'); b.disabled = true; b.textContent = 'กำลังบันทึก…';
   try{ const r = await asApi(t, 'save', Object.assign(data, {key: x ? x.key : '', values})); busy = false;
-    const msg = r.added ? (t==='drugs' ? 'เพิ่มยา ' + values.DrugName + ' (' + r.key + ')' : 'เพิ่มญาติ ' + values.Name + ' · รหัสผูก LINE ' + r.linkCode) : r.changed === 0 ? 'ไม่มีอะไรเปลี่ยน' : 'บันทึก ' + (x.DrugName || x.Name || x.desc || x.key) + ' แล้ว';
+    const msg = r.added ? (t==='drugs' ? 'เพิ่มยา ' + values.DrugName + ' (' + r.key + ')' : t==='staff' ? 'เพิ่มพนักงาน ' + values.StaffName + ' (' + r.key + ')' : 'เพิ่มญาติ ' + values.Name + ' · รหัสผูก LINE ' + r.linkCode) : r.changed === 0 ? 'ไม่มีอะไรเปลี่ยน' : 'บันทึก ' + (x.DrugName || x.StaffName || x.Name || x.desc || x.key) + ' แล้ว';
     nfDone(msg, () => asOpen(t, true));
   }catch(e){ busy = false; b.disabled = false; b.textContent = 'บันทึก'; $('aserr').innerHTML = `<div class="err">⚠️ ${esc(e.message)}</div>`; window.scrollTo(0,0); } }
 </script>
