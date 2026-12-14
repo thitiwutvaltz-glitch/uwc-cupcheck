@@ -37,6 +37,10 @@ main{padding:12px 14px;display:flex;flex-direction:column;gap:12px}
 .sec-h{margin:4px 2px -4px}.sec-h small{margin-left:auto;font-weight:400;color:var(--muted);font-size:13px}
 .list{background:#fff;border-radius:14px;overflow:hidden}
 .row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line);cursor:pointer}
+/* 14/12/2569: แตะแล้วเห็นทันทีว่ากดติด (iPhone ไม่แสดง :active ถ้าไม่มี touchstart ในหน้า) */
+.row,.stat,.btn,.chip,nav.bottom button,.back{-webkit-tap-highlight-color:rgba(29,78,216,.18)}
+html{touch-action:manipulation}
+.row:active,.stat:active{background:#E0E7FF}.btn:active,nav.bottom button:active{filter:brightness(.88)}
 .row:last-child{border-bottom:0}.row .nm{font-size:15.5px;font-weight:500}.row .mt{font-size:12.5px;color:var(--muted);margin-top:1px}
 .chip{font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px;white-space:nowrap;background:#eef1f0;color:var(--muted);border:0;font-family:inherit}
 .chip.ok{background:var(--ok-bg);color:var(--ok)}.chip.warn{background:var(--warn-bg);color:var(--warn)}.chip.bad{background:var(--bad-bg);color:var(--bad)}.chip.pri{background:var(--pri-2);color:var(--pri)}.chip.teal{background:var(--teal-bg);color:var(--teal)}
@@ -250,6 +254,15 @@ let READY; const READYP = new Promise(r => READY = r);
 let STAGE = 'โหลดระบบ LINE'; const PEND = {}; let PSEQ = 0;
 /* ข้อผิดพลาดในหน้า (เช่นวาดหน้าไม่ได้) แสดงใต้ตัวหมุนด้วย ไม่ใช่หมุนเงียบ ๆ */
 let LASTERR = '';
+document.addEventListener('touchstart', () => {}, {passive: true});
+/* ตัวบันทึกหน้าค้าง: ถ้าหน้าไม่ตอบเกิน 1 วิ (ขณะเปิดอยู่บนจอ) จดไว้ในเครื่อง 10 ครั้งล่าสุด ดูได้ที่ เพิ่มเติม */
+let FZT = Date.now();
+document.addEventListener('visibilitychange', () => { FZT = Date.now(); });
+setInterval(() => {
+  const n = Date.now(), gap = n - FZT - 250; FZT = n;
+  if (gap < 1000 || document.visibilityState !== 'visible') return;
+  try{ const a = JSON.parse(localStorage.getItem(LSP+'freeze') || '[]'); a.unshift({at: new Date(n).toLocaleTimeString('th-TH',{hour12:false}), s: +(gap/1000).toFixed(1), tab: TAB, pend: Object.values(PEND).map(x=>x.a).join(',')}); localStorage.setItem(LSP+'freeze', JSON.stringify(a.slice(0,10))); }catch(e){}
+}, 250);
 window.addEventListener('error', e => { LASTERR = (e && e.message) || 'error'; });
 window.addEventListener('unhandledrejection', e => { const r = e && e.reason; LASTERR = (r && r.message) || String(r || 'error'); });
 { const c0 = document.querySelector('#app .center'); if (c0) c0.dataset.t = performance.timeOrigin || Date.now(); }
@@ -729,6 +742,7 @@ function renderMore(){
       ${it('📷','รูปแผล','openPhotos()','รูปจากบันทึกหัตถการ 30 วัน')}
       ${it('👩‍⚕️','รายชื่อพยาบาล','openNurses()')}
     </div>
+    ${(() => { let a = []; try{ a = JSON.parse(localStorage.getItem(LSP+'freeze') || '[]'); }catch(e){} return a.length ? `<div class="meta" style="margin-top:10px;font-size:12px">หน้าค้างล่าสุด: ${a.map(x=>esc(`${x.at} ${x.s} วิ (${x.tab||'-'}${x.pend?' · '+x.pend:''})`)).join(' · ')}</div>` : ''; })()}
     ${money() ? `<div class="sec-h">สำหรับ CS และแอดมิน</div><div class="list">
       ${it('💰','คิดเงิน','go(\'bill\')','ยอดค่าบริการตามช่วงวันที่')}
       ${it('📄','รายงาน Excel','go(\'excel\')')}
