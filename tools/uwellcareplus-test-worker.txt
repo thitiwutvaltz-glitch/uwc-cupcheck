@@ -29,7 +29,9 @@ const CONFIG = {
   app: `window.APP_CONFIG = { LIFF_ID: '${SHARED_LIFF}', LIFF_URL: '${liffUrl('')}' }; ${common('')}`,
   med: `window.CUPCHECK_CONFIG = { LIFF_ID: '${SHARED_LIFF}', API_URL: '${MED_API}' }; ${common('med')}`,
   physio: `window.PHYSIO_CONFIG = { LIFF_ID: '${SHARED_LIFF}', API_URL: '${PHYSIO_API}', PROXY: '/physio/api' }; ${common('physio')}`,
-  proc: `window.PROC_CONFIG = { LIFF_ID: '${SHARED_LIFF}', API_URL: '${PROC_API}' }; ${common('proc')}`,
+  // 14/12/69 (TEST experiment): proc talks to its API through this worker (same origin) instead of script.google.com directly;
+  // on iPhone LINE the page froze until script.google.com answered (event log, PR #60).
+  proc: `window.PROC_CONFIG = { LIFF_ID: '${SHARED_LIFF}', API_URL: '/proc/api' }; ${common('proc')}`,
   supply: `window.SUPPLY_CONFIG = { LIFF_ID: '${SHARED_LIFF}', API_URL: '${SUPPLY_API}' }; ${common('supply')}`,
   feed: `window.FEED_CONFIG = { LIFF_ID: '${SHARED_LIFF}', API_URL: '${FEED_API}', ME_API: '/feed/api' }; ${common('feed')}`,
 };
@@ -192,6 +194,16 @@ async function phbWarm(b, ctx) {
   const t = await phbFetch(b.idToken, br);
   return t ? new Response(t, { headers: { ...SAFE, 'content-type': 'application/json; charset=utf-8' } }) : jres({ ok: false, error: 'เชื่อมต่อระบบไม่ได้ ลองใหม่อีกครั้ง' }, 502);
 }
+// ---- /proc/api: plain pass-through to the Proc API (same origin for the page; nothing kept) ----
+async function procApi(request) {
+  if (request.method !== 'POST') return new Response(JSON.stringify({ ok: false, error: 'POST only' }), { status: 405, headers: { ...SAFE, 'content-type': 'application/json; charset=utf-8' } });
+  try {
+    const r = await fetch(PROC_API, { method: 'POST', body: await request.text(), headers: { 'content-type': 'text/plain;charset=utf-8' }, redirect: 'follow' });
+    return new Response(await r.text(), { status: 200, headers: { ...SAFE, 'content-type': 'application/json; charset=utf-8' } });
+  } catch (e) {
+    return new Response(JSON.stringify({ ok: false, error: 'เชื่อมต่อระบบไม่ได้ ลองใหม่อีกครั้ง' }), { status: 502, headers: { ...SAFE, 'content-type': 'application/json; charset=utf-8' } });
+  }
+}
 async function physioApi(request, ctx) {
   if (request.method !== 'POST') return jres({ ok: false, error: 'POST only' }, 405);
   let raw = '', b = {};
@@ -250,6 +262,7 @@ export default {
     if (p === '/core/api') return coreApi(request, ctx);
     if (p === '/feed/api') return feedApi(request);
     if (p === '/physio/api') return physioApi(request, ctx);
+    if (p === '/proc/api' || p === '/app/proc/api') return procApi(request);
     if (p === '/' && url.searchParams.has('liff.state')) return Response.redirect(url.origin + '/app/' + url.search, 302);
     if (p === '/') return new Response(LANDING, { headers: { ...SAFE, 'content-type': 'text/html; charset=utf-8' } });
     if (p === '/app') return Response.redirect(url.origin + '/app/' + url.search, 301);
