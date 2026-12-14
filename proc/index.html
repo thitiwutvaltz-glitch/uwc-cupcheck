@@ -416,7 +416,7 @@ function showOpenInLine(mobile){
   const url = uwcLineUrl(C.LIFF_ID);
   $('app').innerHTML = head('หัตถการ U Well Care', '', '', true) + `<main><div class="card"><h2>เปิดผ่านแอป LINE</h2><p style="margin:0;line-height:1.6">${mobile ? 'หน้านี้เปิดอยู่นอกแอป LINE กดปุ่มด้านล่างเพื่อเปิดในแอป LINE แล้วระบบจะเข้าให้เอง' : 'ยังเข้าสู่ระบบ LINE ไม่สำเร็จ กดเปิดในแอป LINE หรือลองเข้าสู่ระบบอีกครั้ง'}</p></div>
   <a class="btn" href="${url}">เปิดในแอป LINE</a>
-  ${mobile ? '<p style="margin:14px 0 0;font-size:14px;color:#64748B;line-height:1.6;text-align:center">ถ้ากดแล้วไม่เข้า ให้เปิดลิงก์นี้จากแชท LINE แทน</p>' : `<button class="btn ghost" onclick="lsSet(LSP+'login_try',String(Date.now()));liff.login({redirectUri:location.origin+location.pathname})">เข้าสู่ระบบ LINE ในเบราว์เซอร์นี้</button>`}</main>`;
+  ${mobile ? '<p style="margin:14px 0 0;font-size:14px;color:#64748B;line-height:1.6;text-align:center">ถ้ากดแล้วไม่เข้า ให้เปิดลิงก์นี้จากแชท LINE แทน</p>' : ''}${`<button class="btn ghost" onclick="lsSet(LSP+'login_try',String(Date.now()));liff.login({redirectUri:location.origin+location.pathname})">เข้าสู่ระบบ LINE ในเบราว์เซอร์นี้</button>`}</main>`;
 }
 function showPending(){
   $('app').innerHTML = head('หัตถการ U Well Care', '', '', true) + `<main><div class="card"><h2>⏳ รอแอดมินอนุมัติ</h2><p style="margin:0;line-height:1.6">บัญชี LINE <b>${esc(ME.name)}</b> ส่งคำขอใช้ระบบหัตถการแล้ว<br>พยาบาลที่ใช้ระบบยาอยู่แล้วจะเข้าได้เลย ถ้ายังเข้าไม่ได้ให้แจ้งแอดมิน แล้วกดปุ่มด้านล่าง</p></div><button class="btn" onclick="location.reload()">ตรวจสถานะอีกครั้ง</button></main>`;
