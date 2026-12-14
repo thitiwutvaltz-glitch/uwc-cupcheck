@@ -313,7 +313,7 @@ export default {
     if (p === '/core/api') return coreApi(request, ctx);
     if (p === '/feed/api') return feedApi(request);
     if (p === '/physio/api') return physioApi(request, ctx);
-    if (p === '/proc/api') return procApi(request, ctx);
+    if (p === '/proc/api' || p === '/app/proc/api') return procApi(request, ctx);
     if (p === '/' && url.searchParams.has('liff.state')) return Response.redirect(url.origin + '/app/' + url.search, 302);
     if (p === '/') return new Response(LANDING, { headers: { ...SAFE, 'content-type': 'text/html; charset=utf-8' } });
     if (p === '/app') return Response.redirect(url.origin + '/app/' + url.search, 301);
