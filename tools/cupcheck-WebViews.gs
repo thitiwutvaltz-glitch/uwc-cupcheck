@@ -12,7 +12,7 @@ var WV_LIST = [
   ['watch','ยาที่ต้องระวังพิเศษ (M12)','งานยา'],
   ['bedside','ยาหัวเตียง','งานยา'],
   ['recvWeek','รับยาเข้าสัปดาห์นี้','งานยา'],
-  ['recvHist','ประวัติรับยา (ย้อนหลัง 30 / 90 วัน)','งานยา'],
+  ['recvHist','ประวัติรับยา (ย้อนหลังสูงสุด 1 ปี)','งานยา'],
   ['adl','ADL ถึงรอบ (M01)','งานพยาบาล'],
   ['lost','แจ้งยาหาย / งดยา (M05)','แอดมิน'],
   ['purchases','ซื้อยาให้คนไข้ (M06)','แอดมิน'],
@@ -75,15 +75,15 @@ var WV_FN = {
   recvWeek: function(){ var R = wvRes_(), M = wvMeds_(), d = new Date(); d.setDate(d.getDate() - ((d.getDay()+6)%7)); var from = Utilities.formatDate(d, TZ, 'yyyy-MM-dd');
     return wvSortDesc_(tableC_('Transactions').rows.filter(function(r){ return wvBr_(r.Branch) && r.Type==='รับเข้า' && Number(r.Qty) > 0 && wvD_(r.DateTime) >= from; })
       .map(function(r){ var o = wvT_(r), re = R[r.ResidentID]||{}; o.res = re.Name; o.room = re.Room; o.drug = wvDrug_(M[r.MedID]); return o; }), 'at'); },
-  // ประวัติรับยา (เพิ่ม 12/12/2569): รับเข้า + รายการที่ยกเลิก ทั้งสาขา ย้อนหลัง 30 หรือ 90 วัน พร้อมชื่อคนรับและรูปตอนรับ
-  recvHist: function(req){ var days = Number(req && req.days) === 90 ? 90 : 30, R = wvRes_(), M = wvMeds_();
+  // ประวัติรับยา (เพิ่ม 12/12/2569): รับเข้า + รายการที่ยกเลิก ทั้งสาขา ย้อนหลัง 30/90/180/365 วัน (ขยาย 14/12/2569) พร้อมชื่อคนรับและรูปตอนรับ
+  recvHist: function(req){ var days = [30,90,180,365].indexOf(Number(req && req.days)) >= 0 ? Number(req.days) : 30, R = wvRes_(), M = wvMeds_();
     var from = Utilities.formatDate(new Date(Date.now() - days*864e5), TZ, 'yyyy-MM-dd'), cx = (typeof RX_CANCEL_TYPE !== 'undefined') ? RX_CANCEL_TYPE : 'ยกเลิก (รับผิด)';
     var bph = {}; tableC_('ReceiveBatch').rows.forEach(function(b){ if (b.Photo) (bph[b.BatchID] = bph[b.BatchID] || []).push(String(b.Photo)); });
     tableC_('ReceivePhoto').rows.forEach(function(p){ if (p.Photo) (bph[p.BatchID] = bph[p.BatchID] || []).push(String(p.Photo)); });
     var out = tableC_('Transactions').rows.filter(function(r){ return wvBr_(r.Branch) && (r.Type==='รับเข้า' || r.Type===cx) && wvD_(r.DateTime) >= from; })
       .map(function(r){ var re = R[r.ResidentID]||{}, at = wvDT_(r.DateTime); return {id:r.TxnID, at:at, date:at.slice(0,10), res:re.Name||r.ResidentID, room:re.Room, drug:wvDrug_(M[r.MedID])||r.MedID, qty:r.Qty, by:r.StaffName, cancelled:r.Type===cx,
         photos:(r.Photo ? [String(r.Photo)] : []).concat(r.BatchID && bph[r.BatchID] ? bph[r.BatchID] : [])}; });
-    return wvSortDesc_(out, 'at').slice(0, 2000); },
+    return wvSortDesc_(out, 'at').slice(0, 6000); },
   adl: function(){ var last = {}, today = today_();
     table_('ADL_Assessments').rows.forEach(function(r){ var d = wvD_(r.AssessDate); if (!last[r.ResidentID] || d > last[r.ResidentID].d) last[r.ResidentID] = {d:d, score:r.TotalScore, group:r.ADLGroup}; });
     var soon = Utilities.formatDate(new Date(Date.now() + 14*864e5), TZ, 'yyyy-MM-dd');
