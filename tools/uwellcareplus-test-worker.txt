@@ -29,7 +29,7 @@ const CONFIG = {
   app: `window.APP_CONFIG = { LIFF_ID: '${SHARED_LIFF}', LIFF_URL: '${liffUrl('')}' }; ${common('')}`,
   med: `window.CUPCHECK_CONFIG = { LIFF_ID: '${SHARED_LIFF}', API_URL: '${MED_API}' }; ${common('med')}`,
   physio: `window.PHYSIO_CONFIG = { LIFF_ID: '${SHARED_LIFF}', API_URL: '${PHYSIO_API}', PROXY: '/physio/api' }; ${common('physio')}`,
-  proc: `window.PROC_CONFIG = { LIFF_ID: '${SHARED_LIFF}', API_URL: '${PROC_API}' }; ${common('proc')}`,
+  proc: `window.PROC_CONFIG = { LIFF_ID: '${SHARED_LIFF}', API_URL: '${PROC_API}', PROXY: '/proc/api' }; ${common('proc')}`,
   supply: `window.SUPPLY_CONFIG = { LIFF_ID: '${SHARED_LIFF}', API_URL: '${SUPPLY_API}' }; ${common('supply')}`,
   feed: `window.FEED_CONFIG = { LIFF_ID: '${SHARED_LIFF}', API_URL: '${FEED_API}', ME_API: '/feed/api' }; ${common('feed')}`,
 };
@@ -238,6 +238,69 @@ async function physioApi(request, ctx) {
   return jres(b.warm ? { ok: !!j.ok, warm: 'new', error: j.ok ? undefined : j.error } : j);
 }
 
+// ---- /proc/api: the Procedures page's calls go through here (14/12/2569) ----
+// Like physio: ONE shared copy per patient page (prs/...), so a patient someone already opened opens at once for every approved
+// account of that patient's branch with the same role (fees differ by role). Given only when the page asks (cached=1; none -> {miss:true});
+// the page always asks for fresh data right after. A save for a patient marks every copy of that patient old (prg/... stamp).
+const PR_KEEP_S = 3 * 24 * 3600;
+const PR_WRITE_PT = { saveVisit: 1, editItem: 1, saveRound: 1, saveDocPatient: 1 };
+const prMe = (sub) => 'prm/' + sub;
+const prShared = async (role, key) => 'prs/' + (await sha(String(role || '') + '|' + String(key || ''))).slice(0, 40);
+const prGen = async (key) => 'prg/' + (await sha(String(key || ''))).slice(0, 40);
+async function prMayShare(sub, key) {
+  const c = await cGet(prMe(sub));
+  const m = c && c.j;
+  const br = phBranch(key);
+  return m && m.status === 'approved' && br && Array.isArray(m.branches) && m.branches.indexOf(br) >= 0 ? m : null;
+}
+async function procApi(request, ctx) {
+  if (request.method !== 'POST') return jres({ ok: false, error: 'POST only' }, 405);
+  let raw = '', b = {};
+  try { raw = await request.text(); b = JSON.parse(raw); } catch (e) { return jres({ ok: false, error: 'bad request' }, 400); }
+  const fwdText = async (body) => {
+    try { const r = await fetch(PROC_API, { method: 'POST', body, redirect: 'follow' }); return await r.text(); } catch (e) { return null; }
+  };
+  const fail = () => jres({ ok: false, error: 'เชื่อมต่อระบบไม่ได้ ลองใหม่อีกครั้ง' }, 502);
+  const pass = (t) => new Response(t, { headers: { ...SAFE, 'content-type': 'application/json; charset=utf-8' } });
+  const isPt = b.action === 'patient' && b.key;
+  if (isPt && b.cached) {
+    const who = await verifyLine(b.idToken);
+    const m = who && (await prMayShare(who.sub, b.key));
+    if (m) {
+      const s = await cGet(await prShared(m.role, b.key));
+      const g = await cGet(await prGen(b.key));
+      if (s && s.j && (!g || s.t > g.t)) return jres(Object.assign({}, s.j, { cached: true, cachedAt: s.t, shared: true }));
+    }
+    return jres({ ok: true, miss: true });
+  }
+  if (b.action === 'me' || isPt) {
+    const t0 = Date.now();
+    const t = await fwdText(raw);
+    if (t === null) return fail();
+    let j = null; try { j = JSON.parse(t); } catch (e) { return pass(t); }
+    const keep = (async () => {
+      const who = await verifyLine(b.idToken);
+      if (!who) return;
+      if (b.action === 'me') {
+        if (j.ok && j.status === 'approved') await cPut(prMe(who.sub), { t: Date.now(), j: { status: j.status, role: j.role, branches: j.branches } }, PR_KEEP_S);
+        else await cDel(prMe(who.sub));
+        return;
+      }
+      if (!j.ok) return;
+      const m = await prMayShare(who.sub, b.key);
+      if (m) await cPut(await prShared(m.role, b.key), { t: t0, j }, PR_KEEP_S);
+    })();
+    if (ctx) ctx.waitUntil(keep); else await keep;
+    return pass(t);
+  }
+  const t = await fwdText(raw);
+  if (t === null) return fail();
+  const pk = PR_WRITE_PT[b.action] === 1 ? (b.patient || '') : '';
+  let ok = false; try { ok = !!JSON.parse(t).ok; } catch (e) {}
+  if (pk && ok) await cPut(await prGen(pk), { t: Date.now() }, PR_KEEP_S);
+  return pass(t);
+}
+
 const LANDING = `<!DOCTYPE html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>U Well Care · ทดสอบ</title></head>
 <body style="font-family:system-ui,sans-serif;max-width:420px;margin:12vh auto;padding:0 18px;color:#1c2421"><h2>🧪 ลิงก์ทดสอบ U Well Care</h2>
 <p style="color:#4B5551;line-height:1.6">หน้านี้เป็นชุดทดสอบ ยังไม่ใช่ระบบจริง</p>
@@ -250,6 +313,7 @@ export default {
     if (p === '/core/api') return coreApi(request, ctx);
     if (p === '/feed/api') return feedApi(request);
     if (p === '/physio/api') return physioApi(request, ctx);
+    if (p === '/proc/api') return procApi(request, ctx);
     if (p === '/' && url.searchParams.has('liff.state')) return Response.redirect(url.origin + '/app/' + url.search, 302);
     if (p === '/') return new Response(LANDING, { headers: { ...SAFE, 'content-type': 'text/html; charset=utf-8' } });
     if (p === '/app') return Response.redirect(url.origin + '/app/' + url.search, 301);

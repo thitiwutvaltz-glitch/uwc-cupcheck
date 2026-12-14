@@ -310,7 +310,7 @@ async function api(action, data){
     /* เน็ตค้างโดยไม่ตอบ: ตัดเมื่อครบเวลา แทนที่จะหมุนค้างไปเรื่อย ๆ */
     const ac = new AbortController(), tm = setTimeout(() => ac.abort(), wait);
     const pk = ++PSEQ; PEND[pk] = {a: action, t: Date.now()};
-    try{ const r = await fetch(C.API_URL, {method:'POST', body, signal: ac.signal}); const tx = await r.text(), tj = performance.now(); j = JSON.parse(tx); { const d = performance.now() - tj; if (d > 150) dlog(`แปลงข้อมูล ${action} ${Math.round(tx.length/1024)}KB ${Math.round(d)}ms`); } clearTimeout(tm); delete PEND[pk]; break; }
+    try{ const r = await fetch(C.PROXY || C.API_URL, {method:'POST', body, signal: ac.signal}); const tx = await r.text(), tj = performance.now(); j = JSON.parse(tx); { const d = performance.now() - tj; if (d > 150) dlog(`แปลงข้อมูล ${action} ${Math.round(tx.length/1024)}KB ${Math.round(d)}ms`); } clearTimeout(tm); delete PEND[pk]; break; }
     catch(e){ clearTimeout(tm); delete PEND[pk]; if (READ && e && e.name === 'AbortError') throw new Error('ระบบตอบช้ากว่าปกติ กรุณาลองใหม่อีกครั้ง'); if (n === tries) throw new Error('เชื่อมต่อระบบไม่ได้ ข้อมูลที่กรอกยังอยู่ กดบันทึกอีกครั้งได้เลย'); await new Promise(res => setTimeout(res, 1500 * n)); }
   }
   if (!j.ok){
@@ -652,7 +652,14 @@ async function openPatient(key){
   $('app').innerHTML = head(esc(p.name), esc([p.zone?'Zone '+p.zone:'', p.uwc].filter(Boolean).join(' · ')), `go('${TAB}')`) + `<main id="pm"><div class="center"><div class="spin"></div></div></main>`;
   CURP = key;
   if (PCACHE[key] && Date.now() - PCACHE[key].at < 60000){ drawPatient(key, PCACHE[key]); return; }
-  await swr('p_' + key, () => api('patient', {key}), r => { PCACHE[key] = Object.assign({}, r, {at: Date.now()}); drawPatient(key, r); },
+  /* 14/12/2569: ไม่มีข้อมูลในเครื่อง → ขอสำเนาที่ Cloudflare เก็บไว้ (มีคนเปิดคนไข้นี้แล้ว) วาดทันที พร้อมกับขอข้อมูลสดคู่กันไป */
+  const fresh = api('patient', {key}); fresh.catch(()=>{});
+  if (C.PROXY && !lsGet(viewKey('p_' + key))){
+    try{ const k = await api('patient', {key, cached: 1});
+      if (k && !k.miss && Array.isArray(k.items) && $('pm') && CURP === key && !PCACHE[key]){ delete k.cached; delete k.cachedAt; delete k.shared; PCACHE[key] = Object.assign({}, k, {at: 0}); drawPatient(key, k); dlog('คนไข้จากสำเนา Cloudflare'); }
+    }catch(e){}
+  }
+  await swr('p_' + key, () => fresh, r => { PCACHE[key] = Object.assign({}, r, {at: Date.now()}); drawPatient(key, r); },
     () => $('pm') && CURP === key, e => { $('pm').innerHTML = errHtml(e); });
 }
 function drawPatient(key, r){
@@ -697,7 +704,7 @@ function drawEdit(){
 async function editPhoto(s){ s = Math.min(s, F.photos.length); try{ toast('กำลังส่งรูป…'); const p = await uploadPhoto('log', F.id, s+1); if (p){ F.photos[s] = p; saveDraft(); drawEdit(); } }catch(e){ toast(e.message); } }
 async function saveEdit(){
   const b = $('fsave'); b.disabled = true; b.textContent = 'กำลังบันทึก…';
-  try{ await api('editItem', {id:F.id, qty:F.qty, rel:F.rel, charge:F.charge, note:F.note, photos:F.photos}); const k = F.patient; clearDraft(); F = null; delete PCACHE[k]; dropView('p_' + k); DATA && (DATA.at = 0); dropBoot(); toast('แก้ไขแล้ว'); openPatient(k); }
+  try{ await api('editItem', {id:F.id, patient:F.patient, qty:F.qty, rel:F.rel, charge:F.charge, note:F.note, photos:F.photos}); const k = F.patient; clearDraft(); F = null; delete PCACHE[k]; dropView('p_' + k); DATA && (DATA.at = 0); dropBoot(); toast('แก้ไขแล้ว'); openPatient(k); }
   catch(e){ $('ferr').innerHTML = errHtml(e); b.disabled = false; b.textContent = 'บันทึกการแก้ไข'; }
 }
 
