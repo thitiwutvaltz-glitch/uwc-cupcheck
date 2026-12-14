@@ -1583,7 +1583,7 @@ async function asSave(){ if (busy) return; const t = AS.t, d = AS.d, x = AS.i >=
     if (t==='settings' && !values.Value) throw new Error('กรุณาใส่ค่า');
   }catch(e){ $('aserr').innerHTML = `<div class="err">⚠️ ${esc(e.message)}</div>`; window.scrollTo(0,0); return; }
   busy = true; const b = $('asgo'); b.disabled = true; b.textContent = 'กำลังบันทึก…';
-  try{ const r = await asApi(t, 'save', Object.assign(data, {key: x ? x.key : '', values})); busy = false;
+  try{ const r = await asApi(t, 'save', Object.assign(data, {rk: x ? x.key : '', values})); // rk ไม่ใช่ key: ช่อง key ในคำขอ = รหัสลิงก์แอป ทำให้ระบบตอบ "ลิงก์ไม่ถูกต้อง" busy = false;
     const msg = r.added ? (t==='drugs' ? 'เพิ่มยา ' + values.DrugName + ' (' + r.key + ')' : t==='staff' ? 'เพิ่มพนักงาน ' + values.StaffName + ' (' + r.key + ')' : 'เพิ่มญาติ ' + values.Name + ' · รหัสผูก LINE ' + r.linkCode) : r.changed === 0 ? 'ไม่มีอะไรเปลี่ยน' : 'บันทึก ' + (x.DrugName || x.StaffName || x.Name || x.desc || x.key) + ' แล้ว';
     nfDone(msg, () => asOpen(t, true));
   }catch(e){ busy = false; b.disabled = false; b.textContent = 'บันทึก'; $('aserr').innerHTML = `<div class="err">⚠️ ${esc(e.message)}</div>`; window.scrollTo(0,0); } }
