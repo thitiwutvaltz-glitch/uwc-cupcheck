@@ -258,7 +258,14 @@ document.addEventListener('touchstart', () => {}, {passive: true});
    จด: หน้าค้าง > 0.7 วิ, แตะแล้วหน้ารับช้า > 0.3 วิ, อ่าน/เขียนที่เก็บในเครื่องช้า > 0.15 วิ, คำขอเน็ตนาน > 3 วิ หรือล้ม, ซ่อน/กลับมา */
 const DIAG = (() => { try{ return JSON.parse(Storage.prototype.getItem.call(localStorage, LSP+'diag') || '[]'); }catch(e){ return []; } })();
 const _lsg = Storage.prototype.getItem, _lss = Storage.prototype.setItem;
+/* 14/12/2569 16:xx: ส่งบันทึกเหตุการณ์ไปที่ Cloudflare ด้วย (เฉพาะเว็บทดสอบที่มี C.PROXY) เพราะตอนเครื่องค้างกดเข้าเมนูเพิ่มเติมไม่ได้
+   ส่งแบบ sendBeacon ทุก 5 วิ และตอนออกจากหน้า ไม่มีชื่อคนไข้ มีแค่เวลา/ชื่อคำขอ */
+const RLOG = [], RLID = Math.random().toString(36).slice(2, 8);
+function rlog(s){ if (C.PROXY && RLOG.length < 200) RLOG.push(Math.round(performance.now()) + ' ' + s); }
+function rflush(){ if (!RLOG.length || !navigator.sendBeacon) return; try{ navigator.sendBeacon('/proc/log', JSON.stringify({id: RLID, ua: navigator.userAgent.slice(0, 160), l: RLOG.splice(0)})); }catch(e){} }
+if (C.PROXY){ setInterval(rflush, 5000); addEventListener('pagehide', rflush); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') rflush(); }); }
 function dlog(s){
+  rlog(s);
   DIAG.push(new Date().toLocaleTimeString('th-TH',{hour12:false}) + ' ' + s); while (DIAG.length > 40) DIAG.shift();
   try{ _lss.call(localStorage, LSP+'diag', JSON.stringify(DIAG)); }catch(e){}
 }
@@ -267,7 +274,9 @@ Storage.prototype.setItem = function(k, v){ const t = performance.now(); try{ re
 { const _f = window.fetch; window.fetch = function(u, o){
   const t = performance.now(); let a = ''; try{ a = JSON.parse((o && o.body) || '{}').action || ''; }catch(e){}
   const id = String(u).split('/')[2].split('.')[0] + (a ? ':' + a : '');
-  return _f.apply(this, arguments).then(r => { const d = performance.now() - t; if (d > 3000) dlog(`เน็ต ${id} ${Math.round(d)}ms`); return r; },
+  if (String(u).indexOf('/proc/log') >= 0) return _f.apply(this, arguments);
+  rlog(`ส่ง ${id}`);
+  return _f.apply(this, arguments).then(r => { const d = performance.now() - t; if (d > 3000) dlog(`เน็ต ${id} ${Math.round(d)}ms`); else rlog(`ได้ ${id} ${Math.round(d)}ms`); return r; },
     e => { dlog(`เน็ต ${id} ล้ม ${Math.round(performance.now() - t)}ms ${e && e.name || ''}`); throw e; });
 }; }
 document.addEventListener('touchstart', e => { const d = performance.now() - e.timeStamp; if (d > 300) dlog(`แตะแล้วหน้ารับช้า ${Math.round(d)}ms`); }, {passive: true, capture: true});
