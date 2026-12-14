@@ -12,7 +12,7 @@ const LINE_CHANNEL = '2012605928';
 const SUPPLY_API = 'https://script.google.com/macros/s/AKfycbxVSffX7WHe8CHCtkd9b1Ii67IT-FLxe27dKW4wzSZRYmy3Eo9zm6-rChrt8Ua7uLux/exec';
 const PHYSIO_API = 'https://script.google.com/macros/s/AKfycbxTL_wM2s0n5cgOcTUwnzT0uDdV5BIwd9Wkm02AOt8steDxrl_qsf0PQCeZLNcjfPJa/exec'; // Physio API TEST deployment (Version 9: + branchPages, 14/12/69). Live stays on Version 8.
 const PROC_API = 'https://script.google.com/macros/s/AKfycbz5nAoliKL3jyw6qjUFazDjGPfjjBsBsujKQXsPG3_gmxiN73q43FfVqgAC97Y-oL0I/exec';
-const MED_API = 'https://script.google.com/macros/s/AKfycbxwvHNg8V5eOIS6ChueHOyggEq8qR28GnWPHbJpxdhTkKRgHnhy5Vom-62AjpxO5yuJcg/exec'; // 14/12/69: CupCheck deployment B, the same one the live site uses (v40). Test deployment C was still v36, too old for the current med page.
+const MED_API = 'https://script.google.com/macros/s/AKfycbzEbYKKEVyCd1DSBOeQ4U9jaw6-7E_1WMpCbqj9jdx5UrothrWhs8IpsxD_40pnrDdbyg/exec'; // 14/12/69 10:xx: CupCheck deployment C = v41 (today-only cup list, TEST). Live stays on B v40. Before: B (test worker 31c99201).
 const FEED_API = 'https://script.google.com/macros/s/AKfycbxXBgE2VyVepvo8bMj0PJfuS-3OuqC1MIMyTPbqGUl-_zrnJN8KfUi_mB35ANCu7GGY/exec';
 const CORE_API = '/core/api';
 
