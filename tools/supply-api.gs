@@ -74,7 +74,7 @@ var ACTIONS = {
   boot: boot_, slips: slips_, slipSet: slipSet_,
   withdraw: withdraw_, withdrawals: withdrawals_, multi: multi_,
   receive: receive_, receipts: receipts_,
-  stock: stock_, stockAll: stockAll_, count: count_, adjust: adjust_,
+  stock: stock_, stockAll: stockAll_, count: count_, adjust: adjust_, hist: hist_,
   transfers: transfers_, trNew: trNew_, trPay: trPay_, trPhoto: trPhoto_, trRecv: trRecv_,
   charges: charges_, chgAdd: chgAdd_, chgBill: chgBill_,
   repairs: repairs_, repAdd: repAdd_, repSet: repSet_,
@@ -646,6 +646,39 @@ function adjust_(b, u) {
       return { id: cid };
     });
   });
+}
+
+/* ประวัติการนับสต็อก (บันทึกนับ) และ ปรับยอด/โอน/คืน (ปรับยอด) ของคลังนี้ เหมือนเมนู "บันทึกนับสต็อก" และ "ปรับยอด / โอน / คืนของ" ในแอป (15/12/2569)
+   kind = 'count' | 'adj' · days 30 / 90 / 365 · โอนจากคลังอื่นเข้ามาคลังนี้แสดงด้วย (in: true) */
+function hist_(b, u) {
+  var store = String(b.store || ''); needStore_(u, store);
+  var kind = b.kind === 'adj' ? 'adj' : 'count', days = [30, 90, 365].indexOf(num_(b.days)) >= 0 ? num_(b.days) : 30;
+  var from = addDays_(today_(), -days), im = itemMap_(), out = [];
+  if (kind === 'count') {
+    ctable_(T.cnt).rows.forEach(function (r) {
+      if (storeOf_(r['คลัง']) !== store) return;
+      var d = dayOf_(r['วันที่']); if (!d || d < from) return;
+      var it = im[String(r.Item_ID).trim()] || {};
+      out.push({ id: String(r.Count_ID), day: d, item: String(r.Item_ID), name: it.name || String(r.Item_ID), unit: it.unit || '',
+        qty: r['นับได้'] === '' ? '' : num_(r['นับได้']), big: r['นับหน่วยใหญ่'] === '' ? '' : num_(r['นับหน่วยใหญ่']), bigUnit: it.big || '',
+        sub: r['นับหน่วยย่อย'] === '' || r['นับหน่วยย่อย'] == null ? '' : num_(r['นับหน่วยย่อย']), subUnit: it.sub || '',
+        sys: r['ยอดในระบบ'] === '' ? '' : num_(r['ยอดในระบบ']), diff: r['ส่วนต่าง'] === '' ? '' : num_(r['ส่วนต่าง']),
+        status: String(r['สถานะ'] || '').trim(), by: String(r['ผู้นับ'] || '') });
+    });
+  } else {
+    ctable_(T.adj).rows.forEach(function (r) {
+      var st = storeOf_(r['คลัง']), dst = storeOf_(r['คลังปลายทาง']);
+      if (st !== store && dst !== store) return;
+      var d = dayOf_(r['วันที่']); if (!d || d < from) return;
+      var it = im[String(r.Item_ID).trim()] || {}, ty = String(r['ประเภท'] || '').trim(), q = num_(r['จำนวน']);
+      var inc = st === store ? ((ty === 'พบของเพิ่ม' || ty === 'ปรับจากการนับ') ? q : -q) : q;
+      out.push({ id: String(r.Adj_ID), day: d, item: String(r.Item_ID), name: it.name || String(r.Item_ID), unit: it.unit || '',
+        type: ty, qty: q, change: Math.round(inc * 100) / 100, store: st, dest: dst, in: st !== store,
+        note: String(r['หมายเหตุ'] || ''), by: String(r['ผู้บันทึก'] || '') });
+    });
+  }
+  out.sort(function (a, c) { return a.day === c.day ? (a.id < c.id ? 1 : -1) : (a.day < c.day ? 1 : -1); });
+  return { kind: kind, days: days, store: store, list: out.slice(0, 3000), more: out.length > 3000 };
 }
 
 /* ---------------- ใบขอของจากส่วนกลาง (พระราม 3 -> สาขา) ---------------- */
