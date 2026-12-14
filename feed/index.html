@@ -165,6 +165,7 @@ header{background:var(--grad);border-bottom:0;box-shadow:0 4px 16px rgba(167,139
 .wh{background:linear-gradient(90deg,#F0F9FF,#F5F3FF)}
 .toast{background:#6D28D9}
 .rt2 .i,.pl .i{width:1em;height:1em}
+body.ro .rw{display:none!important}
 </style></head>
 <body>
 <header><div class="uwcfeed" style="max-width:1240px;margin:0 auto;padding:8px 16px 0"><div class="uwcsys-slot" data-cur="feed" data-cls="light"></div></div><div class="hd"><div class="logo"><svg width="30" height="30" viewBox="0 0 32 32"><defs><linearGradient id="ug" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#A78BFA"/><stop offset="1" stop-color="#F472B6"/></linearGradient><linearGradient id="lg" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#34D399"/><stop offset="1" stop-color="#A7F3D0"/></linearGradient></defs><path d="M8 5v10.5a8 8 0 0 0 16 0V5" fill="none" stroke="url(#ug)" stroke-width="4.2" stroke-linecap="round"/><path d="M16 21.5c-.3-4.6 1.9-8 6.6-9.2.2 4.7-2.3 8-6.6 9.2Z" fill="url(#lg)" stroke="#10B981" stroke-width=".8" stroke-linejoin="round"/><path d="M16 21.5c-3.2-.6-5-3-5-6.2 3.1.4 4.9 2.6 5 6.2Z" fill="#FDBA74" stroke="#F97316" stroke-width=".8" stroke-linejoin="round"/><path d="M16 21.5v3" stroke="#10B981" stroke-width="1.4" stroke-linecap="round"/></svg></div>
@@ -294,7 +295,10 @@ function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return
 function toast(m){var t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(function(){t.remove()},2600)}
 function apiPost(body){body.idToken=liff.getIDToken();return fetch(FC.API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)}).then(function(r){return r.json()})}
 function authFail(){if(sessionStorage.getItem('feedRelogin')){gate('ยืนยันตัวตน LINE ไม่ผ่าน กรุณาปิดหน้านี้แล้วเปิดใหม่');return}sessionStorage.setItem('feedRelogin','1');toast('กำลังเข้าสู่ระบบ LINE ใหม่');setTimeout(function(){liff.logout();liff.login({redirectUri:location.href})},800)}
-function api(fn,args,ok,busy){apiPost({action:'call',fn:fn,args:args}).then(function(x){if(x&&x.ok){ok&&ok(x.result)}else{if(x&&x.auth){authFail();return}toast('ผิดพลาด: '+((x&&x.error)||'ไม่ทราบสาเหตุ'));busy&&busy()}}).catch(function(e){toast('ผิดพลาด: '+e.message);busy&&busy()})}
+/* พยาบาล = ดูอย่างเดียว (Note 14/12/2569) */
+var RO=false,RO_OK={getAll:1,syncNow:1};
+function setRO(v){var was=RO;RO=!!v;try{var u=feedSub();if(u){if(RO)localStorage.setItem('uwc_feed_ro_'+u,'1');else localStorage.removeItem('uwc_feed_ro_'+u)}}catch(e){}document.body.classList.toggle('ro',RO);var s=$('sub');if(s&&RO&&s.textContent.indexOf('ดูอย่างเดียว')<0)s.textContent+=' · ดูอย่างเดียว (พยาบาล)';if(was!==RO&&D)render()}
+function api(fn,args,ok,busy){if(RO&&!RO_OK[fn]){toast('บัญชีนี้ดูได้อย่างเดียว');busy&&busy();return}apiPost({action:'call',fn:fn,args:args}).then(function(x){if(x&&x.ok){ok&&ok(x.result)}else{if(x&&x.auth){authFail();return}toast('ผิดพลาด: '+((x&&x.error)||'ไม่ทราบสาเหตุ'));busy&&busy()}}).catch(function(e){toast('ผิดพลาด: '+e.message);busy&&busy()})}
 function thDate(iso){if(!iso)return '';var p=String(iso).split('-');if(p.length<3)return iso;return +p[2]+'/'+(+p[1])+'/'+(+p[0]+543)}
 // ---------- ประวัติการปรับอาหาร (อ่านง่าย แบบไทม์ไลน์) (Note 5/12) ----------
 var THM=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
@@ -361,7 +365,7 @@ function dietText(p,sep){
 function bagPill(x){return x==='center'?'<span class="pill p-c">ถุงศูนย์</span>':x==='relative'?'<span class="pill p-r">ถุงญาติ</span>':'<span class="pill p-u">ไม่ระบุถุง</span>'}
 
 // ---------- render ----------
-function go(v,o){S.view=v;if(o)for(var k in o)S[k]=o[k];render();window.scrollTo(0,0)}
+function go(v,o){if(RO&&(v==='form'||v==='trash'))v='list';S.view=v;if(o)for(var k in o)S[k]=o[k];render();window.scrollTo(0,0)}
 var HOME={list:1,bags:1,menu:1,trash:1};
 function MV(){return $('vw')||$('main')}
 function render(){
@@ -395,7 +399,7 @@ function tabs(){
    t(L&&S.status==='home',"go('list',{status:'home'})",''+IC.home+'','กลับบ้าน/จำหน่าย',hm)+'</div><div class="pills">'+
    t(S.view==='bags',"go('bags')",''+IC.box+'','สรุปถุงอาหาร',tube,'var(--blu)')+
    t(S.view==='menu',"go('menu')",''+IC.clip+'','ใบจัดอาหารประจำวัน')+
-   t(S.view==='trash',"go('trash')",''+IC.trash+'','ถังขยะ',pats('trash').length||null,'var(--red)')+'</div></div>';
+   (RO?'':t(S.view==='trash',"go('trash')",''+IC.trash+'','ถังขยะ',pats('trash').length||null,'var(--red)'))+'</div></div>';
 }
 function match(p){
   var q=S.q.trim().toLowerCase();
@@ -461,15 +465,15 @@ function vDetail(){
   var logs=D.logs.filter(function(l){return l.pid===p.id}).sort(function(a,b){return (b.date+logTime(b)).localeCompare(a.date+logTime(a))});
   var plans=p.route==='tube'?((p.plans||[]).length?'<div class="tw" style="margin-top:6px"><table><tr><th>สูตร</th><th>ml</th><th>F</th><th>เวลา</th><th>ถุง</th></tr>'+p.plans.map(function(x){return '<tr><td>'+esc(x.formula||'-')+'</td><td>'+(x.ml||'')+'</td><td>'+(x.meals||'')+'</td><td>'+esc(x.times||'')+'</td><td>'+bagPill(x.bag)+'</td></tr>'}).join('')+'</table></div>':'<div class="warn">ยังไม่มีสูตร</div>'):'';
   $('main').innerHTML='<div class="bar"><button class="btn" onclick="go(\'list\')">‹ กลับ</button><div style="flex:1"></div>'+
-   (p.status==='trash'?'':'<button class="btn" onclick="go(\'form\',{pid:\''+p.id+'\'})">แก้ไข</button><button class="btn" onclick="moveDlg(\''+p.id+'\')">ย้ายสถานะ</button>')+'</div>'+
+   (p.status==='trash'?'':'<button class="btn rw" onclick="go(\'form\',{pid:\''+p.id+'\'})">แก้ไข</button><button class="btn rw" onclick="moveDlg(\''+p.id+'\')">ย้ายสถานะ</button>')+'</div>'+
    '<div class="box"><div style="display:flex;justify-content:space-between;gap:8px"><div><div style="font-size:19px;font-weight:700">'+esc(p.name)+'</div><div class="m" style="color:var(--mut)">'+ST[p.status]+' · '+esc(p.branch)+'</div></div>'+(p.route==='tube'?'<span class="pill p-tube">'+esc(p.tubeType||'ทางสาย')+'</span>':'<span class="pill p-oral">ทางปาก</span>')+'</div>'+
    '<div class="kv" style="margin-top:10px">'+kv('HN',p.hn)+kv('อายุ / เพศ',[p.age,p.sex].filter(String).join(' · '))+kv('วันที่แรกรับ',thDate(p.admitDate))+kv('Ward / เตียง',[p.ward,p.bed].filter(String).join(' · '))+
    kv('โรคประจำตัว',p.disease)+kv('แพ้อาหาร',p.allergy)+kv('ติดต่อญาติ',p.contact)+kv('หมายเหตุ',p.note)+'</div>'+
    '<h2>อาหารปัจจุบัน</h2>'+(p.route==='oral'?'<div>'+esc(p.oralDiet||'-')+'</div>':plans)+'</div>'+
-   '<h2>ประวัติการปรับอาหาร / สถานะ</h2><div class="box"><div class="f g2" style="display:grid;grid-template-columns:140px 1fr auto;gap:8px;align-items:start">'+
+   '<h2>ประวัติการปรับอาหาร / สถานะ</h2><div class="box"><div class="f g2 rw" style="display:grid;grid-template-columns:140px 1fr auto;gap:8px;align-items:start">'+
    '<div><label>วันที่</label><input type="date" id="lgD" value="'+D.today+'"></div><div><label>รายละเอียด</label><textarea id="lgT" rows="3" placeholder="เช่น เปลี่ยนสูตรเป็น BD 1.5:1 (Enter = ขึ้นบรรทัดใหม่)"></textarea></div><button class="btn p" onclick="addLog(\''+p.id+'\')">เพิ่ม</button></div>'+
    '<div class="tl" style="margin-top:12px">'+(histHtml(logs)||'<div class="m" style="color:var(--mut)">ยังไม่มีประวัติ</div>')+'</div>'+
-   '<div class="bar" style="margin-top:10px"><button class="btn" onclick="printHistory(\''+p.id+'\')">พิมพ์ประวัติ</button><div style="flex:1"></div>'+(p.status==='trash'?'':'<button class="btn d" onclick="toTrash(\''+p.id+'\')">ลบ (ย้ายไปถังขยะ)</button>')+'</div></div>';
+   '<div class="bar" style="margin-top:10px"><button class="btn" onclick="printHistory(\''+p.id+'\')">พิมพ์ประวัติ</button><div style="flex:1"></div>'+(p.status==='trash'?'':'<button class="btn d rw" onclick="toTrash(\''+p.id+'\')">ลบ (ย้ายไปถังขยะ)</button>')+'</div></div>';
 }
 function kv(k,v){return '<b>'+k+'</b><span>'+(v?esc(v):'-')+'</span>'}
 function addLog(pid){var t=$('lgT').value.trim();if(!t){toast('กรอกรายละเอียดก่อน');return}var l={pid:pid,date:$('lgD').value,type:'diet',detail:t};
@@ -763,6 +767,7 @@ function boot(){
   if(!FC.LIFF_ID||!FC.API_URL){gate('ยังไม่ได้ตั้งค่าหน้า');return}
   liff.init({liffId:FC.LIFF_ID}).then(function(){
     if(!liff.isLoggedIn()){if(!liff.isInClient()&&uwcPhoneOutside()){uwcLineCard('อาหาร',FC.LIFF_ID);return}liff.login({redirectUri:location.href});return}
+    try{if(localStorage.getItem('uwc_feed_ro_'+feedSub()))setRO(true)}catch(e){}
     var c=feedCache();if(c&&KEY)gotAll(c.d,'local');
     /* เปิดเร็ว: ถ้ามีแคชฝั่งเว็บ (FC.ME_API) ขอชุดที่เก็บไว้ก่อน แล้วค่อยขอข้อมูลสด · 13/12/2569 */
     function meCall(fresh){if(!FC.ME_API)return apiPost({action:'me',withData:true});return fetch(FC.ME_API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'me',idToken:liff.getIDToken(),fresh:fresh?1:0})}).then(function(r){return r.json()})}
@@ -770,7 +775,7 @@ function boot(){
     function onMe(m,shown){
       if(m&&m.auth){feedDrop();authFail();return}
       if(!m||!m.ok){if(shown)toast('อัปเดตข้อมูลไม่สำเร็จ กำลังแสดงข้อมูลล่าสุดที่มี');else gate('เปิดไม่สำเร็จ ลองปิดแล้วเปิดใหม่');return}
-      if(m.status==='approved'){sessionStorage.removeItem('feedRelogin');if(m.data&&KEY)gotAll(m.data,m.cached?'server':0);else load();
+      if(m.status==='approved'){sessionStorage.removeItem('feedRelogin');setRO(m.role==='view');if(m.data&&KEY)gotAll(m.data,m.cached?'server':0);else load();
         if(m.cached)meCall(true).then(function(m2){onMe(m2,true)}).catch(function(){toast('เชื่อมต่อไม่ได้ กำลังแสดงข้อมูลล่าสุดที่มี')});return}
       feedDrop();D=null;showAsk(m)
     }
