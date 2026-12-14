@@ -803,6 +803,23 @@ async function saveRound(){
   catch(e){ $('ferr').innerHTML = errHtml(e); b.disabled = false; b.textContent = 'บันทึก'; }
 }
 
+
+/* 14/12/2569 17:0x ทดสอบแยกสาเหตุ (เฉพาะหน้า เพิ่มเติม): 1) ขอข้อมูลคนไข้จากระบบโดยไม่เปลี่ยนหน้า 2) วาดหน้าคนไข้จากข้อมูลที่มีในเครื่องโดยไม่ใช้เน็ต
+   ระหว่างทดสอบ ตัวเลขวิ่งทุก 0.1 วิ ถ้าตัวเลขหยุดหรือกระโดด = เครื่องค้างตอนนั้น และจดช่วงที่หยุดนานสุดไว้ */
+function bxKey(){ const ks = Object.keys(PCACHE); if (ks.length) return ks[ks.length - 1]; try{ for (let i = 0; i < localStorage.length; i++){ const k = localStorage.key(i), m = k.indexOf('_p_'); if (k.indexOf(LSP+'v_') === 0 && m > 0) return k.slice(m + 3); } }catch(e){} const p = DATA && (DATA.patients || [])[0]; return p ? p.key : ''; }
+function bxRun(name, job){
+  const o = $('bxo'); if (!o) return; const t0 = performance.now(); let last = t0, gap = 0, done = '';
+  const tick = () => { const n = performance.now(); gap = Math.max(gap, n - last); last = n; if ($('bxo')) $('bxo').textContent = `${name}: ${((n - t0)/1000).toFixed(1)} วิ${done ? '\n' + done : ''}\nหยุดนานสุด ${Math.round(gap)} ms`; };
+  const iv = setInterval(tick, 100); tick();
+  Promise.resolve().then(job).then(r => { done = 'เสร็จ ' + ((performance.now() - t0)/1000).toFixed(1) + ' วิ · ' + r; }, e => { done = 'ล้ม: ' + (e && e.message || e); })
+    .then(() => setTimeout(() => { clearInterval(iv); tick(); dlog(`${name} ${done} · หยุดนานสุด ${Math.round(gap)}ms`); }, 3000));
+}
+function bxNet(){ const k = bxKey(); if (!k) return toast('ยังไม่มีรายชื่อคนไข้'); bxRun('ทดสอบเน็ต', async () => { const r = await api('patient', {key: k}); PCACHE[k] = Object.assign({}, r, {at: Date.now()}); return `${Math.round(JSON.stringify(r).length/1024)} KB ${(r.items||[]).length} รายการ`; }); }
+function bxDraw(){
+  const k = bxKey(); let d = PCACHE[k]; if (!d){ try{ d = (JSON.parse(lsGet(viewKey('p_' + k)) || 'null') || {}).d; }catch(e){} }
+  if (!d) return toast('ยังไม่มีข้อมูลคนไข้ในเครื่อง ให้เปิดหน้าคนไข้สักคนก่อน หรือกดทดสอบ 1');
+  bxRun('ทดสอบวาด', async () => { let ms = 0; for (let i = 0; i < 5; i++){ const h = document.createElement('div'); h.id = 'pm'; h.style.cssText = 'position:absolute;left:-9999px;width:360px'; document.body.appendChild(h); const t = performance.now(); try{ drawPatient(k, d); h.getBoundingClientRect(); } finally { ms = Math.max(ms, performance.now() - t); h.remove(); } await new Promise(r => setTimeout(r, 300)); } return `วาด 5 ครั้ง ช้าสุด ${Math.round(ms)} ms`; });
+}
 /* ---------------- เพิ่มเติม ---------------- */
 function renderMore(){
   const it = (ic, t, fn, sub) => `<div class="row" onclick="${fn}"><div><div class="nm">${ic} ${t}</div>${sub?`<div class="mt">${sub}</div>`:''}</div><span class="meta">›</span></div>`;
@@ -817,6 +834,7 @@ function renderMore(){
       ${it('👩‍⚕️','รายชื่อพยาบาล','openNurses()')}
     </div>
     ${(() => { let a = []; try{ a = JSON.parse(localStorage.getItem(LSP+'freeze') || '[]'); }catch(e){} return a.length ? `<div class="meta" style="margin-top:10px;font-size:12px">หน้าค้างล่าสุด: ${a.map(x=>esc(`${x.at} ${x.s} วิ (${x.tab||'-'}${x.pend?' · '+x.pend:''})`)).join(' · ')}</div>` : ''; })()}
+    <div class="card" style="margin-top:10px;font-size:13px"><b>ทดสอบหาเครื่องค้าง</b> (ดูว่าตัวเลขเดินต่อเนื่องไหม)<div class="grid2" style="margin-top:8px"><button class="btn sec" onclick="bxNet()">ทดสอบ 1: เน็ต</button><button class="btn sec" onclick="bxDraw()">ทดสอบ 2: วาดหน้า</button></div><div id="bxo" class="meta" style="margin-top:8px;white-space:pre-line"></div></div>
     <div class="meta" style="margin-top:10px;font-size:12px">ตัวจับค้าง: <b>${NODIAG ? 'ปิดอยู่' : 'เปิดอยู่'}</b> · <a href="#" onclick="setNoDiag(${NODIAG ? 0 : 1});return false" style="color:var(--pri)">${NODIAG ? 'เปิดตัวจับค้างกลับ' : 'ปิดตัวจับค้าง (ทดสอบ)'}</a></div>
     ${(() => { const i = lsInfo(); return `<div class="meta" style="margin-top:10px;font-size:12px">ที่เก็บในเครื่อง ${i.kb} KB · สำเนาหน้า ${i.vk} รายการ ${i.vkb} KB · <a href="#" onclick="lsClearViews();return false" style="color:var(--pri)">ล้างสำเนาในเครื่อง</a></div>`; })()}
     ${DIAG.length ? `<div class="card" style="margin-top:10px;font-size:12px;line-height:1.5;color:#4B5551"><b>บันทึกเหตุการณ์ (ล่าสุดอยู่ล่าง)</b> <a href="#" onclick="DIAG.length=0;dlog('ล้างบันทึก');renderMore();return false" style="color:var(--pri)">ล้าง</a><br>${DIAG.slice(-25).map(esc).join('<br>')}</div>` : ''}
