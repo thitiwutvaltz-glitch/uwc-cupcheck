@@ -815,6 +815,9 @@ function bxRun(name, job){
     .then(() => setTimeout(() => { clearInterval(iv); tick(); dlog(`${name} ${done} · หยุดนานสุด ${Math.round(gap)}ms`); }, 3000));
 }
 function bxNet(){ const k = bxKey(); if (!k) return toast('ยังไม่มีรายชื่อคนไข้'); bxRun('ทดสอบเน็ต', async () => { const r = await api('patient', {key: k}); PCACHE[k] = Object.assign({}, r, {at: Date.now()}); return `${Math.round(JSON.stringify(r).length/1024)} KB ${(r.items||[]).length} รายการ`; }); }
+/* ทดสอบ 3: เหมือนทดสอบ 1 แต่แสดงตัวหมุน (.spin) และข้อความรอแบบหน้าคนไข้ระหว่างรอ */
+function bxSpin(){ const k = bxKey(); if (!k) return toast('ยังไม่มีรายชื่อคนไข้'); const s = $('bxs'); if (s) s.innerHTML = '<div class="center"><div class="spin"></div></div>';
+  bxRun('ทดสอบตัวหมุน', async () => { try{ const r = await api('patient', {key: k}); await new Promise(z => setTimeout(z, 4000)); return `${Math.round(JSON.stringify(r).length/1024)} KB + ตัวหมุนต่ออีก 4 วิ`; } finally { const s2 = $('bxs'); if (s2) s2.innerHTML = ''; } }); }
 function bxDraw(){
   const k = bxKey(); let d = PCACHE[k]; if (!d){ try{ d = (JSON.parse(lsGet(viewKey('p_' + k)) || 'null') || {}).d; }catch(e){} }
   if (!d) return toast('ยังไม่มีข้อมูลคนไข้ในเครื่อง ให้เปิดหน้าคนไข้สักคนก่อน หรือกดทดสอบ 1');
@@ -834,7 +837,7 @@ function renderMore(){
       ${it('👩‍⚕️','รายชื่อพยาบาล','openNurses()')}
     </div>
     ${(() => { let a = []; try{ a = JSON.parse(localStorage.getItem(LSP+'freeze') || '[]'); }catch(e){} return a.length ? `<div class="meta" style="margin-top:10px;font-size:12px">หน้าค้างล่าสุด: ${a.map(x=>esc(`${x.at} ${x.s} วิ (${x.tab||'-'}${x.pend?' · '+x.pend:''})`)).join(' · ')}</div>` : ''; })()}
-    <div class="card" style="margin-top:10px;font-size:13px"><b>ทดสอบหาเครื่องค้าง</b> (ดูว่าตัวเลขเดินต่อเนื่องไหม)<div class="grid2" style="margin-top:8px"><button class="btn sec" onclick="bxNet()">ทดสอบ 1: เน็ต</button><button class="btn sec" onclick="bxDraw()">ทดสอบ 2: วาดหน้า</button></div><div id="bxo" class="meta" style="margin-top:8px;white-space:pre-line"></div></div>
+    <div class="card" style="margin-top:10px;font-size:13px"><b>ทดสอบหาเครื่องค้าง</b> (ดูว่าตัวเลขเดินต่อเนื่องไหม)<div class="grid2" style="margin-top:8px"><button class="btn sec" onclick="bxNet()">ทดสอบ 1: เน็ต</button><button class="btn sec" onclick="bxDraw()">ทดสอบ 2: วาดหน้า</button></div><button class="btn sec" style="margin-top:8px" onclick="bxSpin()">ทดสอบ 3: เน็ต + ตัวหมุน</button><div id="bxs"></div><div id="bxo" class="meta" style="margin-top:8px;white-space:pre-line"></div></div>
     <div class="meta" style="margin-top:10px;font-size:12px">ตัวจับค้าง: <b>${NODIAG ? 'ปิดอยู่' : 'เปิดอยู่'}</b> · <a href="#" onclick="setNoDiag(${NODIAG ? 0 : 1});return false" style="color:var(--pri)">${NODIAG ? 'เปิดตัวจับค้างกลับ' : 'ปิดตัวจับค้าง (ทดสอบ)'}</a></div>
     ${(() => { const i = lsInfo(); return `<div class="meta" style="margin-top:10px;font-size:12px">ที่เก็บในเครื่อง ${i.kb} KB · สำเนาหน้า ${i.vk} รายการ ${i.vkb} KB · <a href="#" onclick="lsClearViews();return false" style="color:var(--pri)">ล้างสำเนาในเครื่อง</a></div>`; })()}
     ${DIAG.length ? `<div class="card" style="margin-top:10px;font-size:12px;line-height:1.5;color:#4B5551"><b>บันทึกเหตุการณ์ (ล่าสุดอยู่ล่าง)</b> <a href="#" onclick="DIAG.length=0;dlog('ล้างบันทึก');renderMore();return false" style="color:var(--pri)">ล้าง</a><br>${DIAG.slice(-25).map(esc).join('<br>')}</div>` : ''}
