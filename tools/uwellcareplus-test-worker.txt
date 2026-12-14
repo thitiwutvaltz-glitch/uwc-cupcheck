@@ -306,32 +306,6 @@ async function procApi(request, ctx) {
     }
     return jres({ ok: true, miss: true });
   }
-  // 14/12/2569 16:0x: same idea for fresh patient data (Google ~3 s, iPhone LINE frozen meanwhile):
-  // soon=1 -> answer at once {pending, job} and fetch in the background; the page then asks {job} every 1.5 s (short answers only).
-  // The finished answer is kept 5 min for this LINE account only (prj/<sub+job>).
-  if (isPt && (b.soon || b.job)) {
-    const who = await verifyLine(b.idToken);
-    if (who && b.job) {
-      const jk = 'prj/' + (await sha(who.sub + '|' + String(b.job))).slice(0, 40);
-      const hit = await caches.default.match(cacheKey(jk));
-      return hit ? new Response(hit.body, { headers: { ...SAFE, 'content-type': 'application/json; charset=utf-8' } }) : jres({ ok: true, pending: true, job: b.job });
-    }
-    if (who) {
-      const job = crypto.randomUUID();
-      const jk = 'prj/' + (await sha(who.sub + '|' + job)).slice(0, 40);
-      const t0 = Date.now();
-      const bg = (async () => {
-        const t = await fwdText(JSON.stringify(Object.assign({}, b, { soon: undefined, job: undefined })));
-        const out = t === null ? JSON.stringify({ ok: false, error: 'เชื่อมต่อระบบไม่ได้ ลองใหม่อีกครั้ง' }) : t;
-        await caches.default.put(cacheKey(jk), new Response(out, { headers: { 'content-type': 'application/json', 'cache-control': 'max-age=300' } })).catch(() => {});
-        let j = null; try { j = JSON.parse(out); } catch (e) {}
-        if (j && j.ok) { const m = await prMayShare(who.sub, b.key); if (m) await cPut(await prShared(m.role, b.key), { t: t0, j }, PR_KEEP_S); }
-      })();
-      if (ctx) ctx.waitUntil(bg); else await bg;
-      return jres({ ok: true, pending: true, job });
-    }
-    b = Object.assign({}, b, { soon: undefined, job: undefined }); raw = JSON.stringify(b);   // not signed in: plain request (Google says why)
-  }
   if (b.action === 'me' || isPt) {
     const t0 = Date.now();
     const t = await fwdText(raw);
