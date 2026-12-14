@@ -216,7 +216,7 @@ function viewPut(k, d){
 /* key: ชื่อหน้า, fetcher: ดึงจากระบบ, draw(d): วาด, alive(): ยังอยู่หน้านี้ไหม, fail(e): แสดงข้อผิดพลาดเมื่อไม่มีของเดิม */
 async function swr(key, fetcher, draw, alive, fail){
   let c = null; try{ c = JSON.parse(lsGet(viewKey(key)) || 'null'); }catch(e){}
-  if (c && c.d && alive()) draw(c.d, true);
+  if (c && c.d && alive()){ try{ draw(c.d, true); }catch(e){ c = null; LASTERR = 'วาดจากข้อมูลเก่าไม่ได้: ' + (e && e.message || e); } }
   try{
     const d = await fetcher();
     const same = c && JSON.stringify(c.d) === JSON.stringify(d);
@@ -248,16 +248,20 @@ const isCS = () => ME && ME.role === 'CS';
 let READY; const READYP = new Promise(r => READY = r);
 /* 14/12/2569: หมุนนานเกิน 5 วิ ให้บอกว่ารออะไรอยู่ (ระบบ LINE หรือเซิร์ฟเวอร์ คำขอไหน กี่วิ) จะได้รู้ว่าค้างตรงไหน */
 let STAGE = 'โหลดระบบ LINE'; const PEND = {}; let PSEQ = 0;
+/* ข้อผิดพลาดในหน้า (เช่นวาดหน้าไม่ได้) แสดงใต้ตัวหมุนด้วย ไม่ใช่หมุนเงียบ ๆ */
+let LASTERR = '';
+window.addEventListener('error', e => { LASTERR = (e && e.message) || 'error'; });
+window.addEventListener('unhandledrejection', e => { const r = e && e.reason; LASTERR = (r && r.message) || String(r || 'error'); });
 { const c0 = document.querySelector('#app .center'); if (c0) c0.dataset.t = performance.timeOrigin || Date.now(); }
 setInterval(() => {
   document.querySelectorAll('#app .center').forEach(c => {
     if (!c.querySelector('.spin')) return;
     if (!c.dataset.t) c.dataset.t = Date.now();
-    const sec = Math.round((Date.now() - c.dataset.t) / 1000); if (sec < 5) return;
+    const sec = Math.round((Date.now() - c.dataset.t) / 1000); if (sec < 3) return;
     const ps = Object.values(PEND).map(x => `${x.a} ${Math.round((Date.now()-x.t)/1000)} วิ`);
     const what = STAGE ? STAGE : ps.length ? 'เซิร์ฟเวอร์: ' + ps.join(', ') : 'วาดหน้า';
     let d = c.querySelector('.ldt'); if (!d){ d = document.createElement('div'); d.className = 'ldt'; d.style.cssText = 'font-size:13px;margin-top:10px;color:#94A3B8'; c.appendChild(d); }
-    d.textContent = `${sec} วิ · กำลังรอ ${what}`;
+    d.textContent = `${sec} วิ · กำลังรอ ${what}` + (LASTERR ? ` · ⚠️ ${LASTERR}` : '');
   });
 }, 1000);
 async function api(action, data){
