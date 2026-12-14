@@ -475,29 +475,17 @@ function b64Url(mime, b64){
 }
 /* 14/12/2569 12:3x: บันทึกจาก iPhone ค้าง 8 ใน 9 ครั้งระหว่างรอรูปย่อ (img) → ไม่โหลดรูปย่อในรายการเองแล้ว
    ปุ่ม "📷 ดูรูป" แตะแล้วค่อยเปิดรูป ส่วนช่องรูปในฟอร์มแก้ไข (.slot) ยังโหลดตามเดิม */
-/* 14/12/2569 15:xx: รูปย่อกลับมาแสดงเองอีกครั้ง เมื่อผ่าน Cloudflare (C.PROXY) ซึ่งเก็บรูปย่อไว้ให้ทุกคน
-   - โหลดทีละรูป เฉพาะที่อยู่บนจอ (ถึง 2 จอ) เลื่อนลงแล้วค่อยโหลดต่อ · ออกจากหน้าแล้วหยุดทันที
-   - ยังแตะเพื่อดูรูปใหญ่ได้เหมือนเดิม · ถ้าไม่มี C.PROXY (เว็บจริงตอนนี้) ทำงานแบบเดิม: แตะ "📷 ดูรูป" */
-let THB = 0, THAGAIN = 0, THT = 0;
 async function loadThumbs(){
-  if (THB){ THAGAIN = 1; return; }
-  THB = 1;
-  try{
-    const vh = innerHeight * 2, t0 = Date.now(); let n = 0;
-    const bs = [...document.querySelectorAll('[data-img]')].filter(b => !b.dataset.done && (b.tagName !== 'BUTTON' || (C.PROXY && b.getBoundingClientRect().top < vh))).slice(0, 16);
-    for (const b of bs){ if (!b.isConnected) break; b.dataset.done = 1; const p = b.dataset.img;
-      try{ if (IMGC[p] === undefined){ const r = await api('img', {path:p}); IMGC[p] = r.missing ? '' : b64Url(r.mime, r.b64); n++; if (!b.isConnected) break; }
-        if (IMGC[p]){ b.style.backgroundImage = `url(${IMGC[p]})`; if (b.tagName === 'BUTTON') b.textContent = ''; } else if (b.tagName === 'BUTTON') b.textContent = 'ไม่พบรูป'; }catch(e){ if (b.tagName === 'BUTTON') b.textContent = 'โหลดไม่ได้'; } }
-    if (n) dlog(`รูปย่อ ${n} รูป ${Math.round((Date.now() - t0) / 100) / 10} วิ`);
-  } finally { THB = 0; }
-  if (THAGAIN){ THAGAIN = 0; loadThumbs(); }
+  const bs = [...document.querySelectorAll('[data-img]')].filter(b=>!b.dataset.done && b.tagName !== 'BUTTON').slice(0, 16);
+  for (const b of bs){ if (!b.isConnected) return; b.dataset.done = 1; const p = b.dataset.img;
+    try{ if (IMGC[p] === undefined){ const r = await api('img', {path:p}); IMGC[p] = r.missing ? '' : b64Url(r.mime, r.b64); if (!b.isConnected) return; }
+      if (IMGC[p]){ b.style.backgroundImage = `url(${IMGC[p]})`; if (b.tagName === 'BUTTON') b.textContent = ''; } else if (b.tagName === 'BUTTON') b.textContent = 'ไม่พบรูป'; }catch(e){ if (b.tagName === 'BUTTON') b.textContent = 'โหลดไม่ได้'; } }
 }
-addEventListener('scroll', () => { if (!C.PROXY) return; clearTimeout(THT); THT = setTimeout(loadThumbs, 250); }, {passive: true});
 async function viewImg(p){
   const v = document.createElement('div'); v.className = 'viewer'; v.onclick = () => v.remove(); v.innerHTML = '<div class="spin"></div>'; document.body.appendChild(v);
   try{ const r = await api('img', {path:p, big:1}); v.innerHTML = r.missing ? '<div style="color:#fff">ไม่พบรูปนี้</div>' : `<img src="data:${r.mime};base64,${r.b64}" alt="">`; }catch(e){ v.innerHTML = `<div style="color:#fff">${esc(e.message)}</div>`; }
 }
-const thumbsHtml = list => list && list.length ? `<div class="thumbs">${list.map(x=>`<button data-img="${attr(x)}" onclick="viewImg(this.dataset.img)">${C.PROXY ? '📷' : '📷 ดูรูป'}</button>`).join('')}</div>` : '';
+const thumbsHtml = list => list && list.length ? `<div class="thumbs">${list.map(x=>`<button data-img="${attr(x)}" onclick="viewImg(this.dataset.img)">📷 ดูรูป</button>`).join('')}</div>` : '';
 const slotHtml = (path, onAdd, onDel) => path
   ? `<div class="slot has" data-img="${attr(path)}" style="${IMGC[path]?`background-image:url(${IMGC[path]})`:''}" onclick="viewImg(this.dataset.img)"><button class="x" onclick="event.stopPropagation();${onDel}">✕</button></div>`
   : `<div class="slot" onclick="${onAdd}"><span class="ic">📷</span>เพิ่มรูป</div>`;
