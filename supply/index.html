@@ -770,6 +770,7 @@ SCREENS.more = function(){
       ${b('❄️', 'ล้างแอร์ / ซักผ้าม่าน', 'บันทึกรอบล้างแอร์และซักผ้าม่าน', 'openAir()')}
       ${b('📊', 'สรุปการใช้ของรายเดือน', price() ? 'จำนวนและมูลค่า รายของ รายคน รายคนไข้' : 'จำนวนที่เบิก รายของ รายคนไข้', 'openReport()')}
       ${b('📉', 'ส่งไม่ครบ', 'ของที่ส่วนกลางจ่ายแต่สาขาได้รับไม่ครบ', 'openShort()')}
+      ${b('🧮', 'ประวัตินับสต็อก / ปรับยอด', 'นับได้เท่าไร ต่างจากระบบเท่าไร · พบเพิ่ม เสีย หาย โอน/คืน', 'openHist()')}
       ${b('📦', 'รายการของ', 'เพิ่มของใหม่ แก้ชื่อ หน่วย ราคา รูป', 'openItems()')}
       ${b('🕘', 'ใบเบิกล่าสุด', '', 'openWdList()')}
       ${isAdmin() ? b('👥', 'ผู้ใช้', 'อนุมัติ CS และตั้งผู้ดูราคา', 'openUsers()') : ''}
@@ -1067,6 +1068,45 @@ function drawShort(){
     ${Object.keys(by).length ? Object.keys(by).map(k => { const g = by[k], h = g[0]; return `<div class="card" style="padding:4px 0"><div style="padding:8px 14px"><b>${esc(BR_TH[h.store]||h.store)}</b> · ขอ ${thDate(h.day)} · จ่าย ${thDate(h.payDay)}<div class="meta">รับ ${thDate(h.recvDay)} ${esc(h.recvBy)}${h.note?' · '+esc(h.note):''}</div></div>
       <table class="t" style="margin:0 14px 8px;width:calc(100% - 28px)"><tr><th>ของ</th><th>จ่าย</th><th>ได้รับ</th><th>ขาด</th></tr>${g.map(x=>`<tr><td>${esc(x.name)}<div class="meta">${esc(x.unit)}</div></td><td>${fmtN(x.paid)}</td><td>${fmtN(x.got)}</td><td><b style="color:var(--bad)">${fmtN(x.diff)}</b></td></tr>`).join('')}</table></div>`; }).join('') : '<div class="card meta">ไม่มีรายการส่งไม่ครบ</div>'}
   </main>`;
+}
+
+/* ----- ประวัตินับสต็อก / ปรับยอด·โอน·คืน (เมนู บันทึกนับสต็อก และ ปรับยอด / โอน / คืนของ ในแอปเดิม · 15/12/2569) ----- */
+let HIST = null, HF = {k:'count', days:30, q:''};
+function openHist(){
+  F = null; TAB = 'more'; SUB = 'hist';
+  const st = STORE, k = HF.k, dd = HF.days, key = 'hist_' + st + '_' + k + '_' + dd;
+  HIST = null; loading('กำลังโหลดประวัติ…');
+  swr(key, () => api('hist', {store: st, kind: k, days: dd}), d => { HIST = d; drawHist(); }, () => SUB === 'hist' && !F && STORE === st && HF.k === k && HF.days === dd, failBox('ประวัตินับสต็อก / ปรับยอด', 'openHist()'));
+}
+function histSet(k, v){ HF[k] = v; openHist(); }
+function drawHist(){
+  const d = HIST, cnt = HF.k === 'count', q = HF.q.trim().toLowerCase();
+  const seg = (k, opts) => `<div class="seg" style="margin:8px 0">${opts.map(([v, t]) => `<button class="${HF[k]===v?'on':''}" onclick="histSet('${k}', ${typeof v === 'number' ? v : `'${v}'`})">${t}</button>`).join('')}</div>`;
+  $('app').innerHTML = head('ประวัตินับสต็อก / ปรับยอด', esc(BR_TH[STORE]||STORE), "go('more')") + `<main>${brBar()}
+    ${seg('k', [['count','🧮 นับสต็อก'], ['adj','⚖️ ปรับยอด / โอน / คืน']])}
+    ${seg('days', [[30,'30 วัน'], [90,'90 วัน'], [365,'1 ปี']])}
+    <input id="hq" type="text" enterkeyhint="search" placeholder="🔎 ค้นชื่อของ / ผู้บันทึก / หมายเหตุ" value="${esc(HF.q)}" oninput="HF.q=this.value;histRows()" style="margin:4px 0 8px">
+    <div id="hrows"></div>
+    <div class="meta" style="margin-top:8px">${cnt ? 'ยอดในระบบ/ส่วนต่าง/สถานะ ระบบเติมให้หลังบันทึกนับ (ภายในไม่กี่นาที)' : 'จำนวน + = ยอดคลังนี้เพิ่ม · − = ลด · ปรับจากการนับ = ระบบปรับให้ตามที่นับ'}</div>
+  </main>`;
+  histRows();
+}
+function histRows(){
+  const el = $('hrows'); if (!el || !HIST) return;
+  const cnt = HIST.kind === 'count', q = HF.q.trim().toLowerCase();
+  let L = HIST.list || [];
+  if (q) L = L.filter(x => [x.name, x.by, x.note, x.type, x.status].join(' ').toLowerCase().includes(q));
+  const show = L.slice(0, 300);
+  const byDay = {}; show.forEach(x => (byDay[x.day] = byDay[x.day] || []).push(x));
+  const sign = n => (n > 0 ? '+' : n < 0 ? '−' : '') + fmtN(Math.abs(n));
+  el.innerHTML = (show.length ? Object.keys(byDay).map(day => `<div class="card" style="padding:4px 0"><div style="padding:8px 14px"><b>${thDate(day)}</b> <span class="meta">· ${byDay[day].length} รายการ</span></div>
+    <table class="t" style="margin:0 14px 8px;width:calc(100% - 28px)">${cnt
+      ? `<tr><th>ของ</th><th>นับได้</th><th>ในระบบ</th><th>ต่าง</th></tr>` + byDay[day].map(x => { const got = [x.qty !== '' ? fmtN(x.qty) + ' ' + x.unit : '', x.big !== '' ? fmtN(x.big) + ' ' + (x.bigUnit||'') : '', x.sub !== '' ? fmtN(x.sub) + ' ' + (x.subUnit||'') : ''].filter(Boolean).join(' + ');
+          return `<tr><td>${esc(x.name)}<div class="meta">${esc(x.by)}${x.status ? ' · ' + esc(x.status) : ' · รอระบบปรับยอด'}</div></td><td>${esc(got)}</td><td>${x.sys === '' ? '-' : fmtN(x.sys)}</td><td style="${Number(x.diff) ? 'color:var(--bad);font-weight:700' : ''}">${x.diff === '' ? '-' : sign(Number(x.diff))}</td></tr>`; }).join('')
+      : `<tr><th>ของ</th><th>ประเภท</th><th>จำนวน</th></tr>` + byDay[day].map(x => `<tr><td>${esc(x.name)}<div class="meta">${esc(x.by)}${x.note ? ' · ' + esc(x.note) : ''}</div></td><td>${esc(x.type)}${x.dest ? `<div class="meta">${x.in ? 'จาก ' + esc(BR_TH[x.store]||x.store) : 'ไป ' + esc(BR_TH[x.dest]||x.dest)}</div>` : ''}</td><td style="font-weight:700;color:${x.change < 0 ? 'var(--bad)' : 'var(--ok, #1a7f5a)'}">${sign(x.change)} <span class="meta" style="font-weight:400">${esc(x.unit)}</span></td></tr>`).join('')}
+    </table></div>`).join('') : `<div class="meta" style="margin:10px 0">ไม่มีรายการในช่วงนี้</div>`)
+    + (L.length > 300 ? `<div class="meta">แสดง 300 รายการล่าสุดจาก ${L.length} · พิมพ์ค้นหาเพื่อหาเพิ่ม</div>` : '')
+    + (HIST.more ? `<div class="meta">ข้อมูลเยอะมาก แสดงเฉพาะ 3,000 รายการล่าสุด</div>` : '');
 }
 
 /* ----- รายการของ: เพิ่ม/แก้ (เหมือนฟอร์มในแอปเดิม) ----- */
