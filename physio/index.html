@@ -218,6 +218,7 @@ function warmBranch(){
   WARM_P = api('warmBranch', {branch: br}).then(j => {
     const pg = (j && j.pages) || {};
     Object.keys(pg).forEach(k => { const o = pg[k]; if (o && o.key === k && !(PCACHE[k] && PCACHE[k].at)) PCACHE[k] = Object.assign(o, {at: 0}); });
+    lsSet('uwc_physio_wb_' + br, String(Date.now()));
     return true;
   }).catch(e => { if (WARM_BR === br) WARM_P = null; return false; });
   return WARM_P;
@@ -338,8 +339,10 @@ function statusOf(p, logs){
   if (p.waiting) return {c:'warn', t:'รอเกิน 3 วัน', sub:'เข้าพัก '+thDate(p.admit)+' ยังไม่เคยทำ'};
   return {c:'', t:'ยังไม่ทำ', sub: p.lastLog ? 'ครั้งล่าสุด '+thDate(p.lastLog) : (p.isNew ? 'ผู้ป่วยใหม่ เข้าพัก '+thDate(p.admit) : 'ยังไม่เคยทำ')};
 }
+// ขอชุดทั้งสาขาทันทีเฉพาะเมื่อเคยได้มาแล้วใน 3 วัน (Cloudflare มีชุดเก็บไว้ ตอบเร็ว) · ครั้งแรกรอให้หน้าแรกโหลดเสร็จก่อน จะได้ไม่แย่งกันช้า
+function warmEarly(){ return Date.now() - (+(lsGet('uwc_physio_wb_' + BRANCH) || 0)) < 3*864e5; }
 async function renderHome(force){
-  warmBranch();
+  if (warmEarly()) warmBranch();
   if (!DATA || DATA.branch !== BRANCH){ const c = bootLocal(); if (c) DATA = c; }
   const fresh = DATA && DATA.branch === BRANCH && Date.now() - DATA.at < 60000;
   if (DATA && DATA.branch === BRANCH){ if (!fresh || force){ DATA.stale = true; } paintHome(''); if (fresh && !force) return; }
@@ -395,7 +398,7 @@ async function openPatient(key, force){
   paintPatient(key, c || null, '', !fresh);
   window.scrollTo(0,0);
   if (fresh) return;
-  if (!c && !force && WARM_P && WARM_BR === BRANCH){ await Promise.race([WARM_P, new Promise(r=>setTimeout(r, 8000))]);
+  if (!c && !force && WARM_P && WARM_BR === BRANCH){ await Promise.race([WARM_P, new Promise(r=>setTimeout(r, 3000))]);
     if (PT_SHOWN !== key || !$('ptv')) return;
     if (PCACHE[key]){ c = PCACHE[key]; paintPatient(key, c, '', true); } }
   if (!c && !force && C.PROXY){ try{ const k = await apiC('patient', {key}); if (k.cached && PT_SHOWN === key && $('ptv') && !PCACHE[key]){ k.at = 0; c = k; paintPatient(key, k, '', true); } }catch(e){} }

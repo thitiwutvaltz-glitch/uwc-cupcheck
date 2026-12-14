@@ -285,6 +285,7 @@ function patientsBase_(branch) {
         admit: dayOf_(r['วันที่เข้าพัก']), lastShift: dayOf_(r['บันทึกเวรล่าสุด']) };
     });
 }
+var LOG_OUT_COLS_ = ['ID', 'วันที่', 'ผู้ป่วย', 'สาขา', 'ชนิดกายภาพ', 'รูปแบบเวลา', 'ข้อความถึงญาติ', 'รูป 1', 'รูป 2', 'รูป 3', 'วิดีโอ', 'วิดีโอ 2', 'วิดีโอ 3', 'ส่งให้ญาติ', 'ส่งแล้วเมื่อ', 'บันทึกเมื่อ'];
 function logOut_(r) {
   return {
     id: String(r.ID), date: dayOf_(r['วันที่']), patient: String(r['ผู้ป่วย']), branch: String(r['สาขา']),
@@ -355,13 +356,19 @@ function patient_(b, u) {
    branch ready at once instead of one patient at a time. "ok" first so the worker can check the reply without reading it all. */
 function branchPages_(b, u) {
   var br = str_(b.branch, 50); needBranch_(u, br);
-  var from = addDays_(today_(), -90), pages = {};
+  var from = addDays_(today_(), -90), pages = {}, t0 = Date.now(), tm = [], nLog = 0;
   patients_(br).forEach(function (p) { if (p && p.key) pages[p.key] = { key: p.key, plan: null, logs: [], courses: [], groups: [] }; });
+  tm.push('patients ' + (Date.now() - t0));
   withIx_(function (ix) {
-    var rows = [];
+    var rows = [], c2 = 4;
+    tm.push('index ' + (Date.now() - t0) + (ix.cached ? ' kept' : ' read'));
     ix.v.forEach(function (r, i) { if (pages[String(r[2])] && dayOf_(r[1]) >= from) rows.push(i + 2); });
-    return ixRows_(ix, rows, 1, ix.w);
-  }).forEach(function (r) { var pg = pages[String(r['ผู้ป่วย'])]; if (pg) pg.logs.push(logOut_(r)); });
+    // only the columns logOut_ uses (up to the last of them), not the whole width of the tab
+    LOG_OUT_COLS_.forEach(function (k) { c2 = Math.max(c2, ix.h.indexOf(k) + 1); });
+    tm.push('rows ' + rows.length + (rows.length ? ' span ' + (rows[rows.length - 1] - rows[0] + 1) : '') + ' cols ' + c2 + '/' + ix.w);
+    return ixRows_(ix, rows, 1, Math.min(c2, ix.w));
+  }).forEach(function (r) { var pg = pages[String(r['ผู้ป่วย'])]; if (pg) { pg.logs.push(logOut_(r)); nLog++; } });
+  tm.push('logs ' + (Date.now() - t0));
   Object.keys(pages).forEach(function (k) {
     pages[k].logs.sort(function (a, c) { return a.date < c.date ? 1 : a.date > c.date ? -1 : (a.savedAt < c.savedAt ? 1 : -1); });
   });
@@ -380,6 +387,8 @@ function branchPages_(b, u) {
       pages[k].groups.push(g);
     });
   });
+  tm.push('done ' + (Date.now() - t0));
+  console.log('branchPages ' + br + ' ' + keys.length + ' pages, ' + nLog + ' logs · ' + tm.join(' · '));
   return { ok: true, branch: br, at: Date.now(), pages: pages };
 }
 
