@@ -18,7 +18,7 @@ button.p{background:var(--pri);border-color:var(--pri);color:#fff}
 <div class="box" id="box"><div class="spin"></div><h1>U Well Care</h1><p id="msg">กำลังเข้าสู่ระบบด้วย LINE…</p></div>
 <script>
 /* ทางเข้าเดียว: เข้า LINE ครั้งเดียว แล้วเปิดระบบที่ใช้ล่าสุด (หรือระบบแรกที่มีสิทธิ์) เลือกระบบอื่นได้จากแถบด้านบนของทุกหน้า · 13/12/2569 */
-var SYS = [['med','💊','ยา','/app/med/'],['physio','🦵','กายภาพ','/app/physio/'],['proc','🩺','หัตถการ','/app/proc/'],['supply','📦','เบิกของ','/app/supply/'],['feed','🍼','อาหาร','/app/feed/']];
+var SYS = [['med','💊','ยา','/app/med/'],['physio','🦵','กายภาพ','/app/physio/'],['proc','🩺','หัตถการ','/app/proc/'],['supply','📦','เบิกของ','/app/supply/'],['feed','🍼','อาหาร','/app/feed/'],['hr','👥','สมัครงาน','/app/hr/']];
 var C = window.APP_CONFIG || {}, API = window.UWC_TABS_API || '/core/api';
 function $(id){ return document.getElementById(id); }
 function say(t){ $('msg').textContent = t; }

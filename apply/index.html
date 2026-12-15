@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>สมัครงาน ยู เวล แคร์</title>
+<script src="config.js?v=1"></script>
+<style>
+:root{--pri:#4F46E5;--ink:#1E293B;--mut:#64748B;--line:#E2E8F0}
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,'Noto Sans Thai',sans-serif;background:#F1F5F9;color:var(--ink);font-size:16px}
+button,input,select,textarea{font:inherit;color:inherit}
+.hero{background:var(--pri);color:#fff;padding:22px 18px 26px}.hero h1{margin:0 0 6px;font-size:21px}.hero p{margin:0;opacity:.9;font-size:14px;line-height:1.6}
+main{max-width:560px;margin:-12px auto 0;padding:0 12px 60px}
+.sec{background:#fff;border-radius:16px;padding:6px 16px 16px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+.sec h2{font-size:16px;margin:12px 0 2px;color:var(--pri)}.sec .hint{font-size:13px;color:var(--mut);margin:0 0 4px;line-height:1.5}
+label{display:block;font-weight:600;font-size:14.5px;margin:14px 0 6px}label i{color:#E11D48;font-style:normal}
+label small{display:block;font-weight:400;color:var(--mut);font-size:12.5px;margin-top:2px}
+input[type=text],input[type=tel],input[type=email],input[type=date],select,textarea{width:100%;min-height:46px;border:1px solid #CBD5E1;border-radius:12px;padding:10px 12px;background:#fff;font-size:16px}
+textarea{min-height:74px}
+.opts{display:flex;flex-wrap:wrap;gap:8px}.opts label{margin:0;font-weight:500;font-size:15px;border:1.5px solid #CBD5E1;border-radius:12px;padding:10px 14px;cursor:pointer;display:flex;align-items:center;gap:6px}
+.opts input{position:absolute;opacity:0;pointer-events:none}.opts label:has(input:checked){border-color:var(--pri);background:#EEF2FF;color:#3730A3;font-weight:700}
+.opts.col{flex-direction:column}
+.cons{display:flex;gap:10px;align-items:flex-start;font-weight:500;font-size:14.5px;line-height:1.55;border:1.5px solid #CBD5E1;border-radius:12px;padding:12px;cursor:pointer}.cons input{width:22px;height:22px;flex:0 0 auto;margin-top:1px}
+.send{width:100%;padding:16px;border:0;border-radius:14px;background:var(--pri);color:#fff;font-weight:700;font-size:17px;margin-top:6px;cursor:pointer}.send:disabled{opacity:.6}
+.err{background:#FFF1F2;border:1px solid #FECDD3;color:#9F1239;border-radius:12px;padding:12px;margin:10px 0;font-size:15px}
+.bad{border-color:#E11D48 !important;background:#FFF7F8 !important}
+.hp{position:absolute;left:-9999px;height:0;overflow:hidden}
+.done{text-align:center;padding:50px 20px}.done .ic{font-size:56px}.done h2{margin:10px 0}
+</style>
+</head>
+<body>
+<div class="hero"><h1>🤝 สมัครงาน ยู เวล แคร์</h1><p>ศูนย์ดูแลผู้สูงอายุ ยู เวล แคร์ รับสมัครพยาบาล ผู้ช่วยพยาบาล ผู้ดูแลผู้สูงอายุ และนักกายภาพบำบัด<br>กรอกเพียง 2-3 นาที เจ้าหน้าที่จะโทรติดต่อกลับเพื่อนัดสัมภาษณ์<br>วันสัมภาษณ์กรุณานำบัตรประชาชน วุฒิบัตร และใบ สบส. / ใบประกอบวิชาชีพ (ถ้ามี) มาด้วย</p></div>
+<main id="m"></main>
+<script>
+/* ใบสมัครงานบนเว็บ (แทน Google Form "ใบสมัครงาน ยู เวล แคร์") + ช่องเงินเดือนที่คาดหวัง · ไม่ต้องเข้า LINE · 15/12/2569
+   ข้อมูลลงแท็บ ผู้สมัคร ในชีตทะเบียนพนักงานชุดเดิม (UWC Supply API action hrApply) แอดมินดูได้ที่หน้า 👥 สมัครงาน
+   ข้อมูลที่กรอกค้างเก็บในเครื่องนี้ชั่วคราว (ไม่รวมเลขบัตร/เลขบัญชี) ส่งสำเร็จแล้วลบทิ้ง */
+var C = window.APPLY_CONFIG || {};
+var Q = [
+ ['h','ข้อมูลผู้สมัคร'],
+ ['ชื่อ-นามสกุล','t',1],['ชื่อเล่น','t',0],['เบอร์โทรศัพท์','tel',1],['LINE ID','t',0],['วันเกิด','d',1],
+ ['ที่อยู่ปัจจุบัน (เขต/อำเภอ, จังหวัด)','t',1],
+ ['h','งานที่สมัคร'],
+ ['ตำแหน่งที่สมัคร','r',1,['ผู้ช่วยพยาบาล / ผู้ดูแลผู้สูงอายุ (NA/CG)','พยาบาล (RN/PN)','นักกายภาพบำบัด','อื่นๆ'],'','col'],
+ ['สาขาที่สะดวกทำงาน','c',1,['พระราม 3','ศรีนครินทร์','อนุสาวรีย์ชัยฯ','สาขาไหนก็ได้']],
+ ['ผ่านหลักสูตรผู้ดูแลผู้สูงอายุ 420 ชั่วโมงหรือยัง','r',1,['ผ่านแล้ว','กำลังเรียน','ยังไม่ผ่าน'],'นักกายภาพบำบัด / พยาบาล ตอบ "ยังไม่ผ่าน" ได้'],
+ ['มีใบรับรองผู้ให้บริการ สบส. (ขึ้นทะเบียนกับกรม สบส.) หรือยัง','r',1,['มีแล้ว','ยังไม่มี','ไม่แน่ใจ']],
+ ['ประสบการณ์ดูแลผู้สูงอายุ/ผู้ป่วย','r',1,['ไม่มี','น้อยกว่า 1 ปี','1-3 ปี','มากกว่า 3 ปี']],
+ ['เวรที่ทำได้ (เวรละ 12 ชั่วโมง)','c',1,['เวรกลางวัน (Day)','เวรกลางคืน (Night)']],
+ ['วันที่เริ่มงานได้','d',0],
+ ['เงินเดือนที่คาดหวัง','money',0,null,'ใส่เป็นตัวเลข เลือกว่าต่อเดือนหรือต่อเวร'],
+ ['รู้จักเราจากช่องทางไหน','s',0,['Facebook','LINE','คนรู้จักแนะนำ','เว็บหางาน','อื่นๆ']],
+ ['ข้อมูลเพิ่มเติม (ถ้ามี)','a',0]
+];
+var CONSENT = 'ยินยอมให้ ยู เวล แคร์ เก็บและใช้ข้อมูลนี้เพื่อพิจารณารับสมัครงานเท่านั้น';
+var SECRET = {'เลขบัตรประชาชน / บัตรชมพู / พาสปอร์ต (ถ้ามี)':1,'เลขบัญชี':1}, DK = 'uwc_apply_draft';
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(m){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]; }); }
+function draw(){
+  var h = '', open = false, i = 0;
+  Q.forEach(function(q){
+    if (q[0] === 'h'){ if (open) h += '</div>'; h += '<div class="sec"><h2>' + esc(q[1]) + '</h2>' + (q[2] ? '<p class="hint">' + esc(q[2]) + '</p>' : ''); open = true; return; }
+    var k = q[0], id = 'f' + (i++), lab = '<label for="' + id + '">' + esc(k) + (q[2] ? ' <i>*</i>' : '') + (q[4] ? '<small>' + esc(q[4]) + '</small>' : '') + '</label>';
+    if (q[1] === 'c') h += '<div data-k="' + esc(k) + '">' + lab.replace(' for="' + id + '"', '') + '<div class="opts ' + (q[5]||'') + '">' + q[3].map(function(o){ return '<label><input type="checkbox" value="' + esc(o) + '">' + esc(o) + '</label>'; }).join('') + '</div></div>';
+    else if (q[1] === 'r') h += '<div data-k="' + esc(k) + '">' + lab.replace(' for="' + id + '"', '') + '<div class="opts ' + (q[5]||'') + '">' + q[3].map(function(o){ return '<label><input type="radio" name="' + id + '" value="' + esc(o) + '">' + esc(o) + '</label>'; }).join('') + '</div>'
+      + (q[3].indexOf('อื่นๆ') >= 0 ? '<input type="text" class="oth" placeholder="ถ้าเลือกอื่นๆ ระบุ" style="margin-top:8px;display:none">' : '') + '</div>';
+    else if (q[1] === 's') h += '<div data-k="' + esc(k) + '">' + lab + '<select id="' + id + '"><option value="">— เลือก —</option>' + q[3].map(function(o){ return '<option>' + esc(o) + '</option>'; }).join('') + '</select>'
+      + (q[3].indexOf('อื่นๆ') >= 0 ? '<input type="text" class="oth" placeholder="ระบุธนาคาร" style="margin-top:8px;display:none">' : '') + '</div>';
+    else if (q[1] === 'money') h += '<div data-k="' + esc(k) + '">' + lab + '<div style="display:flex;gap:8px"><input id="' + id + '" type="text" inputmode="numeric" placeholder="เช่น 18000" style="flex:1"><select class="unit" style="width:130px"><option>บาท/เดือน</option><option>บาท/เวร</option></select></div></div>';
+    else if (q[1] === 'a') h += '<div data-k="' + esc(k) + '">' + lab + '<textarea id="' + id + '"></textarea></div>';
+    else h += '<div data-k="' + esc(k) + '">' + lab + '<input id="' + id + '" type="' + (q[1] === 'd' ? 'date' : q[1] === 'tel' ? 'tel' : q[1] === 'email' ? 'email' : 'text') + '"' + (q[5] === 'num' ? ' inputmode="numeric"' : '') + ' autocomplete="off"></div>';
+  });
+  h += '</div><div class="sec"><h2>การยินยอมข้อมูลส่วนบุคคล <i style="color:#E11D48;font-style:normal">*</i></h2><label class="cons" data-k="consent"><input type="checkbox" id="cons"> ' + esc(CONSENT) + '</label></div>';
+  h += '<div class="hp"><input id="hp" tabindex="-1" autocomplete="off"></div><div id="er"></div><button class="send" id="sb" onclick="send()">ส่งใบสมัคร</button>';
+  document.getElementById('m').innerHTML = h;
+  document.querySelectorAll('[data-k]').forEach(function(d){
+    d.addEventListener('change', function(){ var o = d.querySelector('.oth'); if (o){ var v = val(d, true); o.style.display = v === 'อื่นๆ' ? '' : 'none'; } d.classList.remove('bad'); d.querySelectorAll('.bad').forEach(function(x){ x.classList.remove('bad'); }); keep(); });
+    d.addEventListener('input', keep);
+  });
+  load();
+}
+function val(d, raw){
+  var r = d.querySelector('input[type=radio]:checked'), s = d.querySelector('select'), o = d.querySelector('.oth'), v;
+  if (d.querySelector('input[type=checkbox]') && !d.classList.contains('cons')) v = Array.prototype.map.call(d.querySelectorAll('input[type=checkbox]:checked'), function(x){ return x.value; }).join(', ');
+  else if (d.querySelector('input[type=radio]')) v = r ? r.value : '';
+  else if (s) v = s.value;
+  else { var x = d.querySelector('input:not(.oth),textarea'); v = x ? x.value.trim() : ''; }
+  if (!raw && v === 'อื่นๆ' && o) v = o.value.trim() || '';
+  var u = d.querySelector('.unit'); if (u){ v = v.replace(/[^\d.]/g, ''); if (raw) return v; return v ? Number(v).toLocaleString('en-US') + ' ' + u.value : ''; }
+  return v;
+}
+function collect(){ var f = {}; document.querySelectorAll('[data-k]').forEach(function(d){ var k = d.getAttribute('data-k'); if (k !== 'consent') f[k] = val(d); }); return f; }
+function keep(){ try{ var f = collect(); Object.keys(SECRET).forEach(function(k){ delete f[k]; }); localStorage.setItem(DK, JSON.stringify(f)); }catch(e){} }
+function load(){
+  var f = null; try{ f = JSON.parse(localStorage.getItem(DK) || 'null'); }catch(e){} if (!f) return;
+  document.querySelectorAll('[data-k]').forEach(function(d){
+    var k = d.getAttribute('data-k'), v = f[k]; if (!v) return;
+    var rs = d.querySelectorAll('input[type=radio]'), s = d.querySelector('select'), o = d.querySelector('.oth'), hit = false;
+    var cb = d.querySelectorAll('input[type=checkbox]'); if (cb.length && !d.classList.contains('cons')){ var vs = String(v).split(', '); cb.forEach(function(x){ x.checked = vs.indexOf(x.value) >= 0; }); return; }
+    if (rs.length){ rs.forEach(function(r){ if (r.value === v){ r.checked = true; hit = true; } }); if (!hit && o){ d.querySelector('input[value="อื่นๆ"]').checked = true; o.value = v; o.style.display = ''; } }
+    else if (s){ s.value = v; if (s.value !== v && o){ s.value = 'อื่นๆ'; o.value = v; o.style.display = ''; } }
+    else if (d.querySelector('.unit')){ var mm = String(v).match(/^([\d,.]+)\s*(.*)$/); if (mm){ d.querySelector('input').value = mm[1].replace(/,/g,''); d.querySelector('.unit').value = mm[2] || 'บาท/เดือน'; } }
+    else { var x = d.querySelector('input,textarea'); if (x) x.value = v; }
+  });
+}
+async function send(){
+  var f = collect(), miss = [], b = document.getElementById('sb'), er = document.getElementById('er');
+  Q.forEach(function(q){ if (q[0] !== 'h' && q[2] && !f[q[0]]) miss.push(q[0]); });
+  if (f['เบอร์โทรศัพท์'] && f['เบอร์โทรศัพท์'].replace(/\D/g,'').length < 9) miss.push('เบอร์โทรศัพท์');
+  var cons = document.getElementById('cons').checked; if (!cons) miss.push('consent');
+  document.querySelectorAll('[data-k]').forEach(function(d){ d.classList.toggle('bad', miss.indexOf(d.getAttribute('data-k')) >= 0); });
+  if (miss.length){
+    er.innerHTML = '<div class="err">⚠️ ยังกรอกไม่ครบ ' + miss.length + ' ช่อง (กรอบสีแดง)</div>';
+    var first = document.querySelector('[data-k].bad'); if (first) first.scrollIntoView({behavior:'smooth', block:'center'}); return;
+  }
+  f['การยินยอมข้อมูลส่วนบุคคล'] = CONSENT;
+  b.disabled = true; b.textContent = 'กำลังส่ง…'; er.innerHTML = '';
+  try{
+    var r = await fetch(C.API_URL, {method:'POST', body: JSON.stringify({action:'hrApply', f: f, hp: document.getElementById('hp').value})}), j = await r.json();
+    if (!j.ok) throw new Error(j.error || 'ส่งไม่สำเร็จ');
+    try{ localStorage.removeItem(DK); }catch(e){}
+    document.getElementById('m').innerHTML = '<div class="sec done"><div class="ic">✅</div><h2>ส่งใบสมัครเรียบร้อยแล้ว</h2><p style="color:#64748B;line-height:1.6">ขอบคุณค่ะ ได้รับใบสมัครของ ' + esc(f['ชื่อ-นามสกุล']) + ' แล้ว<br>เจ้าหน้าที่จะโทรกลับเพื่อนัดสัมภาษณ์ ปิดหน้านี้ได้เลย</p></div>';
+    window.scrollTo(0,0);
+  }catch(e){ b.disabled = false; b.textContent = 'ส่งใบสมัคร'; er.innerHTML = '<div class="err">⚠️ ' + esc(e.message || e) + ' ข้อมูลที่กรอกยังอยู่ กดส่งอีกครั้งได้</div>'; }
+}
+draw();
+</script>
+</body></html>
