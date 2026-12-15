@@ -166,7 +166,7 @@ function refresh(force){
   var g = ++GEN, b = BRS[BR], t = TABS, today = ymd(new Date());
   if (t.med && MED) {
     var mv = function(view){ return post(MED, {action:'webView', view: view, branch: b.med}); };
-    mv('low').then(put(g, 'low', function(j){ var it = (j.items || []);
+    mv('low').then(put(g, 'low', function(j){ var it = (j.items || []).filter(function(x){ return /^(หมดแล้ว|ต้องแจ้งญาติ|ศูนย์ต้องเติม)/.test(String(x.status)); });   /* ไม่นับ ต้องทวนยอด / ไม่อยู่ศูนย์ (ดูในหน้ายา) */
       return {n: it.length, sub: names(it, function(x){ return x.res + ' (' + x.drug + ')'; }), items: list(it, function(x){ return x.res + ' · ห้อง ' + (x.room || '-'); }, function(x){ return x.drug + ' · ' + x.status + ' · เหลือ ' + (x.bal === '' ? '-' : x.bal) + (x.days !== '' && x.days != null ? ' · ' + x.days + ' วัน' : ''); })}; }), bad(g, ['low']));
     mv('recon').then(put(g, 'recon', function(j){ var it = (j.items || []).filter(function(x){ return x.status === 'รอตรวจ'; });
       return {n: it.length, sub: names(it, function(x){ return x.res; }), items: list(it, function(x){ return x.res + ' · ห้อง ' + (x.room || '-'); }, function(x){ return (x.date || '') + ' ' + (x.hospital || ''); })}; }), bad(g, ['recon']));
