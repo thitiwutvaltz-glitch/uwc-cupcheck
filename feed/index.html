@@ -639,7 +639,7 @@ function menuPrint(){var r=menuPages();var h=r.pages.map(function(p){return p.ou
 function menuCsv(){readM();var rows=[['ลำดับ','รายชื่อ','HN','สาขา','Ward','เตียง','ประเภท','Diet','เวลา','ถุง','แพ้/ข้อควรระวัง']];
   menuList().forEach(function(p,i){var pl=p.plans||[];rows.push([i+1,p.name,p.hn,p.branch,p.ward,p.bed,p.route==='tube'?(p.tubeType||'ทางสาย'):'ทางปาก',dietLines(p).join(' | '),pl.map(function(x){return x.times}).join(' | '),pl.map(function(x){return x.bag==='center'?'ถุงศูนย์':x.bag==='relative'?'ถุงญาติ':''}).join(' | '),[p.allergy,p.note].filter(String).join(' · ')])});
   var csv='﻿'+rows.map(function(r){return r.map(function(c){c=String(c==null?'':c);return /[",\n]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c}).join(',')}).join('\r\n');
-  saveBlob(new Blob([csv],{type:'text/csv;charset=utf-8'}),M.file+'.csv');
+  getFile(new Blob([csv],{type:'text/csv;charset=utf-8'}),M.file+'.csv');
 }
 
 // ---------- ป้ายติดถุง ----------
@@ -719,14 +719,22 @@ function makeLabelPdf(items){
   return libs().then(lblFonts).then(function(){
     var host=document.createElement('div');host.style.cssText='position:fixed;left:-10000px;top:0';document.body.appendChild(host);
     var cache={},keys=[],order=items.map(function(it){var k=lblHtml(it);if(!(k in cache)){cache[k]=null;keys.push(k)}return k});
-    var q=0.8,scale=2;
-    function renderAll(){var i=0;return keys.reduce(function(pr,k){return pr.then(function(){host.innerHTML=k;return html2canvas(host.firstChild,{scale:scale,backgroundColor:'#fff'}).then(function(c){cache[k]={d:c.toDataURL('image/jpeg',q),a:'L'+(i++)}})})},Promise.resolve())}
+    /* 15/12/2569: ชัดสุดที่ไฟล์ยังไม่เกิน 5 MB — วาด 8 ป้ายแรกที่ 2 เท่า ดูขนาดเฉลี่ย แล้วเลือกความละเอียด (สูงสุด 3 เท่า) ให้ทั้งไฟล์ราว 4.2 MB (ป้ายซ้ำใช้ภาพเดียว) */
+    var q=0.85,scale=3,MAXB=4.2*1024*1024;
+    function fitScale(bytes,at){return Math.max(1.2,Math.min(3,Math.floor(10*at*Math.sqrt(MAXB/bytes))/10))}
+    function pick(){var gk=keys.slice(0,8);host.innerHTML='<div style="width:500px;background:#fff">'+gk.map(function(k){return '<div style="width:500px;height:215px;overflow:hidden">'+k+'</div>'}).join('')+'</div>';
+      return html2canvas(host.firstChild,{scale:2,backgroundColor:'#fff'}).then(function(c){var w=1000,h=430,t=0;gk.forEach(function(k,j){var o=document.createElement('canvas');o.width=w;o.height=h;o.getContext('2d').drawImage(c,0,j*h,w,h,0,0,w,h);t+=o.toDataURL('image/jpeg',q).length*0.75});scale=fitScale(t/gk.length*keys.length,2)})}
+    /* 15/12/2569: html2canvas คัดลอกทั้งหน้าทุกครั้งที่เรียก (~2 วินาที) → วาดทีละ 8 ป้ายซ้อนกันในครั้งเดียว แล้วตัดเป็นป้ายละภาพ */
+    function renderAll(){var i=0,B=8,gs=[];for(var g=0;g<keys.length;g+=B)gs.push(keys.slice(g,g+B));
+      return gs.reduce(function(pr,gk){return pr.then(function(){host.innerHTML='<div style="width:500px;background:#fff">'+gk.map(function(k){return '<div style="width:500px;height:215px;overflow:hidden">'+k+'</div>'}).join('')+'</div>';
+        return html2canvas(host.firstChild,{scale:scale,backgroundColor:'#fff'}).then(function(c){var w=Math.round(500*scale),h=Math.round(215*scale);
+          gk.forEach(function(k,j){var o=document.createElement('canvas');o.width=w;o.height=h;o.getContext('2d').drawImage(c,0,Math.round(j*215*scale),w,h,0,0,w,h);cache[k]={d:o.toDataURL('image/jpeg',q),a:'L'+(i++)}})})})},Promise.resolve())}
     function build(){var J=window.jspdf.jsPDF,doc;
       if(LB.fmt==='lbl'){doc=new J({orientation:'landscape',unit:'pt',format:[500,215]});order.forEach(function(k,i){if(i)doc.addPage([500,215],'landscape');doc.addImage(cache[k].d,'JPEG',0,0,500,215,cache[k].a)})}
       else{doc=new J({unit:'mm',format:'a4'});var w=180,h=w*215/500;order.forEach(function(k,i){if(i&&i%3===0)doc.addPage();doc.addImage(cache[k].d,'JPEG',15,12+(i%3)*(h+12),w,h,cache[k].a)})}
       return doc.output('blob')}
-    function attempt(){return renderAll().then(function(){var b=build();if(b.size>5*1024*1024&&q>0.4){q-=0.2;scale=Math.max(1.2,scale-0.4);return attempt()}host.remove();return b})}
-    return attempt();
+    function attempt(){return renderAll().then(function(){var b=build();if(b.size>5*1024*1024&&scale>1.2){scale=Math.min(scale-0.1,fitScale(b.size,scale));return attempt()}host.remove();return b})}
+    return pick().then(attempt);
   });
 }
 
@@ -756,12 +764,23 @@ function preview(pages,mk,done){
 function showPdf(blob,name,info){
   var m=document.createElement('div');m.className='modal';
   m.innerHTML='<div class="in"><b style="font-size:17px">PDF พร้อมแล้ว</b><p>'+esc(name)+'.pdf · '+info+' · ขนาด '+(blob.size/1024<1024?Math.round(blob.size/1024)+' KB':(blob.size/1048576).toFixed(1)+' MB')+'</p>'+
-   '<div class="bar"><button class="btn" id="pdX">ปิด</button><div style="flex:1"></div>'+(navigator.canShare?'<button class="btn" id="pdS">แชร์ / ส่งเข้าเครื่องพิมพ์</button>':'')+'<button class="btn p" id="pdD">ดาวน์โหลด</button></div><p style="font-size:12px;color:var(--mut)">ถ้าดาวน์โหลดใน LINE ไม่ได้ ให้กด ⋮ แล้วเลือกเปิดในเบราว์เซอร์</p></div>';
+   '<div class="bar"><button class="btn" id="pdX">ปิด</button><div style="flex:1"></div>'+(navigator.canShare?'<button class="btn" id="pdS">แชร์ / ส่งเข้าเครื่องพิมพ์</button>':'')+'<button class="btn p" id="pdD">ดาวน์โหลด</button></div>'+(inLine()?'<p style="font-size:12px;color:var(--mut)">กดดาวน์โหลด ระบบจะเปิดไฟล์ใน Safari ให้กดบันทึกหรือสั่งพิมพ์ได้ (ลิงก์ใช้ได้ 30 นาที)</p>':'')+'</div>';
   document.body.appendChild(m);
   $('pdX').onclick=function(){m.remove()};
-  $('pdD').onclick=function(){saveBlob(blob,name+'.pdf')};
-  if($('pdS'))$('pdS').onclick=function(){var f=new File([blob],name+'.pdf',{type:'application/pdf'});if(navigator.canShare({files:[f]}))navigator.share({files:[f],title:name}).catch(function(){});else saveBlob(blob,name+'.pdf')};
+  $('pdD').onclick=function(){getFile(blob,name+'.pdf',this)};
+  if($('pdS'))$('pdS').onclick=function(){var f=new File([blob],name+'.pdf',{type:'application/pdf'});if(navigator.canShare({files:[f]}))navigator.share({files:[f],title:name}).catch(function(){});else getFile(blob,name+'.pdf')};
 }
+/* 15/12/2569: LINE บน iPhone บันทึกไฟล์ที่หน้าเว็บสร้างเอง (blob) ไม่ได้ → ส่งไฟล์ไปเก็บที่เว็บเราชั่วคราว 30 นาที
+   แล้วเปิดลิงก์จริงใน Safari (liff.openWindow external) ให้บันทึกลงเครื่อง / สั่งพิมพ์ได้ · นอก LINE ดาวน์โหลดตรงเหมือนเดิม */
+function inLine(){try{return !!(window.liff&&liff.isInClient())}catch(e){return false}}
+function fileLink(blob,name){var tok='';try{tok=liff.getIDToken()||''}catch(e){}
+  return fetch('/feed/file',{method:'POST',headers:{'Content-Type':blob.type||'application/octet-stream','X-Uwc-Token':tok,'X-Uwc-Name':encodeURIComponent(name)},body:blob})
+   .then(function(r){return r.json()}).then(function(j){if(!j||!j.ok)throw new Error((j&&j.error)||'ส่งไฟล์ไม่สำเร็จ');return location.origin+j.url})}
+function getFile(blob,name,btn){if(!inLine()){saveBlob(blob,name);return}
+  var t=btn&&btn.textContent;if(btn){btn.disabled=true;btn.textContent='กำลังเตรียม…'}
+  fileLink(blob,name).then(function(u){u+='?dl=1';try{liff.openWindow({url:u,external:true})}catch(e){location.href=u}})
+   .catch(function(e){toast('เปิดไฟล์ไม่สำเร็จ: '+e.message+' · ลองกดแชร์แทน')})
+   .then(function(){if(btn){btn.disabled=false;btn.textContent=t}})}
 function saveBlob(blob,name){var u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},60000)}
 function gate(html){$('main').innerHTML='<div class="msg" style="line-height:1.7">'+html+'</div>'}
 function boot(){
