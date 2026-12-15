@@ -1,0 +1,11 @@
+--- Code.v46.gs	2026-12-15 09:07:50.610711984 +0000
++++ Code.gs	2026-12-15 09:07:50.652666528 +0000
+@@ -668,7 +668,7 @@
+   var since = Date.now() - RX_CANCEL_DAYS*86400000;
+   return tableC_('Medications').rows.filter(function(m){
+     if (m.ResidentID!==residentId || String(m.Active).toUpperCase()==='TRUE' || String(m.Note).indexOf(RX_DOCSTOP)<0) return false;
+-    if (/ใช้ยาต่อ \(ยกเลิกการหยุด\)[^·]*$/.test(String(m.Note))) return false;
++    var n0 = String(m.Note); if (n0.slice(n0.lastIndexOf(RX_DOCSTOP)).indexOf('ใช้ยาต่อ (ยกเลิกการหยุด)')>=0) return false;
+     var d = m.StopDate instanceof Date ? m.StopDate : new Date(m.StopDate); return !isNaN(d) && d.getTime() >= since - 86400000;
+   }).map(function(m){ var n = String(m.Note), i = n.lastIndexOf(RX_DOCSTOP);
+     return {medId:m.MedID, name:String(m.DrugName||'')+(m.Strength?' '+m.Strength:''), freq:String(m.Frequency||''), dose:Number(m.DoseQty)||0, unit:String(m.Unit||''), why:n.slice(i + RX_DOCSTOP.length).replace(/^\s*โดย\s*/,'').slice(0,160), stop:rxYmd_(m.StopDate)}; });
