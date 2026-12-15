@@ -425,12 +425,12 @@ function renderRxList(){
 window.addEventListener('uwc-core', ()=>{ try{ if ($('rxrows')) rxRows(); if ($('nfrows')) nfRows(); }catch(e){} });
 function rxRows(){ const el = $('rxrows'); if (!el) return; el.innerHTML = rxFilter().map(rxRowHtml).join('') || '<p class="meta" style="text-align:center;padding:20px">ไม่พบคนไข้</p>'; }
 async function openRx(id, view){ const key = 'M:' + BRANCH + ':' + id, c = cGet(key);
-  const mk = d => ({rx:true, view:view||'menu', res:d.resident, meds:d.meds, qty:{}, exp:{}, dose:{}, photos:[], up:0, note:'', recent:d.recent||null, newMeds:d.newMeds||[]});
+  const mk = d => ({rx:true, view:view||'menu', res:d.resident, meds:d.meds, qty:{}, exp:{}, dose:{}, photos:[], up:0, note:'', recent:d.recent||null, newMeds:d.newMeds||[], stopped:d.stopped||[]});
   if (c){ work = mk(c); lastErr=''; renderRx(); window.scrollTo(0,0); upd(true); } else loading();
-  try{ const r = await api('rxMeds',{residentId:id, withRecent:true}); cSet(key, {resident:r.resident, meds:r.meds, recent:r.recent, newMeds:r.newMeds});
+  try{ const r = await api('rxMeds',{residentId:id, withRecent:true}); cSet(key, {resident:r.resident, meds:r.meds, recent:r.recent, newMeds:r.newMeds, stopped:r.stopped});
     if (!c){ work = mk(r); lastErr=''; renderRx(); window.scrollTo(0,0); }
     if (r.recent===undefined && work && work.res.id===id) rxLoadRecent();
-    else if (work && work.rx && work.res.id===id){ work.meds = r.meds; work.recent = r.recent||[]; work.newMeds = r.newMeds||[]; if (!busy && (work.view!=='recv' || !Object.keys(work.qty).length)) renderRx(); }
+    else if (work && work.rx && work.res.id===id){ work.meds = r.meds; work.recent = r.recent||[]; work.newMeds = r.newMeds||[]; work.stopped = r.stopped||[]; if (!busy && (work.view!=='recv' || !Object.keys(work.qty).length)) renderRx(); }
   }catch(e){ if (!c){ lastErr = e.message; renderRxList(); } }
   upd(false); }
 function rxSet(id, v){ v = Math.max(0, Math.min(5000, Math.round(Number(v)||0))); if (v) work.qty[id] = v; else delete work.qty[id]; renderRx(); }
@@ -455,12 +455,12 @@ function rxBack(){ const w = work; if (busy) return; if (w && w.view && w.view!=
 function rxGo(v){ work.view = v; lastErr=''; renderRx(); window.scrollTo(0,0); }
 function renderRx(){ const w = work; if (!w || !w.rx) return; const v = w.view||'menu';
   if (v==='recv') return renderRxRecv(); if (v==='fix') return renderRxFix(); if (v==='all') return renderRxAll(); if (v==='pick') return renderRxPick();
-  const low = w.meds.filter(m=>m.low).length, nFix = (w.recent||[]).filter(t=>!t.cancelled).length + (w.newMeds||[]).length;
+  const low = w.meds.filter(m=>m.low).length, nFix = (w.recent||[]).filter(t=>!t.cancelled).length + (w.newMeds||[]).length + (w.stopped||[]).length;
   $('app').innerHTML = rxHead(esc(w.res.name), `ห้อง ${esc(w.res.room||'-')} · ยา ${w.meds.length} ตัว${low?` · <b>⚠️ ใกล้หมด ${low}</b>`:''}`) + errBox() +
     `<p style="margin:14px 16px 0;font-weight:700;font-size:17px">วันนี้จะทำอะไร</p><div class="rxmenu">
       <button class="m1" onclick="rxGo('recv')"><span class="ic">📦</span><span><b>ญาตินำยามาเติม</b><small>ยาเดิมที่มีในรายการแล้ว</small></span></button>
       <button class="m2" onclick="nmOpen()"><span class="ic">➕</span><span><b>ยาใหม่</b><small>ยาที่ยังไม่มีในรายการ</small></span></button>
-      <button class="m3" onclick="rxGo('pick')"><span class="ic">✏️</span><span><b>หมอเปลี่ยนวิธีกิน / ขนาด</b><small>ยาเดิม เปลี่ยนมื้อหรือจำนวน</small></span></button>
+      <button class="m3" onclick="rxGo('pick')"><span class="ic">✏️</span><span><b>หมอเปลี่ยนวิธีกิน / ขนาด</b><small>ยาเดิม เปลี่ยนมื้อหรือจำนวน · หมอสั่งหยุดยา</small></span></button>
       <button class="m4" onclick="rxGo('fix')"><span class="ic">↩️</span><span><b>แก้รายการที่บันทึกผิด</b><small>ยกเลิกรับยา · หยุดยาที่เพิ่มผิด · ดูรูป</small></span>${nFix?`<span class="cnt">${nFix}</span>`:''}</button>
     </div><div class="sec" style="cursor:pointer;display:flex;align-items:center" onclick="rxGo('all')"><div style="flex:1"><b>💊 ดูยาทั้งหมด</b><div class="meta">${w.meds.length} ตัว · วิธีกิน · ยอดคงเหลือ</div></div><span style="font-size:24px;color:#98a2b3">›</span></div><div class="sec" style="cursor:pointer;display:flex;align-items:center" onclick="msOpen()"><div style="flex:1"><b>🖨️ พิมพ์ Medication Sheet</b><div class="meta">ใบรายการยา · เวลา · start/stop แทนการเขียนมือ</div></div><span style="font-size:24px;color:#98a2b3">›</span></div><div style="height:30px"></div>`; }
 // msHtml(d): หน้า "Medication Sheet" ตามฟอร์มกระดาษ U Well Care จากผลของ api('medSheet') · 10 แถวต่อแผ่น
@@ -496,11 +496,11 @@ function renderRxAll(){ const w = work;
     return `<div class="rxm${rxGrpLow(g)?' low':''}"><div class="rxh"><div style="flex:1;min-width:0"><div class="nm">${esc(m0.name)} <span class="pill">${g.lines.length} รายการ</span>${rxPooled(g)?' <span class="pill">🔗 ยอดรวม</span>':''}</div>${g.lines.map(m=>`<div class="mt">• ${esc(m.dose||'')}${m.storage==='หัวเตียง'?' · <b>หัวเตียง</b>':''}${m.type==='PRN'&&!/PRN/.test(m.dose||'')?' · PRN':''}${m.bal!==null&&!rxPooled(g)?` <span style="color:var(--muted)">(เหลือ ${fmt(m.bal)})</span>`:''}</div>`).join('')}</div>${rxBalBox({bal, low:rxGrpLow(g), unit:m0.unit, daily, days: bal!==null && bal>0 && daily>0 ? Math.floor(bal/daily) : null})}</div></div>`; }).join('');
   $('app').innerHTML = rxHead('💊 ยาทั้งหมด', `${esc(w.res.name)} · ${w.meds.length} รายการ`) + errBox() + (html || '<div class="sec">ยังไม่มียาในรายการ</div>') + '<div style="height:30px"></div>'; }
 function renderRxPick(){ const w = work;
-  $('app').innerHTML = rxHead('✏️ หมอเปลี่ยนวิธีกิน', esc(w.res.name)) + errBox() + `<p class="meta" style="margin:10px 16px 0">แตะยาที่หมอสั่งเปลี่ยน</p>` +
+  $('app').innerHTML = rxHead('✏️ หมอเปลี่ยนวิธีกิน', esc(w.res.name)) + errBox() + `<p class="meta" style="margin:10px 16px 0">แตะยาที่หมอสั่งเปลี่ยน หรือสั่งหยุด</p>` +
     (w.meds.map(m=>rxMedLine(m, `nmOpenChange('${esc(m.id)}')`)).join('') || '<div class="sec">ยังไม่มียาในรายการ</div>') +
     `<div class="sec" style="background:#eef5fc;border-color:#cfe0f3;font-size:14px">ℹ️ ระบบจะหยุดยาตัวเดิม (เก็บประวัติไว้) แล้วสร้างตัวใหม่ตามคำสั่งใหม่ ยอดคงเหลือย้ายตามไปด้วย</div><div style="height:30px"></div>`; }
 function renderRxFix(){ const w = work;
-  $('app').innerHTML = rxHead('↩️ แก้รายการที่บันทึกผิด', esc(w.res.name)) + errBox() + nmListHtml() + rxRecentHtml() + '<div style="height:30px"></div>'; }
+  $('app').innerHTML = rxHead('↩️ แก้รายการที่บันทึกผิด', esc(w.res.name)) + errBox() + nmListHtml() + dsListHtml() + rxRecentHtml() + '<div style="height:30px"></div>'; }
 /* 13/12/2569 ยาตัวเดียวกันหลายรายการ (หลายเวลา/หลายขนาด/PRN) → หน้าเว็บรวมเป็นกลุ่ม: ยอดรวม + รับยาใส่ครั้งเดียว แบ่งให้แต่ละรายการตามที่ใช้ต่อวัน
    ในชีต/AppSheet ยังเป็นแถวแยกตามเดิม (ยอดคงเหลือนับต่อ MedID) · กด "แบ่งเอง" เพื่อใส่ทีละรายการได้ */
 const rxKey = m => nmKey(m.raw&&m.raw.n||m.name, m.raw?m.raw.s:'');
@@ -578,11 +578,32 @@ async function rxUp(p){ const w = work; w.up++; p.err = false;
   catch(e){ p.err = true; lastErr = 'ส่งรูปไม่สำเร็จ แตะถ่ายรูปใหม่อีกครั้ง'; w.photos = w.photos.filter(x=>x!==p); }
   w.up--; if (work===w) renderRx(); }
 /* ---------- ยกเลิกรายการรับยาที่บันทึกผิด ---------- */
-async function rxLoadRecent(){ const w = work; try{ const r = await api('rxRecent',{residentId:w.res.id}); w.recent = r.items; w.newMeds = r.newMeds || []; }catch(e){ w.recent = []; w.recentErr = e.message; } if (work===w && !busy) renderRx(); }
+async function rxLoadRecent(){ const w = work; try{ const r = await api('rxRecent',{residentId:w.res.id}); w.recent = r.items; w.newMeds = r.newMeds || []; w.stopped = r.stopped || []; }catch(e){ w.recent = []; w.recentErr = e.message; } if (work===w && !busy) renderRx(); }
 function rxRecentHtml(){ const w = work; if (!w || !w.rx) return '';
   const body = w.recent===null ? '<p class="meta">กำลังโหลด…</p>' : !w.recent.length ? '<p class="meta">ไม่มีรายการรับยาใน 14 วัน</p>'
     : w.recent.map(t=>`<div class="drug" style="display:flex;gap:8px;align-items:center${t.cancelled?';opacity:.5':''}"><div style="flex:1"><b>${esc(t.name)}</b><div class="meta">${esc(t.at)} · รับ ${fmt(t.qty)} · ${esc(t.by)}</div></div>${(t.photos||[]).length?`<button class="btn ghost" style="font-size:14px;padding:8px 10px" onclick="rxShowPhotos('${esc(t.id)}')">📷 ${t.photos.length}</button>`:''}${t.cancelled?'<span class="pill bad">ยกเลิกแล้ว</span>':`<button class="btn ghost" style="font-size:14px;padding:8px 10px" onclick="rxAskCancel('${esc(t.id)}')">ยกเลิก</button>`}</div>`).join('');
   return `<div class="sec"><h2 style="margin:0 0 4px">🕘 รับยาล่าสุด (14 วัน)</h2><p class="meta" style="margin:0 0 6px">บันทึกผิด กด "ยกเลิก" แล้วรับใหม่ให้ถูก · ยอดในแอปอัปเดตภายใน 15 นาที</p>${body}</div>`; }
+/* 15/12/69 ยาที่หมอสั่งหยุดผ่าน LINE (14 วัน) → กด "ใช้ยาต่อ" ถ้ากดหยุดผิดตัว */
+function dsListHtml(){ const w = work; if (!w || !(w.stopped||[]).length) return '';
+  return `<div class="sec"><h2 style="margin:0 0 4px">🛑 หมอสั่งหยุดยา (14 วัน)</h2><p class="meta" style="margin:0 0 6px">กดหยุดผิดตัว กด "ใช้ยาต่อ" ยาจะกลับมาเหมือนเดิม</p>${w.stopped.map(m=>`<div class="drug" style="display:flex;gap:8px;align-items:center"><div style="flex:1"><b>${esc(m.name)}</b> <span class="pill bad">หยุดแล้ว</span><div class="meta">${esc(m.freq)} · ครั้งละ ${fmt(m.dose)} ${esc(m.unit)}</div><div class="meta">${esc(m.why)}</div></div><button class="btn ghost" style="font-size:14px;padding:8px 10px" onclick="dsAskUnstop('${esc(m.medId)}')">ใช้ยาต่อ</button></div>`).join('')}</div>`; }
+function dsAskUnstop(id){ const m = (work.stopped||[]).find(x=>x.medId===id); if (!m) return;
+  openModal(`<h3>ใช้ยานี้ต่อ (ยกเลิกการหยุด)?</h3><p><b>${esc(m.name)}</b><br>${esc(m.freq)} · ครั้งละ ${fmt(m.dose)} ${esc(m.unit)}</p><input id="dsreason" class="rxn" placeholder="เหตุผล เช่น กดหยุดผิดตัว"><div class="err" id="dserr" style="display:none;margin:8px 0 0"></div><div class="acts"><button class="btn ghost" onclick="closeModal()">ไม่ใช่</button><button class="btn main" style="width:auto" onclick="dsDoUnstop('${esc(id)}')">ใช้ยาต่อ</button></div>`); }
+async function dsDoUnstop(id){ const reason = ($('dsreason').value||'').trim(), er = $('dserr'); if (!reason){ er.textContent = 'กรุณาใส่เหตุผล'; er.style.display='block'; return; }
+  if (busy) return; busy = true; dsBusy(true);
+  try{ await api('rxUnstop',{medId:id, reason}, NM_WAIT); busy = false; cDelRes(work.res.id); closeModal(); const rr = RXR.find(x=>x.id===work.res.id); if (rr) rr.n++; openRx(work.res.id, 'fix'); }
+  catch(e){ busy = false; dsBusy(false); er.textContent = e.message==='TIMEOUT' ? 'ระบบตอบช้า กดดูรายการยาอีกครั้งก่อนลองใหม่' : e.message; er.style.display='block'; } }
+/* ระหว่างรอ (~30 วิ ตอนจัดถ้วยใหม่) ปิดปุ่ม + บอกว่ากำลังบันทึก กันกดซ้ำ */
+function dsBusy(on){ const sh = $('sheet'); if (!sh) return; sh.querySelectorAll('button,input').forEach(b=>b.disabled = on);
+  let m = $('dswait'); if (on && !m){ m = document.createElement('p'); m.id = 'dswait'; m.className = 'meta'; m.style.margin = '8px 0 0'; m.textContent = '⏳ กำลังบันทึก… อาจใช้ถึง 30 วินาที อย่าปิดหน้านี้'; const e = $('dserr'); e.parentNode.insertBefore(m, e); }
+  if (!on && m) m.remove(); }
+/* หมอสั่งหยุดยา: ปุ่มในหน้า ✏️ เปลี่ยนวิธีกิน (ยาเดิม) */
+function dsAskStop(){ const m = work.change; if (!m) return;
+  openModal(`<h3>🛑 หมอสั่งหยุดยานี้?</h3><p><b>${esc(m.name)}</b><br>${esc(m.dose||'')}</p><p class="meta">ยาจะหยุดตั้งแต่วันนี้ · เอาออกจากถ้วยที่ยังรอจัด · ยาที่เหลือยังอยู่ในระบบ (คืนญาติ/ทิ้งบันทึกแยก) · กดผิด ยกเลิกได้ใน 14 วันที่เมนู ↩️ แก้รายการที่บันทึกผิด</p><input id="dsreason" class="rxn" placeholder="เหตุผล เช่น หมอนัด 15/12 สั่งหยุด"><div class="err" id="dserr" style="display:none;margin:8px 0 0"></div><div class="acts"><button class="btn ghost" onclick="closeModal()">ไม่หยุด</button><button class="btn main" style="width:auto;background:var(--bad)" onclick="dsDoStop()">ยืนยันหยุดยา</button></div>`); }
+async function dsDoStop(){ const w = work, reason = ($('dsreason').value||'').trim(), er = $('dserr'); if (!reason){ er.textContent = 'กรุณาใส่เหตุผล'; er.style.display='block'; return; }
+  if (busy) return; busy = true; dsBusy(true);
+  try{ const r = await api('rxDocStop',{medId:w.change.id, reason}, NM_WAIT); busy = false; cDelRes(w.res.id); closeModal(); const rr = RXR.find(x=>x.id===w.res.id); if (rr && rr.n) rr.n--;
+    $('app').innerHTML = nmHead() + `<div class="sec"><div class="res ok"><div class="big">🛑</div><h2>หยุดยาแล้ว</h2></div><div class="drug"><b>${esc(w.change.name)}</b><div class="meta" style="text-decoration:line-through">${esc(w.change.dose||'')}</div><div class="meta">เหตุผล: ${esc(reason)}</div></div><p class="meta">${r.cupsRemoved?'เอาออกจากถ้วยที่ยังรอจัดวันนี้แล้ว · ':''}กดผิด ยกเลิกได้ใน 14 วันที่เมนู ↩️ แก้รายการที่บันทึกผิด</p></div><div class="sec"><button class="btn main" onclick="openRx('${esc(w.res.id)}')">กลับเมนูคนไข้</button></div>`; window.scrollTo(0,0); }
+  catch(e){ busy = false; dsBusy(false); er.textContent = e.message==='TIMEOUT' ? 'ระบบตอบช้า กดดูรายการยาของคนไข้ก่อน อาจหยุดไปแล้ว' : e.message; er.style.display='block'; } }
 function nmListHtml(){ const w = work; if (!w || !(w.newMeds||[]).length) return '';
   return `<div class="sec"><h2 style="margin:0 0 4px">🆕 ยาใหม่ / เปลี่ยนวิธีกิน (14 วัน)</h2><p class="meta" style="margin:0 0 6px">เพิ่มยาผิด กด "หยุดยานี้" · เปลี่ยนผิด กด "ยกเลิกการเปลี่ยน" (กลับไปใช้ยาเดิม)</p>${w.newMeds.map(m=>`<div class="drug" style="display:flex;gap:8px;align-items:center"><div style="flex:1"><b>${esc(m.name)}</b>${m.change?' <span class="pill warn">เปลี่ยนวิธีกิน</span>':' <span class="pill ok">ยาใหม่</span>'}${m.start?' <span class="pill warn">เริ่มกิน '+esc(startShort(m.start))+'</span>':''}<div class="meta">${esc(m.freq)} · ครั้งละ ${fmt(m.dose)} ${esc(m.unit)} · ${esc(m.by)}</div></div><button class="btn ghost" style="font-size:14px;padding:8px 10px;width:auto" onclick="nmAskStop('${esc(m.medId)}')">${m.change?'ยกเลิกการเปลี่ยน':'หยุดยานี้'}</button></div>`).join('')}</div>`; }
 function rxAskCancel(id){ const t = (work.recent||[]).find(x=>x.id===id); if (!t) return;
@@ -673,7 +694,7 @@ function nmStep2(){ const w = work, all = nmFreqs(), sameBox = w.change ? '' : n
   const showMore = w.more || (w.freq && !common.includes(w.freq));
   const ph = w.photos.map(p=>`<div class="ph" style="background-image:url(${p.thumb})">${p.file?'':`<b>${p.err?'⚠️':'กำลังส่ง…'}</b>`}</div>`).join('');
   const ft = nmFtOpts(w.freq);
-  return (w.change ? `<div class="sec" style="background:#fdf6e9;border-color:#f0c36d"><div class="meta">ยาเดิม</div><b style="font-size:17px">${esc(w.change.name)}</b><div class="meta">ตอนนี้: ${esc(w.change.dose||'-')}${w.change.bal!==null&&w.change.bal!==undefined?` · เหลือ ${fmt(w.change.bal)} ${esc(w.unit)}`:''}</div></div>` : sameBox) + `<div class="sec"><h2 style="margin:0 0 4px">${w.change?'วิธีกินใหม่':'วิธีกิน'} ${w.fi.feed&&w.type!=='PRN'?'<span class="pill">คนไข้ฟีด</span>':''}</h2><p class="meta" style="margin:0 0 8px">เลือกตามฉลาก/คำสั่งแพทย์</p>
+  return (w.change ? `<div class="sec" style="background:#fdf6e9;border-color:#f0c36d"><div class="meta">ยาเดิม</div><b style="font-size:17px">${esc(w.change.name)}</b><div class="meta">ตอนนี้: ${esc(w.change.dose||'-')}${w.change.bal!==null&&w.change.bal!==undefined?` · เหลือ ${fmt(w.change.bal)} ${esc(w.unit)}`:''}</div><button class="btn ghost" style="margin-top:10px;color:var(--bad);border-color:var(--bad)" onclick="dsAskStop()">🛑 หมอสั่งหยุดยานี้</button></div>` : sameBox) + `<div class="sec"><h2 style="margin:0 0 4px">${w.change?'วิธีกินใหม่':'วิธีกิน'} ${w.fi.feed&&w.type!=='PRN'?'<span class="pill">คนไข้ฟีด</span>':''}</h2><p class="meta" style="margin:0 0 8px">เลือกตามฉลาก/คำสั่งแพทย์</p>
       <div class="chips">${common.map(f=>nmChip(w.freq===f, esc(w.type==='PRN'?f:nmShort(f)), `nmSet('freq',${esc(JSON.stringify(f))})`)).join('')}${w.type==='PRN'?'':nmChip(showMore, 'แบบอื่น ▾', "nmSet('more',true)")}</div>
       ${showMore && w.type!=='PRN' ? `<select class="rxn" style="margin-top:8px" onchange="nmSet('freq',this.value)"><option value="">— เลือกวิธีกินแบบอื่น —</option>${all.map(f=>`<option ${w.freq===f?'selected':''} value="${esc(f)}">${esc(f)}</option>`).join('')}</select>` : ''}
       ${w.freq?`<div class="rxa" style="margin-top:8px">✓ ${esc(w.freq)}</div>`:''}
