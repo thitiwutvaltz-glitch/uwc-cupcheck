@@ -203,7 +203,8 @@ async function api(action, data){
 function hdr(){ return '<div class="top"><div class="uwcbar" style="padding:0;background:none">' + uwcSysBar('hr') + '</div><h1>👥 สมัครงาน <small>เฉพาะแอดมิน 🔒</small></h1></div>'; }
 function draw(){
   if (OPEN) return drawOpen();
-  var h = hdr() + '<main><div class="seg"><button class="' + (V.tab==='app'?'on':'') + '" onclick="setV(\'tab\',\'app\')">ผู้สมัครงาน</button><button class="' + (V.tab==='reg'?'on':'') + '" onclick="setV(\'tab\',\'reg\')">ลงทะเบียนพนักงาน</button></div>';
+  if (D.appsOnly) V.tab = 'app';   // บัญชีที่ดูได้เฉพาะผู้สมัครงาน (เช่น พยาบาลผู้สัมภาษณ์)
+  var h = hdr() + '<main>' + (D.appsOnly ? '' : '<div class="seg"><button class="' + (V.tab==='app'?'on':'') + '" onclick="setV(\'tab\',\'app\')">ผู้สมัครงาน</button><button class="' + (V.tab==='reg'?'on':'') + '" onclick="setV(\'tab\',\'reg\')">ลงทะเบียนพนักงาน</button></div>');
   h += V.tab === 'app' ? listApps() : listRegs();
   $('app').innerHTML = h + '</main>'; showCur();
 }
