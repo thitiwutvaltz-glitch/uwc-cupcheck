@@ -143,7 +143,7 @@ textarea{min-height:120px;resize:vertical;line-height:1.55}
 .media{display:flex;gap:8px;flex-wrap:wrap}
 .slot{width:84px;height:84px;border-radius:12px;background:#eef1f0 center/cover no-repeat;position:relative;display:flex;align-items:center;justify-content:center;flex-direction:column;font-size:12px;color:var(--muted);border:2px dashed #c3ccc8;cursor:pointer;overflow:hidden}
 .slot.has{border:0}.slot .x{position:absolute;top:3px;right:3px;background:#000a;color:#fff;border:0;border-radius:50%;width:24px;height:24px;font-size:14px;cursor:pointer}
-.slot .ic{font-size:26px;line-height:1}.slot.vid.has{background:#1c2421;color:#fff}
+.slot .ic{font-size:26px;line-height:1}.slot .st{position:absolute;left:4px;bottom:4px;background:#000a;color:#fff;border-radius:8px;font-size:11px;padding:1px 6px}.slot.vid.has{background:#1c2421;color:#fff}
 .toggle{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#fff;border-radius:14px;padding:12px 14px;cursor:pointer}
 .sw{width:50px;height:30px;border-radius:999px;background:#c9d1ce;position:relative;flex:none;transition:.15s}.sw::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.15s}
 .sw.on{background:var(--pri)}.sw.on::after{left:23px}
@@ -160,7 +160,7 @@ nav.bottom button b{font-size:21px;font-weight:400;line-height:1.1}nav.bottom bu
 .log{border-top:1px solid var(--line);padding:10px 0}.log:first-of-type{border-top:0;padding-top:2px}
 .log .hd{display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:13.5px}
 .log .tx{white-space:pre-wrap;font-size:14.5px;line-height:1.55;margin-top:6px}
-.thumbs{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}.thumbs button{width:64px;height:64px;border-radius:10px;border:0;background:#e7ecea center/cover;font-size:11px;color:var(--muted);cursor:pointer}
+.thumbs{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}.thumbs img{width:64px;height:64px;border-radius:10px;object-fit:cover;background:#e7ecea;cursor:pointer;display:block}.thumbs button{width:64px;height:64px;border-radius:10px;border:0;background:#e7ecea center/cover;font-size:11px;color:var(--muted);cursor:pointer}
 .kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:14.5px}.kv dt{color:var(--muted)}.kv dd{margin:0;white-space:pre-wrap}
 table.t{width:100%;border-collapse:collapse;font-size:14px}table.t th,table.t td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:right}table.t th:first-child,table.t td:first-child{text-align:left}table.t th{color:var(--muted);font-weight:600;font-size:12.5px}
 .sheet{position:fixed;inset:0;background:#0007;z-index:20;display:flex;align-items:flex-end;justify-content:center}
@@ -399,31 +399,62 @@ function paintPatient(key, p, err, loadingMore){
     <div class="card"><h2>📋 แผนกายภาพ <span style="margin-left:auto"><button class="chip pri" style="border:0;cursor:pointer" onclick="editPlan('${esc(key)}')">${plan?'แก้ไข':'เพิ่มแผน'}</button></span></h2>
       ${plan ? `<dl class="kv">${PLAN_FIELDS.filter(k=>plan[k]).map(k=>`<dt>${k}</dt><dd>${esc(plan[k])}</dd>`).join('')}</dl><div class="meta" style="margin-top:8px">อัปเดตล่าสุด ${esc(plan.updated)}</div>` : '<div class="meta">ยังไม่มีแผนกายภาพ</div>'}</div>
     ${p.courses.length ? `<div class="card"><h2>🎫 คอร์ส</h2>${p.courses.map(cs=>`<div class="row" style="padding:8px 0"><div><div class="nm">เหลือ ${esc(cs.left)} ครั้ง</div><div class="mt">แจ้ง ${thDate(cs.date)}${cs.end?' · คาดว่าหมด '+thDate(cs.end):''}${cs.note?' · '+esc(cs.note):''}</div></div><span class="chip ${cs.renewed?'ok':'warn'}">${cs.renewed?'ต่อแล้ว':'ยังไม่ต่อ'}</span></div>`).join('')}</div>` : ''}
-    <div class="card"><h2>🗓 บันทึก 90 วัน <span class="meta" style="margin-left:auto;font-weight:400">${p.logs.length} ครั้ง</span></h2>${p.logs.length ? p.logs.map(l=>logHtml(l, key)).join('') : '<div class="meta">ยังไม่มีบันทึกใน 90 วัน</div>'}</div>
+    <div class="card"><h2>🗓 บันทึก 90 วัน <span class="meta" style="margin-left:auto;font-weight:400">${p.logs.length} ครั้ง</span></h2>${p.logs.length ? `<div id="lgs">${p.logs.slice(0, LOG_STEP).map(l=>logHtml(l, key)).join('')}</div>${p.logs.length > LOG_STEP ? `<button class="btn ghost" id="lgm" onclick="logMore()">ดูบันทึกก่อนหน้า</button>` : ''}` : '<div class="meta">ยังไม่มีบันทึกใน 90 วัน</div>'}</div>
     ${p.groups.length ? `<div class="card"><h2>👥 กิจกรรมกลุ่ม 90 วัน</h2>${p.groups.map(g=>`<div class="meta" style="padding:3px 0">${thDate(g.date)} · ${esc(g.title)}</div>`).join('')}</div>` : ''}
   </main>`;
+}
+/* 15/12/2569: บันทึก 90 วันวาดทีละ 10 ครั้ง เลื่อนถึงท้ายแล้วค่อยเพิ่ม (หัตถการ: หน้าประวัติยาว ๆ ทำ iPhone ค้าง) */
+const LOG_STEP = 10; let LOG_IO = null, LOG_P = null;
+function logMore(){
+  const key = PT_SHOWN, p = LOG_P, box = $('lgs'), b = $('lgm'); if (!p || !box || !b) return;
+  const n = box.children.length; box.insertAdjacentHTML('beforeend', p.logs.slice(n, n + LOG_STEP).map(l=>logHtml(l, key)).join(''));
+  if (box.children.length >= p.logs.length){ b.remove(); if (LOG_IO) LOG_IO.disconnect(); }
+  loadThumbs();
+}
+function logWatch(){
+  if (LOG_IO) LOG_IO.disconnect(); const b = $('lgm'); if (!b || !window.IntersectionObserver) return;
+  LOG_IO = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) logMore(); }, {rootMargin: '300px'}); LOG_IO.observe(b);
 }
 function canEdit(l){ return ME.role !== 'นักกายภาพ' || (DATA && l.date === DATA.today); }
 function logHtml(l, key){
   const ph = l.photos.filter(Boolean), vd = l.videos.filter(Boolean);
   return `<div class="log"><div class="hd"><b>${thDate(l.date)}</b><span><span class="chip ${l.fmt==='ไม่ได้ทำ'?'':'pri'}">${esc(l.kind)} · ${esc(l.fmt)}</span></span></div>
     ${l.msg?`<div class="tx">${esc(l.msg)}</div>`:''}
-    ${(ph.length||vd.length)?`<div class="thumbs">${ph.map(x=>`<button data-img="${esc(x)}" onclick="viewImg(this.dataset.img)">รูป</button>`).join('')}${vd.map(()=>`<button disabled style="background:#1c2421;color:#fff">🎬 วิดีโอ</button>`).join('')}</div>`:''}
+    ${(ph.length||vd.length)?`<div class="thumbs">${ph.map(x=>thOne(x)).join('')}${vd.map(()=>`<button disabled style="background:#1c2421;color:#fff">🎬 วิดีโอ</button>`).join('')}</div>`:''}
     <div class="meta" style="margin-top:6px">${l.send?(l.sentAt?'✅ ส่งญาติแล้ว '+esc(l.sentAt):'⏳ รอส่งญาติรอบ 17:00'):'ไม่ส่งญาติ'}${canEdit(l)?` · <a href="#" style="color:var(--pri)" onclick="editLog('${esc(key)}','${esc(l.id)}');return false">แก้ไข</a>`:''}</div></div>`;
 }
 /* รูปย่อโหลดเมื่อเปิดดู เพื่อไม่ให้หน้าช้า */
 const IMGC = {};
-async function loadThumbs(){
-  const bs = [...document.querySelectorAll('.thumbs button[data-img]')].filter(b=>!b.dataset.done).slice(0, 12);
-  for (const b of bs){ b.dataset.done = 1; const p = b.dataset.img;
-    try{ if (!IMGC[p]){ const r = await api('img', {path:p}); IMGC[p] = r.missing ? '' : `data:${r.mime};base64,${r.b64}`; }
-      if (IMGC[p]){ b.style.backgroundImage = `url(${IMGC[p]})`; b.textContent = ''; } else b.textContent = 'ไม่พบรูป'; }catch(e){ b.textContent = 'โหลดไม่ได้'; } }
+/* 15/12/2569: รูปย่อให้เครื่องโหลดเองด้วย <img> (แบบหัตถการ PR 82) แทนการรอด้วย JS ทีละรูป ซึ่งทำ iPhone LINE ค้าง
+   Cloudflare เก็บรูปย่อไว้ 30 วัน · ยืนยันตัวตนด้วยบัตรผ่าน (imgTicket) เป็นคุกกี้ของ /physio/ เท่านั้น · โหลดไม่ได้ = ปุ่ม "รูป" แตะดูเหมือนเดิม */
+let TH_OK = 0, TH_P = null, TH_NO = 0;
+const thBase = () => (C.PROXY || '').replace(/api$/, 'thumb');
+function thTicket(){
+  if (!C.PROXY || !ME || ME.status !== 'approved') return Promise.resolve(false);
+  if (TH_P) return TH_P;
+  if (Date.now() - TH_NO < 300000) return Promise.resolve(false);   // ไม่ได้บัตร: เว้น 5 นาทีค่อยขอใหม่
+  TH_P = api('imgTicket').then(j => { TH_P = null; if (!(j && j.ok)){ TH_NO = Date.now(); return false; } TH_OK = Date.now() + Math.max(60, (j.ttl|0) - 300) * 1000; thUpgrade(); return true; })
+    .catch(e => { TH_P = null; TH_NO = Date.now(); return false; });
+  return TH_P;
 }
+const thOn = () => TH_OK > Date.now() && !!thBase();
+const thImg = (p, r) => `<img data-img="${esc(p)}" src="${esc(thBase() + '?p=' + encodeURIComponent(p) + (r ? '&r=' + r : ''))}" loading="lazy" decoding="async" alt="" onclick="viewImg(this.dataset.img)" onerror="thErr(this)">`;
+const thBtn = p => `<button data-img="${esc(p)}" onclick="viewImg(this.dataset.img)">รูป</button>`;
+const thOne = p => thOn() ? thImg(p) : thBtn(p);
+function thUpgrade(){ document.querySelectorAll('.thumbs button[data-img]').forEach(b => { if (!b.dataset.fail) b.outerHTML = thImg(b.dataset.img); }); }
+function thErr(el){
+  const p = el.dataset.img;
+  if (el.dataset.r){ const d = document.createElement('div'); d.innerHTML = thBtn(p); const b = d.firstChild; b.dataset.fail = 1; el.replaceWith(b); return; }
+  el.dataset.r = 1; TH_OK = 0;
+  thTicket().then(ok => { if (!el.isConnected) return; if (ok) el.src = thBase() + '?p=' + encodeURIComponent(p) + '&r=' + Date.now(); else el.onerror(); });
+}
+function loadThumbs(){ if (thOn()) thUpgrade(); else thTicket(); }
 async function viewImg(p){
   const v = document.createElement('div'); v.className = 'viewer'; v.onclick = () => v.remove(); v.innerHTML = '<div class="spin"></div>'; document.body.appendChild(v);
   try{ const r = await api('img', {path:p, big:1}); v.innerHTML = r.missing ? '<div style="color:#fff">ไม่พบรูปนี้</div>' : `<img src="data:${r.mime};base64,${r.b64}" alt="">`; }catch(e){ v.innerHTML = `<div style="color:#fff">${esc(e.message)}</div>`; }
 }
 const _op = openPatient; openPatient = async (...a) => { await _op(...a); loadThumbs(); };
+const _pp = paintPatient; paintPatient = (...a) => { LOG_P = a[1]; _pp(...a); logWatch(); if (thOn()) thUpgrade(); };
 
 function editPlan(key){
   const p = PCACHE[key] || {}, plan = p.plan || {};
@@ -477,7 +508,8 @@ function slotHtml(t, i, x){
   if (!x) return `<div class="slot ${vid?'vid':''}" onclick="addMedia('${t}',${i})"><span class="ic">${vid?'🎬':'📷'}</span>${vid?'วิดีโอ':'รูป'} ${i+1}</div>`;
   const bg = !vid && (x.url || IMGC[x.path]) ? `style="background-image:url(${x.url||IMGC[x.path]})"` : '';
   const label = vid ? `<span class="ic">🎬</span>${x.file ? (x.file.size/1048576).toFixed(1)+' MB' : 'มีวิดีโอ'}` : (bg ? '' : '<span class="ic">🖼</span>มีรูป');
-  return `<div class="slot has ${vid?'vid':''}" ${bg}>${label}<button class="x" onclick="event.stopPropagation();delMedia('${t}',${i})">✕</button></div>`;
+  const st = !vid && x.st ? `<span class="st">${x.st === 'ok' ? '✓' : x.st === 'err' ? 'ยังไม่ขึ้น' : '⏳'}</span>` : '';
+  return `<div class="slot has ${vid?'vid':''}" ${bg} ${!vid?`data-u="${i}"`:''}>${label}${st}<button class="x" onclick="event.stopPropagation();delMedia('${t}',${i})">✕</button></div>`;
 }
 let SLOT = null;
 function addMedia(t, i){ SLOT = {t, i}; const el = $(t==='p'?'fileP':'fileV'); el.value=''; el.click(); }
@@ -487,13 +519,13 @@ function setKind(v){ F.kind = v; saveDraft(); renderRecord(); }
 function setFmt(v){ F.fmt = v; saveDraft(); renderRecord(); }
 async function gotFile(inp, t){
   const f = inp.files && inp.files[0]; if (!f || !SLOT) return;
-  if (t==='p'){ try{ const b = await resizeImg(f); F.photos[SLOT.i] = {blob:b, url: URL.createObjectURL(b)}; }catch(e){ toast('อ่านรูปไม่ได้'); } }
+  if (t==='p'){ try{ const b = await resizeImg(f); const x = F.photos[SLOT.i] = {blob:b, url: URL.createObjectURL(b)}; upEarly(x, SLOT.i); }catch(e){ toast('อ่านรูปไม่ได้'); } }
   else { if (f.size > 300*1048576){ toast('วิดีโอใหญ่เกิน 300 MB'); return; } F.videos[SLOT.i] = {file:f}; }
   rerender();
 }
 function resizeImg(file){
-  return new Promise((ok, bad) => { const img = new Image(); img.onload = () => { const M = 1600; let w = img.naturalWidth, h = img.naturalHeight; const s = Math.min(1, M/Math.max(w,h)); w = Math.round(w*s); h = Math.round(h*s);
-    const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(img, 0, 0, w, h); c.toBlob(b => b ? ok(b) : bad(new Error('รูปเสีย')), 'image/jpeg', 0.82); URL.revokeObjectURL(img.src); };
+  return new Promise((ok, bad) => { const img = new Image(); img.onload = () => { const M = 1280; let w = img.naturalWidth, h = img.naturalHeight; const s = Math.min(1, M/Math.max(w,h)); w = Math.round(w*s); h = Math.round(h*s);
+    const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(img, 0, 0, w, h); c.toBlob(b => b ? ok(b) : bad(new Error('รูปเสีย')), 'image/jpeg', 0.78); URL.revokeObjectURL(img.src); };
     img.onerror = () => bad(new Error('รูปเสีย')); img.src = URL.createObjectURL(file); });
 }
 function b64(blob){ return new Promise((ok, bad) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.onerror = bad; r.readAsDataURL(blob); }); }
@@ -524,19 +556,28 @@ function restoreDraft(){
   return true;
 }
 function progress(t, pct){ const el = $('fprog'); if (el) el.innerHTML = `<div class="meta" style="margin-bottom:6px">${esc(t)}</div><div class="prog"><i style="width:${Math.round(pct)}%"></i></div>`; }
+/* 15/12/2569: นักกายภาพบอกว่าช้าตอนอัปรูป · เดิมรูปเริ่มอัปโหลดตอนกดบันทึก ทีละรูป (รูปละหลายวินาที)
+   ตอนนี้: ย่อรูปให้เล็กลง (1280 px) แล้วเริ่มอัปโหลดทันทีที่เลือกรูป ระหว่างพิมพ์ข้อความ · ตอนกดบันทึกรอเฉพาะรูปที่ยังไม่เสร็จ (พร้อมกันทุกรูป) */
+function upOne(x, i){
+  const F0 = F, kind = F0.kind2 === 'group' ? 'group' : 'log';
+  x.st = 'up';
+  x.up = b64(x.blob).then(d => api('upPhoto', {kind, id: F0.id, slot: i+1, b64: d}))
+    .then(r => { x.path = r.path; x.st = 'ok'; if (F === F0){ saveDraft(); slotMark(x); } return r.path; })
+    .catch(e => { x.st = 'err'; x.up = null; if (F === F0) slotMark(x); throw e; });
+  return x.up;
+}
+function upEarly(x, i){ upOne(x, i).catch(() => {}); }
+function slotMark(x){ document.querySelectorAll('.slot[data-u]').forEach(el => { const y = F && F.photos[+el.dataset.u]; if (y === x){ const st = el.querySelector('.st'); if (st) st.textContent = x.st === 'ok' ? '✓' : x.st === 'err' ? 'ยังไม่ขึ้น' : '⏳'; } }); }
 async function uploadPhotos(kind, arr, done, total){
-  const out = [];
-  for (let i = 0; i < arr.length; i++){ const x = arr[i];
-    if (!x){ out.push(''); continue; }
-    if (x.path){ out.push(x.path); continue; }
-    progress(`กำลังอัปโหลดรูป ${i+1}…`, (done.n/total)*100);
-    const r = await api('upPhoto', {kind, id: F.id, slot: i+1, b64: await b64(x.blob)});
-    x.path = r.path; done.n++; out.push(r.path);
-  }
-  return out;
+  progress('กำลังอัปโหลดรูป…', (done.n/total)*100);
+  return Promise.all(arr.map((x, i) => {
+    if (!x) return '';
+    if (x.path) return x.path;
+    return (x.up || upOne(x, i)).then(p => { done.n++; progress('กำลังอัปโหลดรูป…', (done.n/total)*100); return p; });
+  }));
 }
 async function uploadVideos(kind, arr, done, total){
-  const out = [], CH = 2*1024*1024;
+  const out = [], CH = 8*1024*1024;   // 15/12/2569: ทีละ 8 MB (เดิม 2 MB) จำนวนรอบลดลง 4 เท่า · Google ต้องการทวีคูณ 256 KB
   for (let i = 0; i < arr.length; i++){ const x = arr[i];
     if (!x){ out.push(''); continue; }
     if (x.path){ out.push(x.path); continue; }
@@ -604,7 +645,7 @@ function paintGroups(r, err, more){
     <button class="btn" onclick="openGroupForm()">＋ บันทึกกิจกรรมกลุ่ม</button>
     ${more ? `<p class="meta" style="text-align:center;margin:0">⏳ กำลังอัปเดตข้อมูลล่าสุด…</p>` : ''}
     <div class="card"><h2>30 วันล่าสุด <span class="meta" style="margin-left:auto;font-weight:400">${gs.length} ครั้ง</span></h2>${gs.length?gs.map(g=>`<div class="log"><div class="hd"><b>${thDate(g.date)} · ${esc(g.title)}</b><span class="chip">${g.count} คน</span></div>${g.detail?`<div class="tx">${esc(g.detail)}</div>`:''}
-      ${(g.photos.length||g.video)?`<div class="thumbs">${g.photos.map(x=>`<button data-img="${esc(x)}" onclick="viewImg(this.dataset.img)">รูป</button>`).join('')}${g.video?'<button disabled style="background:#1c2421;color:#fff">🎬 วิดีโอ</button>':''}</div>`:''}
+      ${(g.photos.length||g.video)?`<div class="thumbs">${g.photos.map(x=>thOne(x)).join('')}${g.video?'<button disabled style="background:#1c2421;color:#fff">🎬 วิดีโอ</button>':''}</div>`:''}
       <div class="meta" style="margin-top:6px">${g.send?(g.sent?'✅ ส่งญาติแล้ว':'⏳ รอส่งญาติรอบ 17:00'):'ไม่ส่งญาติ'}</div></div>`).join(''):'<div class="meta">ยังไม่มีกิจกรรมใน 30 วัน</div>'}</div></main>`;
   loadThumbs();
 }
