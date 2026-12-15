@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>สมัครงาน · U Well Care</title>
+<script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<script src="config.js?v=2"></script>
+<style>
+:root{--pri:#4F46E5;--pri7:#3730A3;--pri1:#EEF2FF;--ink:#1E293B;--mut:#64748B;--line:#E2E8F0;--bg:#F8FAFC}
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,'Noto Sans Thai',sans-serif;background:var(--bg);color:var(--ink);font-size:15px;-webkit-tap-highlight-color:rgba(79,70,229,.15)}
+button,input,select,textarea{font:inherit;color:inherit}
+.top{background:var(--pri);padding:8px 12px 12px;position:sticky;top:0;z-index:5}
+.top h1{margin:4px 2px 0;color:#fff;font-size:19px;display:flex;align-items:center;gap:8px}.top h1 small{margin-left:auto;font-size:12px;font-weight:400;opacity:.85}
+main{max-width:640px;margin:0 auto;padding:12px 14px 60px}
+.seg{display:flex;background:#E2E8F0;border-radius:12px;padding:3px;margin-bottom:10px}
+.seg button{flex:1;border:0;background:transparent;padding:10px 0;border-radius:10px;color:#475569;font-size:14.5px}.seg button.on{background:#fff;color:var(--ink);font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.chips button{border:1px solid #CBD5E1;background:#fff;border-radius:999px;padding:7px 12px;font-size:13.5px;color:#334155}
+.chips button.on{background:var(--pri1);border-color:#818CF8;color:var(--pri7);font-weight:700}
+.q{width:100%;padding:11px 12px;border:1px solid #CBD5E1;border-radius:12px;background:#fff;margin-bottom:10px;font-size:16px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:10px;cursor:pointer}
+.card:active{background:#F1F5F9}
+.card .t{display:flex;justify-content:space-between;align-items:center;gap:8px}.card b{font-size:16px}
+.s{font-size:13px;color:var(--mut);margin-top:4px;line-height:1.5}
+.tk{font-size:12.5px;margin-top:6px;display:flex;gap:10px;flex-wrap:wrap;color:#334155}
+.bdg{font-size:11.5px;padding:3px 8px;border-radius:999px;font-weight:700;white-space:nowrap}
+.b-new{background:#FEF3C7;color:#92400E}.b-int{background:#DBEAFE;color:#1E40AF}.b-ok{background:#DCFCE7;color:#166534}.b-no{background:#F1F5F9;color:#64748B}.b-old{background:#F1F5F9;color:#475569}
+.back{border:0;background:none;color:var(--pri);font-size:16px;padding:6px 0 8px;cursor:pointer}
+h2{font-size:20px;margin:2px 0 2px}
+.big{display:flex;gap:10px;margin:12px 0}.big a,.big button{flex:1;text-align:center;padding:14px 0;border-radius:14px;font-size:16px;font-weight:700;text-decoration:none;border:0;cursor:pointer}
+.call{background:#16A34A;color:#fff}.line{background:#06C755;color:#fff}.dis{background:#E2E8F0;color:#94A3B8}
+.box{background:#fff;border:1px solid var(--line);border-radius:14px;padding:2px 14px;margin-bottom:12px}
+.r{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid #F1F5F9;font-size:14px}.r:last-child{border:0}.r>span:first-child{color:var(--mut);flex:0 0 40%}.r>span:last-child{text-align:right;white-space:pre-line;word-break:break-word}
+.sec{font-size:13px;color:var(--mut);font-weight:700;margin:6px 2px 6px}
+.st{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}.st button{padding:13px 0;border-radius:12px;border:2px solid var(--line);background:#fff;font-size:14.5px;font-weight:700;color:#334155;cursor:pointer}
+.st button.sel{border-color:#2563EB;background:#EFF6FF;color:#1E40AF}
+textarea{width:100%;min-height:70px;border:1px solid #CBD5E1;border-radius:12px;padding:10px;font-size:16px;background:#fff}
+.save{width:100%;margin-top:8px;padding:14px;border-radius:14px;background:var(--pri);color:#fff;border:0;font-weight:700;font-size:16px;cursor:pointer}.save:disabled{opacity:.6}
+.lock{color:var(--pri);font-weight:700;cursor:pointer}
+.chk{width:100%;padding:13px;border-radius:12px;border:2px solid var(--line);background:#fff;font-weight:700;font-size:15px;cursor:pointer}.chk.done{border-color:#16A34A;background:#F0FDF4;color:#166534}
+.msg{padding:50px 16px;text-align:center;color:var(--mut);line-height:1.7}
+.spin{width:32px;height:32px;border:3px solid #E0E7FF;border-top-color:var(--pri);border-radius:50%;margin:0 auto 12px;animation:sp .9s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
+.err{background:#FFF1F2;border:1px solid #FECDD3;color:#9F1239;border-radius:12px;padding:12px;margin:10px 0}
+.toast{position:fixed;left:50%;bottom:40px;transform:translateX(-50%);background:#1E293B;color:#fff;padding:10px 16px;border-radius:12px;z-index:40;font-size:15px;max-width:90%}
+.more{display:block;width:100%;padding:12px;border:1px dashed #CBD5E1;border-radius:12px;background:#fff;color:var(--mut);margin-top:4px}
+</style>
+</head>
+<body>
+<div id="app"><div class="msg"><div class="spin"></div>กำลังเปิดหน้าสมัครงาน…</div></div>
+<script>
+/* แถบสลับระบบ U Well Care (ยา / กายภาพ / หัตถการ / เบิกของ / อาหาร / สมัครงาน): แสดงเฉพาะระบบที่บัญชี LINE นี้มีสิทธิ์
+   จำสิทธิ์ไว้ในเครื่อง เปิดหน้าแล้วแสดงทันที แล้วถามระบบเบิกของ (UWC_TABS_API) เบื้องหลัง · 12/12/2569 */
+(function(){
+  var SYS = [['med','💊','ยา','/med/'],['physio','🦵','กายภาพ','/physio/'],['proc','🩺','หัตถการ','/proc/'],['supply','📦','เบิกของ','/supply/'],['feed','🍼','อาหาร','/feed/'],['hr','👥','สมัครงาน','/hr/']];
+  /* หน้าใหม่อยู่ใต้ /app/ (ทางเข้าเดียว LINE login เดียว) ลิงก์แถบระบบจึงต้องอยู่ใต้ /app/ ด้วย · 13/12/2569 */
+  var UB = location.pathname.indexOf('/app/') === 0 ? '/app' : ''; SYS.forEach(function(x){ x[3] = UB + x[3]; });
+  /* เปิดนอกแอป LINE บนมือถือ (เช่นพิมพ์ลิงก์เองใน Safari): ให้เปิดในแอป LINE เท่านั้น (ปุ่มเข้าสู่ระบบในเบราว์เซอร์มือถือพาไปหน้าอีเมล/รหัสผ่าน จึงเอาออก) · 13/12/2569 */
+  window.uwcPhoneOutside = function(){ var u = navigator.userAgent; return /iPhone|iPad|iPod|Android/i.test(u) && !/ Line\/|LIFF/i.test(u); };
+  /* iPhone: เบราว์เซอร์ (โดยเฉพาะ Chrome) มักไม่เด้งเข้าแอป LINE จากลิงก์ liff.line.me แต่ไปหน้า LINE login แทน จึงใช้ line://app/ ที่เปิดแอป LINE ได้ทุกเบราว์เซอร์ */
+  window.uwcLineUrl = function(own){ var u = (window.UWC_LIFF_URL || ('https://liff.line.me/' + own)) + location.search; return /iPhone|iPad|iPod/i.test(navigator.userAgent) ? u.replace('https://liff.line.me/', 'line://app/') : u; };
+  window.uwcLineCard = function(title, own){
+    var b = 'display:block;width:100%;box-sizing:border-box;margin-top:10px;padding:13px;border-radius:12px;font:inherit;font-size:16px;text-align:center;text-decoration:none;';
+    document.body.innerHTML = '<div style="font-family:system-ui,sans-serif;max-width:420px;margin:12vh auto;padding:0 18px;color:#1c2421">'
+      + '<div style="background:#fff;border:1px solid #E5E9E7;border-radius:16px;padding:20px"><h2 style="margin:0 0 8px;font-size:19px">' + String(title).replace(/</g,'&lt;') + ' · เปิดผ่านแอป LINE</h2>'
+      + '<p style="margin:0;line-height:1.6;color:#4B5551">หน้านี้เปิดอยู่นอกแอป LINE กดปุ่มเขียวเพื่อเปิดในแอป LINE แล้วระบบจะเข้าให้เอง</p></div>'
+      + '<a style="' + b + 'background:#06C755;color:#fff;border:0" href="' + uwcLineUrl(own) + '">เปิดในแอป LINE</a>'
+      + '<p style="margin:14px 0 0;font-size:14px;color:#64748B;line-height:1.6">ถ้ากดแล้วไม่เข้า ให้เปิดลิงก์นี้จากแชท LINE แทน</p></div>';
+  };
+  var DEF = {med:{med:1,proc:1}};
+  var st = document.createElement('style');
+  st.textContent = '.uwcsys-slot:empty{display:none}.uwcsys{display:flex;gap:2px;background:rgba(255,255,255,.16);border-radius:999px;padding:3px;margin-bottom:10px;overflow-x:auto;scrollbar-width:none}.uwcsys::-webkit-scrollbar{display:none}'
+    + '.uwcsys a,.uwcsys b{flex:1 0 auto;text-align:center;padding:6px 9px;border-radius:999px;font-size:13.5px;color:#fff;text-decoration:none;font-weight:500;white-space:nowrap}.uwcsys b{background:#fff;color:var(--pri,#1D4ED8);font-weight:700}'
+    + '.uwcsys.light{background:rgba(255,255,255,.7);margin:0 0 8px}.uwcsys.light a{color:#4B5551}.uwcsys.light b{background:#6D28D9;color:#fff}.uwcbar{background:var(--pri);padding:8px 14px 0}.uwcbar .uwcsys{margin:0}.uwcbar:has(.uwcsys-slot:empty),.uwcfeed:has(.uwcsys-slot:empty){display:none}';
+  document.head.appendChild(st);
+  function sub(){ try{ return (window.liff && liff.getDecodedIDToken && (liff.getDecodedIDToken()||{}).sub) || ''; }catch(e){ return ''; } }
+  function cached(){ var s = sub(); if (!s) return null; try{ return JSON.parse(localStorage.getItem('uwc_tabs_' + s) || 'null'); }catch(e){ return null; } }
+  function esc(s){ return String(s).replace(/"/g, '&quot;'); }
+  window.uwcSysBar = function(cur, cls){
+    var t = cached() || DEF[cur] || {}, o = {}, k; for (k in t) if (t[k]) o[k] = 1; o[cur] = 1;
+    var list = SYS.filter(function(x){ return o[x[0]]; });
+    var inner = list.length < 2 ? '' : '<div class="uwcsys ' + (cls||'') + '">' + list.map(function(x){ return x[0] === cur ? '<b>' + x[1] + ' ' + x[2] + '</b>' : '<a href="' + x[3] + '">' + x[1] + ' ' + x[2] + '</a>'; }).join('') + '</div>';
+    return '<div class="uwcsys-slot" data-cur="' + esc(cur) + '" data-cls="' + esc(cls||'') + '">' + inner + '</div>';
+  };
+  window.uwcTabsPaint = function(){
+    var n = document.querySelectorAll('.uwcsys-slot');
+    for (var i = 0; i < n.length; i++){ var d = document.createElement('div'); d.innerHTML = uwcSysBar(n[i].getAttribute('data-cur'), n[i].getAttribute('data-cls')); n[i].innerHTML = d.firstChild.innerHTML; }
+  };
+  window.uwcTabsSave = function(tabs){
+    var s = sub(); if (!s || !tabs) return;
+    var v = JSON.stringify(tabs), k = 'uwc_tabs_' + s;
+    try{ if (localStorage.getItem(k) === v) return; localStorage.setItem(k, v); }catch(e){}
+    uwcTabsPaint();
+  };
+  /* รายชื่อคนไข้ชุดเดียวกันทุกระบบ (ทะเบียนกลาง: Active + ออกแล้ว) เก็บในเครื่อง ถามใหม่ไม่เกินทุก 5 นาที · 13/12/2569 */
+  var CK = 'uwc_core_v1', IDX = null;
+  function core(){ try{ var c = JSON.parse(localStorage.getItem(CK) || 'null'); return c && c.patients ? c : null; }catch(e){ return null; } }
+  window.UWC_CORE = core();
+  var BRC = {'victory':'VIC','vic':'VIC','อนุสาวรีย์':'VIC','srinakarin':'SRI','sri':'SRI','ศรีนครินทร์':'SRI','rama3':'RM3','rama 3':'RM3','rm3':'RM3','พระราม 3':'RM3','พระราม3':'RM3'};
+  window.uwcBr = function(b){ return BRC[String(b || '').trim().toLowerCase()] || ''; };
+  window.uwcNm = function(n){ return String(n || '').replace(/[\u200b-\u200d\u2060\ufeff]/g, '').replace(/\s+/g, '').toLowerCase(); };
+  function idx(){
+    if (IDX) return IDX; var c = window.UWC_CORE; if (!c) return null;
+    IDX = {act:{}, left:{}};
+    (c.patients || []).forEach(function(p){ IDX.act[p.br + '|' + uwcNm(p.app)] = p; IDX.act[p.br + '|' + uwcNm(p.name)] = p; });
+    (c.left || []).forEach(function(p){ IDX.left[p.br + '|' + uwcNm(p.app)] = p; });
+    return IDX;
+  }
+  /* true = แสดงชื่อนี้: ซ่อนเฉพาะชื่อที่ทะเบียนกลางบอกว่า "ออกแล้ว" ในสาขานั้น (และไม่ Active อยู่) ชื่อที่ทะเบียนไม่รู้จักยังแสดงเหมือนเดิม */
+  window.uwcKeep = function(branch, name){
+    var x = idx(), b = uwcBr(branch); if (!x || !b) return true;
+    var k = b + '|' + uwcNm(name); return !!x.act[k] || !x.left[k];
+  };
+  /* คนไข้ Active ในทะเบียนกลางของสาขานี้ที่ยังไม่มีในรายชื่อ names */
+  window.uwcMissing = function(branch, names){
+    var c = window.UWC_CORE, b = uwcBr(branch); if (!c || !b) return [];
+    var have = {}; (names || []).forEach(function(n){ have[uwcNm(n)] = 1; });
+    return (c.patients || []).filter(function(p){ return p.br === b && !have[uwcNm(p.app)] && !have[uwcNm(p.name)]; });
+  };
+  function saveCore(j){
+    var o = {sub: sub(), t: Date.now(), at: j.at || '', patients: j.patients, left: j.left || []};
+    try{ localStorage.setItem(CK, JSON.stringify(o)); }catch(e){}
+    var was = window.UWC_CORE, same = was && JSON.stringify(was.patients) === JSON.stringify(o.patients) && JSON.stringify(was.left) === JSON.stringify(o.left);
+    window.UWC_CORE = o; IDX = null;
+    if (!same) try{ window.dispatchEvent(new Event('uwc-core')); }catch(e){}
+  }
+  try{ var here = location.pathname.replace(/^\/app\//, '/').split('/')[1]; if (SYS.some(function(x){ return x[0] === here; })) localStorage.setItem('uwc_last_sys', here); }catch(e){}
+  var asked = false;
+  function refresh(){
+    if (asked || !window.UWC_TABS_API) return; asked = true;
+    /* ไม่ถามซ้ำ 13/12/2569: ถ้าเครื่องนี้เพิ่งถามสิทธิ์ของบัญชีนี้ไม่ถึง 1 นาที (หน้าแรก /app หรือหน้าระบบก่อนหน้า) ใช้ที่จำไว้เลย
+       แถบนี้แค่แสดงปุ่มระบบ สิทธิ์จริงยังตรวจที่ระบบหลังบ้านทุกคำขอ */
+    var pk = 'uwc_perm_at_' + sub(), pa = 0; try{ pa = +localStorage.getItem(pk) || 0; }catch(e){}
+    if (Date.now() - pa < 60000 && cached()) return;
+    var tok = ''; try{ tok = liff.getIDToken(); }catch(e){} if (!tok) { asked = false; return; }
+    var c = window.UWC_CORE, need = !c || c.sub !== sub() || Date.now() - (c.t || 0) > 300000;
+    fetch(window.UWC_TABS_API, {method:'POST', body: JSON.stringify({action: need ? 'core' : 'tabs', idToken: tok})})
+      .then(function(r){ return r.json(); }).then(function(j){
+        if (!j || !j.ok) return;
+        try{ localStorage.setItem(pk, String(Date.now())); }catch(e){}
+        if (j.tabs) uwcTabsSave(j.tabs);
+        if (Array.isArray(j.patients) && j.patients.length) saveCore(j);
+        else if (need && Array.isArray(j.patients)) { try{ localStorage.removeItem(CK); }catch(e){} window.UWC_CORE = null; IDX = null; }
+      }).catch(function(){});
+  }
+  var tries = 0, iv = setInterval(function(){
+    tries++;
+    var ok = false; try{ ok = !!(window.liff && liff.isLoggedIn && liff.isLoggedIn() && sub()); }catch(e){}
+    if (ok){ clearInterval(iv); uwcTabsPaint(); refresh(); }
+    else if (tries > 120) clearInterval(iv);
+  }, 500);
+})();</script>
+<script>
+/* 👥 สมัครงาน (uwellcareplus.com/app/hr/) · เฉพาะแอดมิน · 15/12/2569
+   ข้อมูลมาจากชีต "ทะเบียนพนักงาน - Uwellcare" (ใบสมัคร + ฟอร์มข้อมูลพนักงาน ที่มาจาก Google Form) ผ่าน UWC Supply API (action hr*)
+   ข้อมูลส่วนตัวไม่เก็บในเครื่อง (อยู่ในหน่วยความจำของหน้าเท่านั้น) เลขบัตร/บัญชี ขอทีละคนเมื่อแตะดู */
+var C = window.HR_CONFIG || {};
+var $ = function(id){ return document.getElementById(id); };
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(m){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]; }); }
+var D = null, V = {tab:'app', st:'ใหม่', br:'', q:'', rst:'todo', n:40}, OPEN = null;
+var TH_M = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+/* "29/10/2026 07:36:33" → "29 ต.ค." (+ เวลา) */
+function thD(s, withTime){ var m = String(s||'').match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}:\d{2}))?/); if (!m) return esc(s); return +m[1] + ' ' + TH_M[+m[2]-1] + (+m[3] !== new Date().getFullYear() ? ' ' + ((+m[3] + 543) % 100) : '') + (withTime && m[4] ? ' ' + m[4] : ''); }
+function tsNum(s){ var m = String(s||'').match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})\s*(\d{1,2})?:?(\d{2})?:?(\d{2})?/); return m ? Date.UTC(+m[3], +m[2]-1, +m[1], +(m[4]||0), +(m[5]||0), +(m[6]||0)) : 0; }
+function age(s){ var m = String(s||'').match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/); if (!m) return ''; var y = +m[3]; if (y > 2400) y -= 543; var a = new Date().getFullYear() - y; return a > 14 && a < 90 ? a + ' ปี' : ''; }
+function toast(t){ var d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(function(){ d.remove(); }, 2400); }
+function stOf(a){ var s = String(a['สถานะ']||'').trim(); return s === '' ? 'ใหม่' : s; }
+var BADGE = {'ใหม่':'b-new','นัดสัมภาษณ์แล้ว':'b-int','รับเข้าทำงาน':'b-ok','ไม่ผ่าน/ไม่มา':'b-no','พนักงานเดิม':'b-old'};
+var ST_BTN = [['นัดสัมภาษณ์แล้ว','📅 นัดสัมภาษณ์'],['รับเข้าทำงาน','✅ รับเข้าทำงาน'],['ไม่ผ่าน/ไม่มา','❌ ไม่ผ่าน / ไม่มา'],['ใหม่','↩️ กลับเป็นใหม่']];
+var BRS = [['','ทุกสาขา'],['อนุสาวรีย์','อนุสาวรีย์'],['ศรีนครินทร์','ศรีนครินทร์'],['พระราม 3','พระราม 3']];
+function yes(v){ v = String(v||''); return /^ผ่านแล้ว|^มีแล้ว/.test(v) ? '✅' : /ไม่แน่ใจ|กำลัง/.test(v) ? '❓' : v ? '❌' : '–'; }
+function shortPos(p){ p = String(p||''); return p.replace('ผู้ช่วยพยาบาล / ผู้ดูแลผู้สูงอายุ (NA/CG)','NA/CG').replace('พยาบาล (RN/PN)','พยาบาล RN/PN'); }
+function shift(s){ return String(s||'').replace(/เวรกลางวัน \(Day\)/,'Day').replace(/เวรกลางคืน \(Night\)/,'Night').replace(/, /g,'+'); }
+
+async function api(action, data){
+  var exp = 0; try{ exp = (liff.getDecodedIDToken()||{}).exp || 0; }catch(e){}
+  if (exp && exp*1000 < Date.now() + 60000){ liff.login({redirectUri: location.origin + location.pathname}); throw new Error('กำลังเข้าสู่ระบบใหม่…'); }
+  var body = JSON.stringify(Object.assign({action: action, idToken: liff.getIDToken()}, data||{})), j = null;
+  for (var n = 1; n <= 2; n++){
+    try{ var r = await fetch(C.API_URL, {method:'POST', body: body}); j = await r.json(); break; }
+    catch(e){ if (n === 2) throw new Error('เชื่อมต่อระบบไม่ได้ ลองใหม่อีกครั้ง'); await new Promise(function(res){ setTimeout(res, 1500); }); }
+  }
+  if (!j.ok){ var er = new Error(j.error || 'ระบบขัดข้อง'); er.code = j.code; throw er; }
+  return j;
+}
+function hdr(){ return '<div class="top"><div class="uwcbar" style="padding:0;background:none">' + uwcSysBar('hr') + '</div><h1>👥 สมัครงาน <small>เฉพาะแอดมิน 🔒</small></h1></div>'; }
+function draw(){
+  if (OPEN) return drawOpen();
+  var h = hdr() + '<main><div class="seg"><button class="' + (V.tab==='app'?'on':'') + '" onclick="setV(\'tab\',\'app\')">ผู้สมัครงาน</button><button class="' + (V.tab==='reg'?'on':'') + '" onclick="setV(\'tab\',\'reg\')">ลงทะเบียนพนักงาน</button></div>';
+  h += V.tab === 'app' ? listApps() : listRegs();
+  $('app').innerHTML = h + '</main>'; showCur();
+}
+function showCur(){ var b = document.querySelector('.uwcsys b'); if (b && b.parentNode) b.parentNode.scrollLeft = b.offsetLeft; }
+function setV(k, v){ V[k] = v; V.n = 40; draw(); if (k === 'tab') window.scrollTo(0,0); }
+function qOk(o, keys){ if (!V.q) return true; var q = V.q.replace(/\s|-/g,'').toLowerCase(); return keys.some(function(k){ return String(o[k]||'').replace(/\s|-/g,'').toLowerCase().indexOf(q) >= 0; }); }
+function listApps(){
+  var all = D.apps.slice().sort(function(a,b){ return tsNum(b['ประทับเวลา']) - tsNum(a['ประทับเวลา']); }), cnt = {};
+  all.forEach(function(a){ var s = stOf(a); cnt[s] = (cnt[s]||0) + 1; });
+  var sts = [['ใหม่','ใหม่'],['นัดสัมภาษณ์แล้ว','นัดสัมภาษณ์'],['รับเข้าทำงาน','รับแล้ว'],['ไม่ผ่าน/ไม่มา','ไม่ผ่าน'],['พนักงานเดิม','พนักงานเดิม'],['*','ทั้งหมด']];
+  var h = '<div class="chips">' + sts.map(function(x){ var n = x[0]==='*' ? all.length : (cnt[x[0]]||0); return '<button class="' + (V.st===x[0]?'on':'') + '" onclick="setV(\'st\',\'' + x[0] + '\')">' + x[1] + ' ' + n + '</button>'; }).join('') + '</div>';
+  h += '<div class="chips">' + BRS.map(function(x){ return '<button class="' + (V.br===x[0]?'on':'') + '" onclick="setV(\'br\',\'' + x[0] + '\')">' + x[1] + '</button>'; }).join('') + '</div>';
+  h += '<input class="q" id="q" type="search" placeholder="🔍 ค้นชื่อ / ชื่อเล่น / เบอร์โทร" value="' + esc(V.q) + '" oninput="V.q=this.value;V.n=40;redrawList()">';
+  return h + '<div id="lst">' + appCards(all) + '</div>';
+}
+function appCards(all){
+  var L = all.filter(function(a){ return (V.st === '*' || stOf(a) === V.st) && (!V.br || String(a['สาขาที่สะดวกทำงาน']||'').indexOf(V.br) >= 0 || /ไหนก็ได้/.test(a['สาขาที่สะดวกทำงาน'])) && qOk(a, ['ชื่อ-นามสกุล','ชื่อเล่น','เบอร์โทรศัพท์']); });
+  if (!L.length) return '<div class="msg">ไม่มีผู้สมัครในกลุ่มนี้</div>';
+  return L.slice(0, V.n).map(function(a){
+    var s = stOf(a);
+    return '<div class="card" onclick="openApp(' + a.row + ')"><div class="t"><b>' + esc(a['ชื่อ-นามสกุล']) + (a['ชื่อเล่น'] ? ' (' + esc(a['ชื่อเล่น']) + ')' : '') + '</b><span class="bdg ' + (BADGE[s]||'b-old') + '">' + esc(s) + '</span></div>'
+      + '<div class="s">' + esc(shortPos(a['ตำแหน่งที่สมัคร'])) + ' · ' + esc(a['สาขาที่สะดวกทำงาน']) + '<br>สมัคร ' + thD(a['ประทับเวลา']) + (a['วันที่เริ่มงานได้'] ? ' · เริ่มได้ ' + thD(a['วันที่เริ่มงานได้']) : '') + (a['เวรที่ทำได้ (เวรละ 12 ชั่วโมง)'] ? ' · ' + esc(shift(a['เวรที่ทำได้ (เวรละ 12 ชั่วโมง)'])) : '') + '</div>'
+      + '<div class="tk"><span>420 ชม. ' + yes(a['ผ่านหลักสูตรผู้ดูแลผู้สูงอายุ 420 ชั่วโมงหรือยัง']) + '</span><span>สบส. ' + yes(a['มีใบรับรองผู้ให้บริการ สบส. (ขึ้นทะเบียนกับกรม สบส.) หรือยัง']) + '</span><span>ประสบการณ์ ' + esc(a['ประสบการณ์ดูแลผู้สูงอายุ/ผู้ป่วย']||'–') + '</span></div>'
+      + (a['หมายเหตุ HR'] ? '<div class="s">📝 ' + esc(a['หมายเหตุ HR']) + '</div>' : '') + '</div>';
+  }).join('') + (L.length > V.n ? '<button class="more" onclick="V.n+=40;redrawList()">ดูเพิ่ม (' + (L.length - V.n) + ')</button>' : '');
+}
+function redrawList(){ var l = $('lst'); if (!l) return; var all = (V.tab === 'app' ? D.apps : D.regs).slice().sort(function(a,b){ return tsNum(b['ประทับเวลา']) - tsNum(a['ประทับเวลา']); }); l.innerHTML = V.tab === 'app' ? appCards(all) : regCards(all); }
+function rName(r){ return [r['คำนำหน้า'], r['ชื่อ'], r['นามสกุล']].filter(Boolean).join(' '); }
+function listRegs(){
+  var all = D.regs.slice().sort(function(a,b){ return tsNum(b['ประทับเวลา']) - tsNum(a['ประทับเวลา']); });
+  var todo = all.filter(function(r){ return !r._chk; }).length;
+  var h = '<div class="chips">' + [['todo','ยังไม่ตรวจ ' + todo],['done','ตรวจแล้ว ' + (all.length - todo)],['*','ทั้งหมด ' + all.length]].map(function(x){ return '<button class="' + (V.rst===x[0]?'on':'') + '" onclick="setV(\'rst\',\'' + x[0] + '\')">' + x[1] + '</button>'; }).join('') + '</div>';
+  h += '<input class="q" id="q" type="search" placeholder="🔍 ค้นชื่อ / ชื่อเล่น / เบอร์โทร" value="' + esc(V.q) + '" oninput="V.q=this.value;V.n=40;redrawList()">';
+  return h + '<div id="lst">' + regCards(all) + '</div>';
+}
+function regCards(all){
+  var L = all.filter(function(r){ return (V.rst === '*' || (V.rst === 'done') === !!r._chk) && qOk(r, ['ชื่อ','นามสกุล','ชื่อเล่น','เบอร์โทรศัพท์']); });
+  if (!L.length) return '<div class="msg">ไม่มีรายการในกลุ่มนี้</div>';
+  return L.slice(0, V.n).map(function(r){
+    var nw = /ใหม่/.test(r['สถานะ']);
+    return '<div class="card" onclick="openReg(' + r.row + ')"><div class="t"><b>' + esc(rName(r)) + (r['ชื่อเล่น'] ? ' (' + esc(r['ชื่อเล่น']) + ')' : '') + '</b><span class="bdg ' + (nw ? 'b-new' : 'b-old') + '">' + (nw ? 'พนักงานใหม่' : 'พนักงานเดิม') + '</span></div>'
+      + '<div class="s">' + esc(r['ตำแหน่ง']) + ' · ' + esc(r['สาขา']) + ' · ส่ง ' + thD(r['ประทับเวลา'], true) + (r._chk ? ' · ✔️ ตรวจแล้ว' : '') + '</div></div>';
+  }).join('') + (L.length > V.n ? '<button class="more" onclick="V.n+=40;redrawList()">ดูเพิ่ม (' + (L.length - V.n) + ')</button>' : '');
+}
+function row(k, v){ return v ? '<div class="r"><span>' + esc(k) + '</span><span>' + v + '</span></div>' : ''; }
+function tel(p){ return String(p||'').replace(/[^\d+]/g,''); }
+function openApp(n){ OPEN = {t:'app', row:n}; history.pushState({o:1}, ''); window.scrollTo(0,0); draw(); }
+function openReg(n){ OPEN = {t:'reg', row:n}; history.pushState({o:1}, ''); window.scrollTo(0,0); draw(); }
+function closeOpen(){ if (history.state && history.state.o) history.back(); else { OPEN = null; draw(); } }
+window.addEventListener('popstate', function(){ if (OPEN){ OPEN = null; draw(); } });
+function drawOpen(){
+  var h = hdr() + '<main><button class="back" onclick="closeOpen()">‹ กลับ</button>';
+  if (OPEN.t === 'app'){
+    var a = D.apps.filter(function(x){ return x.row === OPEN.row; })[0]; if (!a){ OPEN = null; return draw(); }
+    var s = OPEN.st || stOf(a), p = tel(a['เบอร์โทรศัพท์']);
+    h += '<h2>' + esc(a['ชื่อ-นามสกุล']) + (a['ชื่อเล่น'] ? ' (' + esc(a['ชื่อเล่น']) + ')' : '') + '</h2><div class="s">APP-' + String(a.row).padStart(4,'0') + ' · สมัคร ' + thD(a['ประทับเวลา'], true) + '</div>';
+    h += '<div class="big">' + (p ? '<a class="call" href="tel:' + esc(p) + '">📞 โทร</a>' : '<span class="big dis">ไม่มีเบอร์</span>') + (a['LINE ID'] ? '<button class="line" onclick="copyTxt(\'' + esc(a['LINE ID']).replace(/\\/g,'') + '\')">💬 คัดลอก LINE ID</button>' : '<button class="dis" disabled>ไม่มี LINE ID</button>') + '</div>';
+    h += '<div class="box">' + row('เบอร์โทร', esc(a['เบอร์โทรศัพท์'])) + row('LINE ID', esc(a['LINE ID'])) + row('ตำแหน่ง', esc(a['ตำแหน่งที่สมัคร'])) + row('สาขาที่สะดวก', esc(a['สาขาที่สะดวกทำงาน'])) + row('อายุ', age(a['วันเกิด'])) + row('ที่อยู่', esc(a['ที่อยู่ปัจจุบัน (เขต/อำเภอ, จังหวัด)']))
+      + row('หลักสูตร 420 ชม.', esc(a['ผ่านหลักสูตรผู้ดูแลผู้สูงอายุ 420 ชั่วโมงหรือยัง'])) + row('ใบ สบส.', esc(a['มีใบรับรองผู้ให้บริการ สบส. (ขึ้นทะเบียนกับกรม สบส.) หรือยัง'])) + row('ประสบการณ์', esc(a['ประสบการณ์ดูแลผู้สูงอายุ/ผู้ป่วย']))
+      + row('เวรที่ทำได้', esc(shift(a['เวรที่ทำได้ (เวรละ 12 ชั่วโมง)']))) + row('เริ่มงานได้', thD(a['วันที่เริ่มงานได้'])) + row('รู้จักจาก', esc(a['รู้จักเราจากช่องทางไหน'])) + row('ข้อมูลเพิ่มเติม', esc(a['ข้อมูลเพิ่มเติม (ถ้ามี)'])) + '</div>';
+    h += '<div class="sec">สถานะ (แตะเลือก แล้วกดบันทึก)</div><div class="st">' + ST_BTN.map(function(x){ return '<button class="' + (s===x[0]?'sel':'') + '" onclick="OPEN.st=\'' + x[0] + '\';OPEN.note=$(\'nt\').value;draw()">' + x[1] + '</button>'; }).join('') + '</div>';
+    h += '<div class="sec">หมายเหตุ HR</div><textarea id="nt" placeholder="เช่น นัดพุธ 10 โมง สาขาอนุสาวรีย์">' + esc(OPEN.note != null ? OPEN.note : a['หมายเหตุ HR']) + '</textarea><button class="save" id="sv" onclick="saveApp()">บันทึก</button><div id="er"></div>';
+  } else {
+    var r = D.regs.filter(function(x){ return x.row === OPEN.row; })[0]; if (!r){ OPEN = null; return draw(); }
+    var sc = OPEN.secret || {}, ph = tel(r['เบอร์โทรศัพท์']);
+    var idK = 'เลขบัตรประชาชน / บัตรชมพู / พาสปอร์ต (ถ้ามี)';
+    var rev = function(k, label){ return sc[k] != null ? esc(sc[k]) : (r[k] ? '<span class="lock" onclick="reveal()">' + esc(r[k]) + ' · แตะเพื่อดู 👁</span>' : ''); };
+    h += '<h2>' + esc(rName(r)) + (r['ชื่อเล่น'] ? ' (' + esc(r['ชื่อเล่น']) + ')' : '') + '</h2><div class="s">' + esc(r['สถานะ']) + ' · ส่ง ' + thD(r['ประทับเวลา'], true) + '</div>';
+    h += '<div class="big">' + (ph ? '<a class="call" href="tel:' + esc(ph) + '">📞 โทร</a>' : '') + (r['LINE ID'] ? '<button class="line" onclick="copyTxt(\'' + esc(r['LINE ID']) + '\')">💬 คัดลอก LINE ID</button>' : '') + '</div>';
+    h += '<div class="box">' + row('ชื่อเล่น', esc(r['ชื่อเล่น'])) + row('รหัสพนักงาน', esc(r['รหัสพนักงาน (ถ้าทราบ)'])) + row('ตำแหน่ง', esc(r['ตำแหน่ง'])) + row('สาขา', esc(r['สาขา'])) + row('เริ่มงาน', thD(r['วันที่เริ่มงาน (ถ้าทราบ)']))
+      + row('เบอร์โทร', esc(r['เบอร์โทรศัพท์'])) + row('LINE ID', esc(r['LINE ID'])) + row('อีเมล', esc(r['อีเมล (ถ้ามี)'])) + row('วันเกิด', thD(r['วันเกิด']) + (age(r['วันเกิด']) ? ' · ' + age(r['วันเกิด']) : '')) + row('เพศ / สัญชาติ', esc([r['เพศ'], r['สัญชาติ']].filter(Boolean).join(' · ')))
+      + row('เลขบัตร', rev(idK)) + row('ที่อยู่ปัจจุบัน', esc(r['ที่อยู่ปัจจุบัน'])) + row('ที่อยู่ตามบัตร', esc(r['ที่อยู่ตามบัตรประชาชน'])) + row('วุฒิการศึกษา', esc(r['วุฒิการศึกษาสูงสุด']))
+      + row('ผู้ติดต่อฉุกเฉิน', esc([r['ชื่อ-นามสกุล ผู้ติดต่อฉุกเฉิน'], r['ความสัมพันธ์'], r['เบอร์ผู้ติดต่อฉุกเฉิน']].filter(Boolean).join(' · ')))
+      + row('ธนาคาร', esc(r['ธนาคาร'])) + row('เลขบัญชี', rev('เลขบัญชี')) + row('ชื่อบัญชี', esc(r['ชื่อบัญชี'])) + row('ประกันสังคม', esc([r['เคยมีประกันสังคมหรือไม่'], r['โรงพยาบาลตามสิทธิประกันสังคม (ถ้ามี)']].filter(Boolean).join(' · '))) + '</div>';
+    h += r._chk ? '<button class="chk done" disabled>✔️ ตรวจแล้ว · ' + esc(r._chk.by) + ' ' + esc(r._chk.at) + '</button>' : '<button class="chk" id="ck" onclick="checkReg()">✔️ กดเมื่อตรวจข้อมูลแล้ว</button>';
+    h += '<div id="er"></div>';
+  }
+  $('app').innerHTML = h + '</main>';
+}
+function copyTxt(t){ try{ navigator.clipboard.writeText(t).then(function(){ toast('คัดลอก LINE ID แล้ว: ' + t); }, function(){ prompt('LINE ID', t); }); }catch(e){ prompt('LINE ID', t); } }
+async function saveApp(){
+  var a = D.apps.filter(function(x){ return x.row === OPEN.row; })[0], b = $('sv'), st = OPEN.st || stOf(a), nt = $('nt').value;
+  b.disabled = true; b.textContent = 'กำลังบันทึก…';
+  try{
+    await api('hrSetApp', {row: a.row, ts: a['ประทับเวลา'], status: st, note: nt});
+    a['สถานะ'] = st; a['หมายเหตุ HR'] = nt; toast('บันทึกแล้ว'); OPEN = null; history.back(); draw();
+  }catch(e){ b.disabled = false; b.textContent = 'บันทึก'; $('er').innerHTML = '<div class="err">⚠️ ' + esc(e.message) + '</div>'; }
+}
+async function reveal(){
+  var r = D.regs.filter(function(x){ return x.row === OPEN.row; })[0];
+  try{ var j = await api('hrReveal', {row: r.row, ts: r['ประทับเวลา']}); if (OPEN && OPEN.row === r.row){ OPEN.secret = j.secret; draw(); } }
+  catch(e){ $('er').innerHTML = '<div class="err">⚠️ ' + esc(e.message) + '</div>'; }
+}
+async function checkReg(){
+  var r = D.regs.filter(function(x){ return x.row === OPEN.row; })[0], b = $('ck'); b.disabled = true; b.textContent = 'กำลังบันทึก…';
+  try{ var j = await api('hrCheckReg', {ts: r['ประทับเวลา']}); r._chk = {by: j.by, at: j.at}; toast('บันทึกว่าตรวจแล้ว'); draw(); }
+  catch(e){ b.disabled = false; b.textContent = '✔️ กดเมื่อตรวจข้อมูลแล้ว'; $('er').innerHTML = '<div class="err">⚠️ ' + esc(e.message) + '</div>'; }
+}
+function fail(t, retry){ $('app').innerHTML = hdr() + '<main><div class="msg">' + t + (retry ? '<br><br><button class="save" style="width:auto;padding:12px 24px" onclick="location.reload()">ลองใหม่</button>' : '') + '</div></main>'; }
+async function start(){
+  try{
+    if (!C.LIFF_ID || !C.API_URL) throw new Error('ยังไม่ได้ตั้งค่า');
+    await liff.init({liffId: C.LIFF_ID});
+    if (!liff.isLoggedIn()){
+      if (!liff.isInClient() && uwcPhoneOutside()) return uwcLineCard('สมัครงาน', C.LIFF_ID);
+      return liff.login({redirectUri: location.origin + location.pathname});
+    }
+    uwcTabsPaint();
+    var t0 = Date.now(), iv = setInterval(function(){ var m = document.querySelector('.msg'); if (m && !D) m.innerHTML = '<div class="spin"></div>กำลังโหลดรายชื่อ… ' + Math.round((Date.now()-t0)/1000) + ' วิ'; else clearInterval(iv); }, 1000);
+    D = await api('hrList'); clearInterval(iv);
+    draw();
+  }catch(e){
+    if (e.code === 'denied') return fail('🔒 หน้านี้เฉพาะแอดมิน<br>ถ้าต้องใช้ ให้แอดมินเพิ่มสิทธิ์ให้');
+    fail('⚠️ ' + esc(e.message || e), true);
+  }
+}
+start();
+</script>
+</body></html>
