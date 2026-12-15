@@ -156,7 +156,7 @@ textarea{width:100%;min-height:70px;border:1px solid #CBD5E1;border-radius:12px;
 var C = window.HR_CONFIG || {};
 var $ = function(id){ return document.getElementById(id); };
 function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(m){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]; }); }
-var D = null, V = {tab:'app', st:'ใหม่', br:'', pos:'', q:'', rst:'todo', n:40}, OPEN = null;
+var D = null, V = {tab:'app', st:'ใหม่', br:'', pos:'', dep:'', rbr:'', q:'', rst:'todo', n:40}, OPEN = null;
 var TH_M = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
 /* "29/10/2026 07:36:33" → "29 ต.ค." (+ เวลา) */
 function thD(s, withTime){ var m = String(s||'').match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}:\d{2}))?/); if (!m) return esc(s); var y = +m[3]; if (y > 2400) y -= 543; return +m[1] + ' ' + TH_M[+m[2]-1] + (y !== new Date().getFullYear() ? ' ' + ((y + 543) % 100) : '') + (withTime && m[4] ? ' ' + m[4] : ''); }
@@ -184,6 +184,15 @@ var POS = [['','ทุกตำแหน่ง'],['na','NA/CG'],['rn','พยา
 function posOf(p){ p = String(p||''); return /กายภาพ/.test(p) ? 'pt' : /\bRN\b|\bPN\b|^พยาบาล/.test(p) ? 'rn' : /\bNA\b|\bCG\b|ผู้ดูแล|ช่วยพยาบาล|ช่วยการพยาบาล/.test(p) ? 'na' : 'etc'; }
 /* ดรอปดาวน์เลือกตำแหน่ง (Note 15/12) */
 function posChips(field, list){ var c = {}; list.forEach(function(a){ var k = posOf(a[field]); c[k] = (c[k]||0) + 1; }); return '<select class="q" style="font-weight:600" onchange="setV(\'pos\',this.value)">' + POS.map(function(x){ var n = x[0] ? (c[x[0]]||0) : list.length; return '<option value="' + x[0] + '"' + (V.pos===x[0]?' selected':'') + '>' + (x[0] ? '' : '👤 ') + x[1] + ' (' + n + ')</option>'; }).join('') + '</select>'; }
+/* แท็บลงทะเบียนพนักงาน: กรองแผนก + สาขา (Note 15/12 "มีหลายส่วนงาน อยากเลือกได้") */
+var DEPS = [['','ทุกแผนก'],['rn','พยาบาล RN'],['pn','PN ผู้ช่วยพยาบาล'],['na','NA'],['cg','CG ผู้ดูแล'],['pt','นักกายภาพ'],['mgr','ผู้ดำเนินการ'],['drv','คนขับรถ'],['maid','แม่บ้าน'],['ofc','ธุรการ / บัญชี / HR'],['etc','อื่นๆ']];
+function depOf(p){ p = String(p||''); return /กายภาพ/.test(p) ? 'pt' : /^RN\b|พยาบาลวิชาชีพ/.test(p) ? 'rn' : /^PN\b/.test(p) ? 'pn' : /^NA\b/.test(p) ? 'na' : /^CG\b|ผู้ดูแล/.test(p) ? 'cg' : /ผู้ดำเนินการ/.test(p) ? 'mgr' : /คนขับ/.test(p) ? 'drv' : /แม่บ้าน/.test(p) ? 'maid' : /ธุรการ|บัญชี|\bHR\b/.test(p) ? 'ofc' : 'etc'; }
+function regFilters(list){
+  var c = {}, b = {}; list.forEach(function(r){ var k = depOf(r['ตำแหน่ง']); c[k] = (c[k]||0) + 1; var s = String(r['สาขา']||'').trim(); if (s) b[s] = (b[s]||0) + 1; });
+  var h = '<div style="display:flex;gap:8px"><select class="q" style="font-weight:600;flex:1" onchange="setV(\'dep\',this.value)">' + DEPS.filter(function(x){ return !x[0] || c[x[0]] || V.dep === x[0]; }).map(function(x){ var n = x[0] ? (c[x[0]]||0) : list.length; return '<option value="' + x[0] + '"' + (V.dep===x[0]?' selected':'') + '>' + (x[0] ? '' : '👤 ') + x[1] + ' (' + n + ')</option>'; }).join('') + '</select>';
+  h += '<select class="q" style="font-weight:600;flex:1" onchange="setV(\'rbr\',this.value)"><option value="">🏠 ทุกสาขา (' + list.length + ')</option>' + Object.keys(b).sort().map(function(s){ return '<option value="' + esc(s) + '"' + (V.rbr===s?' selected':'') + '>' + esc(s) + ' (' + b[s] + ')</option>'; }).join('') + '</select></div>';
+  return h;
+}
 var BRS = [['','ทุกสาขา'],['อนุสาวรีย์','อนุสาวรีย์'],['ศรีนครินทร์','ศรีนครินทร์'],['พระราม 3','พระราม 3']];
 function yes(v){ v = String(v||''); return /^ผ่านแล้ว|^มีแล้ว/.test(v) ? '✅' : /ไม่แน่ใจ|กำลัง/.test(v) ? '❓' : v ? '❌' : '–'; }
 function shortPos(p){ p = String(p||''); return p.replace('ผู้ช่วยพยาบาล / ผู้ดูแลผู้สูงอายุ (NA/CG)','NA/CG').replace('พยาบาล (RN/PN)','พยาบาล RN/PN'); }
@@ -238,12 +247,12 @@ function listRegs(){
   var all = D.regs.slice().sort(function(a,b){ return tsNum(b['ประทับเวลา']) - tsNum(a['ประทับเวลา']); });
   var todo = all.filter(function(r){ return !r._chk; }).length;
   var h = '<div class="chips">' + [['todo','ยังไม่ตรวจ ' + todo],['done','ตรวจแล้ว ' + (all.length - todo)],['*','ทั้งหมด ' + all.length]].map(function(x){ return '<button class="' + (V.rst===x[0]?'on':'') + '" onclick="setV(\'rst\',\'' + x[0] + '\')">' + x[1] + '</button>'; }).join('') + '</div>';
-  h += posChips('ตำแหน่ง', all);
+  h += regFilters(all);
   h += '<input class="q" id="q" type="search" placeholder="🔍 ค้นชื่อ / ชื่อเล่น / เบอร์โทร" value="' + esc(V.q) + '" oninput="V.q=this.value;V.n=40;redrawList()">';
   return h + '<div id="lst">' + regCards(all) + '</div>';
 }
 function regCards(all){
-  var L = all.filter(function(r){ return (V.rst === '*' || (V.rst === 'done') === !!r._chk) && (!V.pos || posOf(r['ตำแหน่ง']) === V.pos) && qOk(r, ['ชื่อ','นามสกุล','ชื่อเล่น','เบอร์โทรศัพท์']); });
+  var L = all.filter(function(r){ return (V.rst === '*' || (V.rst === 'done') === !!r._chk) && (!V.dep || depOf(r['ตำแหน่ง']) === V.dep) && (!V.rbr || String(r['สาขา']||'').trim() === V.rbr) && qOk(r, ['ชื่อ','นามสกุล','ชื่อเล่น','เบอร์โทรศัพท์']); });
   if (!L.length) return '<div class="msg">ไม่มีรายการในกลุ่มนี้</div>';
   return L.slice(0, V.n).map(function(r){
     var nw = /ใหม่/.test(r['สถานะ']);
