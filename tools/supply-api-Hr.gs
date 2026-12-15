@@ -23,16 +23,22 @@ function hrRows_(name) {
   var v = sh.getDataRange().getDisplayValues(), head = v.shift() || [];
   return { head: head.map(function (h) { return String(h).trim(); }), rows: v };
 }
-function hrAllowed_(sub) {
-  if (ADMINS.indexOf(sub) >= 0) return true;
-  var c = CacheService.getScriptCache(), k = 'hr:' + sub, h = c.get(k);
-  if (h) return h === '1';
+/* สิทธิ์ (Note 15/12): สถานะ approved = เห็นทุกอย่าง · "สมัครเท่านั้น" = เห็นแค่ผู้สมัครงาน (ไม่เห็นฟอร์มข้อมูลพนักงาน/เลขบัตร/บัญชี) เช่น พยาบาลผู้สัมภาษณ์ */
+var HR_APPS_ONLY = 'สมัครเท่านั้น';
+function hrLevel_(sub) {   // 'full' | 'apps' | ''
+  if (ADMINS.indexOf(sub) >= 0) return 'full';
+  var c = CacheService.getScriptCache(), k = 'hrl:' + sub, h = c.get(k);
+  if (h != null) return h === '-' ? '' : h;
   var sh = hrSheet_(HR_T.users, ['LineUserId', 'LineName', 'ชื่อ', 'สถานะ', 'วันที่ขอ', 'หมายเหตุ']);
-  var v = sh.getDataRange().getValues(), ok = false;
-  for (var i = 1; i < v.length; i++) if (String(v[i][0]).trim() === sub && String(v[i][3]).trim() === 'approved') ok = true;
-  try { c.put(k, ok ? '1' : '0', 120); } catch (e) {}
-  return ok;
+  var v = sh.getDataRange().getValues(), lv = '';
+  for (var i = 1; i < v.length; i++) if (String(v[i][0]).trim() === sub) {
+    var st = String(v[i][3]).trim();
+    if (st === 'approved') lv = 'full'; else if (st === HR_APPS_ONLY && lv !== 'full') lv = 'apps';
+  }
+  try { c.put(k, lv || '-', 120); } catch (e) {}
+  return lv;
 }
+function hrAllowed_(sub) { return !!hrLevel_(sub); }
 function hrLog_(who, action, ref, detail) {
   try {
     var sh = hrSheet_(HR_T.log, ['เวลา', 'LineUserId', 'ชื่อ', 'คำสั่ง', 'อ้างอิง', 'รายละเอียด']);
@@ -43,10 +49,14 @@ function hrMask_(s) { s = String(s || '').replace(/\s/g, ''); return s ? '••
 
 // เรียกจาก doPost ก่อนตรวจสิทธิ์เบิกของ: action ที่ขึ้นต้นด้วย hr
 function hr_(b, who) {
-  if (!hrAllowed_(who.sub)) return { ok: false, error: 'หน้านี้เฉพาะแอดมิน', code: 'denied' };
+  var lv = hrLevel_(who.sub);
+  if (!lv) return { ok: false, error: 'หน้านี้เฉพาะแอดมิน', code: 'denied' };
+  if (lv === 'apps' && (b.action === 'hrCheckReg' || b.action === 'hrReveal')) return { ok: false, error: 'บัญชีนี้ดูได้เฉพาะผู้สมัครงาน', code: 'denied' };
   var fn = { hrList: hrList_, hrSetApp: hrSetApp_, hrCheckReg: hrCheckReg_, hrReveal: hrReveal_ }[b.action];
   if (!fn) return { ok: false, error: 'ไม่รู้จักคำสั่ง' };
-  var out = fn(b, who) || {}; out.ok = true; return out;
+  var out = fn(b, who) || {};
+  if (lv === 'apps' && b.action === 'hrList') { out.regs = []; out.appsOnly = true; }
+  out.ok = true; return out;
 }
 function hrList_(b, who) {
   var a = hrRows_(HR_T.app), r = hrRows_(HR_T.reg), ck = hrRows_(HR_T.chk), seen = {};
