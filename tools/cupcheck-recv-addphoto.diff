@@ -1,0 +1,41 @@
+--- Code.v47.gs	2026-12-15 13:15:58.750939460 +0000
++++ Code.gs	2026-12-15 13:16:01.004247548 +0000
+@@ -41,6 +41,7 @@
+       if (a === 'cupSync') return json_(cupSync_());
+       if (a === 'rxRecent') return json_(rxRecent_(req));
+       if (a === 'rxCancel') return json_(rxCancel_(wu, req));
++      if (a === 'rxAddPhoto') return json_(rxAddPhoto_(wu, req));
+       if (a === 'photoGet') return json_(photoGet_(req));
+       if (a === 'cupPhotos') return json_(cupPhotos_(req));
+       if (a === 'rxCatalog') return json_(rxCatalog_());
+@@ -70,6 +71,7 @@
+     if (a === 'cupSync') return json_(cupSync_());
+     if (a === 'rxRecent') return json_(rxRecent_(req));
+     if (a === 'rxCancel') return json_(rxCancel_(u, req));
++    if (a === 'rxAddPhoto') return json_(rxAddPhoto_(u, req));
+     if (a === 'photoGet') return json_(photoGet_(req));
+     if (a === 'cupPhotos') return json_(cupPhotos_(req));
+     if (a === 'rxCatalog') return json_(rxCatalog_());
+@@ -498,6 +500,22 @@
+   } finally { lock.releaseLock(); }
+ }
+ 
++/* 15/12/69 เพิ่มรูปให้รายการรับยาที่บันทึกแล้ว (ถ่ายไม่ครบ) — ต่อท้ายตาราง ReceivePhoto ของชุดรับเดิม ไม่แตะจำนวนยา */
++function rxAddPhoto_(u, req){
++  var photos = (req.photos||[]).filter(function(f){ return /^ReceivePhoto_Images\/[\w.]+\.jpg$/.test(f); });
++  if (!photos.length) throw new Error('ยังไม่ได้ถ่ายรูป');
++  var row = tableC_('Transactions').rows.filter(function(r){ return r.TxnID===req.txnId; })[0];
++  if (!row) throw new Error('ไม่พบรายการนี้');
++  if (row.Type!=='รับเข้า') throw new Error('รายการนี้ถูกยกเลิกไปแล้ว');
++  if (row.Branch!==BRANCH) throw new Error('รายการนี้ไม่ใช่ของสาขานี้');
++  if (!row.BatchID) throw new Error('รายการนี้เพิ่มรูปไม่ได้ (บันทึกจากแอปเดิม)');
++  var d = row.DateTime instanceof Date ? row.DateTime : new Date(row.DateTime);
++  if (isNaN(d) || Date.now()-d.getTime() > RX_CANCEL_DAYS*86400000) throw new Error('เพิ่มรูปได้เฉพาะรายการไม่เกิน ' + RX_CANCEL_DAYS + ' วัน');
++  var who = u.StaffID || u.StaffName, now = now_();
++  rxAppend_('ReceivePhoto', photos.map(function(f){ return {PhotoID:f.split('/')[1].split('.')[0], BatchID:row.BatchID, Photo:f, Note:'เพิ่มรูปภายหลัง โดย ' + who, CreatedAt:now}; }));
++  SpreadsheetApp.flush();
++  return {ok:true, added:photos.length};
++}
+ 
+ /* ---------- ดูรูปย้อนหลัง (16/11/2569): รูปถ้วย (จัด/ตรวจ/รับ) และรูปรับยาจากญาติ ---------- */
+ var PHOTO_FOLDERS = {Med_Cup_Images:IMG_FOLDER_ID, ReceiveBatch_Images:RX_BATCH_FOLDER, ReceivePhoto_Images:RX_PHOTO_FOLDER, Medications_Images:'1FBngtT2QLIYgHzL4LXu4eieosjy39OmI'};
