@@ -718,15 +718,21 @@ function makeLabelPdf(items){
   return libs().then(lblFonts).then(function(){
     var host=document.createElement('div');host.style.cssText='position:fixed;left:-10000px;top:0';document.body.appendChild(host);
     var cache={},keys=[],order=items.map(function(it){var k=lblHtml(it);if(!(k in cache)){cache[k]=null;keys.push(k)}return k});
-    /* 15/12/2569: ชัดสุดที่ไฟล์ยังไม่เกิน 5 MB — ลองป้ายแรกที่ความละเอียด 3 เท่า แล้วประมาณขนาดทั้งไฟล์ (ป้ายซ้ำใช้ภาพเดียว) เพื่อเลือกความละเอียด */
-    var q=0.85,scale=3,MAXB=4.5*1024*1024;
-    function pick(){host.innerHTML=keys[0];return html2canvas(host.firstChild,{scale:3,backgroundColor:'#fff'}).then(function(c){var est=c.toDataURL('image/jpeg',q).length*0.75*keys.length;if(est>MAXB)scale=Math.max(1.5,Math.floor(30*Math.sqrt(MAXB/est))/10)})}
-    function renderAll(){var i=0;return keys.reduce(function(pr,k){return pr.then(function(){host.innerHTML=k;return html2canvas(host.firstChild,{scale:scale,backgroundColor:'#fff'}).then(function(c){cache[k]={d:c.toDataURL('image/jpeg',q),a:'L'+(i++)}})})},Promise.resolve())}
+    /* 15/12/2569: ชัดสุดที่ไฟล์ยังไม่เกิน 5 MB — วาด 8 ป้ายแรกที่ 2 เท่า ดูขนาดเฉลี่ย แล้วเลือกความละเอียด (สูงสุด 3 เท่า) ให้ทั้งไฟล์ราว 4.2 MB (ป้ายซ้ำใช้ภาพเดียว) */
+    var q=0.85,scale=3,MAXB=4.2*1024*1024;
+    function fitScale(bytes,at){return Math.max(1.2,Math.min(3,Math.floor(10*at*Math.sqrt(MAXB/bytes))/10))}
+    function pick(){var gk=keys.slice(0,8);host.innerHTML='<div style="width:500px;background:#fff">'+gk.map(function(k){return '<div style="width:500px;height:215px;overflow:hidden">'+k+'</div>'}).join('')+'</div>';
+      return html2canvas(host.firstChild,{scale:2,backgroundColor:'#fff'}).then(function(c){var w=1000,h=430,t=0;gk.forEach(function(k,j){var o=document.createElement('canvas');o.width=w;o.height=h;o.getContext('2d').drawImage(c,0,j*h,w,h,0,0,w,h);t+=o.toDataURL('image/jpeg',q).length*0.75});scale=fitScale(t/gk.length*keys.length,2)})}
+    /* 15/12/2569: html2canvas คัดลอกทั้งหน้าทุกครั้งที่เรียก (~2 วินาที) → วาดทีละ 8 ป้ายซ้อนกันในครั้งเดียว แล้วตัดเป็นป้ายละภาพ */
+    function renderAll(){var i=0,B=8,gs=[];for(var g=0;g<keys.length;g+=B)gs.push(keys.slice(g,g+B));
+      return gs.reduce(function(pr,gk){return pr.then(function(){host.innerHTML='<div style="width:500px;background:#fff">'+gk.map(function(k){return '<div style="width:500px;height:215px;overflow:hidden">'+k+'</div>'}).join('')+'</div>';
+        return html2canvas(host.firstChild,{scale:scale,backgroundColor:'#fff'}).then(function(c){var w=Math.round(500*scale),h=Math.round(215*scale);
+          gk.forEach(function(k,j){var o=document.createElement('canvas');o.width=w;o.height=h;o.getContext('2d').drawImage(c,0,Math.round(j*215*scale),w,h,0,0,w,h);cache[k]={d:o.toDataURL('image/jpeg',q),a:'L'+(i++)}})})})},Promise.resolve())}
     function build(){var J=window.jspdf.jsPDF,doc;
       if(LB.fmt==='lbl'){doc=new J({orientation:'landscape',unit:'pt',format:[500,215]});order.forEach(function(k,i){if(i)doc.addPage([500,215],'landscape');doc.addImage(cache[k].d,'JPEG',0,0,500,215,cache[k].a)})}
       else{doc=new J({unit:'mm',format:'a4'});var w=180,h=w*215/500;order.forEach(function(k,i){if(i&&i%3===0)doc.addPage();doc.addImage(cache[k].d,'JPEG',15,12+(i%3)*(h+12),w,h,cache[k].a)})}
       return doc.output('blob')}
-    function attempt(){return renderAll().then(function(){var b=build();if(b.size>5*1024*1024&&q>0.4){q-=0.15;scale=Math.max(1.2,scale-0.4);return attempt()}host.remove();return b})}
+    function attempt(){return renderAll().then(function(){var b=build();if(b.size>5*1024*1024&&scale>1.2){scale=Math.min(scale-0.1,fitScale(b.size,scale));return attempt()}host.remove();return b})}
     return pick().then(attempt);
   });
 }
