@@ -236,7 +236,7 @@ function regCards(all){
   return L.slice(0, V.n).map(function(r){
     var nw = /ใหม่/.test(r['สถานะ']);
     return '<div class="card" onclick="openReg(' + r.row + ')"><div class="t"><b>' + esc(rName(r)) + (r['ชื่อเล่น'] ? ' (' + esc(r['ชื่อเล่น']) + ')' : '') + '</b><span class="bdg ' + (nw ? 'b-new' : 'b-old') + '">' + (nw ? 'พนักงานใหม่' : 'พนักงานเดิม') + '</span></div>'
-      + '<div class="s">' + esc(r['ตำแหน่ง']) + ' · ' + esc(r['สาขา']) + ' · ส่ง ' + thD(r['ประทับเวลา'], true) + (r._chk ? ' · ✔️ ตรวจแล้ว' : '') + '</div></div>';
+      + '<div class="s">' + esc(r['ตำแหน่ง']) + ' · ' + esc(r['สาขา']) + ' · ส่ง ' + thD(r['ประทับเวลา'], true) + (r._chk ? ' · ✔️ ตรวจแล้ว' : '') + '</div>' + (r['เงินเดือนที่คาดหวัง (บาท/เดือน)'] ? '<div class="s">💰 คาดหวัง ' + esc(r['เงินเดือนที่คาดหวัง (บาท/เดือน)']) + '</div>' : '') + '</div>';
   }).join('') + (L.length > V.n ? '<button class="more" onclick="V.n+=40;redrawList()">ดูเพิ่ม (' + (L.length - V.n) + ')</button>' : '');
 }
 function row(k, v){ return v ? '<div class="r"><span>' + esc(k) + '</span><span>' + v + '</span></div>' : ''; }
@@ -264,7 +264,7 @@ function drawOpen(){
     var rev = function(k, label){ return sc[k] != null ? esc(sc[k]) : (r[k] ? '<span class="lock" onclick="reveal()">' + esc(r[k]) + ' · แตะเพื่อดู 👁</span>' : ''); };
     h += '<h2>' + esc(rName(r)) + (r['ชื่อเล่น'] ? ' (' + esc(r['ชื่อเล่น']) + ')' : '') + '</h2><div class="s">' + esc(r['สถานะ']) + ' · ส่ง ' + thD(r['ประทับเวลา'], true) + '</div>';
     h += '<div class="big">' + (ph ? '<a class="call" href="tel:' + esc(ph) + '">📞 โทร</a>' : '') + (r['LINE ID'] ? '<button class="line" onclick="copyTxt(\'' + esc(r['LINE ID']) + '\')">💬 คัดลอก LINE ID</button>' : '') + '</div>';
-    h += '<div class="box">' + row('ชื่อเล่น', esc(r['ชื่อเล่น'])) + row('รหัสพนักงาน', esc(r['รหัสพนักงาน (ถ้าทราบ)'])) + row('ตำแหน่ง', esc(r['ตำแหน่ง'])) + row('สาขา', esc(r['สาขา'])) + row('เริ่มงาน', thD(r['วันที่เริ่มงาน (ถ้าทราบ)']))
+    h += '<div class="box">' + row('ชื่อเล่น', esc(r['ชื่อเล่น'])) + row('รหัสพนักงาน', esc(r['รหัสพนักงาน (ถ้าทราบ)'])) + row('ตำแหน่ง', esc(r['ตำแหน่ง'])) + row('สาขา', esc(r['สาขา'])) + row('เริ่มงาน', thD(r['วันที่เริ่มงาน (ถ้าทราบ)'])) + row('เงินเดือนที่คาดหวัง', esc(r['เงินเดือนที่คาดหวัง (บาท/เดือน)']))
       + row('เบอร์โทร', esc(r['เบอร์โทรศัพท์'])) + row('LINE ID', esc(r['LINE ID'])) + row('อีเมล', esc(r['อีเมล (ถ้ามี)'])) + row('วันเกิด', thD(r['วันเกิด']) + (age(r['วันเกิด']) ? ' · ' + age(r['วันเกิด']) : '')) + row('เพศ / สัญชาติ', esc([r['เพศ'], r['สัญชาติ']].filter(Boolean).join(' · ')))
       + row('เลขบัตร', rev(idK)) + row('ที่อยู่ปัจจุบัน', esc(r['ที่อยู่ปัจจุบัน'])) + row('ที่อยู่ตามบัตร', esc(r['ที่อยู่ตามบัตรประชาชน'])) + row('วุฒิการศึกษา', esc(r['วุฒิการศึกษาสูงสุด']))
       + row('ผู้ติดต่อฉุกเฉิน', esc([r['ชื่อ-นามสกุล ผู้ติดต่อฉุกเฉิน'], r['ความสัมพันธ์'], r['เบอร์ผู้ติดต่อฉุกเฉิน']].filter(Boolean).join(' · ')))
