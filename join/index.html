@@ -52,6 +52,7 @@ var Q = [
  ['ตำแหน่ง','s',1,['RN – พยาบาลวิชาชีพ','PN – ผู้ช่วยพยาบาล (หลักสูตร 1 ปี)','NA – พนักงานช่วยการพยาบาล (หลักสูตร 840 ชม.)','CG – ผู้ดูแลผู้สูงอายุ (หลักสูตร 420 ชม.)','ผู้ดำเนินการ','นักกายภาพบำบัด','คนขับรถ','แม่บ้าน','ธุรการ / บัญชี / HR']],
  ['สาขา','s',1,['พระราม 3','ศรีนครินทร์','อนุสาวรีย์ฯ','Nursing Home','สำนักงานกลาง']],
  ['วันที่เริ่มงาน (ถ้าทราบ)','d',0],
+ ['เงินเดือนที่คาดหวัง (บาท/เดือน)','money',0,null,'ใส่เป็นตัวเลข เลือกว่าต่อเดือนหรือต่อเวร (ถ้ายังไม่ทราบ เว้นว่างได้)'],
  ['h','บัญชีรับเงินเดือนและประกันสังคม','บัญชีต้องเป็นชื่อของพนักงานเอง · ถ้ารับเงินสด ไม่ต้องกรอกส่วนบัญชี'],
  ['ธนาคาร','s',0,['กสิกรไทย','ไทยพาณิชย์','กรุงเทพ','กรุงไทย','กรุงศรีอยุธยา','ทหารไทยธนชาต (ttb)','ออมสิน','ธ.ก.ส.','อื่นๆ']],
  ['เลขบัญชี','t',0,null,'ตัวเลขติดกัน ไม่ต้องใส่ขีด · ถ้ารับเงินสด เว้นว่างได้','num'],['ชื่อบัญชี','t',0],
@@ -70,6 +71,7 @@ function draw(){
       + (q[3].indexOf('อื่นๆ') >= 0 ? '<input type="text" class="oth" placeholder="ถ้าเลือกอื่นๆ ระบุ" style="margin-top:8px;display:none">' : '') + '</div>';
     else if (q[1] === 's') h += '<div data-k="' + esc(k) + '">' + lab + '<select id="' + id + '"><option value="">— เลือก —</option>' + q[3].map(function(o){ return '<option>' + esc(o) + '</option>'; }).join('') + '</select>'
       + (q[3].indexOf('อื่นๆ') >= 0 ? '<input type="text" class="oth" placeholder="ระบุธนาคาร" style="margin-top:8px;display:none">' : '') + '</div>';
+    else if (q[1] === 'money') h += '<div data-k="' + esc(k) + '">' + lab + '<div style="display:flex;gap:8px"><input id="' + id + '" type="text" inputmode="numeric" placeholder="เช่น 18000" style="flex:1"><select class="unit" style="width:130px"><option>บาท/เดือน</option><option>บาท/เวร</option></select></div></div>';
     else if (q[1] === 'a') h += '<div data-k="' + esc(k) + '">' + lab + '<textarea id="' + id + '"></textarea></div>';
     else h += '<div data-k="' + esc(k) + '">' + lab + '<input id="' + id + '" type="' + (q[1] === 'd' ? 'date' : q[1] === 'tel' ? 'tel' : q[1] === 'email' ? 'email' : 'text') + '"' + (q[5] === 'num' ? ' inputmode="numeric"' : '') + ' autocomplete="off"></div>';
   });
@@ -83,12 +85,13 @@ function draw(){
   load();
 }
 function val(d, raw){
-  var r = d.querySelector('input[type=radio]:checked'), s = d.querySelector('select'), o = d.querySelector('.oth'), v;
+  var r = d.querySelector('input[type=radio]:checked'), s = d.querySelector('select:not(.unit)'), o = d.querySelector('.oth'), v;
   if (d.querySelector('input[type=checkbox]') && !d.classList.contains('cons')) v = Array.prototype.map.call(d.querySelectorAll('input[type=checkbox]:checked'), function(x){ return x.value; }).join(', ');
   else if (d.querySelector('input[type=radio]')) v = r ? r.value : '';
   else if (s) v = s.value;
   else { var x = d.querySelector('input:not(.oth),textarea'); v = x ? x.value.trim() : ''; }
   if (!raw && v === 'อื่นๆ' && o) v = o.value.trim() || '';
+  var u = d.querySelector('.unit'); if (u){ v = v.replace(/[^\d.]/g, ''); if (raw) return v; return v ? Number(v).toLocaleString('en-US') + ' ' + u.value : ''; }
   return v;
 }
 function collect(){ var f = {}; document.querySelectorAll('[data-k]').forEach(function(d){ var k = d.getAttribute('data-k'); if (k !== 'consent') f[k] = val(d); }); return f; }
@@ -97,10 +100,11 @@ function load(){
   var f = null; try{ f = JSON.parse(localStorage.getItem(DK) || 'null'); }catch(e){} if (!f) return;
   document.querySelectorAll('[data-k]').forEach(function(d){
     var k = d.getAttribute('data-k'), v = f[k]; if (!v) return;
-    var rs = d.querySelectorAll('input[type=radio]'), s = d.querySelector('select'), o = d.querySelector('.oth'), hit = false;
+    var rs = d.querySelectorAll('input[type=radio]'), s = d.querySelector('select:not(.unit)'), o = d.querySelector('.oth'), hit = false;
     var cb = d.querySelectorAll('input[type=checkbox]'); if (cb.length && !d.classList.contains('cons')){ var vs = String(v).split(', '); cb.forEach(function(x){ x.checked = vs.indexOf(x.value) >= 0; }); return; }
     if (rs.length){ rs.forEach(function(r){ if (r.value === v){ r.checked = true; hit = true; } }); if (!hit && o){ d.querySelector('input[value="อื่นๆ"]').checked = true; o.value = v; o.style.display = ''; } }
     else if (s){ s.value = v; if (s.value !== v && o){ s.value = 'อื่นๆ'; o.value = v; o.style.display = ''; } }
+    else if (d.querySelector('.unit')){ var mm = String(v).match(/^([\d,.]+)\s*(.*)$/); if (mm){ d.querySelector('input').value = mm[1].replace(/,/g,''); d.querySelector('.unit').value = mm[2] || 'บาท/เดือน'; } }
     else { var x = d.querySelector('input,textarea'); if (x) x.value = v; }
   });
 }
