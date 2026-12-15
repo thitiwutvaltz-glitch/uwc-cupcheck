@@ -138,11 +138,19 @@ tr.x td{background:var(--bad-bg)}
 #msv .pages{padding:10px 0 40px}#msv .ms{width:190mm;min-height:270mm;margin:10px auto;padding:9mm 10mm;box-shadow:0 1px 6px rgba(0,0,0,.18)}
 @media screen and (max-width:760px){#msv .pages{zoom:.48}#msv .ms table{border-top-width:2.5px;border-left-width:2.5px}#msv .ms th,#msv .ms td{border-right-width:2.5px;border-bottom-width:2.5px}#msv .ms .tt,#msv .ms .no{border-width:4px}#msv .ms .bx{border-width:2.5px}#msv .hint{font-size:12px}}
 .ms .no{white-space:nowrap}
+/* แถบล่าง 4 ปุ่ม (15/12/2569) หน้าตาเดียวกับหน้ากายภาพ/หัตถการ/เบิกของ */
+nav.tabbar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);display:flex;justify-content:center;z-index:6;padding-bottom:env(safe-area-inset-bottom)}
+nav.tabbar .in{display:flex;max-width:520px;width:100%}
+nav.tabbar button{flex:1;background:none;border:0;font:inherit;font-size:12px;color:var(--muted);padding:8px 0 10px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
+nav.tabbar button b{font-size:21px;font-weight:400;line-height:1.1;padding:2px 16px;border-radius:999px}nav.tabbar button.on{color:var(--pri);font-weight:700}nav.tabbar button.on b{background:var(--pri-2);box-shadow:inset 0 0 0 1.5px #bfe0d8}
+nav.tabbar{border-top:2px solid var(--pri-2);box-shadow:0 -2px 10px rgba(15,107,92,.08)}
+.brrow{display:flex;gap:8px;align-items:stretch;margin:8px 12px 0}.brrow .brbar{flex:1;margin:0}.brrow .rlb{border:1.5px solid var(--line);background:#fff;border-radius:10px;font:inherit;font-size:13px;font-weight:600;color:var(--pri);padding:0 10px;cursor:pointer;white-space:nowrap}
 @media print{body>*:not(#msv){display:none!important}#msv{position:static;overflow:visible;background:#fff}#msv .bar,#msv .hint{display:none}#msv .pages{zoom:1;padding:0}#msv .ms{width:auto;min-height:0;margin:0;padding:0;box-shadow:none}}
 </style>
 </head>
 <body>
 <div class="app" id="app"><div class="center"><div class="spin"></div>กำลังเปิด…</div></div>
+<div id="nav"></div>
 <div class="modal" id="modal"><div class="sheet" id="sheet"></div></div>
 <script src="config.js?v=2"></script>
 <script>
@@ -292,10 +300,34 @@ async function freshToken(){
 }
 /* กลับมาที่หน้านี้หลังวางไว้นาน (token เหลือไม่ถึง 5 นาที) เข้าสู่ระบบใหม่ทันที ไม่ต้องรอให้กดแล้วขึ้นแดง */
 document.addEventListener('visibilitychange', function(){ if (document.visibilityState !== 'visible' || WEB || busy) return; try{ if (!window.__liffReady || !liff.isLoggedIn()) return; }catch(e){ return; } if (tokLeft() < 300000) freshToken().catch(()=>{}); });
-function loading(t){ $('app').innerHTML = `<div class="center"><div class="spin"></div>${t||'กำลังโหลด…'}</div>`; }
+function loading(t){ $('app').innerHTML = `<div class="center"><div class="spin"></div>${t||'กำลังโหลด…'}</div>` + (NAVT ? navMark(NAVT) : ''); }
 function head(title, sub, back){ return `${back?'':'<div class="uwcbar">'+uwcSysBar('med')+'</div>'}<header>${back?'<button class="back" onclick="goList()" aria-label="กลับ">‹</button>':''}<h1>${title}<div class="sub">${sub||''}</div></h1>${ME?`<span class="me" ${RECV?'onclick="pickNA()" style="cursor:pointer"':''}>👤 ${esc(ME)}${RECV?' ▾':''}</span>`:''}</header>`; }
 function modeBar(){ if (WEB) return ''; const T = (on, m, n, t, c) => `<button class="${c||''} ${on?'on':''}" onclick="setMode('${m}')"><b>${n}</b>${t}</button>`;
-  return `<div class="brbar" onclick="changeBranch()">📍 <b>${esc(BTH())}</b> <span>เปลี่ยนสาขา ▾</span></div><div class="mtabs">${T(PREP&&!RX,'prep','①','จัดยา')}${T(!PREP&&!RX&&!RECV,'check','②','ตรวจนับ')}${T(RECV,'recv','③','รับถ้วย')}${T(RX,'rx','💊','ยาจากญาติ','rx')}</div>`; }
+  return `<div class="brrow"><div class="brbar" onclick="changeBranch()">📍 <b>${esc(BTH())}</b> <span>เปลี่ยนสาขา ▾</span></div><button class="rlb" onclick="loadList()">↻ โหลดใหม่</button></div>` + (RX ? '' : `<div class="mtabs">${T(PREP,'prep','①','จัดยา')}${T(!PREP&&!RECV,'check','②','ตรวจนับ')}${T(RECV,'recv','③','รับถ้วย')}</div>`); }
+/* แถบล่าง 4 ปุ่ม (15/12/2569): หน้าหลัก (รอบถ้วยยา) · ยาจากญาติ · งานพยาบาล · เพิ่มเติม
+   หน้าระดับบนใส่ navMark('แท็บ') ไว้ใน HTML · หน้าย่อย/ฟอร์มที่มีปุ่มบันทึกด้านล่างไม่มี mark แถบจึงซ่อนเอง
+   ลิงก์จากแอปยา (WEB · เครื่องเวร) ไม่มีแถบ ทำได้แค่ ①②③ เหมือนเดิม · บัญชี LINE หน้านี้ลงทะเบียนได้เฉพาะพยาบาล (+แอดมิน) NA ใช้ ③ โดยเลือกชื่อตัวเอง */
+let NAVT = '', NAVK = '';
+const navMark = t => WEB ? '' : `<i data-nav="${t}" hidden></i>`;
+function navPaint(){ const el = $('nav'); if (!el) return; const m = document.querySelector('#app [data-nav]'), t = m && !WEB ? m.getAttribute('data-nav') : '';
+  NAVT = t; document.body.classList.toggle('hasnav', !!t); if (t === NAVK) return; NAVK = t;
+  if (!t){ el.innerHTML = ''; return; }
+  const b = (k, ic, tx) => `<button class="${t===k?'on':''}" onclick="navGo('${k}')"><b>${ic}</b>${tx}</button>`;
+  el.innerHTML = `<nav class="tabbar"><div class="in">${b('home','🏠','หน้าหลัก')}${b('rx','💊','ยาจากญาติ')}${b('nurse','🩺','งานพยาบาล')}${b('more','☰','เพิ่มเติม')}</div></nav>`; }
+new MutationObserver(navPaint).observe(document.getElementById('app'), {childList:true});
+function navGo(k){ if (busy) return; work = null; lastErr = '';
+  if (k==='home'){ RX = false; pickMode(); } else if (k==='rx') setMode('rx', 1); else if (k==='nurse') nurseHome(); else moreHome(); window.scrollTo(0,0); }
+const listBottom = js => WEB ? `<div class="bottom"><button class="btn ghost" style="width:100%" onclick="${js}">↻ โหลดใหม่</button></div>` : navMark(RX ? 'rx' : 'home');
+function nurseHome(){ WCUR = ''; $('app').innerHTML = head('🩺 งานพยาบาล', BTH()) + `<div class="brbar" onclick="nhBranch()">📍 <b>${esc(BTH())}</b> <span>เปลี่ยนสาขา ▾</span></div><div class="sec"><button class="btn main" style="background:#0f7b6c;margin-bottom:10px" onclick="nfList()">📋 แฟ้มผู้รับบริการ / ADL <small style="font-weight:400">· เซ็นยินยอม</small></button><button class="btn main" style="background:#0f7b6c;margin-bottom:10px" onclick="nfRecon()">🏥 กลับจาก รพ. <small style="font-weight:400">· รอตรวจยืนยัน</small></button><button class="btn main" style="background:#0f7b6c" onclick="nfMis()">⚖️ ยอดนับไม่ตรง <small style="font-weight:400">· นับซ้ำ / ปิดรายการ</small></button></div>` + navMark('nurse'); }
+async function nhBranch(){ if (busy) return; const nb = await pickBranch(); if (!nb) return; BRANCH = nb; lsSet('uwc_branch', nb); cups = []; RXR = []; lastErr = ''; nurseHome(); }
+async function moBranch(){ if (busy) return; const nb = await pickBranch(); if (!nb) return; BRANCH = nb; lsSet('uwc_branch', nb); cups = []; RXR = []; lastErr = ''; moreHome(); }
+function moreHome(){ WCUR = ''; if (!WVM) WVM = cGet('WVM'); const adm = (WVM||{}).admin;
+  $('app').innerHTML = head('☰ เพิ่มเติม', BTH()) + `<div class="wvg">สาขา</div><button class="wvb" onclick="moBranch()">📍 เปลี่ยนสาขา · ตอนนี้ ${esc(BTH())}<span>›</span></button>`
+    + `<div class="wvg">ดูข้อมูล</div><button class="wvb" onclick="openViews()">📊 ยาใกล้หมด · ยอดไม่ตรง · กลับจาก รพ. · ADL · อื่นๆ<span>›</span></button>`
+    + (adm ? `<div class="wvg">⚙️ ตั้งค่า (แอดมิน · แก้ไขได้)</div>` + Object.keys(AS_T).map(t=>`<button class="wvb" onclick="asOpen('${t}')">${esc(AS_T[t])}<span>›</span></button>`).join('') : '')
+    + `<div class="wvg">ช่วยเหลือ</div><button class="wvb" onclick="showGuide()">📖 คู่มือการใช้งาน<span>›</span></button>`
+    + `<p class="meta" style="margin:14px 16px">รุ่น 15/12 แถบล่าง · งานพยาบาล · พิมพ์ MedSheet${camTag()}</p>` + navMark('more');
+  if (!WVM) api('webView',{view:'menu'}).then(r=>{ WVM = r; cSet('WVM', r); if (r.admin && NAVT==='more' && !document.querySelector('#app [data-as]')) moreHome(); }).catch(()=>{}); }
 /* ---------- 0 · คู่มือการใช้งาน ---------- */
 function showGuide(){
   const g = (icon, title, who, steps, tips) => `<div class="sec"><h2 style="margin:0 0 2px">${icon} ${title}</h2><p class="meta" style="margin:0 0 8px">${who}</p><ol style="margin:0;padding-left:20px;line-height:1.7">${steps.map(x=>`<li>${x}</li>`).join('')}</ol>${tips?`<div class="meta" style="margin-top:8px;background:#f6f8fb;border-radius:10px;padding:8px 10px;line-height:1.6">${tips}</div>`:''}</div>`;
@@ -344,10 +376,10 @@ function showGuide(){
   `<div class="sec" style="border-color:#f0c36d;background:#fffaf0"><h2 style="margin:0 0 4px">↩️ แก้รายการที่บันทึกผิด</h2><p class="meta" style="margin:0 0 8px">เช่น ใส่จำนวนผิด · เลือกคนไข้ผิด · เพิ่มยาผิด · เปลี่ยนวิธีกินผิด</p><ol style="margin:0;padding-left:20px;line-height:1.7"><li>กด 💊 ยาจากญาติ → เลือก<b>คนไข้ที่บันทึกผิด</b> → กด <b>↩️ แก้รายการที่บันทึกผิด</b></li><li><b>รับยาผิด:</b> กล่อง 🕘 รับยาล่าสุด กด 📷 ดูรูปเทียบ แล้วกด <b>ยกเลิก</b></li><li><b>เพิ่มยาใหม่ผิด:</b> กล่อง 🆕 กด <b>หยุดยานี้</b> · <b>เปลี่ยนวิธีกินผิด:</b> กด <b>ยกเลิกการเปลี่ยน</b> (กลับไปใช้ยาเดิม)</li><li>ใส่เหตุผล (บังคับ) → ยืนยัน</li><li>ถ้าต้องทำใหม่ กลับเมนูคนไข้แล้วทำให้ถูก (ถ้าเลือกคนไข้ผิด ให้ไปบันทึกที่คนไข้ที่ถูก)</li></ol><div class="meta" style="margin-top:8px;background:#fff;border-radius:10px;padding:8px 10px;line-height:1.6">รายการไม่ถูกลบ จะขึ้นว่า "ยกเลิกแล้ว" และเก็บชื่อคนยกเลิกกับเหตุผลไว้ · ยกเลิกได้ภายใน 14 วัน · ยอดคงเหลือในแอประบบยาอัปเดตภายใน 15 นาที · ถ้านับยืนยันยอดในแอปไปแล้วหลังรับ ระบบยึดยอดที่นับ</div></div>
   <div class="sec"><h2 style="margin:0 0 6px">📷 ดูรูปย้อนหลัง</h2><ul style="margin:0;padding-left:20px;line-height:1.7"><li><b>ถ้วยยา:</b> ถ้วยที่ทำไปแล้วมีปุ่ม 📷 ในรายชื่อ กดดูรูปตอนจัด ตอนตรวจ และตอน NA รับ พร้อมชื่อคนทำและเวลา</li><li><b>ยาจากญาติ:</b> เมนู ↩️ แก้รายการที่บันทึกผิด → กล่อง 🕘 รับยาล่าสุด กด 📷 ดูรูปยาที่ถ่ายตอนรับ ถ้าจำนวนไม่ตรงกับรูป กด "รับผิด · ยกเลิก" ได้จากตรงนั้น</li><li>แตะรูปเพื่อขยายเต็มจอ</li></ul></div>
   <div class="sec"><h2 style="margin:0 0 6px">ติดปัญหา</h2><ul style="margin:0;padding-left:20px;line-height:1.7"><li>หน้าค้าง/ข้อมูลไม่ขึ้น → กด ↻ โหลดใหม่ หรือปิด LINE แล้วเปิดลิงก์ใหม่</li><li>คนไข้ผิดสาขา → กดแถบเหลือง 📍 เปลี่ยนสาขา</li><li>ขึ้นกรอบแดง → แคปหน้าจอส่งแอดมิน</li></ul></div><div style="height:90px"></div>
-  <div class="bottom"><button class="btn main" onclick="pickMode()">‹ กลับเมนู</button></div>`;
+  <div class="bottom"><button class="btn main" onclick="moreHome()">‹ กลับ</button></div>`;
   window.scrollTo(0,0);
 }
-function pickMode(){ WCUR = ''; setTimeout(mPrefetch, 300); $('app').innerHTML = head('ระบบยา U Well Care', BTH() + ' · วันนี้') + `<div class="brbar" onclick="mBranch()">📍 <b>${esc(BTH())}</b> <span>เปลี่ยนสาขา ▾</span></div><div class="sec"><button class="btn ghost" style="width:100%;margin-bottom:12px" onclick="showGuide()">📖 0 · คู่มือการใช้งาน</button><h2>รอบถ้วยยา (ทำตามลำดับ)</h2><button class="btn main" style="margin-bottom:10px" onclick="setMode('prep',1)">① จัดยาใส่ถ้วย <small style="font-weight:400">· พยาบาลคนที่ 1</small></button><button class="btn main" style="margin-bottom:6px" onclick="setMode('check',1)">② ตรวจนับถ้วยยา <small style="font-weight:400">· พยาบาลคนที่ 2</small></button><button class="btn main" style="margin:4px 0 14px" onclick="setMode('recv',1)">③ รับถ้วยไปให้ยา <small style="font-weight:400">· NA</small></button><h2>งานอื่น</h2><button class="btn main" style="background:#2563a8" onclick="setMode('rx',1)">💊 ยาจากญาติ <small style="font-weight:400">· เติมยา · ยาใหม่ · หมอเปลี่ยนวิธีกิน</small></button><h2 style="margin-top:16px">งานพยาบาล</h2><button class="btn main" style="background:#0f7b6c;margin-bottom:8px" onclick="nfList()">📋 แฟ้มผู้รับบริการ / ADL <small style="font-weight:400">· เซ็นยินยอม</small></button><button class="btn main" style="background:#0f7b6c;margin-bottom:8px" onclick="nfRecon()">🏥 กลับจาก รพ. <small style="font-weight:400">· รอตรวจยืนยัน</small></button><button class="btn main" style="background:#0f7b6c" onclick="nfMis()">⚖️ ยอดนับไม่ตรง <small style="font-weight:400">· นับซ้ำ / ปิดรายการ</small></button><h2 style="margin-top:16px">ดูข้อมูล (เมนูจากแอประบบยา)</h2><button class="btn ghost" style="width:100%" onclick="openViews()">📊 ยาใกล้หมด · ยอดไม่ตรง · กลับจาก รพ. · ADL · อื่นๆ</button><p class="meta">เปลี่ยนสาขาได้จากแถบด้านบน ทั้งหน้านี้และหน้ารายชื่อ · รุ่น 13/12 งานพยาบาล · พิมพ์ MedSheet${camTag()}</p></div>`; }
+function pickMode(){ WCUR = ''; setTimeout(mPrefetch, 300); $('app').innerHTML = head('ระบบยา U Well Care', BTH() + ' · วันนี้') + `<div class="brbar" onclick="mBranch()">📍 <b>${esc(BTH())}</b> <span>เปลี่ยนสาขา ▾</span></div><div class="sec"><h2>รอบถ้วยยา (ทำตามลำดับ)</h2><button class="btn main" style="margin-bottom:10px" onclick="setMode('prep',1)">① จัดยาใส่ถ้วย <small style="font-weight:400">· พยาบาลคนที่ 1</small></button><button class="btn main" style="margin-bottom:10px" onclick="setMode('check',1)">② ตรวจนับถ้วยยา <small style="font-weight:400">· พยาบาลคนที่ 2</small></button><button class="btn main" onclick="setMode('recv',1)">③ รับถ้วยไปให้ยา <small style="font-weight:400">· NA</small></button></div><p class="meta" style="margin:8px 16px">ยาจากญาติ · งานพยาบาล · ดูข้อมูล · คู่มือ อยู่ที่แถบด้านล่าง</p>` + navMark('home'); }
 /* เปลี่ยนสาขาจากเมนูหลัก (12/12/2569) ให้เหมือนหน้าหัตถการ */
 async function mBranch(){ if (busy) return; const nb = await pickBranch(); if (!nb) return; BRANCH = nb; lsSet('uwc_branch', nb); cups = []; RXR = []; lastErr = ''; pickMode(); }
 /* เร็วขึ้น (12/12/2569): ตอนเปิดเมนูหลัก โหลดรายการ ② ③ และรายชื่อยาจากญาติไว้ล่วงหน้า (อ่านอย่างเดียว) เปิดแล้วขึ้นทันที */
@@ -376,7 +408,7 @@ function renderRxList(){
     `<div class="rxs"><input id="rxq" type="search" placeholder="🔎 พิมพ์ชื่อหรือเลขห้อง" value="${esc(rxQ)}" oninput="rxQ=this.value;rxRows()"></div>
      <div class="rxf"><button class="${rxF==='all'?'on':''}" onclick="rxF='all';renderRxList()">ทั้งหมด ${RL.length}</button><button class="${rxF==='low'?'on warn':''}" onclick="rxF='low';renderRxList()">⚠️ มียาใกล้หมด ${nLow}</button></div>
      <p class="meta" style="margin:8px 16px 0">แตะชื่อคนไข้ → เลือกว่าจะเติมยา เพิ่มยาใหม่ หรือเปลี่ยนวิธีกิน</p><div id="rxrows"></div><div style="height:90px"></div>` +
-    `<div class="bottom"><button class="btn ghost" style="width:100%" onclick="rxLoad()">↻ โหลดใหม่</button></div>`;
+    listBottom('rxLoad()');
   rxRows();
 }
 window.addEventListener('uwc-core', ()=>{ try{ if ($('rxrows')) rxRows(); if ($('nfrows')) nfRows(); }catch(e){} });
@@ -750,10 +782,9 @@ function vHead(title, sub, back){ return `<header><button class="back" onclick="
 async function vBranch(id){ if (busy) return; const nb = await pickBranch(); BRANCH = nb; lsSet('uwc_branch', nb); id ? openView(id) : openViews(); }
 async function openViews(){ WCUR = ''; if (!WVM) WVM = cGet('WVM'); if (!WVM) loading(); try{ if (!WVM){ WVM = await api('webView',{view:'menu'}); cSet('WVM', WVM); } lastErr=''; }catch(e){ lastErr = e.message; }
   const g = {}; ((WVM||{}).views||[]).forEach(v=>{ (g[v.group] = g[v.group] || []).push(v); });
-  $('app').innerHTML = vHead('ดูข้อมูลระบบยา', BTH(), 'pickMode()') + `<div class="brbar" onclick="vBranch()">📍 <b>${esc(BTH())}</b> <span>เปลี่ยนสาขา ▾</span></div>` + errBox() +
+  $('app').innerHTML = vHead('ดูข้อมูลระบบยา', BTH(), 'moreHome()') + `<div class="brbar" onclick="vBranch()">📍 <b>${esc(BTH())}</b> <span>เปลี่ยนสาขา ▾</span></div>` + errBox() +
     Object.keys(g).map(k=>`<div class="wvg">${esc(k)}</div>` + g[k].map(v=>`<button class="wvb" onclick="openView('${esc(v.id)}')">${esc(v.name)}<span>›</span></button>`).join('')).join('') +
-    ((WVM||{}).admin ? `<div class="wvg">⚙️ ตั้งค่า (แอดมิน · แก้ไขได้)</div>` + Object.keys(AS_T).map(t=>`<button class="wvb" onclick="asOpen('${t}')">${esc(AS_T[t])}<span>›</span></button>`).join('') : '') +
-    `<p class="meta" style="margin:14px 16px">ข้อมูลชุดเดียวกับแอประบบยา · หน้านี้ดูได้อย่างเดียว การแก้ไขยังทำในแอปเดิม</p>`; window.scrollTo(0,0); vPrefetch(); }
+    `<p class="meta" style="margin:14px 16px">ข้อมูลชุดเดียวกับแอประบบยา · หน้านี้ดูได้อย่างเดียว การแก้ไขยังทำในแอปเดิม</p>` + navMark('more'); window.scrollTo(0,0); vPrefetch(); }
 /* เร็วขึ้น (12/12/2569): เก็บผลแต่ละเมนูไว้ในหน่วยความจำของหน้า แสดงของเดิมทันทีแล้วอัปเดตเบื้องหลัง · โหลดล่วงหน้าตอนเปิดเมนูดูข้อมูล */
 const VC = {}, VP = {}; let WCUR = '';
 let WVD = 30, WVQ = '';
@@ -952,7 +983,7 @@ function renderList(){ if (!Array.isArray(cups)) cups = []; if (RX) return rende
   if (!items.length) body = `<div class="empty">${view.tab==='รอตรวจ'?'ไม่มีถ้วยรอตรวจตอนนี้':'ไม่มีรายการ'}</div>`;
   $('app').innerHTML = head('② ตรวจนับถ้วยยา',BTH() + ' · วันนี้') + modeBar() + errBox() +
    `<div class="tabs">${['รอตรวจ','ไม่ตรง','ตรวจแล้ว'].map(t=>`<button class="tab ${view.tab===t?'on':''}" onclick="view.tab='${t}';renderList()">${t==='ไม่ตรง'?'ส่งกลับ':t} (${n(t)})</button>`).join('')}</div>
-   <div class="list">${body}</div><div class="bottom"><button class="btn ghost" style="width:100%" onclick="loadList()">↻ โหลดใหม่</button></div>`;
+   <div class="list">${body}</div>${listBottom('loadList()')}`;
 }
 
 /* ---------- หน้าตรวจ ---------- */
@@ -1079,7 +1110,7 @@ function renderPrepList(){
    `<div class="tabs">${['รอจัด','ไม่ตรง','รอตรวจ'].map(t=>`<button class="tab ${view.tab===t?'on':''}" onclick="view.tab='${t}';renderList()">${t==='ไม่ตรง'?'ถูกส่งกลับ':t==='รอตรวจ'?'ส่งตรวจแล้ว':t} (${n(t)})</button>`).join('')}</div>
    <div class="tabs" style="margin-top:0">${tg('round','🕒 เรียงตามมื้อ')}${tg('person','👤 เรียงตามคนไข้')}</div>
    <div style="padding:0 12px 6px"><input id="pq" placeholder="🔎 ค้นชื่อ / ห้อง" value="${esc(view.q||'')}" oninput="view.q=this.value;renderList();const i=$('pq');i.focus();i.setSelectionRange(i.value.length,i.value.length)" style="width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid #d6dee0;border-radius:10px;font:inherit;font-size:16px"></div>
-   <div class="list">${body}</div><div class="bottom"><button class="btn ghost" style="width:100%" onclick="loadList()">↻ โหลดใหม่</button></div>`;
+   <div class="list">${body}</div>${listBottom('loadList()')}`;
 }
 function openPrep(id){ view = {screen:'prep', cupId:id, tab:view.tab||'รอจัด', by:view.by, q:view.q}; work = {done:{}, photo:null, up:null, file:null, upErr:'', kind:'prep'}; renderPrep(true); }
 function renderPrep(top){
@@ -1164,7 +1195,7 @@ function renderRecvList(){
   if (!items.length) body = `<div class="empty">${view.tab==='ตรวจแล้ว'?'ยังไม่มีถ้วยที่พยาบาลตรวจเสร็จ':'ไม่มีรายการ'}</div>`;
   $('app').innerHTML = head('③ กระดานรับถ้วยยา',BTH() + ' · วันนี้') + modeBar() + errBox() +
    `<div class="tabs">${['ตรวจแล้ว','รับแล้ว'].map(t=>`<button class="tab ${view.tab===t?'on':''}" onclick="view.tab='${t}';renderList()">${t==='ตรวจแล้ว'?'รอรับ':t} (${n(t)})</button>`).join('')}</div>
-   <div class="list">${body}</div><div class="bottom"><button class="btn ghost" style="width:100%" onclick="loadList()">↻ โหลดใหม่</button></div>`;
+   <div class="list">${body}</div>${listBottom('loadList()')}`;
 }
 function openRecv(id){ if (!NA) return pickNA(); view = {screen:'recv', cupId:id, tab:'ตรวจแล้ว'}; work = {done:{}, photo:null, up:null, file:null, upErr:'', kind:'receive'}; renderRecv(true); }
 function renderRecv(top){
@@ -1299,7 +1330,7 @@ const nfCam = (fn, has, up) => `<div class="rxp">${has?'<div class="ph" style="b
 async function nfList(force, pick){ WCUR = ''; nfPick = pick || null; if (!NFL[BRANCH] || force) loading('กำลังโหลดรายชื่อ…'); try{ await nfLoad(force); lastErr = ''; }catch(e){ lastErr = e.message; } nfRenderList(); window.scrollTo(0,0); }
 function nfRenderList(){ const d = (NFL[BRANCH]||{}).d, R = (d ? d.residents : []).filter(uwcK);
   const nA = R.filter(r=>r.adl.status!=='ปกติ').length, nF = R.filter(r=>r.file.indexOf('ครบถ้วน')<0).length;
-  $('app').innerHTML = (nfPick ? vHead('🏥 เลือกคนไข้ที่กลับจาก รพ.', BTH(), 'nfRecon()') : vHead('📋 แฟ้มผู้รับบริการ / ADL', BTH() + ' · ' + R.length + ' คน', 'pickMode()')) + nfBr('nfList') + errBox()
+  $('app').innerHTML = (nfPick ? vHead('🏥 เลือกคนไข้ที่กลับจาก รพ.', BTH(), 'nfRecon()') : vHead('📋 แฟ้มผู้รับบริการ / ADL', BTH() + ' · ' + R.length + ' คน', 'nurseHome()') + navMark('nurse')) + nfBr('nfList') + errBox()
     + `<div class="rxs"><input placeholder="🔍 ค้นหาชื่อ หรือห้อง" value="${esc(nfQ)}" oninput="nfQ=this.value;nfRows()"></div>`
     + (nfPick ? '' : `<div class="rxf"><button class="${nfF==='all'?'on':''}" onclick="nfF='all';nfRenderList()">ทั้งหมด</button><button class="${nfF==='adl'?'on warn':''}" onclick="nfF='adl';nfRenderList()">ADL ถึงรอบ ${nA}</button><button class="${nfF==='file'?'on warn':''}" onclick="nfF='file';nfRenderList()">แฟ้มไม่ครบ ${nF}</button></div>`)
     + `<div id="nfrows"></div>`; nfRows(); }
@@ -1461,7 +1492,7 @@ function nfRenderRecon(){ const L = nfw.rl, I = L.items, P = I.filter(x=>x.statu
   const card = x => { const i = I.indexOf(x); return `<div class="wvc"><div class="rt"><span class="pill ${x.status==='รอตรวจ' ? 'warn' : 'ok'}">${esc(x.status)}</span></div><div class="nm">${esc(x.res)} <small class="meta">ห้อง ${esc(x.room||'-')}</small></div><div class="mt">กลับจาก ${esc(x.hospital||'-')} · ${vDay(x.date)}</div><div style="white-space:pre-wrap;margin:6px 0;font-size:15px">${esc(x.changes||'')}</div><div class="mt">บันทึกโดย ${esc(x.checkedBy||'-')}${x.verifiedBy ? '<br>ยืนยันโดย ' + esc(x.verifiedBy) + ' ' + esc(x.verifiedAt||'') : ''}${x.note ? '<br>หมายเหตุ: ' + esc(x.note) : ''}</div>`
     + (x.photo ? `<button class="lnk" onclick="nfRcPhoto(${i})">📷 ดูใบสรุปจาก รพ.</button>` : '')
     + (x.status==='รอตรวจ' ? (x.mine ? '<p class="meta" style="margin:6px 0 0">รอพยาบาลอีกคนตรวจยืนยัน</p>' : `<button class="btn main" style="margin-top:8px" onclick="nfRcAsk(${i})">✓ ยืนยันว่าตรวจแล้ว</button>`) : '') + `</div>`; };
-  $('app').innerHTML = vHead('🏥 กลับจาก รพ. / รอตรวจยืนยัน', BTH(), 'pickMode()') + nfBr('nfRecon') + errBox()
+  $('app').innerHTML = vHead('🏥 กลับจาก รพ. / รอตรวจยืนยัน', BTH(), 'nurseHome()') + navMark('nurse') + nfBr('nfRecon') + errBox()
     + `<div class="sec"><button class="btn main" onclick="nfList(false, id=>nfRcNew(id,'recon'))">➕ บันทึกคนไข้กลับจาก รพ.</button><p class="meta" style="margin:8px 0 0">บันทึกยาที่หมอเปลี่ยน แล้วให้พยาบาลอีกคนตรวจยืนยัน (คนยืนยันต้องไม่ใช่คนบันทึก)</p></div>`
     + `<div class="wvg">รอตรวจยืนยัน (${P.length})</div>` + (P.map(card).join('') || '<p class="meta" style="text-align:center">ไม่มีรายการรอตรวจ</p>')
     + (D.length ? `<div class="wvg">ยืนยันแล้ว ล่าสุด</div>` + D.map(card).join('') : ''); }
@@ -1496,7 +1527,7 @@ async function nfRcGo(i){ const x = nfw.rl.items[i]; if (busy) return; let st; t
 /* ----- ⚖️ ยอดนับไม่ตรง ----- */
 async function nfMis(){ WCUR = ''; loading(); try{ nfw = {ml: await nfApi('mismatch')}; lastErr = ''; }catch(e){ nfw = {ml:{items:[], nurses:[]}}; lastErr = e.message; } nfRenderMis(); window.scrollTo(0,0); }
 function nfRenderMis(){ const L = nfw.ml;
-  $('app').innerHTML = vHead('⚖️ ยอดนับไม่ตรง', BTH() + ' · ' + L.items.length + ' รายการ', 'pickMode()') + nfBr('nfMis') + errBox()
+  $('app').innerHTML = vHead('⚖️ ยอดนับไม่ตรง', BTH() + ' · ' + L.items.length + ' รายการ', 'nurseHome()') + navMark('nurse') + nfBr('nfMis') + errBox()
     + (L.items.map((x,i)=>`<div class="wvc"><div class="rt"><span class="pill bad">ต่าง ${Number(x.diff)>0 ? '+' : ''}${esc(x.diff)}</span></div><div class="nm">${esc(x.drug)}</div><div class="mt">${esc(x.res)} · ห้อง ${esc(x.room||'-')}<br>นับได้ ${esc(x.qty)} · ระบบคาด ${esc(x.expected)} · ${esc(x.at)}<br>นับโดย ${esc(x.by||'-')}${x.note ? ' · ' + esc(x.note) : ''}</div><div class="acts" style="margin-top:8px"><button class="btn sec2" onclick="nfRc2(${i})">🔢 นับซ้ำ</button><button class="btn ghost" onclick="nfCl(${i})">ปิดรายการ</button></div></div>`).join('') || '<div class="empty">✅ ไม่มียอดนับไม่ตรงค้าง</div>')
     + '<p class="note">นับซ้ำ = นับยาจริงอีกครั้ง ระบบบันทึกยอดใหม่และเทียบกับยอดที่ควรเหลือตอนนี้ · ปิดรายการ = ตรวจแล้วไม่ต้องนับใหม่ (ใส่เหตุผล)</p>'; }
 function nfRc2(i){ const x = nfw.ml.items[i];
