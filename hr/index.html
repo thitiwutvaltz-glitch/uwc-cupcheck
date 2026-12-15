@@ -160,6 +160,18 @@ var D = null, V = {tab:'app', st:'ใหม่', br:'', pos:'', q:'', rst:'todo'
 var TH_M = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
 /* "29/10/2026 07:36:33" → "29 ต.ค." (+ เวลา) */
 function thD(s, withTime){ var m = String(s||'').match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}:\d{2}))?/); if (!m) return esc(s); var y = +m[3]; if (y > 2400) y -= 543; return +m[1] + ' ' + TH_M[+m[2]-1] + (y !== new Date().getFullYear() ? ' ' + ((y + 543) % 100) : '') + (withTime && m[4] ? ' ' + m[4] : ''); }
+/* คนเดียวกันส่งซ้ำ (ชื่อ-นามสกุลเดียวกัน หรือเบอร์เดียวกัน): แสดงเฉพาะแถวล่าสุด · ในชีตไม่ลบ */
+function nmKey(s){ return String(s||'').replace(/[​\s]+/g, ' ').trim().replace(/^(นางสาว|นาง|นาย|น\.?\s?ส\.?|ด\.ญ\.|ด\.ช\.|ms\.?|mr\.?|mrs\.?)\s*/i, '').replace(/[\s.\-]/g, '').toLowerCase(); }
+function latestOnly(list, nameOf){
+  var seen = {}, out = [];
+  list.slice().sort(function(a,b){ return tsNum(b['ประทับเวลา']) - tsNum(a['ประทับเวลา']) || b.row - a.row; }).forEach(function(r){
+    var n = nmKey(nameOf(r)), t = String(r['เบอร์โทรศัพท์']||'').replace(/\D/g, ''), ks = [];
+    if (n.length > 2) ks.push('n:' + n); if (t.length >= 9) ks.push('t:' + t);
+    if (ks.some(function(k){ return seen[k]; })) return;
+    ks.forEach(function(k){ seen[k] = 1; }); out.push(r);
+  });
+  return out;
+}
 function tsNum(s){ var m = String(s||'').match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})\s*(\d{1,2})?:?(\d{2})?:?(\d{2})?/); return m ? Date.UTC(+m[3], +m[2]-1, +m[1], +(m[4]||0), +(m[5]||0), +(m[6]||0)) : 0; }
 function age(s){ var m = String(s||'').match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/); if (!m) return ''; var y = +m[3]; if (y > 2400) y -= 543; var a = new Date().getFullYear() - y; return a > 14 && a < 90 ? a + ' ปี' : ''; }
 function toast(t){ var d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(function(){ d.remove(); }, 2400); }
@@ -304,7 +316,7 @@ async function start(){
     }
     uwcTabsPaint();
     var t0 = Date.now(), iv = setInterval(function(){ var m = document.querySelector('.msg'); if (m && !D) m.innerHTML = '<div class="spin"></div>กำลังโหลดรายชื่อ… ' + Math.round((Date.now()-t0)/1000) + ' วิ'; else clearInterval(iv); }, 1000);
-    D = await api('hrList'); clearInterval(iv);
+    D = await api('hrList'); clearInterval(iv); D.apps = latestOnly(D.apps || [], function(r){ return r['ชื่อ-นามสกุล']; }); D.regs = latestOnly(D.regs || [], function(r){ return (r['ชื่อ']||'') + (r['นามสกุล']||''); });
     draw();
   }catch(e){
     if (e.code === 'denied') return fail('🔒 หน้านี้เฉพาะแอดมิน<br>ถ้าต้องใช้ ให้แอดมินเพิ่มสิทธิ์ให้');
