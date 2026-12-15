@@ -266,6 +266,69 @@ const STASH = {};
 let SUB = '';
 function go(t, keep){ TAB = t; SUB = ''; if (!keep){ if (F && (F.kind === 'wd' || F.kind === 'rcv')) STASH[F.kind] = F; F = null; } SCREENS[t](); nav(); window.scrollTo(0,0); }
 function errHtml(e){ return `<div class="err">⚠️ ${esc(e && e.message || e)}</div>`; }
+const OB_PAGE = 'supply';
+/* ===== 15/12/69 บันทึกทันทีแบบ AppSheet (แบบเดียวกับหน้ายา): กดบันทึกแล้วไปต่อได้เลย งานเข้าคิวในเครื่อง (IndexedDB) แล้วส่งเบื้องหลัง
+   ปิด LINE / สลับแอป / หน้าขาว ก็ไม่หาย เปิดหน้านี้ครั้งต่อไปส่งต่อเอง · รูปเริ่มส่งทันทีที่ถ่าย ไม่ต้องรอ
+   รูปที่ยังส่งไม่เสร็จ แทนด้วย "@@ph:รหัส" ในข้อมูล ตอนส่งจริงค่อยแทนด้วยชื่อไฟล์
+   เน็ตหลุด = ลองใหม่เอง · ระบบตอบว่าบันทึกไปแล้ว (รหัสซ้ำ) = สำเร็จ · ระบบตอบว่าทำไม่ได้ = ป้ายแดงให้กดดู ===== */
+const OB = {db:null, items:[], run:false, timer:0, ph:{}, name:'uwc_outbox_' + OB_PAGE};
+function obDb(){ if (!OB.db) OB.db = new Promise((ok, bad) => { try{ const r = indexedDB.open(OB.name, 1); r.onupgradeneeded = () => r.result.createObjectStore('q', {keyPath:'id'}); r.onsuccess = () => ok(r.result); r.onerror = () => bad(r.error); }catch(e){ bad(e); } }); return OB.db; }
+async function obTx(mode, fn){ const db = await obDb(); return new Promise((ok, bad) => { const t = db.transaction('q', mode), r = fn(t.objectStore('q')); t.oncomplete = () => ok(r && r.result); t.onerror = () => bad(t.error); }); }
+const obPut = it => obTx('readwrite', s => s.put(Object.assign({}, it))).catch(()=>{});
+const obDel = id => obTx('readwrite', s => s.delete(id)).catch(()=>{});
+const obId = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+async function obLoad(){ try{ const all = await obTx('readonly', s => s.getAll()) || []; const have = new Set(OB.items.map(x=>x.id)); all.forEach(x => { if (!have.has(x.id)) OB.items.push(x); }); OB.items.sort((a,b)=>a.at-b.at); }catch(e){} }
+/* รูป: เริ่มส่งทันที คืนรหัสแทนรูป (@@ph:…) ให้ใส่ในฟอร์มได้เลย */
+function obPhoto(action, data, preview){ const pid = obId(), mk = '@@ph:' + pid, e = OB.ph[pid] = {action, data, path:'', st:'up'};
+  e.p = api(action, data).then(r => { e.path = r.path || r.file || ''; e.st = 'ok'; obPhDone(mk, e.path, preview); return e.path; }).catch(err => { e.st = 'err'; throw err; });
+  e.p.catch(()=>{}); return mk; }
+function obPhDone(mk, path, preview){ try{ if (typeof IMGC === 'object' && preview && path) IMGC[path] = preview; }catch(e){} document.querySelectorAll('[data-ph="' + mk + '"]').forEach(el => el.dataset.ok = 1); }
+const obMarks = s => [...new Set((String(s).match(/@@ph:[0-9a-z]+/g) || []))];
+/* เข้าคิว: เก็บรูปที่ยังส่งไม่เสร็จไว้กับงานด้วย (เผื่อปิดหน้า) */
+function obAdd(o){ const it = Object.assign({id: obId(), at: Date.now(), sent: 0, err: '', fail: false, ph: {}}, o);
+  let js = JSON.stringify(it.data);
+  obMarks(js).forEach(mk => { const e = OB.ph[mk.slice(5)];
+    if (e && e.path) js = js.split('"' + mk + '"').join(JSON.stringify(e.path));
+    else if (e) it.ph[mk] = {action: e.action, data: e.data};
+    else js = js.split('"' + mk + '"').join('""'); });
+  it.data = JSON.parse(js); OB.items.push(it); obPut(it); obBadge(); obKick(0); return it; }
+const obPend = () => OB.items.filter(x=>!x.fail), obFails = () => OB.items.filter(x=>x.fail);
+const obNet = m => /Failed to fetch|Load failed|NetworkError|network|TIMEOUT|abort|JSON|Unexpected|Lock|ล็อก|Service|ขัดข้อง|เชื่อมต่อ|timed out|Too many|Exceeded|ยืนยันตัวตน|ไม่ตอบ/i.test(m);
+function obKick(ms){ clearTimeout(OB.timer); OB.timer = setTimeout(obRun, ms||0); }
+async function obRun(){ if (OB.run) return; OB.run = true;
+  try{ for (const it of OB.items.slice()){ if (it.fail || OB.items.indexOf(it) < 0) continue;
+      try{
+        for (const mk of Object.keys(it.ph||{})){ const e = OB.ph[mk.slice(5)]; let path = '';
+          if (e && e.p){ try{ path = await e.p; }catch(err){} }
+          if (!path){ const r = await api(it.ph[mk].action, it.ph[mk].data); path = r.path || r.file || ''; }
+          it.data = JSON.parse(JSON.stringify(it.data).split('"' + mk + '"').join(JSON.stringify(path))); delete it.ph[mk]; await obPut(it); }
+        it.sent++; await obPut(it);
+        await api(it.action, it.data);
+        obDone(it);
+      }catch(e){ const m = String(e && e.message || e);
+        /* รหัสรายการมาจากเครื่อง: ระบบตอบว่าบันทึกไปแล้ว = รอบก่อนสำเร็จแต่เน็ตหลุดตอนรอคำตอบ */
+        if (/บันทึกไปแล้ว|already/i.test(m) || (it.doneRe && it.sent > 1 && new RegExp(it.doneRe).test(m))){ obDone(it); continue; }
+        if (obNet(m) && it.sent < 30){ it.err = m; obPut(it); obBadge(); obKick(Math.min(60000, 3000 * Math.max(1, it.sent))); break; }
+        it.fail = true; it.err = m; obPut(it); obBadge(); } } }
+  finally{ OB.run = false; obBadge(); } }
+function obDone(it){ OB.items = OB.items.filter(x=>x!==it); obDel(it.id); obBadge(); try{ if (typeof obAfter === 'function') obAfter(it); }catch(e){} }
+function obBadge(){ let b = document.getElementById('obb'); const p = obPend().length, f = obFails().length;
+  if (!p && !f){ if (b) b.remove(); return; }
+  if (!b){ b = document.createElement('button'); b.id = 'obb'; b.onclick = obShow; b.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);top:calc(62px + env(safe-area-inset-top));z-index:9999;border:0;border-radius:999px;padding:9px 16px;color:#fff;font:inherit;font-size:14px;font-weight:600;box-shadow:0 3px 10px rgba(0,0,0,.25);white-space:nowrap'; document.body.appendChild(b); }
+  b.style.background = f ? '#d64545' : '#1f6feb'; b.textContent = f ? `⚠️ ส่งไม่สำเร็จ ${f}${p?` · รอส่ง ${p}`:''} · แตะดู` : `⏳ กำลังส่งเข้าระบบ ${p} รายการ`; }
+function obShow(){ obClose(); const v = document.createElement('div'); v.id = 'obv'; v.style.cssText = 'position:fixed;inset:0;z-index:10000;background:rgba(15,20,30,.45);display:flex;align-items:flex-end;justify-content:center'; v.onclick = e => { if (e.target === v) obClose(); };
+  const btn = 'border:1px solid #ccd;background:#fff;border-radius:10px;padding:8px 10px;font:inherit;font-size:14px';
+  const row = x => `<div style="border-top:1px solid #eee;padding:10px 0"><b>${esc(x.label||x.action)}</b><div style="font-size:13px;color:#667">${new Date(x.at).toTimeString().slice(0,5)} · ${x.fail ? '<span style="color:#d64545">'+esc(x.err)+'</span>' : x.err ? 'รอสัญญาณ ลองใหม่อัตโนมัติ' : 'กำลังส่ง…'}</div>
+    ${x.fail ? `<div style="display:flex;gap:8px;margin-top:6px"><button style="${btn}" onclick="obRetry('${x.id}')">ลองส่งอีกครั้ง</button><button style="${btn};color:#d64545" onclick="obDrop('${x.id}')">ทิ้งรายการนี้</button></div>` : ''}</div>`;
+  v.innerHTML = `<div style="background:#fff;width:100%;max-width:480px;border-radius:16px 16px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));max-height:80vh;overflow:auto"><h3 style="margin:0 0 4px">งานที่ส่งเบื้องหลัง</h3><div style="font-size:13px;color:#667;margin-bottom:6px">กดบันทึกแล้วไปทำต่อได้เลย เครื่องจะส่งเข้าระบบให้เอง ปิด LINE ได้ งานไม่หาย</div>${OB.items.map(row).join('') || '<p>ส่งครบแล้ว</p>'}<button style="${btn};width:100%;margin-top:10px" onclick="obClose()">ปิด</button></div>`;
+  document.body.appendChild(v); }
+function obClose(){ const v = document.getElementById('obv'); if (v) v.remove(); }
+function obRetry(id){ const x = OB.items.find(i=>i.id===id); if (!x) return; x.fail = false; x.err = ''; obPut(x); obBadge(); obClose(); obKick(0); }
+function obDrop(id){ const x = OB.items.find(i=>i.id===id); if (!x) return; OB.items = OB.items.filter(i=>i!==x); obDel(id); obBadge(); obClose(); }
+obLoad().then(() => { obBadge(); if (OB.items.length) obKick(1500); });
+window.addEventListener('online', () => obKick(0));
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && obPend().length) obKick(500); });
+function obAfter(it){}
 function toast(t){ const d = document.createElement('div'); d.textContent = t; d.style.cssText='position:fixed;left:50%;bottom:150px;transform:translateX(-50%);background:#1c2421;color:#fff;padding:10px 16px;border-radius:12px;z-index:40;font-size:15px;max-width:90%'; document.body.appendChild(d); setTimeout(()=>d.remove(), 2600); }
 function sheet(html){ closeSheet(); const d = document.createElement('div'); d.className = 'sheet'; d.id = 'sheet'; d.onclick = e => { if (e.target === d) closeSheet(); }; d.innerHTML = `<div class="in">${html}</div>`; document.body.appendChild(d); return d; }
 function closeSheet(){ const s = $('sheet'); if (s) s.remove(); }
@@ -827,7 +890,7 @@ async function trPay(i, btn){
   const t = TR[i], paid = {}; t.lines.forEach((l,k) => { const v = $('tp'+k).value; if (v !== '' && +v !== l.ask) paid[l.line] = +v; });
   if (!TRPH) return toast('ถ่ายรูปของที่จ่ายก่อน');
   busy(btn, true, 'กำลังส่งรูปและบันทึก…');
-  try{ await api('trPay', {id: t.id, paid, photo: TRPH}); TRPH = ''; closeSheet(); toast('บันทึกจ่ายของแล้ว'); openTr(); } catch(e){ busy(btn, false); toast(e.message); }
+  try{ obAdd({action:'trPay', doneRe:'จ่ายแล้ว', label:'จ่ายของ ใบ ' + t.id, data:{id: t.id, paid, photo: TRPH}}); TRPH = ''; closeSheet(); toast('บันทึกจ่ายของแล้ว ⏳ กำลังส่งเบื้องหลัง'); t.status = 'จ่ายแล้ว'; openTr(); } catch(e){ busy(btn, false); toast(e.message); }
 }
 async function trRecv(i, btn){
   const t = TR[i], got = {}; t.lines.forEach((l,k) => { got[l.line] = +$('tg'+k).value; });
@@ -932,8 +995,9 @@ async function saveChg(btn){
     if (f.draws && f.draws.length && !f.once) return toast('ติ๊กยืนยันว่าไม่ใช่การเจาะเลือดครั้งเดียวกันก่อน');
   }
   busy(btn, true, f._photo ? 'กำลังส่งรูปและบันทึก…' : '');
-  try{ const r = await api('chgAdd', {cid: f.cid, store: STORE, patient: f.patient, type: f.type, day: f.day, shift: f.shift, hosp: f.hosp, staff: f.staff, cost: +f.cost||0, detail: f.detail, note: f.note,
-      lab: f.lab, tests: f.tests, once: !!f.once, photo: f._photo || ''}); clearDraft(); F = null; toast('บันทึกแล้ว ฿' + baht(r.total)); openChg(); }
+  /* 15/12/69 บันทึกทันที ส่งเบื้องหลัง (ระบบกันซ้ำด้วยรหัส cid) */
+  try{ obAdd({action:'chgAdd', label:'ค่าใช้จ่าย ' + (f.patient||'') + ' · ' + f.type, data:{cid: f.cid, store: STORE, patient: f.patient, type: f.type, day: f.day, shift: f.shift, hosp: f.hosp, staff: f.staff, cost: +f.cost||0, detail: f.detail, note: f.note,
+      lab: f.lab, tests: f.tests, once: !!f.once, photo: f._photo || ''}}); clearDraft(); F = null; toast('บันทึกแล้ว ⏳ กำลังส่งเบื้องหลัง'); openChg(); }
   catch(e){ busy(btn, false); toast(e.message); }
 }
 
@@ -995,7 +1059,7 @@ async function saveRep(btn){
   if (!f.place.trim() || !f.what.trim()) return toast('ใส่ห้อง/จุด และอาการ');
   busy(btn, true);
   busy(btn, true, f._photo ? 'กำลังส่งรูปและบันทึก…' : '');
-  try{ await api('repAdd', {cid: f.cid, store: STORE, place: f.place, cat: f.cat, what: f.what, urg: f.urg, by: f.by, photo: f._photo || ''}); clearDraft(); F = null; toast('ส่งแจ้งซ่อมแล้ว'); openRep(); }
+  try{ obAdd({action:'repAdd', label:'แจ้งซ่อม ' + f.what, data:{cid: f.cid, store: STORE, place: f.place, cat: f.cat, what: f.what, urg: f.urg, by: f.by, photo: f._photo || ''}}); clearDraft(); F = null; toast('ส่งแจ้งซ่อมแล้ว'); openRep(); }
   catch(e){ busy(btn, false); toast(e.message); }
 }
 
