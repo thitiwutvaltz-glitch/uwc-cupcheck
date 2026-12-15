@@ -130,3 +130,38 @@ function hrJoin_(b) {
   } finally { lock.releaseLock(); }
   return { ok: true };
 }
+
+/* ---------- ใบสมัครงานบนเว็บ (uwellcareplus.com/apply/) แทน Google Form "ใบสมัครงาน ยู เวล แคร์" · ไม่ต้องเข้า LINE ----------
+   เขียนแถวใหม่ลงแท็บ ผู้สมัคร ตามชื่อหัวคอลัมน์ · คอลัมน์ "เงินเดือนที่คาดหวัง" ถ้ายังไม่มี สร้างต่อท้าย · สถานะเริ่ม = ใหม่ */
+var APPLY_FIELDS = ['ชื่อ-นามสกุล','ชื่อเล่น','เบอร์โทรศัพท์','LINE ID','วันเกิด','ที่อยู่ปัจจุบัน (เขต/อำเภอ, จังหวัด)','ตำแหน่งที่สมัคร','สาขาที่สะดวกทำงาน',
+  'ผ่านหลักสูตรผู้ดูแลผู้สูงอายุ 420 ชั่วโมงหรือยัง','มีใบรับรองผู้ให้บริการ สบส. (ขึ้นทะเบียนกับกรม สบส.) หรือยัง','ประสบการณ์ดูแลผู้สูงอายุ/ผู้ป่วย','เวรที่ทำได้ (เวรละ 12 ชั่วโมง)',
+  'วันที่เริ่มงานได้','เงินเดือนที่คาดหวัง','รู้จักเราจากช่องทางไหน','ข้อมูลเพิ่มเติม (ถ้ามี)','การยินยอมข้อมูลส่วนบุคคล'];
+var APPLY_NEED = ['ชื่อ-นามสกุล','เบอร์โทรศัพท์','วันเกิด','ที่อยู่ปัจจุบัน (เขต/อำเภอ, จังหวัด)','ตำแหน่งที่สมัคร','สาขาที่สะดวกทำงาน',
+  'ผ่านหลักสูตรผู้ดูแลผู้สูงอายุ 420 ชั่วโมงหรือยัง','มีใบรับรองผู้ให้บริการ สบส. (ขึ้นทะเบียนกับกรม สบส.) หรือยัง','ประสบการณ์ดูแลผู้สูงอายุ/ผู้ป่วย','เวรที่ทำได้ (เวรละ 12 ชั่วโมง)','การยินยอมข้อมูลส่วนบุคคล'];
+var APPLY_DATES = ['วันเกิด','วันที่เริ่มงานได้'];
+function hrApply_(b) {
+  var f = b.f || {};
+  if (b.hp) return { ok: true };
+  APPLY_NEED.forEach(function (k) { if (!String(f[k] || '').trim()) throw new Error('กรุณากรอก: ' + k); });
+  if (String(f['เบอร์โทรศัพท์']).replace(/\D/g, '').length < 9) throw new Error('เบอร์โทรศัพท์ไม่ถูกต้อง');
+  var c = CacheService.getScriptCache(), hk = 'apply:' + Utilities.formatDate(new Date(), TZ, 'yyyyMMddHH'), n = +(c.get(hk) || 0);
+  if (n >= 40) throw new Error('มีคนส่งใบสมัครมากเกินไป กรุณาลองใหม่ภายหลัง');
+  c.put(hk, String(n + 1), 3700);
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var sh = hrSheet_(HR_T.app), lc = sh.getLastColumn();
+    var head = sh.getRange(1, 1, 1, lc).getDisplayValues()[0].map(function (h) { return String(h).trim(); });
+    if (head.indexOf('เงินเดือนที่คาดหวัง') < 0) { sh.getRange(1, lc + 1).setValue('เงินเดือนที่คาดหวัง'); head.push('เงินเดือนที่คาดหวัง'); }
+    var row = head.map(function (h) {
+      if (h === 'ประทับเวลา') return new Date();
+      if (h === 'สถานะ') return 'ใหม่';
+      if (APPLY_FIELDS.indexOf(h) < 0) return '';
+      var v = String(f[h] == null ? '' : f[h]).trim().slice(0, 500);
+      if (APPLY_DATES.indexOf(h) >= 0 && /^\d{4}-\d{2}-\d{2}$/.test(v)) { var p = v.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
+      if (/^[=+\-@]/.test(v) || (h === 'เบอร์โทรศัพท์' && v)) v = "'" + v;
+      return v;
+    });
+    sh.appendRow(row);
+  } finally { lock.releaseLock(); }
+  return { ok: true };
+}

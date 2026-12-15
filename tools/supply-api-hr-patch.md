@@ -2,6 +2,7 @@
 Add file `Hr.js` = tools/supply-api-Hr.gs. Then in Code.js:
 1. doPost, right after `var b = JSON.parse(...)` and BEFORE `var who = verify_(b.idToken);`:
    `if (b.action === 'hrJoin') return json_(hrJoin_(b));`   // public form, no LINE
+   `if (b.action === 'hrApply') return json_(hrApply_(b));`   // public job application, no LINE (added later 15/12)
 2. doPost, right after `var who = verify_(b.idToken);`:
    `if (/^hr/.test(String(b.action))) return json_(hr_(b, who));`
 3. tabsOf_: in the object `t`, add `hr: hrOk_(sub)` and add
