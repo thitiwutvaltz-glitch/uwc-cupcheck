@@ -312,13 +312,19 @@ function modeBar(){ if (WEB) return ''; const T = (on, m, n, t, c) => `<button c
    ลิงก์จากแอปยา (WEB · เครื่องเวร) ไม่มีแถบ ทำได้แค่ ①②③ เหมือนเดิม · บัญชี LINE หน้านี้ลงทะเบียนได้เฉพาะพยาบาล (+แอดมิน) NA ใช้ ③ โดยเลือกชื่อตัวเอง */
 let NAVT = '', NAVK = '';
 const navMark = t => WEB ? '' : `<i data-nav="${t}" hidden></i>`;
-function navPaint(){ const el = $('nav'); if (!el) return; const m = document.querySelector('#app [data-nav]'), t = m && !WEB ? m.getAttribute('data-nav') : '';
+/* 15/12/2569 (Note: กดงานพยาบาลแล้วแถบหายบางหน้า): หน้าย่อยที่ไม่มีปุ่มบันทึกด้านล่าง (.bottom) ก็แสดงแถบต่อ โดยใช้แท็บล่าสุด · ซ่อนเฉพาะหน้าที่มีปุ่มด้านล่าง/หน้าเลือกสาขา */
+let NAVL = '';
+function navPaint(){ const el = $('nav'); if (!el) return; const m = document.querySelector('#app [data-nav]');
+  let t = m && !WEB ? m.getAttribute('data-nav') : ''; if (t) NAVL = t;
+  else if (NAVL && !WEB && !document.querySelector('#app .bottom, #app [data-nonav]')) t = NAVL;
   NAVT = t; document.body.classList.toggle('hasnav', !!t); if (t === NAVK) return; NAVK = t;
   if (!t){ el.innerHTML = ''; return; }
   const b = (k, ic, tx) => `<button class="${t===k?'on':''}" onclick="navGo('${k}')"><b>${ic}</b>${tx}</button>`;
   el.innerHTML = `<nav class="tabbar"><div class="in">${b('home','🏠','หน้าหลัก')}${b('rx','💊','ยาจากญาติ')}${b('nurse','🩺','งานพยาบาล')}${b('more','☰','เพิ่มเติม')}</div></nav>`; }
 new MutationObserver(navPaint).observe(document.getElementById('app'), {childList:true});
-function navGo(k){ if (busy) return; work = null; lastErr = '';
+/* NAVGEN: เปลี่ยนทุกครั้งที่กดแถบล่าง ข้อมูลที่โหลดเสร็จทีหลังจะไม่วาดทับหน้าใหม่ (Note 15/12: กดงานพยาบาลแล้วหน้าเด้งกลับเอง) */
+let NAVGEN = 0;
+function navGo(k){ if (busy) return; NAVGEN++; work = null; lastErr = ''; if (k!=='home') view.screen = 'away';
   if (k==='home'){ RX = false; pickMode(); } else if (k==='rx') setMode('rx', 1); else if (k==='nurse') nurseHome(); else moreHome(); window.scrollTo(0,0); }
 const listBottom = js => WEB ? `<div class="bottom"><button class="btn ghost" style="width:100%" onclick="${js}">↻ โหลดใหม่</button></div>` : navMark(RX ? 'rx' : 'home');
 function nurseHome(){ WCUR = ''; $('app').innerHTML = head('🩺 งานพยาบาล', BTH()) + `<div class="brbar" onclick="nhBranch()">📍 <b>${esc(BTH())}</b> <span>เปลี่ยนสาขา ▾</span></div><div class="sec"><button class="btn main" style="background:#0f7b6c;margin-bottom:10px" onclick="nfList()">📋 แฟ้มผู้รับบริการ / ADL <small style="font-weight:400">· เซ็นยินยอม</small></button><button class="btn main" style="background:#0f7b6c;margin-bottom:10px" onclick="nfRecon()">🏥 กลับจาก รพ. <small style="font-weight:400">· รอตรวจยืนยัน</small></button><button class="btn main" style="background:#0f7b6c" onclick="nfMis()">⚖️ ยอดนับไม่ตรง <small style="font-weight:400">· นับซ้ำ / ปิดรายการ</small></button></div>` + navMark('nurse'); }
@@ -329,8 +335,8 @@ function moreHome(){ WCUR = ''; if (!WVM) WVM = cGet('WVM'); const adm = (WVM||{
     + `<div class="wvg">ดูข้อมูล</div><button class="wvb" onclick="openViews()">📊 ยาใกล้หมด · ยอดไม่ตรง · กลับจาก รพ. · ADL · อื่นๆ<span>›</span></button>`
     + (adm ? `<div class="wvg">⚙️ ตั้งค่า (แอดมิน · แก้ไขได้)</div>` + Object.keys(AS_T).map(t=>`<button class="wvb" onclick="asOpen('${t}')">${esc(AS_T[t])}<span>›</span></button>`).join('') : '')
     + `<div class="wvg">ช่วยเหลือ</div><button class="wvb" onclick="showGuide()">📖 คู่มือการใช้งาน<span>›</span></button>`
-    + `<p class="meta" style="margin:14px 16px">รุ่น 15/12 แถบล่าง · งานพยาบาล · พิมพ์ MedSheet${camTag()}</p>` + navMark('more');
-  if (!WVM) api('webView',{view:'menu'}).then(r=>{ WVM = r; cSet('WVM', r); if (r.admin && NAVT==='more' && !document.querySelector('#app [data-as]')) moreHome(); }).catch(()=>{}); }
+    + `<i data-morehome hidden></i><p class="meta" style="margin:14px 16px">รุ่น 15/12 แถบล่าง · งานพยาบาล · พิมพ์ MedSheet${camTag()}</p>` + navMark('more');
+  if (!WVM) api('webView',{view:'menu'}).then(r=>{ WVM = r; cSet('WVM', r); if (r.admin && document.querySelector('#app [data-morehome]')) moreHome(); }).catch(()=>{}); }
 /* ---------- 0 · คู่มือการใช้งาน ---------- */
 function showGuide(){
   const g = (icon, title, who, steps, tips) => `<div class="sec"><h2 style="margin:0 0 2px">${icon} ${title}</h2><p class="meta" style="margin:0 0 8px">${who}</p><ol style="margin:0;padding-left:20px;line-height:1.7">${steps.map(x=>`<li>${x}</li>`).join('')}</ol>${tips?`<div class="meta" style="margin-top:8px;background:#f6f8fb;border-radius:10px;padding:8px 10px;line-height:1.6">${tips}</div>`:''}</div>`;
@@ -397,10 +403,10 @@ function mPrefetchGo(br){
 async function changeBranch(){ if (busy) return; const nb = await pickBranch(); BRANCH = nb; lsSet('uwc_branch', nb); cups = []; RXR = []; lastErr = ''; view = {screen:'list', tab: PREP?'รอจัด':RECV?'ตรวจแล้ว':'รอตรวจ'}; if (RECV){ NA = lsGet('uwc_na_' + BRANCH); ME = NA || 'เลือกชื่อ'; } loadList(); }
 function setMode(m, force){ const cur = RX?'rx':PREP?'prep':RECV?'recv':'check'; if ((m===cur && !force) || busy) return; PREP = m==='prep'; RX = m==='rx'; RECV = m==='recv'; cups = []; RXR = []; lastErr = ''; view = {screen:'list', tab: PREP?'รอจัด':RECV?'ตรวจแล้ว':'รอตรวจ'}; if (RECV){ NA = lsGet('uwc_na_' + BRANCH); ME = NA || 'เลือกชื่อ'; } else if (NURSE) ME = NURSE; document.title = (RX ? 'รับยาจากญาติ' : PREP ? '① จัดยาใส่ถ้วย' : RECV ? '③ กระดานรับถ้วยยา' : '② ตรวจนับถ้วยยา') + ' · U Well Care'; loadList().then(()=>{ if (RECV && !NA) pickNA(); }); }
 /* ---------- 💊 รับยาจากญาติ (เติมยาเดิม) ---------- */
-async function rxLoad(){ const key = 'R:' + BRANCH, c = cGet(key);
+async function rxLoad(){ const key = 'R:' + BRANCH, c = cGet(key), ng = NAVGEN;
   if (c){ RXR = c; lastErr=''; renderRxList(); upd(true); } else loading();
   try{ const r = await api('rxResidents'); RXR = r.residents; cSet(key, RXR); lastErr=''; }catch(e){ lastErr = e.message; }
-  upd(false); if (RX && !work) renderRxList(); }
+  upd(false); if (RX && !work && ng===NAVGEN) renderRxList(); }
 let rxF = 'all';
 function rxRowHtml(r){ return `<div class="rxr" onclick="openRx('${esc(r.id)}')"><div class="rm"><small>ห้อง</small>${esc(r.room||'-')}</div><div style="flex:1;min-width:0"><div class="nm">${esc(r.name)}</div><div class="mt">ยา ${r.n} ตัว</div></div>${r.low?`<span class="lowb">⚠️ ใกล้หมด ${r.low}</span>`:''}<span class="chev">›</span></div>`; }
 const uwcK = r => !window.uwcActive || uwcActive(BRANCH, r.name); // ซ่อนคนไข้ที่ทะเบียนกลางบอกว่าออกแล้ว (รายชื่อชุดเดียวกันทุกระบบ)
@@ -742,7 +748,7 @@ function errBox(){ return lastErr ? `<div class="err">⚠️ ${esc(lastErr)}</di
 
 function pickBranch(){
   return new Promise(res=>{ window.__brRes = res;
-    $('app').innerHTML = head('เลือกสาขา','ระบบถ้วยยา') + `<div class="sec"><h2>เครื่องนี้ใช้ที่สาขาไหน</h2><div class="names">${Object.keys(BR_TH).map(k=>`<button onclick="window.__brRes('${k}')">${BR_TH[k]}</button>`).join('')}</div><p class="meta">เครื่องจะจำไว้</p></div>`; });
+    $('app').innerHTML = head('เลือกสาขา','ระบบถ้วยยา') + `<i data-nonav hidden></i><div class="sec"><h2>เครื่องนี้ใช้ที่สาขาไหน</h2><div class="names">${Object.keys(BR_TH).map(k=>`<button onclick="window.__brRes('${k}')">${BR_TH[k]}</button>`).join('')}</div><p class="meta">เครื่องจะจำไว้</p></div>`; });
 }
 /* เปิดเร็ว (14/12/2569): เครื่องนี้เคยเข้าด้วยบัญชีที่อนุมัติแล้ว และมีรายการถ้วยของวันนี้เก็บไว้ (สาขา+โหมดเดียวกัน)
    → วาดรายการจากของที่เก็บไว้ทันที ไม่รอ LINE · พอ LINE พร้อม ตรวจว่าเป็นบัญชีเดิม (ไม่ใช่ = โหลดหน้าใหม่) แล้วโหลดข้อมูลสดตามปกติ
@@ -803,7 +809,7 @@ async function start(){
 let WVM = null, WVI = null;
 function vHead(title, sub, back){ return `<header><button class="back" onclick="${back}" aria-label="กลับ">‹</button><h1>${title}<div class="sub">${sub||''}</div></h1>${ME?`<span class="me">👤 ${esc(ME)}</span>`:''}</header>`; }
 async function vBranch(id){ if (busy) return; const nb = await pickBranch(); BRANCH = nb; lsSet('uwc_branch', nb); id ? openView(id) : openViews(); }
-async function openViews(){ WCUR = ''; if (!WVM) WVM = cGet('WVM'); if (!WVM) loading(); try{ if (!WVM){ WVM = await api('webView',{view:'menu'}); cSet('WVM', WVM); } lastErr=''; }catch(e){ lastErr = e.message; }
+async function openViews(){ WCUR = ''; if (!WVM) WVM = cGet('WVM'); if (!WVM) loading(); const ng = NAVGEN; try{ if (!WVM){ WVM = await api('webView',{view:'menu'}); cSet('WVM', WVM); } lastErr=''; }catch(e){ lastErr = e.message; } if (ng!==NAVGEN) return;
   const g = {}; ((WVM||{}).views||[]).forEach(v=>{ (g[v.group] = g[v.group] || []).push(v); });
   $('app').innerHTML = vHead('ดูข้อมูลระบบยา', BTH(), 'moreHome()') + `<div class="brbar" onclick="vBranch()">📍 <b>${esc(BTH())}</b> <span>เปลี่ยนสาขา ▾</span></div>` + errBox() +
     Object.keys(g).map(k=>`<div class="wvg">${esc(k)}</div>` + g[k].map(v=>`<button class="wvb" onclick="openView('${esc(v.id)}')">${esc(v.name)}<span>›</span></button>`).join('')).join('') +
@@ -980,7 +986,7 @@ function showPending(name){
 }
 
 /* ---------- รายการถ้วย ---------- */
-async function loadList(){ if (RX) return rxLoad(); const mode = PREP?'prep':RECV?'receive':'check', key = 'L:' + BRANCH + ':' + mode, c0 = cGet(key), c = c0 && Array.isArray(c0.cups) ? c0 : null, same = () => (PREP?'prep':RECV?'receive':'check')===mode && !RX;
+async function loadList(){ if (RX) return rxLoad(); const mode = PREP?'prep':RECV?'receive':'check', key = 'L:' + BRANCH + ':' + mode, c0 = cGet(key), c = c0 && Array.isArray(c0.cups) ? c0 : null, ng = NAVGEN, same = () => (PREP?'prep':RECV?'receive':'check')===mode && !RX && ng===NAVGEN;
   if (c){ cups = c.cups; if (c.staff) STAFF = c.staff; lastErr=''; renderList(); upd(true); } else loading();
   try{ const r = await api('list', mode==='prep'?{mode:'prep'}:mode==='receive'?{mode:'receive'}:{}); if (!Array.isArray(r.cups)) throw new Error('โหลดรายการถ้วยไม่สำเร็จ กด ↻ โหลดใหม่'); cSet(key, {cups:r.cups, staff:r.staff||null});
     if (same()){ if (r.staff) STAFF = r.staff; cups = r.cups; lastErr=''; if (!c || view.screen==='list') renderList(); } }
@@ -1350,7 +1356,7 @@ async function nfUpload(kind, data, h, render){ h.up = 1; render(); try{ const r
 const nfCam = (fn, has, up) => `<div class="rxp">${has?'<div class="ph" style="background:#e6f6ef;display:flex;align-items:center;justify-content:center;font-size:13px;color:var(--ok);font-weight:700">✅ มีรูป</div>':''}<label><span>📷</span>${has?'ถ่ายใหม่':'ถ่ายรูป'}<input type="file" accept="image/*" capture="environment" style="display:none" onchange="${fn}(this)"></label>${up?'<span class="meta" style="align-self:center">กำลังส่งรูป…</span>':''}</div>`;
 
 /* ----- 📋 รายชื่อผู้รับบริการ ----- */
-async function nfList(force, pick){ WCUR = ''; nfPick = pick || null; if (!NFL[BRANCH] || force) loading('กำลังโหลดรายชื่อ…'); try{ await nfLoad(force); lastErr = ''; }catch(e){ lastErr = e.message; } nfRenderList(); window.scrollTo(0,0); }
+async function nfList(force, pick){ WCUR = ''; nfPick = pick || null; if (!NFL[BRANCH] || force) loading('กำลังโหลดรายชื่อ…'); const ng = NAVGEN; try{ await nfLoad(force); lastErr = ''; }catch(e){ lastErr = e.message; } if (ng!==NAVGEN) return; nfRenderList(); window.scrollTo(0,0); }
 function nfRenderList(){ const d = (NFL[BRANCH]||{}).d, R = (d ? d.residents : []).filter(uwcK);
   const nA = R.filter(r=>r.adl.status!=='ปกติ').length, nF = R.filter(r=>r.file.indexOf('ครบถ้วน')<0).length;
   $('app').innerHTML = (nfPick ? vHead('🏥 เลือกคนไข้ที่กลับจาก รพ.', BTH(), 'nfRecon()') : vHead('📋 แฟ้มผู้รับบริการ / ADL', BTH() + ' · ' + R.length + ' คน', 'nurseHome()') + navMark('nurse')) + nfBr('nfList') + errBox()
@@ -1365,7 +1371,7 @@ function nfRows(){ const el = $('nfrows'); if (!el) return; const d = (NFL[BRANC
 function nfTap(id){ if (nfPick) return nfPick(id); nfOpen(id); }
 
 /* ----- หน้าคนไข้ ----- */
-async function nfOpen(id){ loading(); try{ const [d, r] = await Promise.all([nfLoad(), nfApi('res', {residentId:id})]); nfw = {res:r, d}; lastErr = ''; nfRenderRes(); window.scrollTo(0,0); }catch(e){ lastErr = e.message; nfRenderList(); } }
+async function nfOpen(id){ loading(); const ng = NAVGEN; try{ const [d, r] = await Promise.all([nfLoad(), nfApi('res', {residentId:id})]); if (ng!==NAVGEN) return; nfw = {res:r, d}; lastErr = ''; nfRenderRes(); window.scrollTo(0,0); }catch(e){ if (ng!==NAVGEN) return; lastErr = e.message; nfRenderList(); } }
 function nfRenderRes(){ const w = nfw, r = w.res, s = r.status, a = s.adl;
   const row = (t, st, btn) => `<div class="pd" style="cursor:default"><div class="t"><b>${t}</b><div><span class="pill ${nfTone(st)}">${esc(st)}</span></div></div>${btn}</div>`;
   const b = (txt, js) => `<button class="btn ghost" style="padding:8px 12px;font-size:15px" onclick="${js}">${txt}</button>`;
@@ -1510,7 +1516,7 @@ async function nfConsSave(){ const w = nfw, cf = w.cf, v = cf.v; if (busy) retur
   catch(e){ nfErr(nfRenderCons)(e); } }
 
 /* ----- 🏥 กลับจาก รพ. / รอตรวจยืนยัน ----- */
-async function nfRecon(){ WCUR = ''; nfPick = null; loading(); try{ nfw = {rl: await nfApi('reconList')}; lastErr = ''; }catch(e){ nfw = {rl:{items:[], nurses:[]}}; lastErr = e.message; } nfRenderRecon(); window.scrollTo(0,0); }
+async function nfRecon(){ WCUR = ''; nfPick = null; loading(); const ng = NAVGEN; try{ nfw = {rl: await nfApi('reconList')}; lastErr = ''; }catch(e){ nfw = {rl:{items:[], nurses:[]}}; lastErr = e.message; } if (ng!==NAVGEN) return; nfRenderRecon(); window.scrollTo(0,0); }
 function nfRenderRecon(){ const L = nfw.rl, I = L.items, P = I.filter(x=>x.status==='รอตรวจ'), D = I.filter(x=>x.status!=='รอตรวจ').slice(0, 15);
   const card = x => { const i = I.indexOf(x); return `<div class="wvc"><div class="rt"><span class="pill ${x.status==='รอตรวจ' ? 'warn' : 'ok'}">${esc(x.status)}</span></div><div class="nm">${esc(x.res)} <small class="meta">ห้อง ${esc(x.room||'-')}</small></div><div class="mt">กลับจาก ${esc(x.hospital||'-')} · ${vDay(x.date)}</div><div style="white-space:pre-wrap;margin:6px 0;font-size:15px">${esc(x.changes||'')}</div><div class="mt">บันทึกโดย ${esc(x.checkedBy||'-')}${x.verifiedBy ? '<br>ยืนยันโดย ' + esc(x.verifiedBy) + ' ' + esc(x.verifiedAt||'') : ''}${x.note ? '<br>หมายเหตุ: ' + esc(x.note) : ''}</div>`
     + (x.photo ? `<button class="lnk" onclick="nfRcPhoto(${i})">📷 ดูใบสรุปจาก รพ.</button>` : '')
@@ -1548,7 +1554,7 @@ async function nfRcGo(i){ const x = nfw.rl.items[i]; if (busy) return; let st; t
   busy = true; nfMErr(''); try{ await nfApi('reconVerify', {recId:x.id, staffId:st}); busy = false; closeModal(); nfDone('ยืนยันแล้ว · ' + x.res, nfRecon); }catch(e){ busy = false; nfMErr(e.message); } }
 
 /* ----- ⚖️ ยอดนับไม่ตรง ----- */
-async function nfMis(){ WCUR = ''; loading(); try{ nfw = {ml: await nfApi('mismatch')}; lastErr = ''; }catch(e){ nfw = {ml:{items:[], nurses:[]}}; lastErr = e.message; } nfRenderMis(); window.scrollTo(0,0); }
+async function nfMis(){ WCUR = ''; loading(); const ng = NAVGEN; try{ nfw = {ml: await nfApi('mismatch')}; lastErr = ''; }catch(e){ nfw = {ml:{items:[], nurses:[]}}; lastErr = e.message; } if (ng!==NAVGEN) return; nfRenderMis(); window.scrollTo(0,0); }
 function nfRenderMis(){ const L = nfw.ml;
   $('app').innerHTML = vHead('⚖️ ยอดนับไม่ตรง', BTH() + ' · ' + L.items.length + ' รายการ', 'nurseHome()') + navMark('nurse') + nfBr('nfMis') + errBox()
     + (L.items.map((x,i)=>`<div class="wvc"><div class="rt"><span class="pill bad">ต่าง ${Number(x.diff)>0 ? '+' : ''}${esc(x.diff)}</span></div><div class="nm">${esc(x.drug)}</div><div class="mt">${esc(x.res)} · ห้อง ${esc(x.room||'-')}<br>นับได้ ${esc(x.qty)} · ระบบคาด ${esc(x.expected)} · ${esc(x.at)}<br>นับโดย ${esc(x.by||'-')}${x.note ? ' · ' + esc(x.note) : ''}</div><div class="acts" style="margin-top:8px"><button class="btn sec2" onclick="nfRc2(${i})">🔢 นับซ้ำ</button><button class="btn ghost" onclick="nfCl(${i})">ปิดรายการ</button></div></div>`).join('') || '<div class="empty">✅ ไม่มียอดนับไม่ตรงค้าง</div>')
