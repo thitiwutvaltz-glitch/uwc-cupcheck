@@ -1,0 +1,91 @@
+--- a/Code.js	2026-12-15 08:57:08.104805670 +0000
++++ b/Code.js	2026-12-15 08:57:08.105427802 +0000
+@@ -48,6 +48,8 @@
+       if (a === 'rxAddMed') return json_(rxAddMed_(wu, req));
+       if (a === 'rxStopMed') return json_(rxStopMed_(wu, req));
+       if (a === 'rxChangeMed') return json_(rxChangeMed_(wu, req));
++      if (a === 'rxDocStop') return json_(rxDocStop_(wu, req));
++      if (a === 'rxUnstop') return json_(rxUnstop_(wu, req));
+       if (a === 'receive') return json_(receive_(wu, req));
+       return json_({ok:false, error:'unknown action'});
+     }
+@@ -75,6 +77,8 @@
+     if (a === 'rxAddMed') return json_(rxAddMed_(u, req));
+     if (a === 'rxStopMed') return json_(rxStopMed_(u, req));
+     if (a === 'rxChangeMed') return json_(rxChangeMed_(u, req));
++    if (a === 'rxDocStop') return json_(rxDocStop_(u, req));
++    if (a === 'rxUnstop') return json_(rxUnstop_(u, req));
+     if (a === 'webView') return json_(webView_(u, req)); // 12/12/69 หน้าเว็บ uwellcareplus.com/med/ ดูข้อมูล (อ่านอย่างเดียว) อยู่ในไฟล์ WebViews.gs
+     if (a === 'nurseForm') return json_(nurseForm_(u, req)); // 13/12/69 งานพยาบาลบนหน้าเว็บ (ADL แฟ้ม ใบยินยอม กลับจาก รพ. ยอดไม่ตรง) อยู่ในไฟล์ NurseForms.gs
+     if (a === 'adminForm') return json_(adminForm_(u, req)); // 14/12/69 ฟอร์มแอดมินบนหน้าเว็บ อยู่ในไฟล์ AdminForms.gs
+@@ -400,7 +404,7 @@
+   });
+   meds.sort(function(a,b){ return (b.low-a.low) || String(a.name).localeCompare(String(b.name)); });
+   var out = {ok:true, resident:{id:res.ResidentID, name:res.Name, room:String(res.Room||'')}, meds:meds};
+-  if (req.withRecent){ var rr = rxRecent_(req); out.recent = rr.items; out.newMeds = rr.newMeds; }
++  if (req.withRecent){ var rr = rxRecent_(req); out.recent = rr.items; out.newMeds = rr.newMeds; out.stopped = rr.stopped; }
+   return out;
+ }
+ 
+@@ -474,7 +478,7 @@
+     out.push({id:t.TxnID, at:Utilities.formatDate(d, TZ, 'dd/MM HH:mm'), ts:d.getTime(), name:names[t.MedID]||t.MedID, qty:Number(t.Qty)||0, by:String(t.StaffName||''), cancelled:t.Type===RX_CANCEL_TYPE, photos:(t.Photo ? [String(t.Photo)] : []).concat(bph[t.BatchID] || [])});
+   });
+   out.sort(function(a,b){ return b.ts-a.ts; });
+-  return {ok:true, items:out.slice(0,40), newMeds:rxNewMeds_(req.residentId)};
++  return {ok:true, items:out.slice(0,40), newMeds:rxNewMeds_(req.residentId), stopped:rxDocStopped_(req.residentId)};
+ }
+ function rxCancel_(u, req){
+   var reason = String(req.reason||'').trim().slice(0,150);
+@@ -641,6 +645,52 @@
+   return out0;
+ }
+ 
++/* 15/12/69 หมอสั่งหยุดยา (พยาบาลกดเองได้ · Note เลือก 15/12): ยาเก่าก็หยุดได้ ต้องใส่เหตุผล · Active=FALSE + StopDate วันนี้ เหมือนแอประบบยา
++   เอาออกจากถ้วยที่ยังรอจัด · ไม่ยกเลิกรายการรับยา (ยาเหลือยังนับอยู่) · ยกเลิกการหยุดได้ใน 14 วัน (ไม่มีใครเปิดยาตัวนี้ใหม่) */
++var RX_DOCSTOP = 'หยุด (แพทย์สั่งหยุด ผ่าน LINE)';
++function rxDocStop_(u, req){
++  var reason = String(req.reason||'').trim().slice(0,150); if (!reason) throw new Error('กรุณาใส่เหตุผล เช่น หมอนัด 15/12 สั่งหยุด');
++  var lock = LockService.getScriptLock(); lock.waitLock(20000);
++  try{
++    var tm = table_('Medications'), m = tm.rows.filter(function(r){ return r.MedID===req.medId; })[0];
++    if (!m) throw new Error('ไม่พบยานี้');
++    var res = table_('Residents').rows.filter(function(r){ return r.ResidentID===m.ResidentID; })[0];
++    if (!res || res.Branch!==BRANCH) throw new Error('ยานี้ไม่ใช่ของสาขานี้');
++    if (String(m.Active).toUpperCase()!=='TRUE') throw new Error('ยานี้หยุดไปแล้ว');
++    var who = u.StaffID || u.StaffName;
++    writeCells_(tm, m._row, {Active:false, StopDate:Utilities.formatDate(new Date(), TZ, 'MM/dd/yyyy'), Note:(m.Note ? m.Note + ' · ' : '') + RX_DOCSTOP + ' โดย ' + who + ' ' + now_() + ': ' + reason});
++    var cups = rxCupRemove_(m.MedID);
++    SpreadsheetApp.flush();
++    return {ok:true, medId:m.MedID, name:String(m.DrugName||'')+(m.Strength?' '+m.Strength:''), cupsRemoved:cups};
++  } finally { lock.releaseLock(); }
++}
++function rxDocStopped_(residentId){
++  var since = Date.now() - RX_CANCEL_DAYS*86400000;
++  return tableC_('Medications').rows.filter(function(m){
++    if (m.ResidentID!==residentId || String(m.Active).toUpperCase()==='TRUE' || String(m.Note).indexOf(RX_DOCSTOP)<0) return false;
++    if (/ใช้ยาต่อ \(ยกเลิกการหยุด\)[^·]*$/.test(String(m.Note))) return false;
++    var d = m.StopDate instanceof Date ? m.StopDate : new Date(m.StopDate); return !isNaN(d) && d.getTime() >= since - 86400000;
++  }).map(function(m){ var n = String(m.Note), i = n.lastIndexOf(RX_DOCSTOP);
++    return {medId:m.MedID, name:String(m.DrugName||'')+(m.Strength?' '+m.Strength:''), freq:String(m.Frequency||''), dose:Number(m.DoseQty)||0, unit:String(m.Unit||''), why:n.slice(i + RX_DOCSTOP.length).replace(/^\s*โดย\s*/,'').slice(0,160), stop:rxYmd_(m.StopDate)}; });
++}
++function rxUnstop_(u, req){
++  var reason = String(req.reason||'').trim().slice(0,150); if (!reason) throw new Error('กรุณาใส่เหตุผล');
++  var out, lock = LockService.getScriptLock(); lock.waitLock(20000);
++  try{
++    var tm = table_('Medications'), m = tm.rows.filter(function(r){ return r.MedID===req.medId; })[0];
++    if (!m) throw new Error('ไม่พบยานี้');
++    var res = table_('Residents').rows.filter(function(r){ return r.ResidentID===m.ResidentID; })[0];
++    if (!res || res.Branch!==BRANCH) throw new Error('ยานี้ไม่ใช่ของสาขานี้');
++    if (String(m.Active).toUpperCase()==='TRUE') throw new Error('ยานี้ใช้อยู่แล้ว');
++    if (!rxDocStopped_(m.ResidentID).some(function(x){ return x.medId===m.MedID; })) throw new Error('ยกเลิกได้เฉพาะยาที่หยุดผ่าน LINE ไม่เกิน ' + RX_CANCEL_DAYS + ' วัน');
++    var who = u.StaffID || u.StaffName;
++    writeCells_(tm, m._row, {Active:true, StopDate:'', Note:String(m.Note||'') + ' · ใช้ยาต่อ (ยกเลิกการหยุด) โดย ' + who + ' ' + now_() + ': ' + reason});
++    SpreadsheetApp.flush(); tcBust_('Medications');
++    out = {ok:true, medId:m.MedID, prn:String(m.Type)==='PRN'};
++  } finally { lock.releaseLock(); }
++  if (!out.prn){ try{ CacheService.getScriptCache().remove('cupSync'); out.sync = cupSync_(); }catch(e){ out.sync = {ok:false}; } }
++  return out;
++}
+ function rxNewMeds_(residentId){
+   var since = Date.now() - RX_CANCEL_DAYS*86400000;
+   return tableC_('Medications').rows.filter(function(m){
