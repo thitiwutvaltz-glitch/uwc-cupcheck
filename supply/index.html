@@ -124,7 +124,8 @@ table.t{width:100%;border-collapse:collapse;font-size:14px}table.t th,table.t td
   window.uwcSysBar = function(cur, cls){
     var t = cached() || DEF[cur] || {}, o = {}, k; for (k in t) if (t[k]) o[k] = 1; o[cur] = 1;
     var list = SYS.filter(function(x){ return o[x[0]]; });
-    var inner = list.length < 2 ? '' : '<div class="uwcsys ' + (cls||'') + '">' + list.map(function(x){ return x[0] === cur ? '<b>' + x[1] + ' ' + x[2] + '</b>' : '<a href="' + x[3] + '">' + x[1] + ' ' + x[2] + '</a>'; }).join('') + '</div>';
+    /* 15/12/2569: ใต้ /app/ มีปุ่ม 🏠 กลับหน้าแรก "ต้องทำวันนี้" */
+    var inner = list.length < 2 && !UB ? '' : '<div class="uwcsys ' + (cls||'') + '">' + (UB ? '<a href="/app/" style="flex:0 0 auto">🏠</a>' : '') + list.map(function(x){ return x[0] === cur ? '<b>' + x[1] + ' ' + x[2] + '</b>' : '<a href="' + x[3] + '">' + x[1] + ' ' + x[2] + '</a>'; }).join('') + '</div>';
     return '<div class="uwcsys-slot" data-cur="' + esc(cur) + '" data-cls="' + esc(cls||'') + '">' + inner + '</div>';
   };
   window.uwcTabsPaint = function(){
