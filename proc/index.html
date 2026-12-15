@@ -197,7 +197,7 @@ table.t{width:100%;border-collapse:collapse;font-size:14px}table.t th,table.t td
 </script>
 <script>
 /* ระบบหัตถการพยาบาลบนเว็บ (uwellcareplus.com/proc/) · เข้าด้วย LINE + รายชื่อที่อนุมัติ
-   ใช้ชีตชุดเดิมกับแอป AppSheet หัตถการ · หน้าเว็บไม่มีปุ่มลบ · พยาบาลไม่เห็นราคา · สร้าง 12/12/2569 */
+   ใช้ชีตชุดเดิมกับแอป AppSheet หัตถการ · ลบได้จากหน้าแก้ไขรายการ (15/12) · พยาบาลไม่เห็นราคา · สร้าง 12/12/2569 */
 const C = window.PROC_CONFIG || {};
 const BR_TH = {'Victory':'อนุสาวรีย์ (Victory)', 'ศรีนครินทร์':'ศรีนครินทร์', 'พระราม 3':'พระราม 3'};
 const SHIFT_TH = {Day:'เวรเช้า', Night:'เวรดึก'};
@@ -855,7 +855,8 @@ function drawEdit(){
     <div class="toggle" onclick="F.charge=!F.charge;drawEdit()"><span>คิดค่าบริการ</span><span class="sw ${x.charge?'on':''}"></span></div>
     <input type="text" placeholder="หมายเหตุ" value="${attr(x.note)}" oninput="F.note=this.value;saveDraft()">
     <div class="media">${[0,1,2].map(s=>slotHtml(x.photos[s], `editPhoto(${s})`, `F.photos.splice(${s},1);drawEdit()`)).join('')}</div></div>
-    <div id="ferr"></div><button class="btn" id="fsave" onclick="saveEdit()">บันทึกการแก้ไข</button></main>`;
+    <div id="ferr"></div><button class="btn" id="fsave" onclick="saveEdit()">บันทึกการแก้ไข</button>
+    <button class="btn ghost" id="fdel" style="color:#c0392b;border-color:#e6b0aa;margin-top:10px" onclick="askDelEdit()">🗑 ลบรายการนี้</button></main>`;
   loadThumbs();
 }
 async function editPhoto(s){ s = Math.min(s, F.photos.length); try{ const p = await uploadPhoto('log', F.id, s+1); if (p){ F.photos[s] = p; saveDraft(); drawEdit(); } }catch(e){ toast(e.message); } }
@@ -863,6 +864,20 @@ async function saveEdit(){
   const b = $('fsave'); b.disabled = true; b.textContent = 'กำลังบันทึก…';
   try{ obAdd({action:'editItem', label:'แก้ไขหัตถการ ' + nameOf(F.patient), data:{id:F.id, patient:F.patient, qty:F.qty, rel:F.rel, charge:F.charge, note:F.note, photos:F.photos}}); const k = F.patient; clearDraft(); F = null; delete PCACHE[k]; dropView('p_' + k); DATA && (DATA.at = 0); dropBoot(); toast('แก้ไขแล้ว'); openPatient(k); }
   catch(e){ $('ferr').innerHTML = errHtml(e); b.disabled = false; b.textContent = 'บันทึกการแก้ไข'; }
+}
+
+/* 15/12/69: ลบรายการ (พยาบาล: ของตัวเองวันนี้ · แอดมิน: ได้ทุกวัน) ระบบเก็บสำเนาไว้ในชีต Web_ลบแล้ว กู้คืนได้ */
+function askDelEdit(){ const x = F; if (!x) return;
+  sheet(`<h3 style="margin:0 0 6px">ลบรายการนี้?</h3><div class="meta" style="margin-bottom:12px"><b>${esc(x.item)}</b>${x.qty>1?' ×'+x.qty:''} · ${esc(ptOf(x.patient).name)}<br>ลบแล้วรายการจะหายจากประวัติและบิล (ระบบเก็บสำเนาไว้ ถ้าลบผิดแจ้งแอดมินกู้คืนได้)</div>
+    <button class="btn" style="background:#c0392b" onclick="closeSheet();delEdit()">ลบ</button><button class="btn ghost" style="margin-top:8px" onclick="closeSheet()">ยกเลิก</button>`); }
+async function delEdit(){
+  const b = $('fdel'), s = $('fsave'); b.disabled = true; s.disabled = true; b.textContent = '⏳ กำลังลบ…';
+  try{ await api('editItem', {id:F.id, patient:F.patient, del:true});
+    const k = F.patient, id = F.id; clearDraft(); F = null;
+    const pc = PCACHE[k]; if (pc && pc.items) pc.items = pc.items.filter(y=>y.id!==id);
+    delete PCACHE[k]; dropView('p_' + k); DATA && (DATA.at = 0); dropBoot(); if (BRANCH) dropView('d_' + BRANCH + '_' + todayBkk());
+    toast('ลบแล้ว'); openPatient(k); }
+  catch(e){ $('ferr').innerHTML = errHtml(e); b.disabled = false; s.disabled = false; b.textContent = '🗑 ลบรายการนี้'; }
 }
 
 /* ---------------- เยี่ยมไข้ ---------------- */
