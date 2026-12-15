@@ -159,12 +159,13 @@ function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(
 var D = null, V = {tab:'app', st:'ใหม่', br:'', q:'', rst:'todo', n:40}, OPEN = null;
 var TH_M = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
 /* "29/10/2026 07:36:33" → "29 ต.ค." (+ เวลา) */
-function thD(s, withTime){ var m = String(s||'').match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}:\d{2}))?/); if (!m) return esc(s); return +m[1] + ' ' + TH_M[+m[2]-1] + (+m[3] !== new Date().getFullYear() ? ' ' + ((+m[3] + 543) % 100) : '') + (withTime && m[4] ? ' ' + m[4] : ''); }
+function thD(s, withTime){ var m = String(s||'').match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}:\d{2}))?/); if (!m) return esc(s); var y = +m[3]; if (y > 2400) y -= 543; return +m[1] + ' ' + TH_M[+m[2]-1] + (y !== new Date().getFullYear() ? ' ' + ((y + 543) % 100) : '') + (withTime && m[4] ? ' ' + m[4] : ''); }
 function tsNum(s){ var m = String(s||'').match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})\s*(\d{1,2})?:?(\d{2})?:?(\d{2})?/); return m ? Date.UTC(+m[3], +m[2]-1, +m[1], +(m[4]||0), +(m[5]||0), +(m[6]||0)) : 0; }
 function age(s){ var m = String(s||'').match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/); if (!m) return ''; var y = +m[3]; if (y > 2400) y -= 543; var a = new Date().getFullYear() - y; return a > 14 && a < 90 ? a + ' ปี' : ''; }
 function toast(t){ var d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(function(){ d.remove(); }, 2400); }
 function stOf(a){ var s = String(a['สถานะ']||'').trim(); return s === '' ? 'ใหม่' : s; }
 var BADGE = {'ใหม่':'b-new','นัดสัมภาษณ์แล้ว':'b-int','รับเข้าทำงาน':'b-ok','ไม่ผ่าน/ไม่มา':'b-no','พนักงานเดิม':'b-old'};
+/* ตำแหน่งนักกายภาพ: ใบสมัครเว็บ (/apply/) */
 var ST_BTN = [['นัดสัมภาษณ์แล้ว','📅 นัดสัมภาษณ์'],['รับเข้าทำงาน','✅ รับเข้าทำงาน'],['ไม่ผ่าน/ไม่มา','❌ ไม่ผ่าน / ไม่มา'],['ใหม่','↩️ กลับเป็นใหม่']];
 var BRS = [['','ทุกสาขา'],['อนุสาวรีย์','อนุสาวรีย์'],['ศรีนครินทร์','ศรีนครินทร์'],['พระราม 3','พระราม 3']];
 function yes(v){ v = String(v||''); return /^ผ่านแล้ว|^มีแล้ว/.test(v) ? '✅' : /ไม่แน่ใจ|กำลัง/.test(v) ? '❓' : v ? '❌' : '–'; }
@@ -208,6 +209,7 @@ function appCards(all){
     var s = stOf(a);
     return '<div class="card" onclick="openApp(' + a.row + ')"><div class="t"><b>' + esc(a['ชื่อ-นามสกุล']) + (a['ชื่อเล่น'] ? ' (' + esc(a['ชื่อเล่น']) + ')' : '') + '</b><span class="bdg ' + (BADGE[s]||'b-old') + '">' + esc(s) + '</span></div>'
       + '<div class="s">' + esc(shortPos(a['ตำแหน่งที่สมัคร'])) + ' · ' + esc(a['สาขาที่สะดวกทำงาน']) + '<br>สมัคร ' + thD(a['ประทับเวลา']) + (a['วันที่เริ่มงานได้'] ? ' · เริ่มได้ ' + thD(a['วันที่เริ่มงานได้']) : '') + (a['เวรที่ทำได้ (เวรละ 12 ชั่วโมง)'] ? ' · ' + esc(shift(a['เวรที่ทำได้ (เวรละ 12 ชั่วโมง)'])) : '') + '</div>'
+      + (a['เงินเดือนที่คาดหวัง'] ? '<div class="s">💰 คาดหวัง ' + esc(a['เงินเดือนที่คาดหวัง']) + '</div>' : '')
       + '<div class="tk"><span>420 ชม. ' + yes(a['ผ่านหลักสูตรผู้ดูแลผู้สูงอายุ 420 ชั่วโมงหรือยัง']) + '</span><span>สบส. ' + yes(a['มีใบรับรองผู้ให้บริการ สบส. (ขึ้นทะเบียนกับกรม สบส.) หรือยัง']) + '</span><span>ประสบการณ์ ' + esc(a['ประสบการณ์ดูแลผู้สูงอายุ/ผู้ป่วย']||'–') + '</span></div>'
       + (a['หมายเหตุ HR'] ? '<div class="s">📝 ' + esc(a['หมายเหตุ HR']) + '</div>' : '') + '</div>';
   }).join('') + (L.length > V.n ? '<button class="more" onclick="V.n+=40;redrawList()">ดูเพิ่ม (' + (L.length - V.n) + ')</button>' : '');
@@ -245,7 +247,7 @@ function drawOpen(){
     h += '<div class="big">' + (p ? '<a class="call" href="tel:' + esc(p) + '">📞 โทร</a>' : '<span class="big dis">ไม่มีเบอร์</span>') + (a['LINE ID'] ? '<button class="line" onclick="copyTxt(\'' + esc(a['LINE ID']).replace(/\\/g,'') + '\')">💬 คัดลอก LINE ID</button>' : '<button class="dis" disabled>ไม่มี LINE ID</button>') + '</div>';
     h += '<div class="box">' + row('เบอร์โทร', esc(a['เบอร์โทรศัพท์'])) + row('LINE ID', esc(a['LINE ID'])) + row('ตำแหน่ง', esc(a['ตำแหน่งที่สมัคร'])) + row('สาขาที่สะดวก', esc(a['สาขาที่สะดวกทำงาน'])) + row('อายุ', age(a['วันเกิด'])) + row('ที่อยู่', esc(a['ที่อยู่ปัจจุบัน (เขต/อำเภอ, จังหวัด)']))
       + row('หลักสูตร 420 ชม.', esc(a['ผ่านหลักสูตรผู้ดูแลผู้สูงอายุ 420 ชั่วโมงหรือยัง'])) + row('ใบ สบส.', esc(a['มีใบรับรองผู้ให้บริการ สบส. (ขึ้นทะเบียนกับกรม สบส.) หรือยัง'])) + row('ประสบการณ์', esc(a['ประสบการณ์ดูแลผู้สูงอายุ/ผู้ป่วย']))
-      + row('เวรที่ทำได้', esc(shift(a['เวรที่ทำได้ (เวรละ 12 ชั่วโมง)']))) + row('เริ่มงานได้', thD(a['วันที่เริ่มงานได้'])) + row('รู้จักจาก', esc(a['รู้จักเราจากช่องทางไหน'])) + row('ข้อมูลเพิ่มเติม', esc(a['ข้อมูลเพิ่มเติม (ถ้ามี)'])) + '</div>';
+      + row('เวรที่ทำได้', esc(shift(a['เวรที่ทำได้ (เวรละ 12 ชั่วโมง)']))) + row('เริ่มงานได้', thD(a['วันที่เริ่มงานได้'])) + row('เงินเดือนที่คาดหวัง', esc(a['เงินเดือนที่คาดหวัง'])) + row('รู้จักจาก', esc(a['รู้จักเราจากช่องทางไหน'])) + row('ข้อมูลเพิ่มเติม', esc(a['ข้อมูลเพิ่มเติม (ถ้ามี)'])) + '</div>';
     h += '<div class="sec">สถานะ (แตะเลือก แล้วกดบันทึก)</div><div class="st">' + ST_BTN.map(function(x){ return '<button class="' + (s===x[0]?'sel':'') + '" onclick="OPEN.st=\'' + x[0] + '\';OPEN.note=$(\'nt\').value;draw()">' + x[1] + '</button>'; }).join('') + '</div>';
     h += '<div class="sec">หมายเหตุ HR</div><textarea id="nt" placeholder="เช่น นัดพุธ 10 โมง สาขาอนุสาวรีย์">' + esc(OPEN.note != null ? OPEN.note : a['หมายเหตุ HR']) + '</textarea><button class="save" id="sv" onclick="saveApp()">บันทึก</button><div id="er"></div>';
   } else {
