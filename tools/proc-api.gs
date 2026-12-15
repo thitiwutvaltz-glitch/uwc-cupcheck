@@ -4,7 +4,7 @@
  *   - พยาบาลที่อนุมัติแล้วในระบบยา (แท็บ Cup_LineUsers) เข้าได้เลยในบทบาทพยาบาล (อ่านอย่างเดียว ไม่แก้ชีตระบบยา)
  *   - แท็บ Web_Users ในชีตหัตถการ เก็บบทบาท CS / แอดมิน ผู้ใช้ใหม่ และการปิดสิทธิ์
  * อ่าน/เขียนชีต "หัตถการพยาบาล - Uwellcare (AppSheet)" ชุดเดิม รูปแบบข้อมูลเหมือนแอป AppSheet
- * จึงใช้คู่กับแอปเดิมและสคริปต์รายงาน Excel ได้ ไม่มีการลบข้อมูล
+ * จึงใช้คู่กับแอปเดิมและสคริปต์รายงาน Excel ได้ ลบได้เฉพาะรายการหัตถการ (เก็บสำเนาไว้ในแท็บ Web_ลบแล้ว)
  * พยาบาลไม่เห็นราคาหรือยอดเงินใดๆ (หลังบ้านไม่ส่งออกไปเลย)
  * สร้าง 12/12/2569
  */
@@ -608,11 +608,12 @@ function editItem_(b, u) {
     var sh = ss_().getSheetByName(LOGS), h = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(function (x) { return String(x).trim(); });
     var n = sh.getLastRow(), ids = sh.getRange(2, 1, n - 1, 1).getValues(), rn = 0;
     for (var i = ids.length - 1; i >= 0; i--) if (String(ids[i][0]) === id) { rn = i + 2; break; }
-    if (!rn) throw new Error('ไม่พบรายการ');
+    if (!rn) { if (b.del) return { id: id, gone: true }; throw new Error('ไม่พบรายการ'); }   // ลบซ้ำ (เน็ตหลุดตอนรอคำตอบ) = ลบไปแล้ว
     var cur = sh.getRange(rn, 1, 1, h.length).getValues()[0], get = function (k) { return cur[h.indexOf(k)]; };
     br = String(get('สาขา')).trim() || branchOfKey_(get('ผู้ป่วย')); needBranch_(u, br);
     if (u.role === 'พยาบาล' && (dayOf_(get('วันที่')) !== today_() || String(get('พยาบาล')).trim() !== u.name))
-      throw new Error('พยาบาลแก้ได้เฉพาะรายการของตัวเองในวันนี้');
+      throw new Error(b.del ? 'พยาบาลลบได้เฉพาะรายการของตัวเองในวันนี้' : 'พยาบาลแก้ได้เฉพาะรายการของตัวเองในวันนี้');
+    if (b.del) return delItem_(u, id, sh, h, rn, cur);
     var f = itemFields_({ item: get('หัตถการ'), qty: b.qty, rel: b.rel, charge: b.charge, note: b.note, photos: b.photos }, priceMap_());
     delete f.o['หัตถการ']; delete f.o['ประเภท'];
     var c = cGet_('logs2');
@@ -622,6 +623,46 @@ function editItem_(b, u) {
   } finally { lock.releaseLock(); }
   audit_(u, 'editItem', id, 'qty ' + b.qty + ' ' + (b.rel || ''));
   return { id: id };
+}
+
+// 15/12/69: ลบรายการหัตถการจากหน้าเว็บ (editItem + del:true ผ่าน worker เดิม ซึ่งทำให้สำเนาคนไข้นั้นเก่าให้เอง)
+// เก็บแถวเดิมไว้ในแท็บ DELETED ก่อนลบเสมอ (กู้คืนได้) ถ้าครั้งที่ทำนั้นไม่เหลือรายการแล้ว ลบแถวในครั้งที่ทำด้วย (เก็บสำเนาเหมือนกัน)
+var DELETED = 'Web_ลบแล้ว';
+function keepDeleted_(u, table, h, row) {
+  var s = ss_(), sh = s.getSheetByName(DELETED);
+  if (!sh) { sh = s.insertSheet(DELETED); sh.appendRow(['ลบเมื่อ', 'ลบโดย', 'จากแท็บ', 'รหัส', 'ข้อมูลเดิม (JSON)']); sh.setFrozenRows(1); }
+  var o = {}; h.forEach(function (k, i) { if (k) o[k] = row[i] instanceof Date ? Utilities.formatDate(row[i], TZ, 'yyyy-MM-dd HH:mm:ss') : row[i]; });
+  sh.appendRow([new Date(), u.name, table, String(row[0]), JSON.stringify(o)]);
+}
+function delItem_(u, id, sh, h, rn, cur) {
+  var c = cGet_('logs2'), vid = String(cur[h.indexOf('รหัสครั้ง')] || '').trim(), pk = String(cur[h.indexOf('ผู้ป่วย')] || '').trim(), visitGone = false;
+  keepDeleted_(u, LOGS, h, cur);
+  dropCopies_(LOGS, true);
+  sh.deleteRow(rn);
+  // แก้สำเนาที่เก็บไว้ให้ตรงกับชีตเลย (แถวหลังจากนั้นเลื่อนขึ้น 1) ไม่ต้องอ่านทั้งชีตใหม่
+  try {
+    if (c && c.v && rn <= c.n) {
+      c.v = c.v.filter(function (r) { return r[L.row] !== rn; });
+      c.v.forEach(function (r) { if (r[L.row] > rn) r[L.row]--; });
+      c.n--; c.last = String(sh.getRange(c.n, c.ix['รหัส'] + 1).getValue());
+      cPut_('logs2', c, 21600);
+    } else cDrop_('logs2');
+  } catch (e) { console.log('delItem_ copy ' + e); cDrop_('logs2'); }
+  if (vid) {
+    var vc = h.indexOf('รหัสครั้ง') + 1, n = sh.getLastRow();
+    var left = n > 1 && sh.getRange(2, vc, n - 1, 1).getValues().some(function (r) { return String(r[0]).trim() === vid; });
+    if (!left) {
+      var vs = ss_().getSheetByName(VISITS), vh = vs.getRange(1, 1, 1, vs.getLastColumn()).getValues()[0].map(function (x) { return String(x).trim(); });
+      var vn = vs.getLastRow(), vids = vn > 1 ? vs.getRange(2, vh.indexOf('รหัสครั้ง') + 1, vn - 1, 1).getValues() : [];
+      for (var i = vids.length - 1; i >= 0; i--) if (String(vids[i][0]).trim() === vid) {
+        var vrow = vs.getRange(i + 2, 1, 1, vh.length).getValues()[0];
+        keepDeleted_(u, VISITS, vh, vrow); dropCopies_(VISITS); vs.deleteRow(i + 2); visitGone = true; break;
+      }
+    }
+  }
+  SpreadsheetApp.flush();
+  audit_(u, 'delItem', id, pk + ' ' + cur[h.indexOf('หัตถการ')] + ' x' + cur[h.indexOf('จำนวน')] + (visitGone ? ' (+ครั้งที่ทำ ' + vid + ')' : ''));
+  return { id: id, deleted: true, visitGone: visitGone };
 }
 
 /* ---------------- เยี่ยมไข้ ---------------- */
