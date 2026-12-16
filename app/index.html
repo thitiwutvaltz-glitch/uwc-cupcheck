@@ -92,6 +92,7 @@ var DEFS = [
   ['urgent','proc','bad','อาการผิดปกติ (ด่วน / Admit)','/app/proc/'],
   ['late','proc','bad','หัตถการเลยกำหนด','/app/proc/'],
   ['inc','proc','bad','อุบัติการณ์ยังไม่ปิดเรื่อง','/app/proc/'],
+  ['appt','med','info','นัดพบแพทย์ วันนี้–พรุ่งนี้','/app/med/?go=appt'],
   ['low','med','warn','ยาใกล้หมด / หมดแล้ว','/app/med/'],
   ['recon','med','warn','กลับจาก รพ. รอตรวจยืนยันยา','/app/med/'],
   ['mismatch','med','warn','ยอดนับยาไม่ตรง','/app/med/'],
@@ -101,7 +102,7 @@ var DEFS = [
   ['stock','supply','ok','ของใช้ใกล้หมด (คลังสาขา)','/app/supply/'],
   ['repair','supply','info','แจ้งซ่อมรอซ่อม','/app/supply/']
 ];
-var SOON = [['สัญญาณชีพผิดปกติ','ยังไม่มีบนเว็บ · บันทึกอยู่ในแอปสาขา'],['นัดพบแพทย์','ยังไม่มีที่เก็บข้อมูล']];
+var SOON = [['สัญญาณชีพผิดปกติ','ยังไม่มีบนเว็บ · บันทึกอยู่ในแอปสาขา']];
 function cacheKey(){ return 'uwc_today_' + sub() + '_' + BR; }
 function loadKept(){ ROWS = {}; AT = {}; try{ var c = JSON.parse(ls(cacheKey()) || 'null'); if (c && c.rows) { ROWS = c.rows; AT = c.at || {}; } }catch(e){} }
 function keep(){ try{ ls(cacheKey(), JSON.stringify({rows: ROWS, at: AT})); }catch(e){} }
@@ -172,6 +173,10 @@ function refresh(force){
       return {n: it.length, sub: names(it, function(x){ return x.res; }), items: list(it, function(x){ return x.res + ' · ห้อง ' + (x.room || '-'); }, function(x){ return (x.date || '') + ' ' + (x.hospital || ''); })}; }), bad(g, ['recon']));
     mv('mismatch').then(put(g, 'mismatch', function(j){ var it = j.items || [];
       return {n: it.length, sub: names(it, function(x){ return x.res; }), items: list(it, function(x){ return x.res + ' · ' + x.drug; }, function(x){ return 'นับได้ ' + x.qty + ' · ระบบคาด ' + x.expected + ' · ต่าง ' + x.diff; })}; }), bad(g, ['mismatch']));
+    /* 16/12/69 นัดหมอ วันนี้–พรุ่งนี้ จากตารางนัดของแอปสาขา (Schedul_Patient) */
+    post(MED, {action:'doctor', op:'appts', branch: b.med, back:0, ahead:1}).then(put(g, 'appt', function(j){ var it = j.items || [], tm = ymd(new Date(Date.now() + 864e5));
+      var tt = function(x){ return (x.date === today ? 'วันนี้' : x.date === tm ? 'พรุ่งนี้' : x.date) + (x.time ? ' ' + x.time + ' น.' : ''); };
+      return {n: it.length, sub: it.length ? names(it, function(x){ return pName(x.name) + ' (' + tt(x) + ')'; }) : 'ไม่มีนัดวันนี้–พรุ่งนี้', items: list(it, function(x){ return x.name + ' · ' + tt(x); }, function(x){ return String(x.detail || '').replace(/^🤖\s*/, '').replace(/\s+/g, ' ').slice(0, 120); })}; }), bad(g, ['appt']));
     mv('adl').then(put(g, 'adl', function(j){ var it = j.items || [];
       return {n: it.length, sub: names(it, function(x){ return x.res; }), items: list(it, function(x){ return x.res + ' · ห้อง ' + (x.room || '-'); }, function(x){ return x.status + (x.last ? ' · ประเมินล่าสุด ' + x.last : ''); })}; }), bad(g, ['adl']));
   }
