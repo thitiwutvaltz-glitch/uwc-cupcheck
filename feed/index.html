@@ -298,7 +298,10 @@ function apiPost(body){body.idToken=liff.getIDToken();return fetch(FC.API_URL,{m
 function authFail(){if(sessionStorage.getItem('feedRelogin')){gate('ยืนยันตัวตน LINE ไม่ผ่าน กรุณาปิดหน้านี้แล้วเปิดใหม่');return}sessionStorage.setItem('feedRelogin','1');toast('กำลังเข้าสู่ระบบ LINE ใหม่');setTimeout(function(){liff.logout();liff.login({redirectUri:location.href})},800)}
 /* พยาบาล = ดูอย่างเดียว (Note 14/12/2569) */
 var RO=false,RO_OK={getAll:1,syncNow:1};
-function setRO(v){var was=RO;RO=!!v;try{var u=feedSub();if(u){if(RO)localStorage.setItem('uwc_feed_ro_'+u,'1');else localStorage.removeItem('uwc_feed_ro_'+u)}}catch(e){}document.body.classList.toggle('ro',RO);var s=$('sub');if(s&&RO&&s.textContent.indexOf('ดูอย่างเดียว')<0)s.textContent+=' · ดูอย่างเดียว (พยาบาล)';if(was!==RO&&D)render()}
+/* แม่ครัว (16/12/2569): ดูอย่างเดียวเหมือนพยาบาล + เปิดมาที่ใบจัดอาหารประจำวันก่อน */
+var COOK=false,COOK_GO=true;
+function setRO(v,kind){var was=RO;RO=!!v;COOK=RO&&kind==='cook';try{var u=feedSub();if(u){if(RO)localStorage.setItem('uwc_feed_ro_'+u,COOK?'cook':'1');else localStorage.removeItem('uwc_feed_ro_'+u)}}catch(e){}document.body.classList.toggle('ro',RO);var s=$('sub');if(s){s.textContent=s.textContent.replace(/ · ดูอย่างเดียว.*$/,'');if(RO)s.textContent+=' · ดูอย่างเดียว ('+(COOK?'แม่ครัว':'พยาบาล')+')'}
+  if(COOK&&COOK_GO&&S.view==='list'){COOK_GO=false;S.view='menu';if(D)render();return}if(was!==RO&&D)render()}
 function api(fn,args,ok,busy){if(RO&&!RO_OK[fn]){toast('บัญชีนี้ดูได้อย่างเดียว');busy&&busy();return}apiPost({action:'call',fn:fn,args:args}).then(function(x){if(x&&x.ok){ok&&ok(x.result)}else{if(x&&x.auth){authFail();return}toast('ผิดพลาด: '+((x&&x.error)||'ไม่ทราบสาเหตุ'));busy&&busy()}}).catch(function(e){toast('ผิดพลาด: '+e.message);busy&&busy()})}
 function thDate(iso){if(!iso)return '';var p=String(iso).split('-');if(p.length<3)return iso;return +p[2]+'/'+(+p[1])+'/'+(+p[0]+543)}
 // ---------- ประวัติการปรับอาหาร (อ่านง่าย แบบไทม์ไลน์) (Note 5/12) ----------
@@ -787,7 +790,7 @@ function boot(){
   if(!FC.LIFF_ID||!FC.API_URL){gate('ยังไม่ได้ตั้งค่าหน้า');return}
   liff.init({liffId:FC.LIFF_ID}).then(function(){
     if(!liff.isLoggedIn()){if(!liff.isInClient()&&uwcPhoneOutside()){uwcLineCard('อาหาร',FC.LIFF_ID);return}liff.login({redirectUri:location.href});return}
-    try{if(localStorage.getItem('uwc_feed_ro_'+feedSub()))setRO(true)}catch(e){}
+    try{var ro0=localStorage.getItem('uwc_feed_ro_'+feedSub());if(ro0)setRO(true,ro0)}catch(e){}
     var c=feedCache();if(c&&KEY)gotAll(c.d,'local');
     /* เปิดเร็ว: ถ้ามีแคชฝั่งเว็บ (FC.ME_API) ขอชุดที่เก็บไว้ก่อน แล้วค่อยขอข้อมูลสด · 13/12/2569 */
     function meCall(fresh){if(!FC.ME_API)return apiPost({action:'me',withData:true});return fetch(FC.ME_API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'me',idToken:liff.getIDToken(),fresh:fresh?1:0})}).then(function(r){return r.json()})}
@@ -795,7 +798,7 @@ function boot(){
     function onMe(m,shown){
       if(m&&m.auth){feedDrop();authFail();return}
       if(!m||!m.ok){if(shown)toast('อัปเดตข้อมูลไม่สำเร็จ กำลังแสดงข้อมูลล่าสุดที่มี');else gate('เปิดไม่สำเร็จ ลองปิดแล้วเปิดใหม่');return}
-      if(m.status==='approved'){sessionStorage.removeItem('feedRelogin');setRO(m.role==='view');if(m.data&&KEY)gotAll(m.data,m.cached?'server':0);else load();
+      if(m.status==='approved'){sessionStorage.removeItem('feedRelogin');setRO(m.role==='view',m.kind);if(m.data&&KEY)gotAll(m.data,m.cached?'server':0);else load();
         if(m.cached)meCall(true).then(function(m2){onMe(m2,true)}).catch(function(){toast('เชื่อมต่อไม่ได้ กำลังแสดงข้อมูลล่าสุดที่มี')});return}
       feedDrop();D=null;showAsk(m)
     }
