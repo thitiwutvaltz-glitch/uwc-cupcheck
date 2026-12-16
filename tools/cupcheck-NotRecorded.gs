@@ -5,7 +5,7 @@
  *   ใครอยู่ศูนย์ = ระบบยา Residents (Active + สาขา) · อาหาร = คนที่ไม่ได้ให้อาหารทางสาย (FeedMode)
  *   อาหาร    = ผู้รับบริการที่ไม่ใช่สายให้อาหาร เทียบกับ Meal_Log (มื้อ เช้า/กลางวัน/เย็น + รูป)
  *   สัญญาณชีพ = วันละ 2 รอบ (รอบเช้า 00:00–11:59 · รอบบ่าย 12:00–23:59) จาก Vitals_Log (Note 16/12: เวรเช้า + เวรเย็น, บางคนวัดมากกว่า)
- *   พลิกตัว   = คนที่มีบันทึก Turning_Log ใน 48 ชม. ที่ผ่านมา แต่ครั้งล่าสุดเกิน 2 ชม.
+ *   พลิกตัว   = คนที่ถูกพลิกตัว ≥3 ครั้งใน 24 ชม. (Turning_Log) แต่ครั้งล่าสุดเกิน 2 ชม.
  *   ออกนอกศูนย์ (Patient_Out ยังไม่กลับ) → แสดงว่า "ออกนอกศูนย์" ไม่นับเป็นเลยเวลา
  * รอบเวลา (Note 16/12 โอเค): ยา เช้า 6–9 · กลางวัน 11–14 · เย็น 16–19 · ก่อนนอน 19–22 (เลยเวลา = หลังเวลาสิ้นสุด)
  * ติดตั้ง: เพิ่มไฟล์นี้ในโปรเจกต์ "UWC CupCheck API" และเพิ่มบรรทัดใน doctor_() ของ DoctorVisit.gs:
@@ -24,8 +24,9 @@ function nrAll_(req){
   var ss = dvSS_(), p0 = today.split('-'), dayStart = new Date(Number(p0[0]), Number(p0[1]) - 1, Number(p0[2])).getTime() - 86400e3;   // เผื่อเขตเวลาของชีต
 
   var names = {}, people = [], prof = {};
-  tableC_('Residents').rows.forEach(function(r){ var n = String(r.Name || '').trim(); names[r.ResidentID] = {name:n, room:String(r.Room || '')};
-    if (n && r.Branch === BRANCH && String(r.Active).toUpperCase() === 'TRUE'){ var o = {name:n, room:String(r.Room || ''), feed:rxIsFeed_(r)}; people.push(o); prof[n] = o; } });
+  tableC_('Residents').rows.forEach(function(r){   // ข้ามคนไข้ทดสอบ (ชื่อขึ้นต้น TEST)
+    var n = String(r.Name || '').trim(); names[r.ResidentID] = {name:n, room:String(r.Room || '')};
+    if (n && !/^TEST\b/i.test(n) && r.Branch === BRANCH && String(r.Active).toUpperCase() === 'TRUE'){ var o = {name:n, room:String(r.Room || ''), feed:rxIsFeed_(r)}; people.push(o); prof[n] = o; } });
   ms.res = Date.now() - T0;
   var find = function(list, nm){ for (var i = 0; i < list.length; i++) if (list[i] === nm || dvSame_(list[i], nm)) return list[i]; return null; };
 
@@ -113,14 +114,14 @@ function nrAll_(req){
   // ---------- พลิกตัว ----------
   var turn = {items:[], n:0};
   try{
-    var last = {};
-    rowsOf('Turning_Log', {at:['เวลาบันทึก'], name:['ชื่อคนไข้'], pos:['ท่า'], by:['ผู้ทำ']}, now.getTime() - 50 * 3600e3).forEach(function(o){
-      if (o.at > nowS) return; if (!last[o.name] || o.at > last[o.name].at) last[o.name] = o; });
+    var last = {}, cnt = {}, d24 = Utilities.formatDate(new Date(now.getTime() - 24 * 3600e3), TZ, 'yyyy-MM-dd HH:mm');
+    rowsOf('Turning_Log', {at:['เวลาบันทึก'], name:['ชื่อคนไข้'], pos:['ท่า'], by:['ผู้ทำ']}, now.getTime() - 26 * 3600e3).forEach(function(o){
+      if (o.at > nowS || o.at < d24) return; cnt[o.name] = (cnt[o.name] || 0) + 1; if (!last[o.name] || o.at > last[o.name].at) last[o.name] = o; });
     var nowMs = Utilities.parseDate(nowS, TZ, 'yyyy-MM-dd HH:mm').getTime();
     Object.keys(last).forEach(function(nm){
       var p = find(people.map(function(x){ return x.name; }), nm); if (!p) return;   // เฉพาะคนที่ยัง Active
       var o = last[nm], mins = Math.round((nowMs - Utilities.parseDate(o.at, TZ, 'yyyy-MM-dd HH:mm').getTime()) / 60000);
-      if (mins > 48 * 60) return;
+      if (cnt[nm] < 3) return;   // พลิกตัวไม่ถึง 3 ครั้งใน 24 ชม. = ไม่ได้อยู่ในตารางพลิกตัว
       turn.n++;
       if (mins < NR_TURN[0]) return;
       var out = outOf(nm);
