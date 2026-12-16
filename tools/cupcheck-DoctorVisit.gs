@@ -8,7 +8,7 @@
  *   ยา / ADL = ชีตระบบยา (Residents · Medications · ADL_Assessments · Intake)
  * ลบนัด: คัดลอกแถวไปแท็บ Schedul_Patient_ลบแล้ว (สร้างเอง) ก่อนลบ จึงกู้คืนได้
  * ติดตั้ง: เพิ่มไฟล์นี้ในโปรเจกต์ "UWC CupCheck API" แล้วเพิ่มบรรทัดนี้ใน doPost (ส่วนที่ล็อกอิน LINE แล้ว ใกล้ ๆ บรรทัด medSheet):
- *   if (a === 'doctor') return json_(doctor_(u, req));   // req.op = appts | people | save | del | sum
+ *   if (a === 'doctor') return json_(doctor_(u, req));   // req.op = appts | people | save | del | sum | vitals
  */
 var DV_TAB = 'Schedul_Patient', DV_DEL_TAB = 'Schedul_Patient_ลบแล้ว', DV_TAIL = 1500;
 
@@ -19,21 +19,25 @@ function doctor_(u, req){
   if (op === 'save') return dvSave_(u, req);
   if (op === 'del') return dvDel_(u, req);
   if (op === 'sum') return dvSum_(req);
+  if (op === 'vitals') return dvVitals_(req);
   return {ok:false, error:'ไม่รู้จักคำสั่ง ' + op};
 }
 
 /* ---------- helpers ---------- */
-function dvSS_(){ return SpreadsheetApp.openById(BRANCHES[BRANCH].sheet); }
+/* ชีตสาขาตั้งเขตเวลาไม่ใช่กรุงเทพ (เวลาในเซลล์คือเวลาไทยตามที่เห็น) → อ่าน/เขียนวันเวลาตามเขตเวลาของชีตนั้นเสมอ (16/12/69) */
+var DVTZ = TZ;
+function dvSS_(){ var ss = SpreadsheetApp.openById(BRANCHES[BRANCH].sheet); DVTZ = ss.getSpreadsheetTimeZone() || TZ; return ss; }
+function dvCell_(ymd, hm){ var p = ymd.split('-'); return Number(p[1]) + '/' + Number(p[2]) + '/' + p[0] + ' ' + (hm || '0:00') + ':00'; }   // ข้อความ M/d/yyyy H:mm:ss ชีตแปลงเป็นวันเวลาตามเขตของชีต
 function dvNorm_(s){ return String(s || '').replace(/\s+/g, '').replace(/^(คุณ|นางสาว|นาง|นาย|น\.ส\.)/, ''); }
 function dvSame_(a, b){ a = dvNorm_(a); b = dvNorm_(b); if (!a || !b) return false; if (a === b) return true;
   var lo = a.length < b.length ? a : b, hi = a.length < b.length ? b : a; return lo.length >= 4 && hi.slice(-lo.length) === lo; }   // ยศ/คำนำหน้าอื่น เช่น พ.ต.อ.
-function dvDate_(v){   // ค่าในชีต → Date (รองรับ Date และข้อความ M/d/yyyy H:mm:ss)
+function dvDate_(v, tz){   // ค่าในชีต → Date (รองรับ Date และข้อความ M/d/yyyy H:mm:ss)
   if (v instanceof Date) return isNaN(v) ? null : v;
   var m = String(v || '').match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
-  if (!m) return null; return new Date(Number(m[3]), Number(m[1]) - 1, Number(m[2]), Number(m[4] || 0), Number(m[5] || 0), Number(m[6] || 0));
+  if (!m) return null; try{ return Utilities.parseDate(m[1] + '/' + m[2] + '/' + m[3] + ' ' + (m[4] || '0') + ':' + (m[5] || '00') + ':' + (m[6] || '00'), tz || DVTZ, 'M/d/yyyy H:mm:ss'); }catch(e){ return null; }
 }
-function dvYmd_(d){ return d ? Utilities.formatDate(d, TZ, 'yyyy-MM-dd') : ''; }
-function dvHm_(d){ if (!d) return ''; var t = Utilities.formatDate(d, TZ, 'HH:mm'); return t === '00:00' ? '' : t; }
+function dvYmd_(d){ return d ? Utilities.formatDate(d, DVTZ, 'yyyy-MM-dd') : ''; }
+function dvHm_(d){ if (!d) return ''; var t = Utilities.formatDate(d, DVTZ, 'HH:mm'); return t === '00:00' ? '' : t; }
 function dvAddDay_(ymd, n){ var p = ymd.split('-'); var d = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]) + n); return Utilities.formatDate(d, TZ, 'yyyy-MM-dd'); }
 function dvNum_(v){ if (v === '' || v == null) return null; var n = Number(String(v).replace(/[^\d.\-]/g, '')); return isNaN(n) || String(v).trim() === '-' ? null : n; }
 function dvHead_(sh){ return sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(function(x){ return String(x).trim(); }); }
@@ -56,7 +60,7 @@ function dvApptCols_(h){ return {id:dvIdx_(h, ['Log ID']), name:dvIdx_(h, ['Name
 function dvApptOut_(r, c){
   var at = dvDate_(r[c.at]), back = c.back >= 0 ? dvDate_(r[c.back]) : null, det = String(r[c.det] || '');
   return {id:String(r[c.id] || ''), name:String(r[c.name] || ''), detail:det, date:dvYmd_(at), time:dvHm_(at),
-    back: back && at && back.getTime() !== at.getTime() ? Utilities.formatDate(back, TZ, 'yyyy-MM-dd HH:mm') : '', bot: det.indexOf('🤖') === 0};
+    back: back && at && back.getTime() !== at.getTime() ? Utilities.formatDate(back, DVTZ, 'yyyy-MM-dd HH:mm') : '', bot: det.indexOf('🤖') === 0};
 }
 
 /* ---------- นัดหมอ ---------- */
@@ -89,8 +93,8 @@ function dvSave_(u, req){
   if (!/^\d{4}-\d{2}-\d{2}$/.test(ymd)) throw new Error('ใส่วันที่นัด');
   if (tm && !/^\d{1,2}:\d{2}$/.test(tm)) throw new Error('เวลาไม่ถูกต้อง');
   if (!req.id && !dvPeople_().some(function(p){ return p.name === name; })) throw new Error('ไม่พบชื่อนี้ในรายชื่อผู้รับบริการของสาขา');
-  var p = ymd.split('-'), hm = (tm || '0:00').split(':'), at = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]), Number(hm[0]), Number(hm[1]));
-  var bk = null; if (req.back){ var mb = String(req.back).match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{1,2}):(\d{2})$/); if (!mb) throw new Error('เวลากลับไม่ถูกต้อง'); bk = new Date(Number(mb[1]), Number(mb[2]) - 1, Number(mb[3]), Number(mb[4]), Number(mb[5])); }
+  var at = dvCell_(ymd, tm);
+  var bk = null; if (req.back){ var mb = String(req.back).match(/^(\d{4}-\d{2}-\d{2})[ T](\d{1,2}:\d{2})$/); if (!mb) throw new Error('เวลากลับไม่ถูกต้อง'); bk = dvCell_(mb[1], mb[2]); }
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
   try{
     var sh = dvSheet_(), h = dvHead_(sh), c = dvApptCols_(h);
@@ -151,8 +155,8 @@ function dvSum_(req){
   if (res){
     try{ meds = rxMeds_({residentId:res.ResidentID}).meds.map(function(m){ return {name:m.name, dose:m.dose, type:m.type, unit:m.unit}; }); }catch(e){}
     var a = table_('ADL_Assessments').rows.filter(function(r){ return r.ResidentID === res.ResidentID; });
-    a.sort(function(x, y){ return (dvDate_(x.AssessDate) || 0) - (dvDate_(y.AssessDate) || 0); });
-    if (a.length){ var l = a[a.length - 1]; adl = {date:dvYmd_(dvDate_(l.AssessDate)), score:l.TotalScore, group:String(l.ADLGroup || ''), by:String(l.AssessedBy || '')}; }
+    a.sort(function(x, y){ return (dvDate_(x.AssessDate, TZ) || 0) - (dvDate_(y.AssessDate, TZ) || 0); });
+    if (a.length){ var l = a[a.length - 1]; adl = {date:Utilities.formatDate(dvDate_(l.AssessDate, TZ) || new Date(0), TZ, 'yyyy-MM-dd'), score:l.TotalScore, group:String(l.ADLGroup || ''), by:String(l.AssessedBy || '')}; }
     var it = table_('Intake').rows.filter(function(r){ return r.ResidentID === res.ResidentID; })[0];
     if (it) intake = {allergy:String(it['ยาที่แพ้'] || ''), noAllergy:String(it['ไม่มีประวัติแพ้ยา']).toUpperCase() === 'TRUE', food:String(it['อาหารที่แพ้'] || ''), disease:[it['โรคประจำตัว'], it['โรคอื่นๆ']].filter(String).join(', '), surgery:String(it['ประวัติผ่าตัด'] || ''), level:String(it['ระดับการรักษา'] || ''), devices:String(it['อุปกรณ์ช่วย'] || '')};
   }
@@ -165,10 +169,10 @@ function dvSum_(req){
     var p0 = from.split('-'), cut = new Date(Number(p0[0]), Number(p0[1]) - 1, Number(p0[2])).getTime();
     var nm = person.name;
     dvTail_(vs, V.t, cut, 20000).forEach(function(r){
-      var d = dvDate_(r[V.t]); if (!d || d.getTime() < cut) return;
+      var d = dvDate_(r[V.t]); if (!d || dvYmd_(d) < from) return;
       if (String(r[V.n]).trim() !== nm && !dvSame_(r[V.n], nm)) return;
       var g = function(k){ return V[k] >= 0 ? dvNum_(r[V[k]]) : null; };
-      var x = {at:Utilities.formatDate(d, TZ, 'yyyy-MM-dd HH:mm'), sys:g('sys'), dia:g('dia'), pr:g('pr'), rr:g('rr'), o2:g('o2'), t:g('tp'), dtx:g('dtx'), win:g('win'), wout:g('wout'),
+      var x = {at:Utilities.formatDate(d, DVTZ, 'yyyy-MM-dd HH:mm'), sys:g('sys'), dia:g('dia'), pr:g('pr'), rr:g('rr'), o2:g('o2'), t:g('tp'), dtx:g('dtx'), win:g('win'), wout:g('wout'),
         by:V.by >= 0 ? String(r[V.by] || '') : '', note:V.note >= 0 ? String(r[V.note] || '').slice(0, 200) : ''};
       if (x.o2 != null && x.o2 > 100) x.o2 = null; if (x.t != null && (x.t < 30 || x.t > 43)) x.t = null;
       vt.rows.push(x);
@@ -196,4 +200,30 @@ function dvSum_(req){
 
   return {ok:true, branchTh:BRANCHES[BRANCH].th, today:today, days:days, person:person, resident:res ? {id:res.ResidentID, room:String(res.Room || '')} : null,
     meds:meds, adl:adl, intake:intake, vitals:vt, appts:appts, limits:DV_LIM, printedAt:Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm')};
+}
+
+/* ---------- สัญญาณชีพผิดปกติ (หน้าแรก "ต้องทำวันนี้") ----------
+   เกณฑ์เตือนหน้าแรกเข้มกว่าเกณฑ์ในใบสรุป เพื่อไม่ให้เตือนคนที่ค่าต่ำ/สูงประจำตัวทุกวัน */
+var DV_ALERT = {sys:[90, 180], dia:[0, 110], pr:[50, 120], rr:[0, 25], o2:[92, 999], t:[0, 37.5], dtx:[70, 300]};
+var DV_ALERT_TH = {sys:'ความดันบน', dia:'ความดันล่าง', pr:'ชีพจร', rr:'หายใจ', o2:'ออกซิเจน', t:'ไข้', dtx:'น้ำตาล'};
+function dvVitals_(req){
+  var hours = Math.max(6, Math.min(72, Number(req.hours) || 24)), ss = dvSS_(), vs = ss.getSheetByName('Vitals_Log');
+  if (!vs) return {ok:true, items:[], hours:hours};
+  var vh = dvHead_(vs), V = {t:dvIdx_(vh, ['เวลาวัด']), n:dvIdx_(vh, ['ชื่อคนไข้']), sys:dvIdx_(vh, ['ความดันบน']), dia:dvIdx_(vh, ['ความดันล่าง']), pr:dvIdx_(vh, ['ชีพจร']), rr:dvIdx_(vh, ['หายใจ']),
+    o2:dvIdx_(vh, ['ออกซิเจน']), tp:dvIdx_(vh, ['อุณหภูมิ']), dtx:dvIdx_(vh, ['น้ำตาล DTX', 'DTX']), by:dvIdx_(vh, ['ผู้วัด'])};
+  var cut = Date.now() - hours * 3600e3, act = {}; dvPeople_().forEach(function(p){ act[p.name] = 1; });
+  var by = {};
+  dvTail_(vs, V.t, cut - 86400e3, 4000).forEach(function(r){
+    var d = dvDate_(r[V.t]), nm = String(r[V.n] || '').trim(); if (!d || !nm || !act[nm]) return;
+    var at = Utilities.formatDate(d, DVTZ, 'yyyy-MM-dd HH:mm'), real = Utilities.parseDate(at, TZ, 'yyyy-MM-dd HH:mm').getTime();   // เวลาในเซลล์ = เวลาไทย
+    if (real < cut) return;
+    var g = function(k){ return V[k] >= 0 ? dvNum_(r[V[k]]) : null; }, x = {sys:g('sys'), dia:g('dia'), pr:g('pr'), rr:g('rr'), o2:g('o2'), t:g('tp'), dtx:g('dtx')}, fl = [];
+    if (x.o2 != null && x.o2 > 100) x.o2 = null; if (x.t != null && (x.t < 30 || x.t > 43)) x.t = null;
+    Object.keys(DV_ALERT).forEach(function(k){ var v = x[k], L = DV_ALERT[k]; if (v == null || v <= 0) return; if (v < L[0]) fl.push(DV_ALERT_TH[k] + ' ' + v + ' ต่ำ'); else if (v >= L[1]) fl.push(DV_ALERT_TH[k] + ' ' + v + (k === 't' ? '' : ' สูง')); });
+    if (!fl.length) return;
+    var o = by[nm] = by[nm] || {name:nm, n:0, last:'', flags:[], bp:''};
+    o.n++; if (at > o.last){ o.last = at; o.flags = fl; o.bp = x.sys && x.dia ? x.sys + '/' + x.dia : ''; o.by = V.by >= 0 ? String(r[V.by] || '') : ''; }
+  });
+  var items = Object.keys(by).map(function(k){ return by[k]; }).sort(function(a, b){ return b.last.localeCompare(a.last); });
+  return {ok:true, items:items, hours:hours, limits:DV_ALERT};
 }

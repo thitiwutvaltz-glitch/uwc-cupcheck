@@ -918,7 +918,7 @@ async function start(){
     else { me = await meP; if (sub && me.status === 'approved') lsSet(mk, JSON.stringify({status:'approved', name:me.name})); }
     if (me.status === 'approved' && sub) lsSet('uwc_med_last', JSON.stringify({sub, name: me.name}));
     else lsSet('uwc_med_last', '');
-    if (me.status === 'approved'){ ME = NURSE = me.name; if (!QS.get('m')) return QS.get('go')==='appt' ? (NAVL = 'nurse', apList()) : pickMode(); view = {screen:'list', tab: PREP?'รอจัด':RECV?'ตรวจแล้ว':'รอตรวจ'}; if (RECV){ NA = lsGet('uwc_na_' + BRANCH); ME = NA || 'เลือกชื่อ'; } await loadList(); if (RECV && !NA) pickNA(); }
+    if (me.status === 'approved'){ ME = NURSE = me.name; if (!QS.get('m')) return QS.get('go')==='appt' ? (NAVL = 'nurse', apList()) : QS.get('go')==='vit' ? (NAVL = 'nurse', apVit()) : pickMode(); view = {screen:'list', tab: PREP?'รอจัด':RECV?'ตรวจแล้ว':'รอตรวจ'}; if (RECV){ NA = lsGet('uwc_na_' + BRANCH); ME = NA || 'เลือกชื่อ'; } await loadList(); if (RECV && !NA) pickNA(); }
     else if (me.status === 'pending') showPending(me.name);
     else if (me.status === 'new' && Array.isArray(me.nurses)) showRegister(me);
     else throw new Error('สถานะบัญชี LINE ไม่ถูกต้อง (' + JSON.stringify(me).slice(0,160) + ') กรุณาแคปหน้านี้ส่งแอดมิน');
@@ -1692,7 +1692,7 @@ async function apList(force){ WCUR = ''; const br = BRANCH, ng = NAVGEN, key = '
   if (document.querySelector('#app [data-ap]') || !force || true) apRender(); }
 function apCard(x){ const i = AP.items.indexOf(x);
   return `<div class="wvc"><div class="rt"><b style="font-size:16px">${x.time ? esc(x.time) + ' น.' : '<span class="meta">ไม่ระบุเวลา</span>'}</b>${x.bot ? '<br><span class="pill warn">🤖 จากแชทญาติ</span>' : ''}</div>`
-    + `<div class="nm">${esc(x.name)}</div>${x.back ? `<div class="mt">กลับ ${esc(x.back.slice(11))} น. ${x.back.slice(0,10)!==x.date ? vDay(x.back.slice(0,10)) : ''}</div>` : ''}`
+    + `<div class="nm">${esc(x.name)}</div>${x.back && x.back.slice(11)!=='00:00' ? `<div class="mt">กลับ ${esc(x.back.slice(11))} น. ${x.back.slice(0,10)!==x.date ? vDay(x.back.slice(0,10)) : ''}</div>` : ''}`
     + `<div class="apd">${esc(String(x.detail||'').replace(/^🤖\s*/, '')) || '<span class="meta">ไม่มีรายละเอียด</span>'}</div>`
     + `<div style="display:flex;gap:14px"><button class="lnk" onclick="apEdit(${i})">✏️ แก้ไข</button><button class="lnk" onclick="dvOpen(AP.items[${i}].name,'ap')">📄 ใบสรุปไปพบแพทย์</button></div></div>`; }
 function apRender(){ if (!AP) return; const q = APQ.trim().toLowerCase(), t = AP.today || ymdAdd(0);
@@ -1701,7 +1701,7 @@ function apRender(){ if (!AP) return; const q = APQ.trim().toLowerCase(), t = AP
   const nT = fut.filter(x=>x.date===t).length, nM = fut.filter(x=>x.date===ymdAdd(1)).length;
   const y = window.scrollY, ae = document.activeElement && document.activeElement.id==='apq';
   $('app').innerHTML = vHead('📅 นัดพบแพทย์', BTH() + ' · วันนี้ ' + nT + ' · พรุ่งนี้ ' + nM, 'nurseHome()') + navMark('nurse') + `<i data-ap hidden></i>` + nfBr('apList') + errBox()
-    + `<div class="sec"><div style="display:flex;gap:8px"><button class="btn main" style="flex:1" onclick="apEdit(-1)">➕ เพิ่มนัด</button><button class="btn main" style="flex:1;background:#0f7b6c" onclick="dvPick()">📄 ใบสรุปไปหาหมอ</button></div>`
+    + `<div class="sec"><div style="display:flex;gap:8px"><button class="btn main" style="flex:1" onclick="apEdit(-1)">➕ เพิ่มนัด</button><button class="btn main" style="flex:1;background:#0f7b6c" onclick="dvPick()">📄 ใบสรุปไปหาหมอ</button></div><button class="wvb" style="width:100%;margin:10px 0 0" onclick="apVit()">⚠️ สัญญาณชีพผิดปกติ 24 ชม.<span>›</span></button>`
     + `<input id="apq" class="rxn" style="margin-top:10px" placeholder="🔍 ค้นชื่อ / รายละเอียด" value="${esc(APQ)}" oninput="APQ=this.value;apRender()"></div>`
     + (Object.keys(by).sort().map(d=>`<div class="wvg">${esc(apDayName(d, t))} (${by[d].length})</div>` + by[d].map(apCard).join('')).join('') || '<p class="meta" style="text-align:center;padding:16px">ไม่มีนัดใน 60 วันข้างหน้า</p>')
     + (past.length ? `<div class="wvg">เมื่อวาน (${past.length})</div>` + past.map(apCard).join('') : '')
@@ -1740,6 +1740,15 @@ async function apSave(){ const w = apw; if (busy) return;
 function apAskDel(){ const w = apw; openModal(`<h3>🗑️ ลบนัดนี้?</h3><p style="margin:4px 0">${esc(w.name)} · ${vDay(w.date)}${w.time ? ' ' + esc(w.time) + ' น.' : ''}</p><p class="meta">ลบออกจากตารางนัดของแอปสาขาด้วย (เก็บสำเนาไว้ในแท็บ Schedul_Patient_ลบแล้ว)</p><div id="nfmerr"></div><div class="acts"><button class="btn ghost" onclick="closeModal()">ยกเลิก</button><button class="btn main" style="background:var(--bad)" onclick="apDel()">ลบ</button></div>`); }
 async function apDel(){ if (busy) return; busy = true; nfMErr(''); try{ await apApi('del', {id:apw.id}); busy = false; closeModal(); AP = null; nfDone('ลบนัดแล้ว · ' + apw.name, ()=>apList(true)); }catch(e){ busy = false; nfMErr(e.message); } }
 
+/* ----- ⚠️ สัญญาณชีพผิดปกติ 24 ชม. (จาก Vitals_Log ของแอปสาขา · เกณฑ์เดียวกับหน้าแรก) · กดชื่อ = ใบสรุป + กราฟ ----- */
+let VIT = null;
+async function apVit(){ WCUR = ''; const br = BRANCH, ng = NAVGEN; if (!VIT || VIT.br!==br) loading('กำลังโหลดสัญญาณชีพ…'); else apVitRender();
+  try{ const r = await apApi('vitals', {hours:24}); if (ng!==NAVGEN || br!==BRANCH) return; VIT = {br, items:r.items, lim:r.limits}; lastErr = ''; }catch(e){ if (ng!==NAVGEN) return; lastErr = e.message; if (!VIT) VIT = {br, items:[]}; }
+  apVitRender(); }
+function apVitRender(){ const I = VIT.items;
+  $('app').innerHTML = vHead('⚠️ สัญญาณชีพผิดปกติ', BTH() + ' · 24 ชม. · ' + I.length + ' คน', 'apList()') + navMark('nurse') + nfBr('apVit') + errBox()
+    + (I.map((x,i)=>`<div class="wvc"><div class="rt"><b>${esc(x.last.slice(11))} น.</b><br><span class="meta">${vDay(x.last.slice(0,10))}</span></div><div class="nm">${esc(x.name)}</div><div style="font-size:15px;color:var(--bad);margin:4px 0">${esc(x.flags.join(' · '))}</div><div class="mt">${x.n > 1 ? 'ผิดปกติ ' + x.n + ' ครั้งใน 24 ชม. · ' : ''}${x.by ? 'วัดโดย ' + esc(x.by) : ''}</div><button class="lnk" onclick="dvOpen(VIT.items[${i}].name,'vit')">📈 ดูกราฟ / ใบสรุป</button></div>`).join('') || '<p class="meta" style="text-align:center;padding:16px">ไม่มีค่าผิดปกติใน 24 ชม. ✅</p>')
+    + `<p class="meta" style="margin:12px 16px 20px">เกณฑ์เตือน: ความดันบน ≥180 หรือ &lt;90 · ล่าง ≥110 · ชีพจร &lt;50 หรือ ≥120 · หายใจ ≥25 · ออกซิเจน &lt;92% · ไข้ ≥37.5 · น้ำตาล &lt;70 หรือ ≥300 · ข้อมูลจากการวัดในแอปสาขา <button class="lnk" onclick="apVit()">↻ โหลดใหม่</button></p>`; }
 /* ----- 📄 ใบสรุปไปพบแพทย์ ----- */
 async function dvPick(){ if (busy) return; loading('กำลังโหลดรายชื่อ…'); let people; try{ people = await apPeople(); lastErr = ''; }catch(e){ lastErr = e.message; return apRender(); }
   apw = {pick:true, people, q:'', name:''}; dvPickRender(); window.scrollTo(0,0); }
@@ -1747,9 +1756,10 @@ function dvPickRender(){ const w = apw, q = String(w.q||'').trim().toLowerCase()
   $('app').innerHTML = vHead('📄 ใบสรุปไปพบแพทย์', 'เลือกผู้รับบริการ · ' + BTH(), 'apList()') + navMark('nurse') + errBox()
     + `<div class="sec"><input id="dvq" class="rxn" placeholder="🔍 ค้นชื่อ / ห้อง" value="${esc(w.q)}" oninput="apw.q=this.value;dvPickRender();const e=$('dvq');e.focus();e.setSelectionRange(e.value.length,e.value.length)"></div>`
     + hits.map(p=>`<button class="wvb" onclick="dvOpen(apw.people[${w.people.indexOf(p)}].name,'pick')">${esc(p.name)} <small class="meta">ห้อง ${esc(p.room||'-')}</small><span>›</span></button>`).join(''); }
+function dvClean(p){ ['age','weight','height'].forEach(k=>{ if (!Number(p[k])) p[k] = ''; }); ['disease','allergy','level','hosp','caution','food'].forEach(k=>{ if (/^(-|0|ใช้ข้อมูลระบบเก่า)$/.test(String(p[k]||'').trim())) p[k] = ''; }); return p; }
 async function dvOpen(name, from){ if (busy) return; const ng = NAVGEN; busy = true; loading('กำลังรวบรวมข้อมูล ' + name + '…');
-  try{ const r = await apApi('sum', {name, days:DVD}, 60000); busy = false; if (ng!==NAVGEN) return; DVS = Object.assign(r, {from}); lastErr = ''; dvRender(); window.scrollTo(0,0); }
-  catch(e){ busy = false; lastErr = e.message==='TIMEOUT' ? 'ระบบตอบช้า ลองใหม่อีกครั้ง' : e.message; from==='pick' ? dvPickRender() : apRender(); } }
+  try{ const r = await apApi('sum', {name, days:DVD}, 60000); busy = false; if (ng!==NAVGEN) return; DVS = Object.assign(r, {from}); dvClean(DVS.person); lastErr = ''; dvRender(); window.scrollTo(0,0); }
+  catch(e){ busy = false; lastErr = e.message==='TIMEOUT' ? 'ระบบตอบช้า ลองใหม่อีกครั้ง' : e.message; from==='pick' ? dvPickRender() : from==='vit' ? apVitRender() : apRender(); } }
 function dvDays(n){ if (!DVS || busy) return; DVD = n; dvOpen(DVS.person.name, DVS.from); }
 const DV_K = [['sys','ความดันตัวบน','mmHg'],['dia','ความดันตัวล่าง','mmHg'],['pr','ชีพจร','ครั้ง/นาที'],['rr','การหายใจ','ครั้ง/นาที'],['o2','ออกซิเจน','%'],['t','อุณหภูมิ','°C'],['dtx','น้ำตาล DTX','mg/dL']];
 function dvFlags(d){ const s = d.vitals.stats, L = d.limits, out = [];
@@ -1779,7 +1789,7 @@ function dvChart(d){ const days = []; for (let k = d.days-1; k >= 0; k--){ const
 function dvRender(){ const d = DVS, p = d.person, s = d.vitals.stats, alg = dvAllergy(d), fl = dvFlags(d), io = dvIO(d), today = d.today;
   const up = d.appts.filter(a=>a.date>=today), past = d.appts.filter(a=>a.date<today);
   const row = (k, v) => v ? `<div class="mt"><b style="color:var(--ink)">${k}:</b> ${esc(v)}</div>` : '';
-  const back = d.from==='pick' ? 'dvPickRender()' : 'apRender()';
+  const back = d.from==='pick' ? 'dvPickRender()' : d.from==='vit' ? 'apVitRender()' : 'apRender()';
   $('app').innerHTML = vHead('📄 ใบสรุปไปพบแพทย์', esc(p.name) + ' · ห้อง ' + esc(p.room||'-'), back) + navMark('nurse') + errBox()
     + `<div class="sec"><div style="display:flex;gap:8px"><button class="btn main" style="flex:1" onclick="dvPrint()">🖨️ พิมพ์ / PDF</button><button class="btn main" style="flex:1;background:#0f7b6c" onclick="dvCopy()">📋 คัดลอกข้อความ</button></div>`
     + `<div style="display:flex;gap:6px;margin-top:10px;align-items:center"><span class="meta">ช่วง</span>${[7,30,60].map(n=>`<button class="chip${DVD===n?' on':''}" onclick="dvDays(${n})">${n} วัน</button>`).join('')}</div></div>`
