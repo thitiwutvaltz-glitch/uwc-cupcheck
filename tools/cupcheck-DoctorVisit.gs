@@ -1,0 +1,275 @@
+/**
+ * DoctorVisit.gs — นัดพบแพทย์ + ใบสรุปไปพบแพทย์ สำหรับหน้าเว็บ /med/ และหน้าแรก /app/ (16/12/2569)
+ * ใช้ข้อมูลชุดเดียวกับแอป AppSheet สาขา (ไม่สร้างที่เก็บใหม่):
+ *   นัดหมอ  = ชีตสาขา แท็บ Schedul_Patient (Log ID · Name · รายละเอียด · วันเวลาหมอนัด · วันเวลาที่กลับ)
+ *             แถวที่มาจากบอท LINE ญาติ (ขึ้นต้น 🤖) ก็อยู่ที่นี่ · เพิ่ม/แก้จากเว็บเขียนลงแท็บเดียวกัน แอปสาขาเห็นทันที
+ *   ประวัติ  = ชีตสาขา Customer_Profile (โรคประจำตัว แพ้ยา ระดับการรักษา รพ.ประจำ ญาติ)
+ *   สัญญาณชีพ = ชีตสาขา Vitals_Log (ความดัน ชีพจร หายใจ ออกซิเจน อุณหภูมิ DTX น้ำเข้า-ออก)
+ *   ยา / ADL = ชีตระบบยา (Residents · Medications · ADL_Assessments · Intake)
+ * ลบนัด: คัดลอกแถวไปแท็บ Schedul_Patient_ลบแล้ว (สร้างเอง) ก่อนลบ จึงกู้คืนได้
+ * ติดตั้ง: เพิ่มไฟล์นี้ในโปรเจกต์ "UWC CupCheck API" แล้วเพิ่มบรรทัดนี้ใน doPost (ส่วนที่ล็อกอิน LINE แล้ว ใกล้ ๆ บรรทัด medSheet):
+ *   if (a === 'doctor') return json_(doctor_(u, req));   // req.op = appts | people | save | del | sum | vitals
+ */
+var DV_TAB = 'Schedul_Patient', DV_DEL_TAB = 'Schedul_Patient_ลบแล้ว', DV_TAIL = 1500;
+
+function doctor_(u, req){
+  var op = String(req.op || '');
+  if (op === 'appts') return dvAppts_(req);
+  if (op === 'people') return {ok:true, people:dvPeople_()};
+  if (op === 'save') return dvSave_(u, req);
+  if (op === 'del') return dvDel_(u, req);
+  if (op === 'sum') return dvSum_(req);
+  if (op === 'vitals') return dvVitals_(req);
+  return {ok:false, error:'ไม่รู้จักคำสั่ง ' + op};
+}
+
+/* ---------- helpers ---------- */
+/* ชีตสาขาตั้งเขตเวลาไม่ใช่กรุงเทพ (เวลาในเซลล์คือเวลาไทยตามที่เห็น) → อ่าน/เขียนวันเวลาตามเขตเวลาของชีตนั้นเสมอ (16/12/69) */
+var DVTZ = TZ;
+function dvSS_(){ var ss = SpreadsheetApp.openById(BRANCHES[BRANCH].sheet); DVTZ = ss.getSpreadsheetTimeZone() || TZ; return ss; }
+function dvCell_(ymd, hm){ var p = ymd.split('-'); return Number(p[1]) + '/' + Number(p[2]) + '/' + p[0] + ' ' + (hm || '0:00') + ':00'; }   // ข้อความ M/d/yyyy H:mm:ss ชีตแปลงเป็นวันเวลาตามเขตของชีต
+function dvNorm_(s){ return String(s || '').replace(/\s+/g, '').replace(/^(คุณ|นางสาว|นาง|นาย|น\.ส\.)/, ''); }
+function dvSame_(a, b){ a = dvNorm_(a); b = dvNorm_(b); if (!a || !b) return false; if (a === b) return true;
+  var lo = a.length < b.length ? a : b, hi = a.length < b.length ? b : a; return lo.length >= 4 && hi.slice(-lo.length) === lo; }   // ยศ/คำนำหน้าอื่น เช่น พ.ต.อ.
+function dvDate_(v, tz){   // ค่าในชีต → Date (รองรับ Date และข้อความ M/d/yyyy H:mm:ss)
+  if (v instanceof Date) return isNaN(v) ? null : v;
+  var m = String(v || '').match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
+  if (!m) return null; try{ return Utilities.parseDate(m[1] + '/' + m[2] + '/' + m[3] + ' ' + (m[4] || '0') + ':' + (m[5] || '00') + ':' + (m[6] || '00'), tz || DVTZ, 'M/d/yyyy H:mm:ss'); }catch(e){ return null; }
+}
+function dvYmd_(d){ return d ? Utilities.formatDate(d, DVTZ, 'yyyy-MM-dd') : ''; }
+function dvHm_(d){ if (!d) return ''; var t = Utilities.formatDate(d, DVTZ, 'HH:mm'); return t === '00:00' ? '' : t; }
+function dvAddDay_(ymd, n){ var p = ymd.split('-'); var d = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]) + n); return Utilities.formatDate(d, TZ, 'yyyy-MM-dd'); }
+function dvNum_(v){ if (v === '' || v == null) return null; var n = Number(String(v).replace(/[^\d.\-]/g, '')); return isNaN(n) || String(v).trim() === '-' ? null : n; }
+function dvHead_(sh){ return sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(function(x){ return String(x).trim(); }); }
+function dvIdx_(h, names){ for (var i = 0; i < names.length; i++){ var j = h.indexOf(names[i]); if (j >= 0) return j; }
+  for (var k = 0; k < names.length; k++) for (var c = 0; c < h.length; c++) if (h[c].indexOf(names[k]) >= 0) return c; return -1; }
+/* อ่านจากท้ายตาราง ทีละ DV_TAIL แถว จนเจอก้อนที่ไม่มีแถวใหม่กว่า cut (แถวเพิ่มต่อท้ายตามเวลา) */
+function dvTail_(sh, dateCol, cutMs, maxRows){
+  var last = sh.getLastRow(), lc = sh.getLastColumn(), rows = [], end = last;
+  while (end >= 2 && rows.length < (maxRows || 20000)){
+    var start = Math.max(2, end - DV_TAIL + 1), v = sh.getRange(start, 1, end - start + 1, lc).getValues(), hit = false;
+    for (var i = 0; i < v.length; i++){ v[i]._row = start + i; var d = dvDate_(v[i][dateCol]); if (d && d.getTime() >= cutMs) hit = true; }
+    rows = v.concat(rows);
+    if (!hit) break;
+    end = start - 1;
+  }
+  return rows;
+}
+/* ---------- แคชต่อสาขา (16/12/69 Note: ใบสรุปเปิดช้า ~10 วิ) ----------
+   เก็บข้อมูลย่อของทั้งสาขาไว้ใน CacheService 10 นาที แบ่งเป็นก้อนละ 30,000 ตัวอักษร: สัญญาณชีพ 61 วัน · ประวัติ (Customer_Profile) · นัดหมอ
+   หน้าแรกเรียกเตือนสัญญาณชีพทุกครั้งที่เปิด → แคชสัญญาณชีพอุ่นไว้ให้ใบสรุปเปิดเร็ว */
+var DV_TTL = 1500;   // 16/12/69 ตัวจับเวลา dvWarm เตรียมใหม่ทุก 10 นาที (ข้อมูลเก่าสุด ~10 นาที) · เก็บ 25 นาทีเผื่อรอบช้า
+function dvCGet_(k){ try{ var c = CacheService.getScriptCache(), n = Number(c.get(k + ':n') || 0); if (!n) return null; var keys = []; for (var i = 0; i < n; i++) keys.push(k + ':' + i);
+  var got = c.getAll(keys); if (!keys.every(function(x){ return got[x] != null; })) return null; return JSON.parse(keys.map(function(x){ return got[x]; }).join('')); }catch(e){ return null; } }
+function dvCPut_(k, o){ try{ var c = CacheService.getScriptCache(), str = JSON.stringify(o), size = 30000, n = Math.ceil(str.length / size), parts = {}; if (n > 150) return;   // ก้อนละ 30,000 ตัวอักษร (ไทย 3 ไบต์ ยังไม่เกิน 100KB)
+  for (var i = 0; i < n; i++) parts[k + ':' + i] = str.substr(i * size, size); c.putAll(parts, DV_TTL); c.put(k + ':n', String(n), DV_TTL); }catch(e){} }
+function dvCDel_(k){ try{ CacheService.getScriptCache().remove(k + ':n'); }catch(e){} }
+/* สัญญาณชีพย่อทั้งสาขา 61 วัน: [เวลา 'yyyy-MM-dd HH:mm', ชื่อ, sys, dia, pr, rr, o2, t, dtx, น้ำเข้า, น้ำออก, ผู้วัด, หมายเหตุ] เรียงตามเวลา */
+var DV_VK = ['at', 'name', 'sys', 'dia', 'pr', 'rr', 'o2', 't', 'dtx', 'win', 'wout', 'by', 'note'];
+function dvVitalsAll_(){
+  var k = 'dvv2:' + BRANCH, hit = dvCGet_(k); if (hit) return hit;
+  var ss = dvSS_(), vs = ss.getSheetByName('Vitals_Log'); if (!vs) return {rows:[], from:''};
+  var vh = dvHead_(vs), V = {t:dvIdx_(vh, ['เวลาวัด']), n:dvIdx_(vh, ['ชื่อคนไข้']), sys:dvIdx_(vh, ['ความดันบน']), dia:dvIdx_(vh, ['ความดันล่าง']), pr:dvIdx_(vh, ['ชีพจร']), rr:dvIdx_(vh, ['หายใจ']),
+    o2:dvIdx_(vh, ['ออกซิเจน']), tp:dvIdx_(vh, ['อุณหภูมิ']), dtx:dvIdx_(vh, ['น้ำตาล DTX', 'DTX']), by:dvIdx_(vh, ['ผู้วัด']), note:dvIdx_(vh, ['หมายเหตุ']), win:dvIdx_(vh, ['น้ำเข้า (ml)', 'น้ำเข้า']), wout:dvIdx_(vh, ['น้ำออก (ml)', 'น้ำออก'])};
+  var from = dvAddDay_(today_(), -60), p0 = from.split('-'), cut = new Date(Number(p0[0]), Number(p0[1]) - 1, Number(p0[2])).getTime() - 86400e3, rows = [];
+  dvTail_(vs, V.t, cut, 30000).forEach(function(r){
+    var d = dvDate_(r[V.t]); if (!d) return; var at = Utilities.formatDate(d, DVTZ, 'yyyy-MM-dd HH:mm'); if (at.slice(0, 10) < from) return;
+    var nm = String(r[V.n] || '').trim(); if (!nm) return;
+    var g = function(key){ return V[key] >= 0 ? dvNum_(r[V[key]]) : null; }, o2 = g('o2'), t = g('tp');
+    rows.push([at, nm, g('sys'), g('dia'), g('pr'), g('rr'), o2 != null && o2 > 100 ? null : o2, t != null && (t < 30 || t > 43) ? null : t, g('dtx'), g('win'), g('wout'),
+      V.by >= 0 ? String(r[V.by] || '') : '', V.note >= 0 ? String(r[V.note] || '').slice(0, 160) : '']);
+  });
+  rows.sort(function(a, b){ return a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0; });
+  var out = {rows:rows, from:from}; dvCPut_(k, out); return out;
+}
+function dvVRow_(a){ var o = {}; DV_VK.forEach(function(key, i){ o[key] = a[i]; }); return o; }
+/* ประวัติย่อของทั้งสาขา (เฉพาะคอลัมน์ที่ใบสรุปใช้) */
+var DV_PK = {room:['เลขห้อง'], age:['อายุ'], birth:['วันเกิด'], admit:['วันที่เข้าพัก'], weight:['น้ำหนัก(kg.)', 'น้ำหนัก'], height:['ส่วนสูง(cm.)', 'ส่วนสูง'], disease:['โรคประจำตัว'], allergy:['ยาที่แพ้'],
+  level:['ระดับการรักษา'], hosp:['โรงพยาบาลประจำ/HN'], relative:['ญาติผู้ติดต่อ'], phone:['Phone'], food:['ประเภทอาหาร'], caution:['ข้อควรระวัง'], first:['อาการคนไข้แรกรับ'], mind:['สถานภาพจิตใจ'], body:['สถานภาพร่างกาย'], active:['Active/Not']};
+function dvProfiles_(){
+  var k = 'dvp2:' + BRANCH, hit = dvCGet_(k); if (hit) return hit;
+  var pv = dvSS_().getSheetByName('Customer_Profile').getDataRange().getValues(), ph = pv[0].map(function(x){ return String(x).trim(); }), iN = dvIdx_(ph, ['ชื่อคนไข้']), idx = {}, out = [];
+  Object.keys(DV_PK).forEach(function(f){ idx[f] = dvIdx_(ph, DV_PK[f]); });
+  for (var i = 1; i < pv.length; i++){ var n = String(pv[i][iN] || '').trim(); if (!n) continue; var o = {name:n};
+    Object.keys(idx).forEach(function(f){ var x = idx[f] >= 0 ? pv[i][idx[f]] : ''; o[f] = x instanceof Date ? dvYmd_(x) : String(x == null ? '' : x).trim().slice(0, 600); });
+    out.push(o); }
+  dvCPut_(k, out); return out;
+}
+function dvSheet_(){ var sh = dvSS_().getSheetByName(DV_TAB); if (!sh) throw new Error('ไม่พบแท็บ ' + DV_TAB + ' ในชีตสาขา'); return sh; }
+function dvApptCols_(h){ return {id:dvIdx_(h, ['Log ID']), name:dvIdx_(h, ['Name']), det:dvIdx_(h, ['รายละเอียด']), at:dvIdx_(h, ['วันเวลาหมอนัด']), back:dvIdx_(h, ['วันเวลาที่กลับ'])}; }
+function dvApptOut_(r, c){
+  var at = dvDate_(r[c.at]), back = c.back >= 0 ? dvDate_(r[c.back]) : null, det = String(r[c.det] || '');
+  return {id:String(r[c.id] || ''), name:String(r[c.name] || ''), detail:det, date:dvYmd_(at), time:dvHm_(at),
+    back: back && at && back.getTime() !== at.getTime() ? Utilities.formatDate(back, DVTZ, 'yyyy-MM-dd HH:mm') : '', bot: det.indexOf('🤖') === 0};
+}
+
+/* ---------- นัดหมอ ---------- */
+/* นัดทั้งสาขา (วันนัด 150 วันก่อน ถึง 1 ปีข้างหน้า) แคช 10 นาที · เพิ่ม/แก้/ลบจากเว็บล้างแคช (แก้ในแอปสาขาเห็นภายใน 10 นาที หรือกดโหลดใหม่) */
+function dvApptsAll_(fresh){
+  var k = 'dva2:' + BRANCH, hit = fresh ? null : dvCGet_(k); if (hit) return hit;
+  var sh = dvSheet_(), h = dvHead_(sh), c = dvApptCols_(h);
+  if (c.id < 0 || c.name < 0 || c.at < 0) throw new Error('หัวคอลัมน์ ' + DV_TAB + ' ไม่ตรง');
+  var today = today_(), lo = dvAddDay_(today, -150), hi = dvAddDay_(today, 365), lim = new Date(); lim.setDate(lim.getDate() - 150);
+  var out = [];
+  dvTail_(sh, c.at, lim.getTime(), 8000).forEach(function(r){ var a = dvApptOut_(r, c); if (a.id && a.name && a.date && a.date >= lo && a.date <= hi) out.push(a); });
+  out.sort(function(x, y){ return (x.date + (x.time || '99')).localeCompare(y.date + (y.time || '99')) || x.name.localeCompare(y.name); });
+  dvCPut_(k, out); return out;
+}
+function dvAppts_(req){
+  var back = Math.max(0, Math.min(60, req.back == null || req.back === '' ? 1 : Number(req.back) || 0)), ahead = Math.max(1, Math.min(365, Number(req.ahead) || 60));
+  var today = today_(), lo = dvAddDay_(today, -back), hi = dvAddDay_(today, ahead);
+  var out = dvApptsAll_(!!req.fresh).filter(function(a){ return a.date >= lo && a.date <= hi; });
+  return {ok:true, today:today, items:out, branchTh:BRANCHES[BRANCH].th};
+}
+function dvPeople_(){
+  return dvProfiles_().filter(function(p){ return p.active === 'Active'; }).map(function(p){ return {name:p.name, room:p.room}; })
+    .sort(function(a, b){ return a.name.localeCompare(b.name, 'th'); });
+}
+function dvWho_(u){ return String(u.StaffName || u.StaffID || 'เว็บ'); }
+function dvSave_(u, req){
+  var name = String(req.name || '').trim(), det = String(req.detail || '').trim().slice(0, 1500), ymd = String(req.date || ''), tm = String(req.time || '');
+  if (!name) throw new Error('เลือกผู้รับบริการก่อน');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(ymd)) throw new Error('ใส่วันที่นัด');
+  if (tm && !/^\d{1,2}:\d{2}$/.test(tm)) throw new Error('เวลาไม่ถูกต้อง');
+  if (!req.id && !dvPeople_().some(function(p){ return p.name === name; })) throw new Error('ไม่พบชื่อนี้ในรายชื่อผู้รับบริการของสาขา');
+  var at = dvCell_(ymd, tm);
+  var bk = null; if (req.back){ var mb = String(req.back).match(/^(\d{4}-\d{2}-\d{2})[ T](\d{1,2}:\d{2})$/); if (!mb) throw new Error('เวลากลับไม่ถูกต้อง'); bk = dvCell_(mb[1], mb[2]); }
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try{
+    var sh = dvSheet_(), h = dvHead_(sh), c = dvApptCols_(h);
+    if (req.id){
+      var row = dvFind_(sh, c, String(req.id)); if (!row) throw new Error('ไม่พบนัดนี้ (อาจถูกลบแล้ว)');
+      sh.getRange(row, c.det + 1).setValue(det);
+      sh.getRange(row, c.at + 1).setValue(at);
+      if (c.back >= 0) sh.getRange(row, c.back + 1).setValue(bk || at);
+      dvCDel_('dva2:' + BRANCH); return {ok:true, id:String(req.id)};
+    }
+    var id = Utilities.getUuid().replace(/-/g, '').slice(0, 8), arr = h.map(function(){ return ''; });
+    arr[c.id] = id; arr[c.name] = name; arr[c.det] = det; arr[c.at] = at; if (c.back >= 0) arr[c.back] = bk || at;
+    sh.appendRow(arr); dvCDel_('dva2:' + BRANCH);
+    console.log('doctor save ' + BRANCH + ' ' + id + ' by ' + dvWho_(u));
+    return {ok:true, id:id};
+  } finally { lock.releaseLock(); }
+}
+function dvFind_(sh, c, id){
+  var last = sh.getLastRow(); if (last < 2) return 0;
+  var f = sh.getRange(2, c.id + 1, last - 1, 1).createTextFinder(id).matchEntireCell(true).findNext();
+  return f ? f.getRow() : 0;
+}
+function dvDel_(u, req){
+  var id = String(req.id || ''); if (!id) throw new Error('ไม่มีรหัสนัด');
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try{
+    var ss = dvSS_(), sh = dvSheet_(), h = dvHead_(sh), c = dvApptCols_(h), row = dvFind_(sh, c, id);
+    if (!row) throw new Error('ไม่พบนัดนี้ (อาจถูกลบแล้ว)');
+    var vals = sh.getRange(row, 1, 1, h.length).getValues()[0];
+    var bin = ss.getSheetByName(DV_DEL_TAB); if (!bin){ bin = ss.insertSheet(DV_DEL_TAB); bin.appendRow(h.concat(['ลบโดย', 'ลบเมื่อ'])); }
+    bin.appendRow(vals.concat([dvWho_(u) + ' (เว็บ)', new Date()]));
+    sh.deleteRow(row); dvCDel_('dva2:' + BRANCH);
+    return {ok:true};
+  } finally { lock.releaseLock(); }
+}
+
+/* ---------- ใบสรุปไปพบแพทย์ ---------- */
+var DV_LIM = {sys:[90, 160], dia:[50, 90], pr:[60, 100], rr:[12, 24], o2:[95, 101], t:[35.5, 37.5], dtx:[70, 250]};
+function dvSum_(req){
+  var name = String(req.name || '').trim(); if (!name) throw new Error('เลือกผู้รับบริการก่อน');
+  var days = Math.max(7, Math.min(90, Number(req.days) || 30)), today = today_(), from = dvAddDay_(today, -(days - 1));
+
+  // ประวัติจาก Customer_Profile (แคชทั้งสาขา) · แถวล่างสุดที่ชื่อตรง = ล่าสุด
+  var T0 = Date.now(), TM = {};
+  var profs = dvProfiles_(), prof = null;
+  for (var i = profs.length - 1; i >= 0; i--) if (profs[i].name === name){ prof = profs[i]; break; }
+  if (!prof) for (var j = profs.length - 1; j >= 0; j--) if (dvSame_(profs[j].name, name)){ prof = profs[j]; break; }
+  if (!prof) throw new Error('ไม่พบ ' + name + ' ใน Customer_Profile ของสาขานี้');
+  var person = {}; Object.keys(prof).forEach(function(f){ person[f] = prof[f]; }); delete person.active;
+  TM.profile = Date.now() - T0;
+
+  // ยา + ADL + แพ้ยา (ระบบยา)
+  var res = tableC_('Residents').rows.filter(function(r){ return r.Branch === BRANCH && String(r.Active).toUpperCase() === 'TRUE' && dvSame_(r.Name, person.name); })[0];
+  var meds = [], adl = null, intake = null;
+  if (res){
+    try{ meds = rxMeds_({residentId:res.ResidentID}).meds.map(function(m){ return {name:m.name, dose:m.dose, type:m.type, unit:m.unit}; }); }catch(e){}
+    if (!TC_TTL.ADL_Assessments){ TC_TTL.ADL_Assessments = 300; TC_TTL.Intake = 300; }
+    var a = tableC_('ADL_Assessments').rows.filter(function(r){ return r.ResidentID === res.ResidentID; });
+    a.sort(function(x, y){ return (dvDate_(x.AssessDate, TZ) || 0) - (dvDate_(y.AssessDate, TZ) || 0); });
+    if (a.length){ var l = a[a.length - 1]; adl = {date:Utilities.formatDate(dvDate_(l.AssessDate, TZ) || new Date(0), TZ, 'yyyy-MM-dd'), score:l.TotalScore, group:String(l.ADLGroup || ''), by:String(l.AssessedBy || '')}; }
+    var it = tableC_('Intake').rows.filter(function(r){ return r.ResidentID === res.ResidentID; })[0];
+    if (it) intake = {allergy:String(it['ยาที่แพ้'] || ''), noAllergy:String(it['ไม่มีประวัติแพ้ยา']).toUpperCase() === 'TRUE', food:String(it['อาหารที่แพ้'] || ''), disease:[it['โรคประจำตัว'], it['โรคอื่นๆ']].filter(String).join(', '), surgery:String(it['ประวัติผ่าตัด'] || ''), level:String(it['ระดับการรักษา'] || ''), devices:String(it['อุปกรณ์ช่วย'] || '')};
+  }
+
+  TM.yaa = Date.now() - T0;
+  // สัญญาณชีพ (Vitals_Log → แคชทั้งสาขา 61 วัน)
+  var vt = {rows:[], days:{}, stats:{}, flags:[], from:from, to:today, n:0};
+  {
+    var nm = person.name, va = dvVitalsAll_();
+    va.rows.forEach(function(a){ if (a[0].slice(0, 10) < from) return; if (a[1] !== nm && !dvSame_(a[1], nm)) return; vt.rows.push(dvVRow_(a)); });
+    vt.rows.sort(function(a, b){ return a.at.localeCompare(b.at); });
+    vt.n = vt.rows.length;
+    ['sys', 'dia', 'pr', 'rr', 'o2', 't', 'dtx'].forEach(function(k){
+      var a = vt.rows.map(function(x){ return x[k]; }).filter(function(v){ return v != null && v > 0; });
+      if (!a.length) return;
+      var lim = DV_LIM[k], lo = a.filter(function(v){ return v < lim[0]; }), hi = a.filter(function(v){ return v >= lim[1]; });
+      vt.stats[k] = {n:a.length, avg:Math.round(a.reduce(function(s, v){ return s + v; }, 0) / a.length * 10) / 10, min:Math.min.apply(null, a), max:Math.max.apply(null, a), lo:lo.length, hi:hi.length, last:a[a.length - 1]};
+    });
+    vt.rows.forEach(function(x){ var d = x.at.slice(0, 10); var o = vt.days[d] = vt.days[d] || {n:0, win:0, wout:0, io:0};
+      o.n++; if (x.win != null || x.wout != null){ o.io++; o.win += x.win || 0; o.wout += x.wout || 0; } });
+    var missing = 0; for (var dd = from; dd <= today; dd = dvAddDay_(dd, 1)) if (!vt.days[dd]) missing++;
+    vt.missing = missing;
+    if (vt.rows.length > 400) vt.rows = vt.rows.slice(-400);
+  }
+  TM.vitals = Date.now() - T0;
+
+  // นัดที่จะถึง + นัดที่ผ่านมา 30 วัน ของคนนี้ (แคชนัดทั้งสาขา)
+  var appts = [];
+  try{ var lo30 = dvAddDay_(today, -30); dvApptsAll_().forEach(function(a){ if (a.date >= lo30 && dvSame_(a.name, person.name)) appts.push(a); }); }catch(e){}
+  TM.appts = Date.now() - T0;
+
+  return {ok:true, branchTh:BRANCHES[BRANCH].th, today:today, days:days, person:person, resident:res ? {id:res.ResidentID, room:String(res.Room || '')} : null,
+    meds:meds, adl:adl, intake:intake, vitals:vt, appts:appts, limits:DV_LIM, ms:TM, printedAt:Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm')};
+}
+
+/* ---------- สัญญาณชีพผิดปกติ (หน้าแรก "ต้องทำวันนี้") ----------
+   เกณฑ์เตือนหน้าแรกเข้มกว่าเกณฑ์ในใบสรุป เพื่อไม่ให้เตือนคนที่ค่าต่ำ/สูงประจำตัวทุกวัน */
+var DV_ALERT = {sys:[90, 180], dia:[0, 110], pr:[50, 120], rr:[0, 25], o2:[92, 999], t:[0, 37.5], dtx:[70, 300]};
+var DV_ALERT_TH = {sys:'ความดันบน', dia:'ความดันล่าง', pr:'ชีพจร', rr:'หายใจ', o2:'ออกซิเจน', t:'ไข้', dtx:'น้ำตาล'};
+function dvVitals_(req){
+  var hours = Math.max(6, Math.min(72, Number(req.hours) || 24)), va = dvVitalsAll_();
+  var cut = Utilities.formatDate(new Date(Date.now() - hours * 3600e3), TZ, 'yyyy-MM-dd HH:mm'), act = {}; dvPeople_().forEach(function(p){ act[p.name] = 1; });   // เวลาในเซลล์ = เวลาไทย
+  var by = {};
+  va.rows.forEach(function(a){
+    if (a[0] < cut || !act[a[1]]) return; var x = dvVRow_(a), fl = [];
+    Object.keys(DV_ALERT).forEach(function(k){ var v = x[k], L = DV_ALERT[k]; if (v == null || v <= 0) return; if (v < L[0]) fl.push(DV_ALERT_TH[k] + ' ' + v + ' ต่ำ'); else if (v >= L[1]) fl.push(DV_ALERT_TH[k] + ' ' + v + (k === 't' ? '' : ' สูง')); });
+    if (!fl.length) return;
+    var o = by[x.name] = by[x.name] || {name:x.name, n:0, last:'', flags:[], bp:''};
+    o.n++; if (x.at > o.last){ o.last = x.at; o.flags = fl; o.bp = x.sys && x.dia ? x.sys + '/' + x.dia : ''; o.by = x.by; }
+  });
+  var items = Object.keys(by).map(function(k){ return by[k]; }).sort(function(a, b){ return b.last.localeCompare(a.last); });
+  return {ok:true, items:items, hours:hours, limits:DV_ALERT};
+}
+
+/* ---------- ตัวจับเวลา: เตรียมข้อมูลทั้ง 3 สาขาไว้ทุก 10 นาที ให้ใบสรุป/นัดหมอเปิดเร็วทุกครั้ง (16/12/69) ----------
+ * ติดตั้งครั้งเดียว: รัน dvWarmInstall() ในหน้าแก้สคริปต์ (หรือ clasp run) · เลิกใช้: dvWarmRemove()
+ * อ่านเฉพาะชีตสาขา (Vitals_Log · Customer_Profile · Schedul_Patient) ไม่แตะชีตระบบยา */
+function dvWarm(){
+  var keep = typeof BRANCH === 'undefined' ? null : BRANCH, log = [];
+  ['Srinakarin', 'Victory', 'Rama3'].filter(function(b){ return BRANCHES[b]; }).forEach(function(b){
+    var t = Date.now();
+    try{
+      BRANCH = b; DVTZ = TZ;
+      ['dvv2:', 'dvp2:', 'dva2:'].forEach(function(p){ dvCDel_(p + b); });
+      dvVitalsAll_(); dvProfiles_(); dvApptsAll_(true);
+      log.push(b + ' ' + (Date.now() - t) + 'ms');
+    }catch(e){ log.push(b + ' ERR ' + e); }
+  });
+  BRANCH = keep; console.log('dvWarm ' + log.join(' · '));
+  return log;
+}
+function dvWarmInstall(){
+  dvWarmRemove();
+  ScriptApp.newTrigger('dvWarm').timeBased().everyMinutes(10).create();
+  return dvWarm();
+}
+function dvWarmRemove(){
+  ScriptApp.getProjectTriggers().forEach(function(t){ if (t.getHandlerFunction() === 'dvWarm') ScriptApp.deleteTrigger(t); });
+}

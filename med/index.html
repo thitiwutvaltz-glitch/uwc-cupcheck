@@ -131,6 +131,13 @@ tr.x td{background:var(--bad-bg)}
 .ms .bx{display:inline-block;width:13px;height:13px;border:1.3px solid #111;text-align:center;line-height:12px;font-size:11px;vertical-align:-2px}
 .ms .no{border:2px solid #111;padding:2px 10px;font-weight:700}.ms .pr{font-size:9.5px;color:#666;margin-top:6px}
 @media print{.ms{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+.apd{white-space:pre-wrap;margin:6px 0 2px;font-size:15px;line-height:1.5;max-height:9em;overflow:auto}
+.dvt{width:100%;border-collapse:collapse;margin-top:8px;font-size:14px}.dvt th{font-size:12.5px;color:var(--muted);font-weight:600;text-align:right;padding:3px 4px}.dvt td{padding:5px 4px;border-top:1px solid #eef1f3;text-align:right}.dvt td:first-child,.dvt th:first-child{text-align:left}
+.dvdoc{font-size:13px;line-height:1.45}.dvdoc h4{margin:10px 0 4px;font-size:14px;border-bottom:1.3px solid #111;padding-bottom:2px}.dvdoc p{margin:3px 0}
+.dvdoc table.kv,.dvdoc table.vt{width:100%;border-collapse:collapse;border:0}.dvdoc table.kv th,.dvdoc table.kv td,.dvdoc table.vt th,.dvdoc table.vt td{border:1px solid #999;padding:3px 6px;height:auto;font-size:12.5px;text-align:left;vertical-align:top}
+.dvdoc table.kv th{width:30%;background:#f3f4f6;font-weight:700}.dvdoc table.vt th{background:#f3f4f6;font-weight:700;text-align:center}.dvdoc table.vt td{text-align:center}.dvdoc table.vt td:first-child{text-align:left}
+.dvdoc .ch{max-width:120mm;margin:6px 0}.dvdoc .ln{border-bottom:1px dotted #111;height:7mm}.dvdoc .sg{display:flex;justify-content:space-between;margin-top:12mm}
+@media screen and (max-width:760px){#msv .dvdoc table.kv th,#msv .dvdoc table.kv td,#msv .dvdoc table.vt th,#msv .dvdoc table.vt td{border-width:2px}}
 #msv{position:fixed;inset:0;z-index:50;background:#e9edf2;overflow:auto;-webkit-overflow-scrolling:touch}
 #msv .bar{position:sticky;top:0;z-index:2;display:flex;gap:8px;align-items:center;background:var(--pri);color:#fff;padding:10px 12px}
 #msv .bar b{flex:1;font-size:15px}#msv .bar button{border:0;border-radius:10px;padding:9px 14px;font:inherit;font-weight:700;font-size:15px;cursor:pointer}
@@ -383,7 +390,7 @@ let NAVGEN = 0;
 function navGo(k){ if (busy) return; NAVGEN++; work = null; lastErr = ''; if (k!=='home') view.screen = 'away';
   if (k==='home'){ RX = false; pickMode(); } else if (k==='rx') setMode('rx', 1); else if (k==='nurse') nurseHome(); else moreHome(); window.scrollTo(0,0); }
 const listBottom = js => WEB ? `<div class="bottom"><button class="btn ghost" style="width:100%" onclick="${js}">↻ โหลดใหม่</button></div>` : navMark(RX ? 'rx' : 'home');
-function nurseHome(){ WCUR = ''; $('app').innerHTML = head('🩺 งานพยาบาล', BTH()) + `<div class="brbar" onclick="nhBranch()">📍 <b>${esc(BTH())}</b> <span>เปลี่ยนสาขา ▾</span></div><div class="sec"><button class="btn main" style="background:#0f7b6c;margin-bottom:10px" onclick="nfList()">📋 แฟ้มผู้รับบริการ / ADL <small style="font-weight:400">· เซ็นยินยอม</small></button><button class="btn main" style="background:#0f7b6c;margin-bottom:10px" onclick="nfRecon()">🏥 กลับจาก รพ. <small style="font-weight:400">· รอตรวจยืนยัน</small></button><button class="btn main" style="background:#0f7b6c" onclick="nfMis()">⚖️ ยอดนับไม่ตรง <small style="font-weight:400">· นับซ้ำ / ปิดรายการ</small></button></div>` + navMark('nurse'); }
+function nurseHome(){ WCUR = ''; $('app').innerHTML = head('🩺 งานพยาบาล', BTH()) + `<div class="brbar" onclick="nhBranch()">📍 <b>${esc(BTH())}</b> <span>เปลี่ยนสาขา ▾</span></div><div class="sec"><button class="btn main" style="background:#0f7b6c;margin-bottom:10px" onclick="nfList()">📋 แฟ้มผู้รับบริการ / ADL <small style="font-weight:400">· เซ็นยินยอม</small></button><button class="btn main" style="background:#0f7b6c;margin-bottom:10px" onclick="nfRecon()">🏥 กลับจาก รพ. <small style="font-weight:400">· รอตรวจยืนยัน</small></button><button class="btn main" style="background:#0f7b6c;margin-bottom:10px" onclick="nfMis()">⚖️ ยอดนับไม่ตรง <small style="font-weight:400">· นับซ้ำ / ปิดรายการ</small></button><button class="btn main" style="background:#2457c5" onclick="apList()">📅 นัดพบแพทย์ <small style="font-weight:400">· ใบสรุปไปหาหมอ</small></button></div>` + navMark('nurse'); }
 async function nhBranch(){ if (busy) return; const nb = await pickBranch(); if (!nb) return; BRANCH = nb; lsSet('uwc_branch', nb); cups = []; RXR = []; lastErr = ''; nurseHome(); }
 async function moBranch(){ if (busy) return; const nb = await pickBranch(); if (!nb) return; BRANCH = nb; lsSet('uwc_branch', nb); cups = []; RXR = []; lastErr = ''; moreHome(); }
 function moreHome(){ WCUR = ''; if (!WVM) WVM = cGet('WVM'); const adm = (WVM||{}).admin;
@@ -391,7 +398,7 @@ function moreHome(){ WCUR = ''; if (!WVM) WVM = cGet('WVM'); const adm = (WVM||{
     + `<div class="wvg">ดูข้อมูล</div><button class="wvb" onclick="openViews()">📊 ยาใกล้หมด · ยอดไม่ตรง · กลับจาก รพ. · ADL · อื่นๆ<span>›</span></button>`
     + (adm ? `<div class="wvg">⚙️ ตั้งค่า (แอดมิน · แก้ไขได้)</div>` + Object.keys(AS_T).map(t=>`<button class="wvb" onclick="asOpen('${t}')">${esc(AS_T[t])}<span>›</span></button>`).join('') : '')
     + `<div class="wvg">ช่วยเหลือ</div><button class="wvb" onclick="showGuide()">📖 คู่มือการใช้งาน<span>›</span></button>`
-    + `<i data-morehome hidden></i><p class="meta" style="margin:14px 16px">รุ่น 15/12 บันทึกทันที · แถบล่าง · งานพยาบาล · พิมพ์ MedSheet${camTag()}</p>` + navMark('more');
+    + `<i data-morehome hidden></i><p class="meta" style="margin:14px 16px">รุ่น 16/12 นัดพบแพทย์ · บันทึกทันที · แถบล่าง · งานพยาบาล · พิมพ์ MedSheet${camTag()}</p>` + navMark('more');
   if (!WVM) api('webView',{view:'menu'}).then(r=>{ WVM = r; cSet('WVM', r); if (r.admin && document.querySelector('#app [data-morehome]')) moreHome(); }).catch(()=>{}); }
 /* ---------- 0 · คู่มือการใช้งาน ---------- */
 function showGuide(){
@@ -888,7 +895,7 @@ async function start(){
     if (sub && cm && cm.status === 'approved' && cm.name){ me = cm;
       meP.then(m => { if (m.status === 'approved'){ lsSet(mk, JSON.stringify({status:'approved', name:m.name})); if (m.name !== cm.name){ NURSE = m.name; if (ME === cm.name) ME = m.name; } } else { lsSet(mk, ''); location.reload(); } }).catch(()=>{}); }
     else { me = await meP; if (sub && me.status === 'approved') lsSet(mk, JSON.stringify({status:'approved', name:me.name})); }
-    if (me.status === 'approved'){ ME = NURSE = me.name; if (!QS.get('m')) return pickMode(); view = {screen:'list', tab: PREP?'รอจัด':RECV?'ตรวจแล้ว':'รอตรวจ'}; if (RECV){ NA = lsGet('uwc_na_' + BRANCH); ME = NA || 'เลือกชื่อ'; } await loadList(); if (RECV && !NA) pickNA(); }
+    if (me.status === 'approved'){ ME = NURSE = me.name; if (!QS.get('m')) return QS.get('go')==='appt' ? (NAVL = 'nurse', apList()) : QS.get('go')==='vit' ? (NAVL = 'nurse', apVit()) : pickMode(); view = {screen:'list', tab: PREP?'รอจัด':RECV?'ตรวจแล้ว':'รอตรวจ'}; if (RECV){ NA = lsGet('uwc_na_' + BRANCH); ME = NA || 'เลือกชื่อ'; } await loadList(); if (RECV && !NA) pickNA(); }
     else if (me.status === 'pending') showPending(me.name);
     else if (me.status === 'new' && Array.isArray(me.nurses)) showRegister(me);
     else throw new Error('สถานะบัญชี LINE ไม่ถูกต้อง (' + JSON.stringify(me).slice(0,160) + ') กรุณาแคปหน้านี้ส่งแอดมิน');
@@ -1645,6 +1652,171 @@ function nfRcAsk(i){ const x = nfw.rl.items[i];
 const nfMErr = m => { const e = $('nfmerr'); if (e) e.innerHTML = m ? `<div class="err" style="margin:8px 0 0">⚠️ ${esc(m)}</div>` : '<p class="meta">กำลังบันทึก…</p>'; };
 async function nfRcGo(i){ const x = nfw.rl.items[i]; if (busy) return; let st; try{ st = nfStaffVal(nfw.rl.nurses); }catch(e){ return nfMErr(e.message); }
   busy = true; nfMErr(''); try{ await nfApi('reconVerify', {recId:x.id, staffId:st}); busy = false; closeModal(); nfDone('ยืนยันแล้ว · ' + x.res, nfRecon); }catch(e){ busy = false; nfMErr(e.message); } }
+
+/* ----- 📅 นัดพบแพทย์ + 📄 ใบสรุปไปพบแพทย์ (16/12/2569) -----
+   ข้อมูลนัด = แท็บ Schedul_Patient ของชีตสาขา (ชุดเดียวกับแอป AppSheet สาขา และบอท LINE ญาติ 🤖) · เพิ่ม/แก้จากหน้านี้ แอปสาขาเห็นเลย
+   ใบสรุป = ประวัติ (Customer_Profile) + สัญญาณชีพ/น้ำเข้า-ออก (Vitals_Log) + ยา/ADL (ระบบยา) + นัดหมอ · พิมพ์/PDF หรือคัดลอกข้อความส่ง LINE */
+let AP = null, APQ = '', APP = null, DVS = null, DVD = 30;
+const AP_CHIPS = ['ไม่งดน้ำงดอาหาร','งดน้ำงดอาหารหลังเที่ยงคืน','ญาติมารับ','รถศูนย์ไปส่ง','นำยาที่เหลือไปด้วย','ขอใบสรุปสัญญาณชีพ'];
+const apApi = (op, data, ms) => api('doctor', Object.assign({op}, data||{}), ms);
+function apDayName(d, today){ if (d===today) return 'วันนี้'; if (d===ymdAdd(1)) return 'พรุ่งนี้'; if (d===ymdAdd(-1)) return 'เมื่อวาน';
+  const dt = new Date(d + 'T00:00:00'); return ['อาทิตย์','จันทร์','อังคาร','พุธ','พฤหัสบดี','ศุกร์','เสาร์'][dt.getDay()] + ' ' + vDay(d); }
+async function apList(force){ WCUR = ''; const br = BRANCH, ng = NAVGEN, key = 'AP:' + br;
+  if (!AP || AP.br!==br){ const c = cGet(key); AP = c ? Object.assign({br}, c) : null; }
+  if (AP) apRender(); else loading('กำลังโหลดนัดหมอ…');
+  try{ const r = await apApi('appts', {back:1, ahead:60, fresh: force === true}); if (ng!==NAVGEN || br!==BRANCH) return; AP = {br, items:r.items, today:r.today}; cSet(key, {items:r.items, today:r.today}); lastErr = ''; }
+  catch(e){ if (ng!==NAVGEN) return; lastErr = e.message; if (!AP) AP = {br, items:[], today:ymdAdd(0)}; }
+  if (document.querySelector('#app [data-ap]') || !force || true) apRender(); }
+function apCard(x){ const i = AP.items.indexOf(x);
+  return `<div class="wvc"><div class="rt"><b style="font-size:16px">${x.time ? esc(x.time) + ' น.' : '<span class="meta">ไม่ระบุเวลา</span>'}</b>${x.bot ? '<br><span class="pill warn">🤖 จากแชทญาติ</span>' : ''}</div>`
+    + `<div class="nm">${esc(x.name)}</div>${x.back && x.back.slice(11)!=='00:00' ? `<div class="mt">กลับ ${esc(x.back.slice(11))} น. ${x.back.slice(0,10)!==x.date ? vDay(x.back.slice(0,10)) : ''}</div>` : ''}`
+    + `<div class="apd">${esc(String(x.detail||'').replace(/^🤖\s*/, '')) || '<span class="meta">ไม่มีรายละเอียด</span>'}</div>`
+    + `<div style="display:flex;gap:14px"><button class="lnk" onclick="apEdit(${i})">✏️ แก้ไข</button><button class="lnk" onclick="dvOpen(AP.items[${i}].name,'ap')">📄 ใบสรุปไปพบแพทย์</button></div></div>`; }
+function apRender(){ if (!AP) return; const q = APQ.trim().toLowerCase(), t = AP.today || ymdAdd(0);
+  const list = AP.items.filter(x=>!q || (x.name + ' ' + x.detail).toLowerCase().includes(q)), fut = list.filter(x=>x.date>=t), past = list.filter(x=>x.date<t);
+  const by = {}; fut.forEach(x=>{ (by[x.date] = by[x.date] || []).push(x); });
+  const nT = fut.filter(x=>x.date===t).length, nM = fut.filter(x=>x.date===ymdAdd(1)).length;
+  const y = window.scrollY, ae = document.activeElement && document.activeElement.id==='apq';
+  $('app').innerHTML = vHead('📅 นัดพบแพทย์', BTH() + ' · วันนี้ ' + nT + ' · พรุ่งนี้ ' + nM, 'nurseHome()') + navMark('nurse') + `<i data-ap hidden></i>` + nfBr('apList') + errBox()
+    + `<div class="sec"><div style="display:flex;gap:8px"><button class="btn main" style="flex:1" onclick="apEdit(-1)">➕ เพิ่มนัด</button><button class="btn main" style="flex:1;background:#0f7b6c" onclick="dvPick()">📄 ใบสรุปไปหาหมอ</button></div><button class="wvb" style="width:100%;margin:10px 0 0" onclick="apVit()">⚠️ สัญญาณชีพผิดปกติ 24 ชม.<span>›</span></button>`
+    + `<input id="apq" class="rxn" style="margin-top:10px" placeholder="🔍 ค้นชื่อ / รายละเอียด" value="${esc(APQ)}" oninput="APQ=this.value;apRender()"></div>`
+    + (Object.keys(by).sort().map(d=>`<div class="wvg">${esc(apDayName(d, t))} (${by[d].length})</div>` + by[d].map(apCard).join('')).join('') || '<p class="meta" style="text-align:center;padding:16px">ไม่มีนัดใน 60 วันข้างหน้า</p>')
+    + (past.length ? `<div class="wvg">เมื่อวาน (${past.length})</div>` + past.map(apCard).join('') : '')
+    + `<p class="meta" style="margin:12px 16px 20px">นัดชุดเดียวกับแอปสาขา (Schedul_Patient) · รายการ 🤖 มาจากแชท LINE ญาติ ตรวจเวลาให้ถูกก่อนจัดรถ <button class="lnk" onclick="apList(true)">↻ โหลดใหม่</button></p>`;
+  if (ae){ const e = $('apq'); e.focus(); e.setSelectionRange(e.value.length, e.value.length); window.scrollTo(0, y); } }
+async function apPeople(){ const k = 'APP:' + BRANCH; if (APP && APP.br===BRANCH) return APP.list; const c = cGet(k); if (c){ APP = {br:BRANCH, list:c}; apApi('people').then(r=>{ APP = {br:BRANCH, list:r.people}; cSet(k, r.people); }).catch(()=>{}); return c; }
+  const r = await apApi('people'); APP = {br:BRANCH, list:r.people}; cSet(k, r.people); return r.people; }
+let apw = null;
+async function apEdit(i){ if (busy) return; const x = i>=0 ? AP.items[i] : null; let people = [];
+  if (!x){ loading('กำลังโหลดรายชื่อ…'); try{ people = await apPeople(); lastErr = ''; }catch(e){ lastErr = e.message; return apRender(); } }
+  apw = x ? {id:x.id, name:x.name, date:x.date, time:x.time, detail:String(x.detail||''), people} : {id:'', name:'', date:ymdAdd(1), time:'', detail:'', people, q:''};
+  apForm(); window.scrollTo(0,0); }
+function apForm(){ const w = apw, R = ' <b style="color:var(--bad)">*</b>';
+  const who = w.id ? `<div class="wvc" style="margin:4px 0 12px"><div class="nm">${esc(w.name)}</div></div>`
+    : `<input class="rxn" style="margin:4px 0 6px" placeholder="🔍 พิมพ์ชื่อเพื่อค้น" value="${esc(w.q||'')}" oninput="apw.q=this.value;apWho()"><div id="apwho">${apWhoHtml()}</div>`;
+  $('app').innerHTML = vHead(w.id ? '✏️ แก้ไขนัดหมอ' : '➕ เพิ่มนัดหมอ', BTH(), 'apRender()') + errBox()
+    + `<div class="sec"><b>ผู้รับบริการ${R}</b>${who}`
+    + `<div style="display:flex;gap:10px;margin:8px 0 12px"><div style="flex:1.3"><b>วันที่นัด${R}</b><input type="date" class="rxn" style="margin-top:4px" value="${esc(w.date)}" onchange="apw.date=this.value"></div><div style="flex:1"><b>เวลา</b><input type="time" class="rxn" style="margin-top:4px" value="${esc(w.time)}" onchange="apw.time=this.value"></div></div>`
+    + `<b>รายละเอียด</b><div style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0">${AP_CHIPS.map((c,k)=>`<button class="chip" onclick="apChip(${k})">+ ${esc(c)}</button>`).join('')}</div>`
+    + `<textarea id="apdet" class="rxn" rows="6" placeholder="เช่น รพ.รามา ตึก 1 ชั้น 2 · ญาติมารับ 07.30 น. · งดน้ำงดอาหาร" oninput="apw.detail=this.value">${esc(w.detail)}</textarea>`
+    + `<p class="meta" style="margin:8px 0 0">ไม่ทราบเวลานัด ให้เว้นว่างไว้ · บันทึกลงตารางนัดของแอปสาขาเดียวกัน</p>`
+    + (w.id ? `<button class="lnk" style="color:var(--bad);margin-top:14px" onclick="apAskDel()">🗑️ ลบนัดนี้</button>` : '') + `</div>`
+    + `<div class="bottom"><button class="btn main" onclick="apSave()">บันทึกนัด</button></div>`; }
+function apWhoHtml(){ const w = apw, q = String(w.q||'').trim().toLowerCase();
+  if (w.name) return `<div class="wvc" style="margin:0 0 8px;border-color:var(--pri)"><div class="rt"><button class="lnk" onclick="apw.name='';apWho()">เปลี่ยน</button></div><div class="nm">✓ ${esc(w.name)}</div></div>`;
+  const hits = w.people.filter(p=>!q || p.name.toLowerCase().includes(q) || String(p.room).toLowerCase().includes(q)).slice(0, q ? 30 : 12);
+  return hits.map(p=>`<button class="wvb" onclick="apPickWho(${w.people.indexOf(p)})">${esc(p.name)} <small class="meta">ห้อง ${esc(p.room||'-')}</small><span>›</span></button>`).join('') + (q || w.people.length<=12 ? '' : `<p class="meta">พิมพ์ชื่อเพื่อค้น (${w.people.length} คน)</p>`); }
+function apWho(){ const e = $('apwho'); if (e) e.innerHTML = apWhoHtml(); }
+function apPickWho(i){ apw.name = apw.people[i].name; apw.q = ''; apForm(); }
+function apChip(k){ const e = $('apdet'), c = AP_CHIPS[k]; apw.detail = (apw.detail.trim() ? apw.detail.replace(/\s+$/, '') + '\n' : '') + c; if (e) e.value = apw.detail; }
+async function apSave(){ const w = apw; if (busy) return;
+  if (!w.name){ lastErr = 'เลือกผู้รับบริการก่อน'; return apForm(); } if (!w.date){ lastErr = 'ใส่วันที่นัด'; return apForm(); }
+  busy = true; loading('กำลังบันทึกนัด…');
+  try{ await apApi('save', {id:w.id, name:w.name, date:w.date, time:w.time, detail:w.detail.trim()}, 45000); busy = false; lastErr = ''; AP = null; nfDone((w.id ? 'แก้นัดแล้ว · ' : 'เพิ่มนัดแล้ว · ') + w.name + ' · ' + vDay(w.date) + (w.time ? ' ' + w.time + ' น.' : ''), ()=>apList(true)); }
+  catch(e){ busy = false; lastErr = e.message==='TIMEOUT' ? 'ระบบตอบช้า กดโหลดใหม่ในหน้านัดก่อน แล้วค่อยลองอีกครั้ง (อาจบันทึกไปแล้ว)' : e.message; apForm(); } }
+function apAskDel(){ const w = apw; openModal(`<h3>🗑️ ลบนัดนี้?</h3><p style="margin:4px 0">${esc(w.name)} · ${vDay(w.date)}${w.time ? ' ' + esc(w.time) + ' น.' : ''}</p><p class="meta">ลบออกจากตารางนัดของแอปสาขาด้วย (เก็บสำเนาไว้ในแท็บ Schedul_Patient_ลบแล้ว)</p><div id="nfmerr"></div><div class="acts"><button class="btn ghost" onclick="closeModal()">ยกเลิก</button><button class="btn main" style="background:var(--bad)" onclick="apDel()">ลบ</button></div>`); }
+async function apDel(){ if (busy) return; busy = true; nfMErr(''); try{ await apApi('del', {id:apw.id}); busy = false; closeModal(); AP = null; nfDone('ลบนัดแล้ว · ' + apw.name, ()=>apList(true)); }catch(e){ busy = false; nfMErr(e.message); } }
+
+/* ----- ⚠️ สัญญาณชีพผิดปกติ 24 ชม. (จาก Vitals_Log ของแอปสาขา · เกณฑ์เดียวกับหน้าแรก) · กดชื่อ = ใบสรุป + กราฟ ----- */
+let VIT = null;
+async function apVit(){ WCUR = ''; const br = BRANCH, ng = NAVGEN; if (!VIT || VIT.br!==br) loading('กำลังโหลดสัญญาณชีพ…'); else apVitRender();
+  try{ const r = await apApi('vitals', {hours:24}); if (ng!==NAVGEN || br!==BRANCH) return; VIT = {br, items:r.items, lim:r.limits}; lastErr = ''; }catch(e){ if (ng!==NAVGEN) return; lastErr = e.message; if (!VIT) VIT = {br, items:[]}; }
+  apVitRender(); }
+function apVitRender(){ const I = VIT.items;
+  $('app').innerHTML = vHead('⚠️ สัญญาณชีพผิดปกติ', BTH() + ' · 24 ชม. · ' + I.length + ' คน', 'apList()') + navMark('nurse') + nfBr('apVit') + errBox()
+    + (I.map((x,i)=>`<div class="wvc"><div class="rt"><b>${esc(x.last.slice(11))} น.</b><br><span class="meta">${vDay(x.last.slice(0,10))}</span></div><div class="nm">${esc(x.name)}</div><div style="font-size:15px;color:var(--bad);margin:4px 0">${esc(x.flags.join(' · '))}</div><div class="mt">${x.n > 1 ? 'ผิดปกติ ' + x.n + ' ครั้งใน 24 ชม. · ' : ''}${x.by ? 'วัดโดย ' + esc(x.by) : ''}</div><button class="lnk" onclick="dvOpen(VIT.items[${i}].name,'vit')">📈 ดูกราฟ / ใบสรุป</button></div>`).join('') || '<p class="meta" style="text-align:center;padding:16px">ไม่มีค่าผิดปกติใน 24 ชม. ✅</p>')
+    + `<p class="meta" style="margin:12px 16px 20px">เกณฑ์เตือน: ความดันบน ≥180 หรือ &lt;90 · ล่าง ≥110 · ชีพจร &lt;50 หรือ ≥120 · หายใจ ≥25 · ออกซิเจน &lt;92% · ไข้ ≥37.5 · น้ำตาล &lt;70 หรือ ≥300 · ข้อมูลจากการวัดในแอปสาขา <button class="lnk" onclick="apVit()">↻ โหลดใหม่</button></p>`; }
+/* ----- 📄 ใบสรุปไปพบแพทย์ ----- */
+async function dvPick(){ if (busy) return; loading('กำลังโหลดรายชื่อ…'); let people; try{ people = await apPeople(); lastErr = ''; }catch(e){ lastErr = e.message; return apRender(); }
+  apw = {pick:true, people, q:'', name:''}; dvPickRender(); window.scrollTo(0,0); }
+function dvPickRender(){ const w = apw, q = String(w.q||'').trim().toLowerCase(), hits = w.people.filter(p=>!q || p.name.toLowerCase().includes(q) || String(p.room).toLowerCase().includes(q));
+  $('app').innerHTML = vHead('📄 ใบสรุปไปพบแพทย์', 'เลือกผู้รับบริการ · ' + BTH(), 'apList()') + navMark('nurse') + errBox()
+    + `<div class="sec"><input id="dvq" class="rxn" placeholder="🔍 ค้นชื่อ / ห้อง" value="${esc(w.q)}" oninput="apw.q=this.value;dvPickRender();const e=$('dvq');e.focus();e.setSelectionRange(e.value.length,e.value.length)"></div>`
+    + hits.map(p=>`<button class="wvb" onclick="dvOpen(apw.people[${w.people.indexOf(p)}].name,'pick')">${esc(p.name)} <small class="meta">ห้อง ${esc(p.room||'-')}</small><span>›</span></button>`).join(''); }
+function dvClean(p){ ['age','weight','height'].forEach(k=>{ if (!Number(p[k])) p[k] = ''; }); ['disease','allergy','level','hosp','caution','food'].forEach(k=>{ if (/^(-|0|ใช้ข้อมูลระบบเก่า)$/.test(String(p[k]||'').trim())) p[k] = ''; }); return p; }
+async function dvOpen(name, from){ if (busy) return; const ng = NAVGEN; busy = true; loading('กำลังรวบรวมข้อมูล ' + name + '…');
+  try{ const r = await apApi('sum', {name, days:DVD}, 60000); busy = false; if (ng!==NAVGEN) return; DVS = Object.assign(r, {from}); dvClean(DVS.person); lastErr = ''; dvRender(); window.scrollTo(0,0); }
+  catch(e){ busy = false; lastErr = e.message==='TIMEOUT' ? 'ระบบตอบช้า ลองใหม่อีกครั้ง' : e.message; from==='pick' ? dvPickRender() : from==='vit' ? apVitRender() : apRender(); } }
+function dvDays(n){ if (!DVS || busy) return; DVD = n; dvOpen(DVS.person.name, DVS.from); }
+const DV_K = [['sys','ความดันตัวบน','mmHg'],['dia','ความดันตัวล่าง','mmHg'],['pr','ชีพจร','ครั้ง/นาที'],['rr','การหายใจ','ครั้ง/นาที'],['o2','ออกซิเจน','%'],['t','อุณหภูมิ','°C'],['dtx','น้ำตาล DTX','mg/dL']];
+function dvFlags(d){ const s = d.vitals.stats, L = d.limits, out = [];
+  const f = (k, lo, hi) => { const x = s[k]; if (!x) return; if (x.hi && hi) out.push(['bad', hi.replace('{n}', x.hi).replace('{v}', x.max)]); if (x.lo && lo) out.push(['bad', lo.replace('{n}', x.lo).replace('{v}', x.min)]); };
+  f('sys', `ความดันตัวบนต่ำกว่า ${L.sys[0]} จำนวน {n} ครั้ง (ต่ำสุด {v})`, `ความดันตัวบน ${L.sys[1]} ขึ้นไป {n} ครั้ง (สูงสุด {v})`);
+  f('dia', '', `ความดันตัวล่าง ${L.dia[1]} ขึ้นไป {n} ครั้ง (สูงสุด {v})`);
+  f('pr', `ชีพจรต่ำกว่า ${L.pr[0]} จำนวน {n} ครั้ง (ต่ำสุด {v})`, `ชีพจร ${L.pr[1]} ขึ้นไป {n} ครั้ง (สูงสุด {v})`);
+  f('rr', '', `หายใจเร็ว ${L.rr[1]} ครั้ง/นาทีขึ้นไป {n} ครั้ง`);
+  f('o2', `ออกซิเจนต่ำกว่า ${L.o2[0]}% จำนวน {n} ครั้ง (ต่ำสุด {v}%)`, '');
+  f('t', '', `มีไข้ ${L.t[1]}°C ขึ้นไป {n} ครั้ง (สูงสุด {v}°C)`);
+  f('dtx', `น้ำตาลต่ำกว่า ${L.dtx[0]} จำนวน {n} ครั้ง (ต่ำสุด {v})`, `น้ำตาล ${L.dtx[1]} ขึ้นไป {n} ครั้ง (สูงสุด {v})`);
+  if (s.o2 && !s.o2.lo) out.push(['ok', `ออกซิเจน ${s.o2.min}–${s.o2.max}%`]); if (s.t && !s.t.hi) out.push(['ok', `ไม่มีไข้ (สูงสุด ${s.t.max}°C)`]);
+  const io = dvIO(d); if (io && io.out < 800 && io.outDays >= 3) out.push(['bad', `ปัสสาวะ/น้ำออกเฉลี่ย ${io.out.toLocaleString()} มล./วัน (ต่ำกว่า 800)`]);
+  return out; }
+function dvIO(d){ const ds = Object.values(d.vitals.days).filter(x=>x.io); if (!ds.length) return null; const wi = ds.filter(x=>x.win>0), wo = ds.filter(x=>x.wout>0);
+  return {inn: wi.length ? Math.round(wi.reduce((a,x)=>a+x.win,0)/wi.length) : 0, out: wo.length ? Math.round(wo.reduce((a,x)=>a+x.wout,0)/wo.length) : 0, inDays:wi.length, outDays:wo.length}; }
+function dvAllergy(d){ const p = d.person, it = d.intake || {}; const a = [p.allergy, it.allergy].map(x=>String(x||'').trim()).filter(x=>x && x!=='-' && x!=='ใช้ข้อมูลระบบเก่า'); return a.length ? [...new Set(a)].join(', ') : (it.noAllergy ? 'ปฏิเสธการแพ้ยา' : ''); }
+function dvChart(d){ const days = []; for (let k = d.days-1; k >= 0; k--){ const dt = new Date(d.today + 'T00:00:00'); dt.setDate(dt.getDate() - k); days.push(dt.getFullYear() + '-' + String(dt.getMonth()+1).padStart(2,'0') + '-' + String(dt.getDate()).padStart(2,'0')); }
+  const avg = (k, day) => { const a = d.vitals.rows.filter(r=>r.at.slice(0,10)===day && r[k]>0).map(r=>r[k]); return a.length ? a.reduce((s,v)=>s+v,0)/a.length : null; };
+  const S = [['sys','#c0362c'],['dia','#e08a2c'],['pr','#2457c5']], W = 340, H = 150, x0 = 26, y0 = 8, w = W - x0 - 6, h = H - y0 - 20, lo = 40, hi = 200;
+  const X = i => x0 + (days.length < 2 ? w/2 : i * w / (days.length - 1)), Y = v => y0 + h - (Math.max(lo, Math.min(hi, v)) - lo) / (hi - lo) * h;
+  let g = [60, 90, 120, 160].map(v=>`<line x1="${x0}" x2="${W-6}" y1="${Y(v)}" y2="${Y(v)}" stroke="#e6e9ee"/><text x="${x0-4}" y="${Y(v)+4}" font-size="9" text-anchor="end" fill="#8a94a6">${v}</text>`).join('');
+  S.forEach(([k, c]) => { let path = '', dots = ''; days.forEach((day, i) => { const v = avg(k, day); if (v == null){ path += ' '; return; } path += (path.trim() && !path.endsWith(' ') ? ' L' : ' M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1); dots += `<circle cx="${X(i).toFixed(1)}" cy="${Y(v).toFixed(1)}" r="1.8" fill="${c}"/>`; });
+    g += `<path d="${path.replace(/\s+/g,' ').trim()}" fill="none" stroke="${c}" stroke-width="1.6"/>` + dots; });
+  g += `<text x="${x0}" y="${H-4}" font-size="9" fill="#8a94a6">${vDay(days[0])}</text><text x="${W-6}" y="${H-4}" font-size="9" text-anchor="end" fill="#8a94a6">${vDay(days[days.length-1])}</text>`;
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" style="max-width:520px;display:block">${g}</svg><div class="meta" style="font-size:12.5px"><span style="color:#c0362c">━ ความดันบน</span> · <span style="color:#e08a2c">━ ความดันล่าง</span> · <span style="color:#2457c5">━ ชีพจร</span> (ค่าเฉลี่ยรายวัน)</div>`; }
+function dvRender(){ const d = DVS, p = d.person, s = d.vitals.stats, alg = dvAllergy(d), fl = dvFlags(d), io = dvIO(d), today = d.today;
+  const up = d.appts.filter(a=>a.date>=today), past = d.appts.filter(a=>a.date<today);
+  const row = (k, v) => v ? `<div class="mt"><b style="color:var(--ink)">${k}:</b> ${esc(v)}</div>` : '';
+  const back = d.from==='pick' ? 'dvPickRender()' : d.from==='vit' ? 'apVitRender()' : 'apRender()';
+  $('app').innerHTML = vHead('📄 ใบสรุปไปพบแพทย์', esc(p.name) + ' · ห้อง ' + esc(p.room||'-'), back) + navMark('nurse') + errBox()
+    + `<div class="sec"><div style="display:flex;gap:8px"><button class="btn main" style="flex:1" onclick="dvPrint()">🖨️ พิมพ์ / PDF</button><button class="btn main" style="flex:1;background:#0f7b6c" onclick="dvCopy()">📋 คัดลอกข้อความ</button></div>`
+    + `<div style="display:flex;gap:6px;margin-top:10px;align-items:center"><span class="meta">ช่วง</span>${[7,30,60].map(n=>`<button class="chip${DVD===n?' on':''}" onclick="dvDays(${n})">${n} วัน</button>`).join('')}</div></div>`
+    + `<div class="wvc"><div class="nm">ข้อมูลผู้รับบริการ</div>${row('อายุ', p.age ? p.age + ' ปี' : '')}${row('โรคประจำตัว', p.disease || (d.intake||{}).disease)}`
+    + `<div class="mt"><b style="color:var(--ink)">แพ้ยา:</b> ${alg ? `<b style="color:${alg==='ปฏิเสธการแพ้ยา'?'var(--ink)':'var(--bad)'}">${esc(alg)}</b>` : '<span style="color:var(--warn)">ยังไม่ได้ระบุ</span>'}</div>`
+    + `${row('ระดับการรักษา', p.level || (d.intake||{}).level)}${row('รพ.ประจำ / HN', p.hosp)}${row('น้ำหนัก', p.weight && p.weight!=='0' ? p.weight + ' กก.' : '')}${row('อาหาร', p.food)}${row('ข้อควรระวัง', p.caution)}${row('อุปกรณ์', (d.intake||{}).devices)}`
+    + `${d.adl ? row('ADL ล่าสุด', d.adl.score + ' คะแนน · ' + d.adl.group + ' · ' + vDay(d.adl.date)) : row('ADL', 'ยังไม่มีผลประเมิน')}${row('ญาติ', [p.relative, p.phone].filter(Boolean).join(' · '))}</div>`
+    + `<div class="wvc"><div class="nm">สัญญาณชีพ ${d.days} วัน <small class="meta">${vDay(d.vitals.from)} – ${vDay(today)} · ${d.vitals.n} ครั้ง${d.vitals.missing ? ' · ไม่มีบันทึก ' + d.vitals.missing + ' วัน' : ''}</small></div>`
+    + (fl.length ? `<div style="margin:6px 0">${fl.map(f=>`<div style="font-size:15px;margin:2px 0">${f[0]==='bad'?'⚠️':'✅'} ${esc(f[1])}</div>`).join('')}</div>` : '')
+    + (d.vitals.n ? dvChart(d) + `<table class="dvt"><tr><th></th><th>เฉลี่ย</th><th>ต่ำ–สูง</th><th>ล่าสุด</th></tr>${DV_K.filter(k=>s[k[0]]).map(k=>`<tr><td>${k[1]}</td><td>${s[k[0]].avg}</td><td>${s[k[0]].min}–${s[k[0]].max}</td><td>${s[k[0]].last}</td></tr>`).join('')}</table>` : '<p class="meta">ไม่มีบันทึกสัญญาณชีพในช่วงนี้</p>')
+    + (io ? `<div class="mt" style="margin-top:6px"><b style="color:var(--ink)">น้ำเข้า–ออก:</b> เข้าเฉลี่ย ${io.inn.toLocaleString()} มล./วัน (${io.inDays} วัน) · ออกเฉลี่ย ${io.out.toLocaleString()} มล./วัน (${io.outDays} วัน)</div>` : '') + `</div>`
+    + `<div class="wvc"><div class="nm">ยาที่ใช้อยู่ (${d.meds.length})</div>` + (d.resident ? (d.meds.map(m=>`<div class="mt"><b style="color:var(--ink)">${esc(m.name)}</b> · ${esc(m.dose||'')}</div>`).join('') || '<p class="meta">ไม่มียาในระบบยา</p>') : '<p class="meta">ไม่พบชื่อนี้ในระบบยา (ชื่อไม่ตรงกับแอปสาขา)</p>') + `</div>`
+    + `<div class="wvc"><div class="nm">นัดหมอ</div>` + (up.map(a=>`<div class="mt">📅 <b style="color:var(--ink)">${vDay(a.date)}${a.time?' '+a.time+' น.':''}</b> · ${esc(String(a.detail||'').replace(/^🤖\s*/,'').slice(0,160))}</div>`).join('') || '<p class="meta">ไม่มีนัดที่จะถึง</p>')
+    + (past.length ? `<div class="meta" style="margin-top:6px">ที่ผ่านมา 30 วัน: ${past.map(a=>vDay(a.date)).join(', ')}</div>` : '') + `</div>`
+    + (d.vitals.rows.some(r=>r.note) ? `<div class="wvc"><div class="nm">หมายเหตุจากการวัด (ล่าสุด)</div>${d.vitals.rows.filter(r=>r.note).slice(-8).reverse().map(r=>`<div class="mt">${vDay(r.at.slice(0,10))} ${r.at.slice(11)} · ${esc(r.note)}</div>`).join('')}</div>` : '')
+    + `<p class="meta" style="margin:10px 16px 24px">สรุปจากบันทึกในระบบ ไม่ใช่การวินิจฉัย · ข้อมูล ณ ${esc(d.printedAt)}</p>`; }
+function dvText(){ const d = DVS, p = d.person, s = d.vitals.stats, alg = dvAllergy(d), io = dvIO(d);
+  const L = [`สรุปสุขภาพ ${p.name}`, `U Well Care สาขา${d.branchTh} · ${vDay(d.vitals.from)} – ${vDay(d.today)}`, ''];
+  if (p.age) L.push(`อายุ ${p.age} ปี`); if (p.disease) L.push(`โรคประจำตัว: ${p.disease}`); L.push(`แพ้ยา: ${alg || 'ยังไม่ได้ระบุ'}`);
+  if (d.adl) L.push(`ADL: ${d.adl.score} คะแนน (${d.adl.group})`);
+  L.push('', `สัญญาณชีพ ${d.days} วัน (${d.vitals.n} ครั้ง):`);
+  DV_K.forEach(k=>{ const x = s[k[0]]; if (x) L.push(`• ${k[1]} เฉลี่ย ${x.avg} (${x.min}–${x.max}) ${k[2]}`); });
+  if (io) L.push(`• น้ำเข้าเฉลี่ย ${io.inn.toLocaleString()} มล./วัน · ออก ${io.out.toLocaleString()} มล./วัน`);
+  dvFlags(d).forEach(f=>L.push((f[0]==='bad'?'⚠️ ':'✅ ') + f[1]));
+  if (d.meds.length){ L.push('', `ยาที่ใช้อยู่ (${d.meds.length}):`); d.meds.forEach(m=>L.push(`• ${m.name} · ${m.dose||''}`)); }
+  const up = d.appts.filter(a=>a.date>=d.today); if (up.length){ L.push('', 'นัดหมอ:'); up.forEach(a=>L.push(`• ${vDay(a.date)}${a.time?' '+a.time+' น.':''}`)); }
+  L.push('', '(สรุปจากบันทึกพยาบาล ไม่ใช่การวินิจฉัย)'); return L.join('\n'); }
+async function dvCopy(){ const t = dvText(); let ok = false; try{ await navigator.clipboard.writeText(t); ok = true; }catch(e){}
+  openModal(`<h3>${ok ? '✅ คัดลอกแล้ว' : '📋 คัดลอกข้อความ'}</h3><p class="meta">${ok ? 'วางในแชท LINE ได้เลย' : 'กดค้างที่ข้อความ เลือกทั้งหมด แล้วคัดลอก'}</p><textarea class="rxn" rows="12" readonly style="font-size:13px">${esc(t)}</textarea><div class="acts"><button class="btn main" onclick="closeModal()">ปิด</button></div>`); }
+function dvDoc(d){ const e = msEsc, p = d.person, s = d.vitals.stats, alg = dvAllergy(d), io = dvIO(d), fl = dvFlags(d), it = d.intake || {};
+  const r = (k, v) => `<tr><th>${k}</th><td>${v ? e(v) : '<span style="color:#999">-</span>'}</td></tr>`;
+  const up = d.appts.filter(a=>a.date>=d.today);
+  return `<section class="ms dvdoc"><div class="tt">ใบสรุปข้อมูลผู้รับบริการ เพื่อพบแพทย์ · ศูนย์ดูแลผู้สูงอายุ Uwellcare Nursing Home สาขา${e(d.branchTh)}</div>
+    <table class="kv">${r('ชื่อ - สกุล', p.name)}${r('ห้อง / อายุ', [p.room, p.age ? p.age + ' ปี' : ''].filter(Boolean).join(' · '))}${r('โรคประจำตัว', p.disease || it.disease)}
+    <tr><th>แพ้ยา</th><td><b style="color:${alg && alg!=='ปฏิเสธการแพ้ยา' ? '#c00' : '#111'}">${e(alg || 'ยังไม่ได้ระบุ')}</b></td></tr>${r('ระดับการรักษา', p.level || it.level)}${r('รพ.ประจำ / HN', p.hosp)}
+    ${r('ADL ล่าสุด', d.adl ? d.adl.score + ' คะแนน · ' + d.adl.group + ' (' + vDay(d.adl.date) + ')' : '')}${r('อุปกรณ์ / ข้อควรระวัง', [it.devices, p.caution].filter(Boolean).join(' · '))}</table>
+    <h4>สัญญาณชีพ ${d.days} วัน (${vDay(d.vitals.from)} – ${vDay(d.today)} · ${d.vitals.n} ครั้ง${d.vitals.missing ? ' · ไม่มีบันทึก ' + d.vitals.missing + ' วัน' : ''})</h4>
+    ${d.vitals.n ? `<table class="vt"><tr><th></th><th>เฉลี่ย</th><th>ต่ำสุด</th><th>สูงสุด</th><th>ล่าสุด</th><th>นอกเกณฑ์</th></tr>${DV_K.filter(k=>s[k[0]]).map(k=>{ const x = s[k[0]]; return `<tr><td>${k[1]} (${k[2]})</td><td>${x.avg}</td><td>${x.min}</td><td>${x.max}</td><td>${x.last}</td><td>${x.lo + x.hi || '-'}</td></tr>`; }).join('')}</table>` : '<p>ไม่มีบันทึกสัญญาณชีพในช่วงนี้</p>'}
+    ${io ? `<p>น้ำเข้าเฉลี่ย ${io.inn.toLocaleString()} มล./วัน (${io.inDays} วัน) · น้ำออกเฉลี่ย ${io.out.toLocaleString()} มล./วัน (${io.outDays} วัน)</p>` : ''}
+    ${fl.length ? `<p>${fl.map(f=>(f[0]==='bad'?'⚠️ ':'✅ ') + e(f[1])).join('<br>')}</p>` : ''}
+    ${d.vitals.n ? `<div class="ch">${dvChart(d)}</div>` : ''}
+    <h4>ยาที่ใช้อยู่ (${d.meds.length} รายการ)</h4>${d.meds.length ? `<table class="vt"><tr><th style="width:45%">ยา</th><th>วิธีใช้</th></tr>${d.meds.map(m=>`<tr><td><b>${e(m.name)}</b></td><td>${e(m.dose||'')}</td></tr>`).join('')}</table>` : '<p>-</p>'}
+    <h4>นัดหมอที่จะถึง</h4><p>${up.length ? up.map(a=>e(vDay(a.date) + (a.time ? ' ' + a.time + ' น.' : '') + ' · ' + String(a.detail||'').replace(/^🤖\s*/,'').replace(/\s+/g,' ').slice(0,120))).join('<br>') : '-'}</p>
+    <h4>อาการ / ข้อสังเกตจากพยาบาล</h4><div class="ln"></div><div class="ln"></div><div class="ln"></div>
+    <h4>ผลการตรวจ / คำสั่งแพทย์ (กรุณาแจ้งกลับศูนย์)</h4><div class="ln"></div><div class="ln"></div><div class="ln"></div><div class="ln"></div>
+    <div class="sg"><span>ผู้ส่ง ...................................... (พยาบาล)</span><span>ผู้รับ ......................................</span></div>
+    <div class="pr">พิมพ์จากระบบยา ${e(d.printedAt)} · สรุปจากบันทึกในระบบ ไม่ใช่การวินิจฉัย</div></section>`; }
+function dvPrint(){ const d = DVS; if (!d) return; let v = $('msv'); if (!v){ v = document.createElement('div'); v.id = 'msv'; document.body.appendChild(v); }
+  v.innerHTML = `<div class="bar"><b>ใบสรุปไปพบแพทย์ · ${esc(d.person.name)}</b><button class="pr" onclick="msPrint()">🖨️ พิมพ์ / PDF</button><button class="cl" onclick="msClose()">ปิด</button></div><div class="hint">ข้อมูลจากแอปสาขาและระบบยา ณ ตอนนี้ · ถ้ากดพิมพ์ในแอป LINE ไม่ได้ ให้เปิดในเบราว์เซอร์หรือคอมพิวเตอร์</div><div class="pages">${dvDoc(d)}</div>`;
+  v.style.display = ''; v.scrollTop = 0; v.dataset.t = document.title; document.title = 'ใบสรุปไปพบแพทย์ · ' + d.person.name; }
 
 /* ----- ⚖️ ยอดนับไม่ตรง ----- */
 async function nfMis(){ WCUR = ''; loading(); const ng = NAVGEN; try{ nfw = {ml: await nfApi('mismatch')}; lastErr = ''; }catch(e){ nfw = {ml:{items:[], nurses:[]}}; lastErr = e.message; } if (ng!==NAVGEN) return; nfRenderMis(); window.scrollTo(0,0); }
