@@ -179,7 +179,7 @@ function pickBr(){
   var d = document.createElement('div'); d.className = 'sheet';
   d.innerHTML = '<div class="in"><div style="font-weight:700;margin:0 0 6px">เลือกสาขา</div>' + Object.keys(BRS).map(function(k){ return '<button class="' + (k === BR ? 'on' : '') + '" data-k="' + k + '">' + esc(BRS[k].th) + '</button>'; }).join('') + '<button data-k="">ปิด</button></div>';
   d.onclick = function(e){ var k = e.target.getAttribute && e.target.getAttribute('data-k'); if (k === null && e.target !== d) return; document.body.removeChild(d);
-    if (k && k !== BR) { BR = k; ls('uwc_branch', k); OPEN = {}; loadKept(); draw(); refresh(true); } };
+    if (k && k !== BR) { GEN++; NRAT = ''; BR = k; ls('uwc_branch', k); OPEN = {}; loadKept(); draw(); refresh(true); } };
   document.body.appendChild(d);
 }
 /* ---------- ดึงข้อมูล ---------- */
@@ -223,7 +223,8 @@ function nrPut(j){
 var lastAsk = 0;
 function refresh(force){
   if (!TABS || (!force && Date.now() - lastAsk < 60000)) return; lastAsk = Date.now();
-  var g = ++GEN, b = BRS[BR], today = ymd(new Date());
+  /* 16/12/69: GEN เปลี่ยนเฉพาะตอนเปลี่ยนสาขา (เดิม +1 ทุกครั้งที่ถาม ทำให้คำตอบรอบก่อนถูกทิ้ง การ์ดค้าง "กำลังโหลด" ตอนเปิดครั้งแรก) */
+  var g = GEN, b = BRS[BR], today = ymd(new Date());
   var on = function(sys){ return DEFS.concat(NRDEFS).some(function(d){ return d[1] === sys && shows(d); }); };
   var t = {med: on('med'), proc: on('proc'), supply: on('supply')};
   if (t.med && MED) {
@@ -241,7 +242,7 @@ function refresh(force){
     post(MED, {action:'doctor', op:'appts', branch: b.med, back:0, ahead:1}).then(put(g, 'appt', function(j){ var it = j.items || [], tm = ymd(new Date(Date.now() + 864e5));
       var tt = function(x){ return (x.date === today ? 'วันนี้' : x.date === tm ? 'พรุ่งนี้' : x.date) + (x.time ? ' ' + x.time + ' น.' : ''); };
       return {n: it.length, sub: it.length ? names(it, function(x){ return pName(x.name) + ' (' + tt(x) + ')'; }) : 'ไม่มีนัดวันนี้–พรุ่งนี้', items: list(it, function(x){ return x.name + ' · ' + tt(x); }, function(x){ return String(x.detail || '').replace(/^🤖\s*/, '').replace(/\s+/g, ' ').slice(0, 120); })}; }), bad(g, ['appt']));
-    post(MED, {action:'doctor', op:'notrec', branch: b.med, fresh: force === 'btn' ? 1 : 0}).then(function(j){ if (g !== GEN) return; NRAT = j.at || ''; nrPut(j); keep(); draw(); }, bad(g, NRDEFS.map(function(d){ return d[0]; })));
+    post(MED, {action:'doctor', op:'notrec', branch: b.med, fresh: force === 'btn' ? 1 : 0}).then(function(j){ if (g !== GEN || (j.branch && j.branch !== BRS[BR].med)) return; NRAT = j.at || ''; nrPut(j); keep(); draw(); }, bad(g, NRDEFS.map(function(d){ return d[0]; })));
     mv('adl').then(put(g, 'adl', function(j){ var it = j.items || [];
       return {n: it.length, sub: names(it, function(x){ return x.res; }), items: list(it, function(x){ return x.res + ' · ห้อง ' + (x.room || '-'); }, function(x){ return x.status + (x.last ? ' · ประเมินล่าสุด ' + x.last : ''); })}; }), bad(g, ['adl']));
   }
