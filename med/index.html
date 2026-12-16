@@ -1687,7 +1687,7 @@ function apDayName(d, today){ if (d===today) return 'วันนี้'; if (d=
 async function apList(force){ WCUR = ''; const br = BRANCH, ng = NAVGEN, key = 'AP:' + br;
   if (!AP || AP.br!==br){ const c = cGet(key); AP = c ? Object.assign({br}, c) : null; }
   if (AP) apRender(); else loading('กำลังโหลดนัดหมอ…');
-  try{ const r = await apApi('appts', {back:1, ahead:60}); if (ng!==NAVGEN || br!==BRANCH) return; AP = {br, items:r.items, today:r.today}; cSet(key, {items:r.items, today:r.today}); lastErr = ''; }
+  try{ const r = await apApi('appts', {back:1, ahead:60, fresh: force === true}); if (ng!==NAVGEN || br!==BRANCH) return; AP = {br, items:r.items, today:r.today}; cSet(key, {items:r.items, today:r.today}); lastErr = ''; }
   catch(e){ if (ng!==NAVGEN) return; lastErr = e.message; if (!AP) AP = {br, items:[], today:ymdAdd(0)}; }
   if (document.querySelector('#app [data-ap]') || !force || true) apRender(); }
 function apCard(x){ const i = AP.items.indexOf(x);
