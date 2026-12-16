@@ -344,7 +344,7 @@ function resyncNow() { CacheService.getScriptCache().remove('synced'); Logger.lo
 // หน้าเดิม (ลิงก์มีรหัส) ยังใช้ได้ จนกว่าคุณ Note จะสั่งปิด
 // ผู้ใช้: แท็บ Feed_Users ในชีต NutriElder · Status = approved เท่านั้นที่ใช้งานได้ (คุณ Note เปลี่ยนเอง)
 const FEED_LINE_CHANNEL_ID = '2012605928'; // LINE Login channel "UWC Cup Check" (ไม่ใช่ข้อมูลลับ)
-const FEED_USER_COLS = ['LineUserId', 'LineName', 'Status', 'RequestedAt', 'ApprovedAt', 'Note'];
+const FEED_USER_COLS = ['LineUserId', 'LineName', 'Status', 'RequestedAt', 'ApprovedAt', 'Note', 'บทบาท'];
 const FEED_API_FNS_ = { getAll: getAll, syncNow: syncNow, savePatient: savePatient, addLog: addLog, moveStatus: moveStatus, purge: purge };
 
 function doPost(e) {
@@ -358,7 +358,7 @@ function doPost(e) {
     const acc = feedAccess_(who);
     if (acc.status !== 'approved') return feedJson_({ ok: false, error: 'ยังไม่ได้รับอนุมัติ' });
     if (req.action !== 'call' || !Object.prototype.hasOwnProperty.call(FEED_API_FNS_, req.fn)) return feedJson_({ ok: false, error: 'ไม่รู้จักคำสั่ง' });
-    if (acc.role === 'view' && FEED_VIEW_FNS_.indexOf(req.fn) < 0) return feedJson_({ ok: false, error: 'บัญชีนี้ดูได้อย่างเดียว (พยาบาล)' });
+    if (acc.role === 'view' && FEED_VIEW_FNS_.indexOf(req.fn) < 0) return feedJson_({ ok: false, error: 'บัญชีนี้ดูได้อย่างเดียว' });
     const args = Array.isArray(req.args) ? req.args : [];
     return feedJson_({ ok: true, result: FEED_API_FNS_[req.fn].apply(null, [FEED_KEY].concat(args)) });
   } catch (err) {
@@ -389,6 +389,9 @@ function feedUsersSheet_() {
   const ss = db_();
   let sh = ss.getSheetByName('Feed_Users');
   if (!sh) { sh = ss.insertSheet('Feed_Users'); sh.appendRow(FEED_USER_COLS); sh.setFrozenRows(1); }
+  // เพิ่มหัวคอลัมน์ที่ยังไม่มี (เช่น บทบาท 16/12/2569) ต่อท้ายให้เอง
+  const n = sh.getLastColumn();
+  if (n < FEED_USER_COLS.length) sh.getRange(1, n + 1, 1, FEED_USER_COLS.length - n).setValues([FEED_USER_COLS.slice(n)]);
   return sh;
 }
 
@@ -414,8 +417,11 @@ function feedMe_(who) { return feedAccess_(who); }
 const FEED_VIEW_FNS_ = ['getAll', 'syncNow'];
 const FEED_MED_SHEET_ID = '1E_bruNoqvmB56y1LTp2HFQ3oCV68gooaPqZButB9XSs';  // ระบบยา (อ่านอย่างเดียว)
 const FEED_PROC_SHEET_ID = '1vLD_AQ11twtwACCG5uL_eex49jGz1q65SrBGniJ9fWM'; // หัตถการพยาบาล (อ่านอย่างเดียว)
+// แม่ครัว (Note 16/12/2569): แถว approved ใน Feed_Users ที่ช่อง บทบาท = แม่ครัว → ดูอย่างเดียว (เห็นใบจัดอาหาร + ทำ PDF/พิมพ์ป้ายได้ แก้ไขไม่ได้)
+const FEED_COOK_ROLES_ = ['แม่ครัว', 'cook'];
 function feedAccess_(who) {
   const u = feedUser_(who.sub);
+  if (u && u.Status === 'approved' && FEED_COOK_ROLES_.indexOf(String(u['บทบาท'] || '').trim().toLowerCase()) >= 0) return { ok: true, status: 'approved', role: 'view', kind: 'cook', lineName: who.name };
   if (u && u.Status === 'approved') return { ok: true, status: 'approved', role: 'edit', lineName: who.name };
   if ((!u || u.Status === 'pending') && feedNurses_()[who.sub]) return { ok: true, status: 'approved', role: 'view', lineName: who.name };
   return { ok: true, status: u ? u.Status : 'new', lineName: who.name };
