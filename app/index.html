@@ -115,6 +115,8 @@ var NRDEFS = [
   ['nrmeal','med','warn','🍚 รูปอาหารยังไม่บันทึก','']
 ];
 var NRAT = '';
+/* 16/12/69 Note: ปิดการ์ด "ยังไม่ได้บันทึก" ไว้ก่อน (สงสัยทำให้หน้ายาช้า) · เปิดคืน = true */
+var NR_ON = false;
 function cacheKey(){ return 'uwc_today_' + sub() + '_' + BR; }
 function loadKept(){ ROWS = {}; AT = {}; try{ var c = JSON.parse(ls(cacheKey()) || 'null'); if (c && c.rows) { ROWS = c.rows; AT = c.at || {}; } }catch(e){} }
 function keep(){ try{ ls(cacheKey(), JSON.stringify({rows: ROWS, at: AT})); }catch(e){} }
@@ -168,7 +170,7 @@ function draw(){
     + '<div class="kp"><div class="k"><b>' + (np === '' ? '–' : np) + '</b><small>ผู้รับบริการ</small></div>'
     + '<div class="k"><b style="color:' + (total ? 'var(--bad)' : 'var(--pri)') + '">' + (done ? total : '–') + '</b><small>เรื่องเร่งด่วน</small></div>'
     + '<div class="k"><b style="font-size:17px;padding-top:3px">' + (last ? hm(last) : '–') + '</b><small>อัปเดตล่าสุด</small></div></div>';
-  var nrd = NRDEFS.filter(shows);
+  var nrd = NR_ON ? NRDEFS.filter(shows) : [];
   if (nrd.length) h += '<div class="card"><div class="ct">⏰ ยังไม่ได้บันทึก <small>' + (NRAT ? 'ข้อมูล ' + esc(NRAT.slice(11)) + ' น.' : 'แตะเพื่อดูรายชื่อ') + '</small></div>' + nrd.map(rowHtml).join('') + '</div>';
   if (defs.length) h += '<div class="card"><div class="ct">ต้องทำวันนี้ <small>แตะเพื่อดูรายชื่อ</small></div>' + defs.map(rowHtml).join('')
     + (W.rn ? SOON : []).map(function(s){ return '<div class="it off"><span class="dot c-off"></span><div class="tx">' + esc(s[0]) + '<small>' + esc(s[1]) + '</small></div><span class="n n-0">เร็วๆ นี้</span></div>'; }).join('') + '</div>';
@@ -242,7 +244,7 @@ function refresh(force){
     post(MED, {action:'doctor', op:'appts', branch: b.med, back:0, ahead:1}).then(put(g, 'appt', function(j){ var it = j.items || [], tm = ymd(new Date(Date.now() + 864e5));
       var tt = function(x){ return (x.date === today ? 'วันนี้' : x.date === tm ? 'พรุ่งนี้' : x.date) + (x.time ? ' ' + x.time + ' น.' : ''); };
       return {n: it.length, sub: it.length ? names(it, function(x){ return pName(x.name) + ' (' + tt(x) + ')'; }) : 'ไม่มีนัดวันนี้–พรุ่งนี้', items: list(it, function(x){ return x.name + ' · ' + tt(x); }, function(x){ return String(x.detail || '').replace(/^🤖\s*/, '').replace(/\s+/g, ' ').slice(0, 120); })}; }), bad(g, ['appt']));
-    post(MED, {action:'doctor', op:'notrec', branch: b.med, fresh: force === 'btn' ? 1 : 0}).then(function(j){ if (g !== GEN || (j.branch && j.branch !== BRS[BR].med)) return; NRAT = j.at || ''; nrPut(j); keep(); draw(); }, bad(g, NRDEFS.map(function(d){ return d[0]; })));
+    if (NR_ON) post(MED, {action:'doctor', op:'notrec', branch: b.med, fresh: force === 'btn' ? 1 : 0}).then(function(j){ if (g !== GEN || (j.branch && j.branch !== BRS[BR].med)) return; NRAT = j.at || ''; nrPut(j); keep(); draw(); }, bad(g, NRDEFS.map(function(d){ return d[0]; })));
     mv('adl').then(put(g, 'adl', function(j){ var it = j.items || [];
       return {n: it.length, sub: names(it, function(x){ return x.res; }), items: list(it, function(x){ return x.res + ' · ห้อง ' + (x.room || '-'); }, function(x){ return x.status + (x.last ? ' · ประเมินล่าสุด ' + x.last : ''); })}; }), bad(g, ['adl']));
   }
