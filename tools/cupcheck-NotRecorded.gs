@@ -2,7 +2,8 @@
  * NotRecorded.gs — เตือน "ยังไม่ได้บันทึก" บนหน้าแรก /app/ (16/12/2569, TrackDuo ข้อ 2)
  * อ่านอย่างเดียว ไม่เขียนชีตไหน · ใช้ข้อมูลที่หน้างานบันทึกในแอป AppSheet สาขาอยู่แล้ว:
  *   ยา       = ถ้วยยาวันนี้ในระบบยา (Med_Cup: ใครมีรอบไหน) เทียบกับชีตสาขา Med_Log (ชื่อคนไข้ · เวลาบันทึก · มื้อ)
- *   อาหาร    = ผู้รับบริการ Active (Customer_Profile) ที่ไม่ใช่สายให้อาหาร เทียบกับ Meal_Log (มื้อ เช้า/กลางวัน/เย็น + รูป)
+ *   ใครอยู่ศูนย์ = ระบบยา Residents (Active + สาขา) · อาหาร = คนที่ไม่ได้ให้อาหารทางสาย (FeedMode)
+ *   อาหาร    = ผู้รับบริการที่ไม่ใช่สายให้อาหาร เทียบกับ Meal_Log (มื้อ เช้า/กลางวัน/เย็น + รูป)
  *   สัญญาณชีพ = วันละ 2 รอบ (รอบเช้า 00:00–11:59 · รอบบ่าย 12:00–23:59) จาก Vitals_Log (Note 16/12: เวรเช้า + เวรเย็น, บางคนวัดมากกว่า)
  *   พลิกตัว   = คนที่มีบันทึก Turning_Log ใน 48 ชม. ที่ผ่านมา แต่ครั้งล่าสุดเกิน 2 ชม.
  *   ออกนอกศูนย์ (Patient_Out ยังไม่กลับ) → แสดงว่า "ออกนอกศูนย์" ไม่นับเป็นเลยเวลา
@@ -14,8 +15,7 @@ var NR_MED = [['เช้า', 6, 9], ['กลางวัน', 11, 14], ['เ�
 var NR_MEAL = [['เช้า', 6, 10], ['กลางวัน', 11, 14], ['เย็น', 16, 19]];
 var NR_VIT = [['รอบเช้า', 0, 5, 12], ['รอบบ่าย', 12, 14, 20]];   // [รอบ, นับตั้งแต่, เริ่มเตือน, เลยเวลา] นับถึงรอบถัดไป
 var NR_TURN = [120, 150];   // นาที: เกิน 120 = ถึงเวลา · เกิน 150 = เลยเวลา
-var NR_FEED = /ฟีด|feed|tube|สายยาง|NG|PEG|OG/i;
-var NR_TTL = 120;
+var NR_TTL = 300;
 
 function nrAll_(req){
   var k = 'nr1:' + BRANCH; if (!req.fresh){ var hit = dvCGet_(k); if (hit) return hit; }
@@ -23,7 +23,10 @@ function nrAll_(req){
   var now = new Date(), nowS = Utilities.formatDate(now, TZ, 'yyyy-MM-dd HH:mm'), today = nowS.slice(0, 10), nowH = Number(nowS.slice(11, 13)) + Number(nowS.slice(14, 16)) / 60;
   var ss = dvSS_(), p0 = today.split('-'), dayStart = new Date(Number(p0[0]), Number(p0[1]) - 1, Number(p0[2])).getTime() - 86400e3;   // เผื่อเขตเวลาของชีต
 
-  var people = dvPeople_(), prof = {}; dvProfiles_().forEach(function(p){ if (p.active === 'Active') prof[p.name] = p; });
+  var names = {}, people = [], prof = {};
+  tableC_('Residents').rows.forEach(function(r){ var n = String(r.Name || '').trim(); names[r.ResidentID] = {name:n, room:String(r.Room || '')};
+    if (n && r.Branch === BRANCH && String(r.Active).toUpperCase() === 'TRUE'){ var o = {name:n, room:String(r.Room || ''), feed:rxIsFeed_(r)}; people.push(o); prof[n] = o; } });
+  ms.res = Date.now() - T0;
   var find = function(list, nm){ for (var i = 0; i < list.length; i++) if (list[i] === nm || dvSame_(list[i], nm)) return list[i]; return null; };
 
   // แถวของวันนี้ (หรือ 48 ชม.) จากแท็บของสาขา → [{at:'yyyy-MM-dd HH:mm', name, ...}]
@@ -54,12 +57,13 @@ function nrAll_(req){
   // ---------- ยา ----------
   var med = {rounds:[], items:[]};
   try{
-    var names = {}; tableC_('Residents').rows.forEach(function(r){ names[r.ResidentID] = {name:String(r.Name || '').trim(), room:String(r.Room || '')}; });
-    var exp = {};   // มื้อ → {ชื่อ: ห้อง}
-    cupsToday_().cups.rows.forEach(function(c){
-      if (c.Branch !== BRANCH || dayOf_(c.CupDate) !== today) return; if (String(c.Status) === 'ยกเลิก') return;
-      var n = names[c.ResidentID]; if (!n || !n.name) return; (exp[c.Round] = exp[c.Round] || {})[n.name] = n.room;
-    });
+    var xk = 'nrx:' + BRANCH + ':' + today, exp = dvCGet_(xk);   // มื้อ → {ชื่อ: ห้อง} · ถ้วยยาวันนี้เปลี่ยนไม่บ่อย เก็บไว้ 20 นาที
+    if (!exp){ exp = {};
+      cupsToday_().cups.rows.forEach(function(c){
+        if (c.Branch !== BRANCH || dayOf_(c.CupDate) !== today) return; if (String(c.Status) === 'ยกเลิก') return;
+        var n = names[c.ResidentID]; if (!n || !n.name) return; (exp[c.Round] = exp[c.Round] || {})[n.name] = n.room;
+      });
+      dvCPutT_(xk, exp, 1200); }
     var done = {};   // มื้อ → [ชื่อในบันทึก]
     rowsOf('Med_Log', {at:['เวลาบันทึก'], name:['ชื่อคนไข้'], round:['มื้อ']}, dayStart).forEach(function(o){ if (o.at.slice(0, 10) !== today) return; (done[o.round] = done[o.round] || []).push(o.name); });
     NR_MED.forEach(function(w){
@@ -76,7 +80,7 @@ function nrAll_(req){
   // ---------- อาหาร (รูปอาหารส่งญาติ) ----------
   var meal = {rounds:[], items:[]};
   try{
-    var eat = people.filter(function(p){ var f = (prof[p.name] || {}).food || ''; return !NR_FEED.test(f); });
+    var eat = people.filter(function(p){ return !p.feed; });
     var mdone = {};
     rowsOf('Meal_Log', {at:['เวลาบันทึก'], name:['ชื่อคนไข้'], round:['มื้อ'], photo:['รูป']}, dayStart).forEach(function(o){ if (o.at.slice(0, 10) !== today) return; (mdone[o.round] = mdone[o.round] || []).push(o.name); });
     NR_MEAL.forEach(function(w){
@@ -128,10 +132,13 @@ function nrAll_(req){
 
   var res = {ok:true, branch:BRANCH, branchTh:BRANCHES[BRANCH].th, at:nowS, people:people.length, med:med, meal:meal, vit:vit, turn:turn, ms:ms,
     rules:{med:NR_MED, meal:NR_MEAL, vit:NR_VIT, turn:NR_TURN}};
+  people.forEach(function(p){ delete p.feed; });
   dvCPutT_(k, res, NR_TTL);
   return res;
 }
 /* เก็บแคชแบบกำหนดอายุเอง (dvCPut_ ใช้ DV_TTL ยาว) */
 function dvCPutT_(k, o, ttl){ try{ var c = CacheService.getScriptCache(), str = JSON.stringify(o), size = 30000, n = Math.ceil(str.length / size), parts = {}; if (n > 150) return;
   for (var i = 0; i < n; i++) parts[k + ':' + i] = str.substr(i * size, size); c.putAll(parts, ttl); c.put(k + ':n', String(n), ttl); }catch(e){} }
-function nrTest(){ BRANCH = 'Victory'; var r = nrAll_({fresh:1}); console.log(JSON.stringify({ms:r.ms, med:r.med.rounds, meal:r.meal.rounds, vit:r.vit.rounds, turn:r.turn.n + '/' + r.turn.items.length, errs:[r.med.err, r.meal.err, r.vit.err, r.turn.err]})); return r; }
+function nrTest(){ ['Victory', 'Srinakarin', 'Rama3'].forEach(function(b){ BRANCH = b; DVTZ = TZ; var r = nrAll_({fresh:1}), nm = function(s){ return (s.items || []).slice(0, 4).map(function(x){ return x.name + '/' + (x.round || x.mins) + '/' + x.state; }).join(', '); };
+  console.log(b + ' ' + JSON.stringify({people:r.people, ms:r.ms, med:r.med.rounds.map(function(w){ return w.round + ' ' + w.done + '/' + w.need + ' ' + w.state; }), meal:r.meal.rounds.map(function(w){ return w.round + ' ' + w.done + '/' + w.need; }), vit:r.vit.rounds.map(function(w){ return w.round + ' ' + w.done + '/' + w.need; }), turn:r.turn.n + '/' + r.turn.items.length,
+    ex:{med:nm(r.med), meal:nm(r.meal), vit:nm(r.vit), turn:nm(r.turn)}, errs:[r.med.err, r.meal.err, r.vit.err, r.turn.err]})); }); }
