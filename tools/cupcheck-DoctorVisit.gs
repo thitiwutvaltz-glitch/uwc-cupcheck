@@ -58,7 +58,7 @@ function dvTail_(sh, dateCol, cutMs, maxRows){
 /* ---------- แคชต่อสาขา (16/12/69 Note: ใบสรุปเปิดช้า ~10 วิ) ----------
    เก็บข้อมูลย่อของทั้งสาขาไว้ใน CacheService 10 นาที แบ่งเป็นก้อนละ 30,000 ตัวอักษร: สัญญาณชีพ 61 วัน · ประวัติ (Customer_Profile) · นัดหมอ
    หน้าแรกเรียกเตือนสัญญาณชีพทุกครั้งที่เปิด → แคชสัญญาณชีพอุ่นไว้ให้ใบสรุปเปิดเร็ว */
-var DV_TTL = 600;
+var DV_TTL = 1500;   // 16/12/69 ตัวจับเวลา dvWarm เตรียมใหม่ทุก 10 นาที (ข้อมูลเก่าสุด ~10 นาที) · เก็บ 25 นาทีเผื่อรอบช้า
 function dvCGet_(k){ try{ var c = CacheService.getScriptCache(), n = Number(c.get(k + ':n') || 0); if (!n) return null; var keys = []; for (var i = 0; i < n; i++) keys.push(k + ':' + i);
   var got = c.getAll(keys); if (!keys.every(function(x){ return got[x] != null; })) return null; return JSON.parse(keys.map(function(x){ return got[x]; }).join('')); }catch(e){ return null; } }
 function dvCPut_(k, o){ try{ var c = CacheService.getScriptCache(), str = JSON.stringify(o), size = 30000, n = Math.ceil(str.length / size), parts = {}; if (n > 150) return;   // ก้อนละ 30,000 ตัวอักษร (ไทย 3 ไบต์ ยังไม่เกิน 100KB)
@@ -246,4 +246,30 @@ function dvVitals_(req){
   });
   var items = Object.keys(by).map(function(k){ return by[k]; }).sort(function(a, b){ return b.last.localeCompare(a.last); });
   return {ok:true, items:items, hours:hours, limits:DV_ALERT};
+}
+
+/* ---------- ตัวจับเวลา: เตรียมข้อมูลทั้ง 3 สาขาไว้ทุก 10 นาที ให้ใบสรุป/นัดหมอเปิดเร็วทุกครั้ง (16/12/69) ----------
+ * ติดตั้งครั้งเดียว: รัน dvWarmInstall() ในหน้าแก้สคริปต์ (หรือ clasp run) · เลิกใช้: dvWarmRemove()
+ * อ่านเฉพาะชีตสาขา (Vitals_Log · Customer_Profile · Schedul_Patient) ไม่แตะชีตระบบยา */
+function dvWarm(){
+  var keep = typeof BRANCH === 'undefined' ? null : BRANCH, log = [];
+  ['Srinakarin', 'Victory', 'Rama3'].filter(function(b){ return BRANCHES[b]; }).forEach(function(b){
+    var t = Date.now();
+    try{
+      BRANCH = b; DVTZ = TZ;
+      ['dvv2:', 'dvp2:', 'dva2:'].forEach(function(p){ dvCDel_(p + b); });
+      dvVitalsAll_(); dvProfiles_(); dvApptsAll_(true);
+      log.push(b + ' ' + (Date.now() - t) + 'ms');
+    }catch(e){ log.push(b + ' ERR ' + e); }
+  });
+  BRANCH = keep; console.log('dvWarm ' + log.join(' · '));
+  return log;
+}
+function dvWarmInstall(){
+  dvWarmRemove();
+  ScriptApp.newTrigger('dvWarm').timeBased().everyMinutes(10).create();
+  return dvWarm();
+}
+function dvWarmRemove(){
+  ScriptApp.getProjectTriggers().forEach(function(t){ if (t.getHandlerFunction() === 'dvWarm') ScriptApp.deleteTrigger(t); });
 }
