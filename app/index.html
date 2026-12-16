@@ -39,6 +39,7 @@ header h1{margin:0;font-size:20px}header .sub{font-size:13px;opacity:.85;margin-
 .qg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:4px 0 10px}
 .q{background:var(--pri-2);border-radius:12px;padding:11px 4px;text-align:center;font-size:13.5px;color:var(--ink);text-decoration:none}.q i{font-style:normal;font-size:22px;display:block}
 .foot{color:var(--mut);font-size:12.5px;text-align:center;margin:6px 16px}
+.vsw{display:flex;gap:6px;margin:10px 12px 0}.vsw button{flex:1;padding:7px 0;border-radius:10px;border:1px solid var(--line);background:#fff;font:inherit;font-size:13.5px;color:var(--mut)}.vsw button.on{background:var(--pri);border-color:var(--pri);color:#fff;font-weight:700}
 .sheet{position:fixed;inset:0;background:rgba(0,0,0,.35);display:flex;align-items:flex-end;justify-content:center;z-index:20}
 .sheet .in{background:#fff;width:100%;max-width:560px;border-radius:18px 18px 0 0;padding:16px 14px calc(16px + env(safe-area-inset-bottom))}
 .sheet button{display:block;width:100%;margin:6px 0;padding:13px;border-radius:12px;border:1px solid var(--line);background:#fff;font:inherit;font-size:16px}
@@ -122,18 +123,38 @@ function rowHtml(d){
 }
 function sysName(k){ var x = SYS.filter(function(s){ return s[0] === k; })[0]; return x ? x[2] : k; }
 function tog(id){ OPEN[id] = !OPEN[id]; draw(); }
+/* 16/12/2569 แต่ละแถวให้เห็นเฉพาะคนที่ต้องทำ: งานยา/หัตถการ = พยาบาล · ของใช้/แจ้งซ่อม = CS · แอดมินเห็นทั้งหมด (สลับดูแบบพยาบาล/CS ได้)
+   บทบาทมาจากระบบหัตถการ (พยาบาล/CS/แอดมิน) และระบบเบิกของ (CS/แอดมิน) จำไว้ในเครื่อง */
+var ROLE = null, VIEW = ls('uwc_today_view') || 'all';
+function roleKey(){ return 'uwc_today_role_' + sub(); }
+function grp(d){ return d[1] === 'supply' ? 'cs' : 'rn'; }
+function who(){
+  var t = TABS || {}, r = ROLE;
+  if (!r) return {admin: false, rn: !!t.med, cs: !!t.supply && !t.med};
+  var admin = r.proc === 'แอดมิน' || r.sup === 'แอดมิน';
+  var rn = admin || r.proc === 'พยาบาล' || !!t.med;
+  var cs = admin || (r.sup === 'CS' && r.proc !== 'พยาบาล' && !t.med);
+  return {admin: admin, rn: rn, cs: cs};
+}
+function shows(d){
+  var t = TABS || {}, w = who(); if (!t[d[1]]) return false;
+  var g = grp(d); if (!w[g]) return false;
+  return !w.admin || VIEW === 'all' || VIEW === g;
+}
+function setView(v){ VIEW = v; ls('uwc_today_view', v); draw(); refresh(true); }
 function draw(){
-  var t = TABS || {}, defs = DEFS.filter(function(d){ return t[d[1]]; });
+  var t = TABS || {}, defs = DEFS.filter(shows), W = who();
   var total = 0, done = 0; defs.forEach(function(d){ var r = ROWS[d[0]]; if (r && r.n != null) { done++; if (d[2] === 'bad' || d[2] === 'warn') total += r.n; } });
   var last = Object.keys(AT).map(function(k){ return AT[k]; }).sort().pop();
   var np = nPats(), name = nm();
   var h = '<div class="wrap"><header><h1>' + (name ? 'สวัสดี ' + esc(name) : 'หน้าแรก') + '</h1><div class="sub">' + thDate(new Date()) + ' · ต้องทำวันนี้</div></header>'
+    + (W.admin ? '<div class="vsw">' + [['all','ทั้งหมด'],['rn','มุมพยาบาล'],['cs','มุม CS']].map(function(x){ return '<button class="' + (VIEW === x[0] ? 'on' : '') + '" onclick="setView(\'' + x[0] + '\')">' + x[1] + '</button>'; }).join('') + '</div>' : '')
     + '<div class="brbar" onclick="pickBr()"><b>📍 ' + esc(BRS[BR].th) + '</b><span>เปลี่ยนสาขา ▾</span></div>'
     + '<div class="kp"><div class="k"><b>' + (np === '' ? '–' : np) + '</b><small>ผู้รับบริการ</small></div>'
     + '<div class="k"><b style="color:' + (total ? 'var(--bad)' : 'var(--pri)') + '">' + (done ? total : '–') + '</b><small>เรื่องเร่งด่วน</small></div>'
     + '<div class="k"><b style="font-size:17px;padding-top:3px">' + (last ? hm(last) : '–') + '</b><small>อัปเดตล่าสุด</small></div></div>';
   if (defs.length) h += '<div class="card"><div class="ct">ต้องทำวันนี้ <small>แตะเพื่อดูรายชื่อ</small></div>' + defs.map(rowHtml).join('')
-    + SOON.map(function(s){ return '<div class="it off"><span class="dot c-off"></span><div class="tx">' + esc(s[0]) + '<small>' + esc(s[1]) + '</small></div><span class="n n-0">เร็วๆ นี้</span></div>'; }).join('') + '</div>';
+    + (W.rn ? SOON : []).map(function(s){ return '<div class="it off"><span class="dot c-off"></span><div class="tx">' + esc(s[0]) + '<small>' + esc(s[1]) + '</small></div><span class="n n-0">เร็วๆ นี้</span></div>'; }).join('') + '</div>';
   var go = SYS.filter(function(x){ return t[x[0]]; });
   h += '<div class="card"><div class="ct">ไปที่หน้า</div><div class="qg">' + go.map(function(x){ return '<a class="q" href="' + x[3] + '" onclick="ls(\'uwc_last_sys\',\'' + x[0] + '\')"><i>' + x[1] + '</i>' + esc(x[2]) + '</a>'; }).join('') + '</div></div>'
     + '<p class="foot"><a href="#" onclick="refresh(true);return false" style="color:var(--pri)">↻ โหลดใหม่</a> · ตัวเลขมาจากระบบยา หัตถการ และเบิกของ ชุดเดียวกับแอปเดิม</p></div>';
@@ -163,7 +184,9 @@ function uniqBy(a, f){ var seen = {}; return a.filter(function(x){ var k = f(x);
 var lastAsk = 0;
 function refresh(force){
   if (!TABS || (!force && Date.now() - lastAsk < 60000)) return; lastAsk = Date.now();
-  var g = ++GEN, b = BRS[BR], t = TABS, today = ymd(new Date());
+  var g = ++GEN, b = BRS[BR], today = ymd(new Date());
+  var on = function(sys){ return DEFS.some(function(d){ return d[1] === sys && shows(d); }); };
+  var t = {med: on('med'), proc: on('proc'), supply: on('supply')};
   if (t.med && MED) {
     var mv = function(view){ return post(MED, {action:'webView', view: view, branch: b.med}); };
     mv('low').then(put(g, 'low', function(j){ var it = (j.items || []).filter(function(x){ return /^(หมดแล้ว|ต้องแจ้งญาติ|ศูนย์ต้องเติม)/.test(String(x.status)); });   /* ไม่นับ ต้องทวนยอด / ไม่อยู่ศูนย์ (ดูในหน้ายา) */
@@ -197,9 +220,21 @@ function refresh(force){
       return {n: it.length, sub: names(it, function(x){ return x.what || x.cat; }), items: list(it, function(x){ return (x.what || x.cat || 'แจ้งซ่อม') + (x.place ? ' · ' + x.place : '') + (x.urg && x.urg !== 'ปกติ' ? ' · ' + x.urg : ''); }, function(x){ return (x.at || '').slice(0, 16) + (x.by ? ' · แจ้งโดย ' + x.by : ''); })}; }), bad(g, ['repair']));
   }
 }
+/* บทบาท: ถามระบบหัตถการ + เบิกของ (me) เบื้องหลัง เปลี่ยนแล้ววาดใหม่ */
+function askRole(){
+  var T = TABS || {}, r = {proc: '', sup: ''};
+  var a = T.proc && PROC ? post(PROC, {action:'me'}).then(function(j){ if (j.status === 'approved') r.proc = j.role || ''; }).catch(function(){}) : Promise.resolve();
+  var c = T.supply && SUP ? post(SUP, {action:'me'}).then(function(j){ if (j.status === 'approved') r.sup = j.role || ''; }).catch(function(){}) : Promise.resolve();
+  Promise.all([a, c]).then(function(){
+    var was = JSON.stringify(ROLE); ROLE = r; ls(roleKey(), JSON.stringify(r));
+    if (was !== JSON.stringify(r)) { draw(); refresh(true); }
+  });
+}
 function start(tabs){
+  if (!ROLE) { try{ ROLE = JSON.parse(ls(roleKey()) || 'null'); }catch(e){} }
   TABS = tabs; if (!SYS.some(function(x){ return tabs[x[0]]; })) return none();
   loadKept(); draw(); refresh();
+  if (!start.asked) { start.asked = 1; askRole(); }
 }
 document.addEventListener('visibilitychange', function(){ if (!document.hidden && TABS) refresh(); });
 
