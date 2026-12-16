@@ -40,7 +40,7 @@ var Q = [
  ['ชื่อ-นามสกุล','t',1],['ชื่อเล่น','t',0],['เบอร์โทรศัพท์','tel',1],['LINE ID','t',0],['วันเกิด','d',1],
  ['ที่อยู่ปัจจุบัน (เขต/อำเภอ, จังหวัด)','t',1],
  ['h','งานที่สมัคร'],
- ['ตำแหน่งที่สมัคร','r',1,['ผู้ช่วยพยาบาล / ผู้ดูแลผู้สูงอายุ (NA/CG)','พยาบาล (RN/PN)','นักกายภาพบำบัด','อื่นๆ'],'','col'],
+ ['ตำแหน่งที่สมัคร','r',1,['ผู้ช่วยพยาบาล / ผู้ดูแลผู้สูงอายุ (NA/CG)','พยาบาล (RN/PN)','นักกายภาพบำบัด (Full-time)','นักกายภาพบำบัด (Part-time รายวัน)','อื่นๆ'],'','col'],
  ['สาขาที่สะดวกทำงาน','c',1,['พระราม 3','ศรีนครินทร์','อนุสาวรีย์ชัยฯ','สาขาไหนก็ได้']],
  ['ผ่านหลักสูตรผู้ดูแลผู้สูงอายุ 420 ชั่วโมงหรือยัง','r',1,['ผ่านแล้ว','กำลังเรียน','ยังไม่ผ่าน'],'นักกายภาพบำบัด / พยาบาล ตอบ "ยังไม่ผ่าน" ได้'],
  ['มีใบรับรองผู้ให้บริการ สบส. (ขึ้นทะเบียนกับกรม สบส.) หรือยัง','r',1,['มีแล้ว','ยังไม่มี','ไม่แน่ใจ']],
@@ -64,7 +64,7 @@ function draw(){
       + (q[3].indexOf('อื่นๆ') >= 0 ? '<input type="text" class="oth" placeholder="ถ้าเลือกอื่นๆ ระบุ" style="margin-top:8px;display:none">' : '') + '</div>';
     else if (q[1] === 's') h += '<div data-k="' + esc(k) + '">' + lab + '<select id="' + id + '"><option value="">— เลือก —</option>' + q[3].map(function(o){ return '<option>' + esc(o) + '</option>'; }).join('') + '</select>'
       + (q[3].indexOf('อื่นๆ') >= 0 ? '<input type="text" class="oth" placeholder="ระบุธนาคาร" style="margin-top:8px;display:none">' : '') + '</div>';
-    else if (q[1] === 'money') h += '<div data-k="' + esc(k) + '">' + lab + '<div style="display:flex;gap:8px"><input id="' + id + '" type="text" inputmode="numeric" placeholder="เช่น 18000" style="flex:1"><select class="unit" style="width:130px"><option>บาท/เดือน</option><option>บาท/เวร</option></select></div></div>';
+    else if (q[1] === 'money') h += '<div data-k="' + esc(k) + '">' + lab + '<div style="display:flex;gap:8px"><input id="' + id + '" type="text" inputmode="numeric" placeholder="เช่น 18000" style="flex:1"><select class="unit" style="width:130px"><option>บาท/เดือน</option><option>บาท/เวร</option><option>บาท/วัน</option></select></div></div>';
     else if (q[1] === 'a') h += '<div data-k="' + esc(k) + '">' + lab + '<textarea id="' + id + '"></textarea></div>';
     else h += '<div data-k="' + esc(k) + '">' + lab + '<input id="' + id + '" type="' + (q[1] === 'd' ? 'date' : q[1] === 'tel' ? 'tel' : q[1] === 'email' ? 'email' : 'text') + '"' + (q[5] === 'num' ? ' inputmode="numeric"' : '') + ' autocomplete="off"></div>';
   });
@@ -74,6 +74,12 @@ function draw(){
   document.querySelectorAll('[data-k]').forEach(function(d){
     d.addEventListener('change', function(){ var o = d.querySelector('.oth'); if (o){ var v = val(d, true); o.style.display = v === 'อื่นๆ' ? '' : 'none'; } d.classList.remove('bad'); d.querySelectorAll('.bad').forEach(function(x){ x.classList.remove('bad'); }); keep(); });
     d.addEventListener('input', keep);
+  });
+  /* นักกายภาพ Part-time รายวัน (Note 15/12): เลือกแล้วหน่วยเงินเดือนที่คาดหวังเปลี่ยนเป็น บาท/วัน · Full-time กลับเป็น บาท/เดือน */
+  document.getElementById('m').addEventListener('change', function(e){
+    var v = e.target && e.target.value || '';
+    if (!/^นักกายภาพบำบัด \(/.test(v)) return;
+    var u = document.querySelector('#m .unit'); if (u){ u.value = /Part-time/.test(v) ? 'บาท/วัน' : 'บาท/เดือน'; keep(); }
   });
   load();
 }
