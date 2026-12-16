@@ -1692,7 +1692,7 @@ async function apList(force){ WCUR = ''; const br = BRANCH, ng = NAVGEN, key = '
   if (document.querySelector('#app [data-ap]') || !force || true) apRender(); }
 function apCard(x){ const i = AP.items.indexOf(x);
   return `<div class="wvc"><div class="rt"><b style="font-size:16px">${x.time ? esc(x.time) + ' น.' : '<span class="meta">ไม่ระบุเวลา</span>'}</b>${x.bot ? '<br><span class="pill warn">🤖 จากแชทญาติ</span>' : ''}</div>`
-    + `<div class="nm">${esc(x.name)}</div>${x.back ? `<div class="mt">กลับ ${esc(x.back.slice(11))} น. ${x.back.slice(0,10)!==x.date ? vDay(x.back.slice(0,10)) : ''}</div>` : ''}`
+    + `<div class="nm">${esc(x.name)}</div>${x.back && x.back.slice(11)!=='00:00' ? `<div class="mt">กลับ ${esc(x.back.slice(11))} น. ${x.back.slice(0,10)!==x.date ? vDay(x.back.slice(0,10)) : ''}</div>` : ''}`
     + `<div class="apd">${esc(String(x.detail||'').replace(/^🤖\s*/, '')) || '<span class="meta">ไม่มีรายละเอียด</span>'}</div>`
     + `<div style="display:flex;gap:14px"><button class="lnk" onclick="apEdit(${i})">✏️ แก้ไข</button><button class="lnk" onclick="dvOpen(AP.items[${i}].name,'ap')">📄 ใบสรุปไปพบแพทย์</button></div></div>`; }
 function apRender(){ if (!AP) return; const q = APQ.trim().toLowerCase(), t = AP.today || ymdAdd(0);
