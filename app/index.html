@@ -172,7 +172,7 @@ function draw(){
   if (nrd.length) h += '<div class="card"><div class="ct">⏰ ยังไม่ได้บันทึก <small>' + (NRAT ? 'ข้อมูล ' + esc(NRAT.slice(11)) + ' น.' : 'แตะเพื่อดูรายชื่อ') + '</small></div>' + nrd.map(rowHtml).join('') + '</div>';
   if (defs.length) h += '<div class="card"><div class="ct">ต้องทำวันนี้ <small>แตะเพื่อดูรายชื่อ</small></div>' + defs.map(rowHtml).join('')
     + (W.rn ? SOON : []).map(function(s){ return '<div class="it off"><span class="dot c-off"></span><div class="tx">' + esc(s[0]) + '<small>' + esc(s[1]) + '</small></div><span class="n n-0">เร็วๆ นี้</span></div>'; }).join('') + '</div>';
-  h += '<p class="foot"><a href="#" onclick="refresh(true);return false" style="color:var(--pri)">↻ โหลดใหม่</a> · ตัวเลขมาจากระบบยา หัตถการ และเบิกของ ชุดเดียวกับแอปเดิม</p></div>';
+  h += '<p class="foot"><a href="#" onclick="refresh(\'btn\');return false" style="color:var(--pri)">↻ โหลดใหม่</a> · ตัวเลขมาจากระบบยา หัตถการ และเบิกของ ชุดเดียวกับแอปเดิม</p></div>';
   $('root').innerHTML = h;
 }
 function pickBr(){
@@ -241,7 +241,7 @@ function refresh(force){
     post(MED, {action:'doctor', op:'appts', branch: b.med, back:0, ahead:1}).then(put(g, 'appt', function(j){ var it = j.items || [], tm = ymd(new Date(Date.now() + 864e5));
       var tt = function(x){ return (x.date === today ? 'วันนี้' : x.date === tm ? 'พรุ่งนี้' : x.date) + (x.time ? ' ' + x.time + ' น.' : ''); };
       return {n: it.length, sub: it.length ? names(it, function(x){ return pName(x.name) + ' (' + tt(x) + ')'; }) : 'ไม่มีนัดวันนี้–พรุ่งนี้', items: list(it, function(x){ return x.name + ' · ' + tt(x); }, function(x){ return String(x.detail || '').replace(/^🤖\s*/, '').replace(/\s+/g, ' ').slice(0, 120); })}; }), bad(g, ['appt']));
-    post(MED, {action:'doctor', op:'notrec', branch: b.med, fresh: force ? 1 : 0}).then(function(j){ if (g !== GEN) return; NRAT = j.at || ''; nrPut(j); keep(); draw(); }, bad(g, NRDEFS.map(function(d){ return d[0]; })));
+    post(MED, {action:'doctor', op:'notrec', branch: b.med, fresh: force === 'btn' ? 1 : 0}).then(function(j){ if (g !== GEN) return; NRAT = j.at || ''; nrPut(j); keep(); draw(); }, bad(g, NRDEFS.map(function(d){ return d[0]; })));
     mv('adl').then(put(g, 'adl', function(j){ var it = j.items || [];
       return {n: it.length, sub: names(it, function(x){ return x.res; }), items: list(it, function(x){ return x.res + ' · ห้อง ' + (x.room || '-'); }, function(x){ return x.status + (x.last ? ' · ประเมินล่าสุด ' + x.last : ''); })}; }), bad(g, ['adl']));
   }
