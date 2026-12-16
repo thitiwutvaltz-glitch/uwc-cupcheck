@@ -105,6 +105,14 @@ var DEFS = [
   ['repair','supply','info','แจ้งซ่อมรอซ่อม','/app/supply/']
 ];
 var SOON = [];
+/* 16/12/69 การ์ด "ยังไม่ได้บันทึก" (TrackDuo ข้อ 2): เทียบงานที่ควรทำแล้วกับบันทึกในแอปสาขา (Med_Log, Meal_Log, Vitals_Log, Turning_Log) · พยาบาล + แอดมิน */
+var NRDEFS = [
+  ['nrmed','med','bad','💊 ยายังไม่บันทึก','/app/med/'],
+  ['nrturn','med','bad','🔄 พลิกตัวเกิน 2 ชม.',''],
+  ['nrvit','med','warn','❤️ สัญญาณชีพยังไม่วัดรอบนี้','/app/med/?go=vit'],
+  ['nrmeal','med','warn','🍚 รูปอาหารยังไม่บันทึก','']
+];
+var NRAT = '';
 function cacheKey(){ return 'uwc_today_' + sub() + '_' + BR; }
 function loadKept(){ ROWS = {}; AT = {}; try{ var c = JSON.parse(ls(cacheKey()) || 'null'); if (c && c.rows) { ROWS = c.rows; AT = c.at || {}; } }catch(e){} }
 function keep(){ try{ ls(cacheKey(), JSON.stringify({rows: ROWS, at: AT})); }catch(e){} }
@@ -115,12 +123,14 @@ function nPats(){
 }
 function rowHtml(d){
   var id = d[0], r = ROWS[id], cnt = r ? r.n : null, err = r && r.err;
+  if (r && r.color) d = [d[0], d[1], r.color, d[3], d[4]];
   var pill = cnt == null ? (err ? '<span class="n n-0">–</span>' : '<span class="sk"></span>') : '<span class="n ' + (cnt ? 'n-' + (d[2] === 'pu' || d[2] === 'ok' ? (d[2] === 'ok' ? 'warn' : 'info') : d[2]) : 'n-0') + '">' + cnt + '</span>';
   var subt = err ? 'ดึงข้อมูลไม่ได้: ' + err : r ? (r.sub || (cnt ? '' : 'ไม่มีรายการ')) : 'กำลังโหลด…';
   var det = '';
   if (r && r.items && r.items.length) det = r.items.slice(0, 40).map(function(x){ return '<div class="r">' + esc(x[0]) + (x[1] ? '<small>' + esc(x[1]) + '</small>' : '') + '</div>'; }).join('')
     + (r.items.length > 40 ? '<div class="r"><small>และอีก ' + (r.items.length - 40) + ' รายการ</small></div>' : '');
-  det += '<a href="' + d[4] + '" onclick="ls(\'uwc_last_sys\',\'' + d[1] + '\')">เปิดหน้า' + esc(sysName(d[1])) + ' ›</a>';
+  if (r && r.share) det += '<a href="https://line.me/R/share?text=' + encodeURIComponent(r.share) + '">📢 ส่งรายชื่อเข้ากลุ่ม LINE (ส่งเอง)</a><br>';
+  if (d[4]) det += '<a href="' + d[4] + '" onclick="ls(\'uwc_last_sys\',\'' + d[1] + '\')">เปิดหน้า' + esc(sysName(d[1])) + ' ›</a>';
   return '<div class="it' + (OPEN[id] ? ' open' : '') + '" onclick="tog(\'' + id + '\')"><span class="dot c-' + (cnt === 0 ? 'off' : d[2]) + '"></span><div class="tx">' + esc(d[3]) + '<small>' + esc(subt) + '</small></div>' + pill + '<span class="chev">›</span></div><div class="det">' + det + '</div>';
 }
 function sysName(k){ var x = SYS.filter(function(s){ return s[0] === k; })[0]; return x ? x[2] : k; }
@@ -155,6 +165,8 @@ function draw(){
     + '<div class="kp"><div class="k"><b>' + (np === '' ? '–' : np) + '</b><small>ผู้รับบริการ</small></div>'
     + '<div class="k"><b style="color:' + (total ? 'var(--bad)' : 'var(--pri)') + '">' + (done ? total : '–') + '</b><small>เรื่องเร่งด่วน</small></div>'
     + '<div class="k"><b style="font-size:17px;padding-top:3px">' + (last ? hm(last) : '–') + '</b><small>อัปเดตล่าสุด</small></div></div>';
+  var nrd = NRDEFS.filter(shows);
+  if (nrd.length) h += '<div class="card"><div class="ct">⏰ ยังไม่ได้บันทึก <small>' + (NRAT ? 'ข้อมูล ' + esc(NRAT.slice(11)) + ' น.' : 'แตะเพื่อดูรายชื่อ') + '</small></div>' + nrd.map(rowHtml).join('') + '</div>';
   if (defs.length) h += '<div class="card"><div class="ct">ต้องทำวันนี้ <small>แตะเพื่อดูรายชื่อ</small></div>' + defs.map(rowHtml).join('')
     + (W.rn ? SOON : []).map(function(s){ return '<div class="it off"><span class="dot c-off"></span><div class="tx">' + esc(s[0]) + '<small>' + esc(s[1]) + '</small></div><span class="n n-0">เร็วๆ นี้</span></div>'; }).join('') + '</div>';
   var go = SYS.filter(function(x){ return t[x[0]]; });
@@ -183,11 +195,35 @@ function bad(gen, ids){
 function list(items, a, b){ return items.map(function(x){ return [a(x), b(x)]; }); }
 function names(items, f){ var s = items.slice(0, 3).map(f).join(', '); return items.length > 3 ? s + ' …' : s; }
 function uniqBy(a, f){ var seen = {}; return a.filter(function(x){ var k = f(x); if (seen[k]) return false; seen[k] = 1; return true; }); }
+var NRST = {late:'เลยเวลา', due:'ถึงเวลาแล้ว', out:'ออกนอกศูนย์'};
+function nrRow(sec, kind, title){
+  if (!sec || sec.err) return {err: (sec && sec.err) || 'ไม่มีข้อมูล'};
+  var it = sec.items || [], act = it.filter(function(x){ return x.state !== 'out'; }), late = act.filter(function(x){ return x.state === 'late'; });
+  var rs = (sec.rounds || []).filter(function(w){ return w.state !== 'wait'; });
+  var subt = kind === 'turn' ? (sec.n ? 'ดูแลพลิกตัว ' + sec.n + ' คน · ' + (act.length ? 'เกิน 2 ชม. ' + act.length + ' คน' : 'ครบทุกคน ✓') : 'ไม่มีบันทึกพลิกตัวใน 48 ชม.')
+    : rs.length ? rs.map(function(w){ return w.round + ' ' + w.done + '/' + w.need + (w.miss ? (w.state === 'late' ? ' เลยเวลา' : '') : ' ✓'); }).join(' · ') : 'ยังไม่ถึงรอบแรกของวัน';
+  var order = {late:0, due:1, out:2};
+  it = it.slice().sort(function(a, b){ return (order[a.state] - order[b.state]) || String(a.round || '').localeCompare(String(b.round || '')) || String(a.name).localeCompare(String(b.name), 'th'); });
+  var items = it.map(function(x){
+    var a = x.name + (x.room ? ' · ห้อง ' + x.room : ''), b;
+    if (kind === 'turn') b = 'ล่าสุด ' + x.last.slice(11) + ' น. (' + Math.floor(x.mins / 60) + ' ชม. ' + (x.mins % 60) + ' นาที) · ' + (x.pos || '') + (x.by ? ' · ' + x.by : '');
+    else b = (kind === 'vit' ? '' : 'มื้อ') + x.round + ' · ' + NRST[x.state];
+    if (x.state === 'out') b += ' · ' + x.out; else if (x.state === 'late') b = '🔴 ' + b;
+    return [a, b];
+  });
+  var share = act.length ? '⏰ ' + title + ' (' + BRS[BR].th + ' ' + NRAT.slice(11) + ' น.)\n' + act.map(function(x){ return '- ' + x.name + (kind === 'turn' ? ' (ล่าสุด ' + x.last.slice(11) + ')' : ' (' + x.round + ')'); }).join('\n') : '';
+  return {n: act.length, color: late.length ? 'bad' : 'warn', sub: subt, items: items, share: share};
+}
+function nrPut(j){
+  ROWS.nrmed = nrRow(j.med, 'med', 'ยายังไม่บันทึก'); ROWS.nrmeal = nrRow(j.meal, 'meal', 'รูปอาหารยังไม่บันทึก');
+  ROWS.nrvit = nrRow(j.vit, 'vit', 'สัญญาณชีพยังไม่วัด'); ROWS.nrturn = nrRow(j.turn, 'turn', 'พลิกตัวเกิน 2 ชม.');
+  NRDEFS.forEach(function(d){ AT[d[0]] = Date.now(); });
+}
 var lastAsk = 0;
 function refresh(force){
   if (!TABS || (!force && Date.now() - lastAsk < 60000)) return; lastAsk = Date.now();
   var g = ++GEN, b = BRS[BR], today = ymd(new Date());
-  var on = function(sys){ return DEFS.some(function(d){ return d[1] === sys && shows(d); }); };
+  var on = function(sys){ return DEFS.concat(NRDEFS).some(function(d){ return d[1] === sys && shows(d); }); };
   var t = {med: on('med'), proc: on('proc'), supply: on('supply')};
   if (t.med && MED) {
     var mv = function(view){ return post(MED, {action:'webView', view: view, branch: b.med}); };
@@ -204,6 +240,7 @@ function refresh(force){
     post(MED, {action:'doctor', op:'appts', branch: b.med, back:0, ahead:1}).then(put(g, 'appt', function(j){ var it = j.items || [], tm = ymd(new Date(Date.now() + 864e5));
       var tt = function(x){ return (x.date === today ? 'วันนี้' : x.date === tm ? 'พรุ่งนี้' : x.date) + (x.time ? ' ' + x.time + ' น.' : ''); };
       return {n: it.length, sub: it.length ? names(it, function(x){ return pName(x.name) + ' (' + tt(x) + ')'; }) : 'ไม่มีนัดวันนี้–พรุ่งนี้', items: list(it, function(x){ return x.name + ' · ' + tt(x); }, function(x){ return String(x.detail || '').replace(/^🤖\s*/, '').replace(/\s+/g, ' ').slice(0, 120); })}; }), bad(g, ['appt']));
+    post(MED, {action:'doctor', op:'notrec', branch: b.med, fresh: force ? 1 : 0}).then(function(j){ if (g !== GEN) return; NRAT = j.at || ''; nrPut(j); keep(); draw(); }, bad(g, NRDEFS.map(function(d){ return d[0]; })));
     mv('adl').then(put(g, 'adl', function(j){ var it = j.items || [];
       return {n: it.length, sub: names(it, function(x){ return x.res; }), items: list(it, function(x){ return x.res + ' · ห้อง ' + (x.room || '-'); }, function(x){ return x.status + (x.last ? ' · ประเมินล่าสุด ' + x.last : ''); })}; }), bad(g, ['adl']));
   }
