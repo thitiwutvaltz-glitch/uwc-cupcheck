@@ -15,6 +15,10 @@
   /* หน้าใหม่อยู่ใต้ /app/ (ทางเข้าเดียว LINE login เดียว) ลิงก์แถบระบบจึงต้องอยู่ใต้ /app/ ด้วย · 13/12/2569 */
   var UB = location.pathname.indexOf('/app/') === 0 ? '/app' : ''; SYS.forEach(function(x){ x[3] = UB + x[3]; });
   /* เปิดนอกแอป LINE บนมือถือ (เช่นพิมพ์ลิงก์เองใน Safari): ให้เปิดในแอป LINE เท่านั้น (ปุ่มเข้าสู่ระบบในเบราว์เซอร์มือถือพาไปหน้าอีเมล/รหัสผ่าน จึงเอาออก) · 13/12/2569 */
+  /* 16/12/69 สาขาเดียวกันทุกหน้า: เลือกสาขาหน้าไหนก็จำใน uwc_branch (Victory/Srinakarin/Rama3) หน้าอื่นเปิดมาใช้สาขานั้น */
+  var BRCODE = function(s){ s = String(s || ''); return /victory|อนุสาวรีย์|^vic$/i.test(s) ? 'Victory' : /srinakarin|ศรีนครินทร์|^sri$/i.test(s) ? 'Srinakarin' : /rama ?3|พระราม ?3|^rm3$/i.test(s) ? 'Rama3' : ''; };
+  window.uwcBrGet = function(list){ var c = ''; try{ c = localStorage.getItem('uwc_branch') || ''; }catch(e){} if (!c || !list) return ''; for (var i = 0; i < list.length; i++) if (BRCODE(list[i]) === c) return list[i]; return ''; };
+  window.uwcBrSet = function(v){ var c = BRCODE(v); if (c) try{ localStorage.setItem('uwc_branch', c); }catch(e){} };
   window.uwcPhoneOutside = function(){ var u = navigator.userAgent; return /iPhone|iPad|iPod|Android/i.test(u) && !/ Line\/|LIFF/i.test(u); };
   /* iPhone: เบราว์เซอร์ (โดยเฉพาะ Chrome) มักไม่เด้งเข้าแอป LINE จากลิงก์ liff.line.me แต่ไปหน้า LINE login แทน จึงใช้ line://app/ ที่เปิดแอป LINE ได้ทุกเบราว์เซอร์ */
   window.uwcLineUrl = function(own){ var u = (window.UWC_LIFF_URL || ('https://liff.line.me/' + own)) + location.search; return /iPhone|iPad|iPod/i.test(navigator.userAgent) ? u.replace('https://liff.line.me/', 'line://app/') : u; };
@@ -357,7 +361,7 @@ async function start(){
     if (ME.status === 'pending') return showPending();
     if (ME.status !== 'approved') return showBlocked();
     if (isCS()) return go('bill');
-    BRANCH = lsGet('uwc_physio_branch');
+    BRANCH = uwcBrGet(ME.branches) || lsGet('uwc_physio_branch');
     if (!ME.branches.includes(BRANCH)) BRANCH = ME.branches.length === 1 ? ME.branches[0] : '';
     if (!BRANCH) return pickBranch(true);
     if (restoreDraft()) return;
@@ -379,7 +383,7 @@ function pickBranch(first){
   $('app').innerHTML = head('เลือกสาขา', '', first?'':`go('${TAB}')`) + `<main>${bs.map(b=>`<button class="btn ${b===BRANCH?'':'ghost'}" onclick="setBranch('${esc(b)}')">📍 ${esc(BR_TH[b]||b)}</button>`).join('')}</main>`;
   $('nav').innerHTML = '';
 }
-function setBranch(b){ BRANCH = b; lsSet('uwc_physio_branch', b); DATA = null; go('home'); }
+function setBranch(b){ BRANCH = b; lsSet('uwc_physio_branch', b); uwcBrSet(b); DATA = null; go('home'); }
 function brBar(){ return ME.branches.length > 1 ? `<div class="brbar" onclick="pickBranch()">📍 <b>${esc(BR_TH[BRANCH]||BRANCH)}</b><span>เปลี่ยนสาขา ▾</span></div>` : ''; }
 
 async function loadBoot(force){

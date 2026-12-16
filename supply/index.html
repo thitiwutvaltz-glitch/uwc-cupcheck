@@ -101,6 +101,10 @@ table.t{width:100%;border-collapse:collapse;font-size:14px}table.t th,table.t td
   /* หน้าใหม่อยู่ใต้ /app/ (ทางเข้าเดียว LINE login เดียว) ลิงก์แถบระบบจึงต้องอยู่ใต้ /app/ ด้วย · 13/12/2569 */
   var UB = location.pathname.indexOf('/app/') === 0 ? '/app' : ''; SYS.forEach(function(x){ x[3] = UB + x[3]; });
   /* เปิดนอกแอป LINE บนมือถือ (เช่นพิมพ์ลิงก์เองใน Safari): ให้เปิดในแอป LINE เท่านั้น (ปุ่มเข้าสู่ระบบในเบราว์เซอร์มือถือพาไปหน้าอีเมล/รหัสผ่าน จึงเอาออก) · 13/12/2569 */
+  /* 16/12/69 สาขาเดียวกันทุกหน้า: เลือกสาขาหน้าไหนก็จำใน uwc_branch (Victory/Srinakarin/Rama3) หน้าอื่นเปิดมาใช้สาขานั้น */
+  var BRCODE = function(s){ s = String(s || ''); return /victory|อนุสาวรีย์|^vic$/i.test(s) ? 'Victory' : /srinakarin|ศรีนครินทร์|^sri$/i.test(s) ? 'Srinakarin' : /rama ?3|พระราม ?3|^rm3$/i.test(s) ? 'Rama3' : ''; };
+  window.uwcBrGet = function(list){ var c = ''; try{ c = localStorage.getItem('uwc_branch') || ''; }catch(e){} if (!c || !list) return ''; for (var i = 0; i < list.length; i++) if (BRCODE(list[i]) === c) return list[i]; return ''; };
+  window.uwcBrSet = function(v){ var c = BRCODE(v); if (c) try{ localStorage.setItem('uwc_branch', c); }catch(e){} };
   window.uwcPhoneOutside = function(){ var u = navigator.userAgent; return /iPhone|iPad|iPod|Android/i.test(u) && !/ Line\/|LIFF/i.test(u); };
   /* iPhone: เบราว์เซอร์ (โดยเฉพาะ Chrome) มักไม่เด้งเข้าแอป LINE จากลิงก์ liff.line.me แต่ไปหน้า LINE login แทน จึงใช้ line://app/ ที่เปิดแอป LINE ได้ทุกเบราว์เซอร์ */
   window.uwcLineUrl = function(own){ var u = (window.UWC_LIFF_URL || ('https://liff.line.me/' + own)) + location.search; return /iPhone|iPad|iPod/i.test(navigator.userAgent) ? u.replace('https://liff.line.me/', 'line://app/') : u; };
@@ -344,7 +348,7 @@ function earlyDraw(){
   try{
     if (!lsGet(LSP+'lastsub') || lsGet(LSP+'draft')) return false;
     const cm = JSON.parse(lsGet(meKey()) || 'null'); if (!cm || cm.status !== 'approved' || !Array.isArray(cm.stores)) return false;
-    const st = lsGet(LSP+'store'); if (!cm.stores.includes(st)) return false;
+    const st = uwcBrGet(cm.stores) || lsGet(LSP+'store'); if (!cm.stores.includes(st)) return false;
     ME = cm; STORE = st; if (!bootLocal()) return false;
     go('slips'); return true;
   }catch(e){ return false; }
@@ -376,7 +380,7 @@ async function start(){
     } else { ME = await meP; saveTabs(ME.tabs); if (ME.status === 'approved') lsSet(meKey(), JSON.stringify(ME)); }
     if (ME.status === 'pending') return showPending();
     if (ME.status !== 'approved') return showBlocked();
-    STORE = lsGet(LSP+'store');
+    STORE = uwcBrGet(ME.stores) || lsGet(LSP+'store');
     if (!ME.stores.includes(STORE)) STORE = ME.stores.length === 1 ? ME.stores[0] : '';
     if (!STORE) return pickStore(true);
     bootLocal(); ensureBoot().catch(()=>{});
@@ -399,7 +403,7 @@ function pickStore(first){
   $('app').innerHTML = head('เลือกสาขา', '', first?'':`go('${TAB}')`) + `<main>${ME.stores.map((b,i)=>`<button class="btn ${b===STORE?'':'ghost'}" onclick="setStore(${i})">📍 ${esc(BR_TH[b]||b)}${b===ME.central?' · คลังส่วนกลาง':''}</button>`).join('')}</main>`;
   $('nav').innerHTML = '';
 }
-function setStore(i){ STORE = ME.stores[i]; lsSet(LSP+'store', STORE); go(TAB === 'more' ? 'more' : 'slips'); }
+function setStore(i){ STORE = ME.stores[i]; lsSet(LSP+'store', STORE); uwcBrSet(STORE); go(TAB === 'more' ? 'more' : 'slips'); }
 function brBar(){ return ME.stores.length > 1 ? `<div class="brbar" onclick="pickStore()">📍 <b>${esc(BR_TH[STORE]||STORE)}</b><span>เปลี่ยนสาขา ▾</span></div>` : `<div class="meta">📍 ${esc(BR_TH[STORE]||STORE)}</div>`; }
 
 /* ข้อมูลพื้นฐาน (รายการของ คนไข้ ฯลฯ): เก็บในเครื่อง เปิดซ้ำใช้ได้ทันที แล้วอัปเดตเบื้องหลัง */

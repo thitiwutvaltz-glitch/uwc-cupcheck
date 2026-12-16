@@ -215,6 +215,10 @@ body.sum .view,body.sum .brush,body.sum #seg{display:none!important}
   /* หน้าใหม่อยู่ใต้ /app/ (ทางเข้าเดียว LINE login เดียว) ลิงก์แถบระบบจึงต้องอยู่ใต้ /app/ ด้วย · 13/12/2569 */
   var UB = location.pathname.indexOf('/app/') === 0 ? '/app' : ''; SYS.forEach(function(x){ x[3] = UB + x[3]; });
   /* เปิดนอกแอป LINE บนมือถือ (เช่นพิมพ์ลิงก์เองใน Safari): ให้เปิดในแอป LINE เท่านั้น (ปุ่มเข้าสู่ระบบในเบราว์เซอร์มือถือพาไปหน้าอีเมล/รหัสผ่าน จึงเอาออก) · 13/12/2569 */
+  /* 16/12/69 สาขาเดียวกันทุกหน้า: เลือกสาขาหน้าไหนก็จำใน uwc_branch (Victory/Srinakarin/Rama3) หน้าอื่นเปิดมาใช้สาขานั้น */
+  var BRCODE = function(s){ s = String(s || ''); return /victory|อนุสาวรีย์|^vic$/i.test(s) ? 'Victory' : /srinakarin|ศรีนครินทร์|^sri$/i.test(s) ? 'Srinakarin' : /rama ?3|พระราม ?3|^rm3$/i.test(s) ? 'Rama3' : ''; };
+  window.uwcBrGet = function(list){ var c = ''; try{ c = localStorage.getItem('uwc_branch') || ''; }catch(e){} if (!c || !list) return ''; for (var i = 0; i < list.length; i++) if (BRCODE(list[i]) === c) return list[i]; return ''; };
+  window.uwcBrSet = function(v){ var c = BRCODE(v); if (c) try{ localStorage.setItem('uwc_branch', c); }catch(e){} };
   window.uwcPhoneOutside = function(){ var u = navigator.userAgent; return /iPhone|iPad|iPod|Android/i.test(u) && !/ Line\/|LIFF/i.test(u); };
   /* iPhone: เบราว์เซอร์ (โดยเฉพาะ Chrome) มักไม่เด้งเข้าแอป LINE จากลิงก์ liff.line.me แต่ไปหน้า LINE login แทน จึงใช้ line://app/ ที่เปิดแอป LINE ได้ทุกเบราว์เซอร์ */
   window.uwcLineUrl = function(own){ var u = (window.UWC_LIFF_URL || ('https://liff.line.me/' + own)) + location.search; return /iPhone|iPad|iPod/i.test(navigator.userAgent) ? u.replace('https://liff.line.me/', 'line://app/') : u; };
@@ -390,7 +394,7 @@ function render(){
   $("prev").disabled=ms.indexOf(ym)<=0;$("next").disabled=ms.indexOf(ym)>=ms.length-1;
   document.body.classList.toggle("sum",summary);$("sumv").hidden=!summary;
   if(summary){$("grid").hidden=true;$("dayv").hidden=true;$("hint").textContent="นับจากตารางเวรของเดือนนี้ทุกสาขา (รวมเวรที่ไปช่วยสาขาอื่นไว้กับคนนั้น) · D/N เวรละ 12 ชม. · DN = นับทั้ง D และ N · C = เวรหัวหน้า";renderSum();return}
-  const brs=branches();if(!br||brs.indexOf(br)<0)br=brs[0];
+  const brs=branches();if(!br||brs.indexOf(br)<0)br=uwcBrGet(brs)||brs[0];
   $("seg").innerHTML=brs.map(b=>'<button data-b="'+esc(b)+'" aria-pressed="'+(b===br)+'">'+esc(b)+'</button>').join("");
   $("bZone").innerHTML='<span class="lbl">โซน</span><button class="z" data-z="" aria-pressed="'+(bzone==="")+'">-</button>'+(ZONES[br]||[]).map(z=>'<button class="z" data-z="'+esc(z[0])+'" aria-pressed="'+(bzone===z[0])+'">'+esc(z[0])+'</button>').join("");
   setHint();
@@ -544,7 +548,7 @@ document.addEventListener("click",e=>{
   const zr=e.target.closest(".zr[data-zone]");if(zr){if(!editing){if(ME.canEdit){setEditing(true)}else{toast("บัญชีนี้ดูได้อย่างเดียว");return}}const [L,z]=zr.dataset.zone.split("|");openZone(L,z);return}
   const tg=e.target.closest("#tabs button[data-g]");if(tg){if(tg.dataset.g!==grp){flush();grp=tg.dataset.g;DATA=ALL[grp]=ALL[grp]||{};if(!DATA[ym])ym=null;$("grid").innerHTML="";render()}return}
   const vm=e.target.closest("#view button[data-m]");if(vm){mode=vm.dataset.m;render();return}
-  const b=e.target.closest("button[data-b]");if(b){br=b.dataset.b;bzone="";$("grid").innerHTML="";render();return}
+  const b=e.target.closest("button[data-b]");if(b){br=b.dataset.b;uwcBrSet(br);bzone="";$("grid").innerHTML="";render();return}
   const bb=e.target.closest("#bShift button[data-v]");if(bb){brush=bb.dataset.v;press("#bShift button",bb);return}
   const bz=e.target.closest("#bZone button[data-z]");if(bz){bzone=bz.dataset.z;press("#bZone button",bz);return}
   const bl=e.target.closest("#bLead button[data-l]");if(bl){blead=bl.dataset.l;press("#bLead button",bl);return}
