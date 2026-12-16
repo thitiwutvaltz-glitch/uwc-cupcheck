@@ -8,7 +8,7 @@
  *   ยา / ADL = ชีตระบบยา (Residents · Medications · ADL_Assessments · Intake)
  * ลบนัด: คัดลอกแถวไปแท็บ Schedul_Patient_ลบแล้ว (สร้างเอง) ก่อนลบ จึงกู้คืนได้
  * ติดตั้ง: เพิ่มไฟล์นี้ในโปรเจกต์ "UWC CupCheck API" แล้วเพิ่มบรรทัดนี้ใน doPost (ส่วนที่ล็อกอิน LINE แล้ว ใกล้ ๆ บรรทัด medSheet):
- *   if (a === 'doctor') return json_(doctor_(u, req));   // req.op = appts | people | save | del | sum
+ *   if (a === 'doctor') return json_(doctor_(u, req));   // req.op = appts | people | save | del | sum | vitals
  */
 var DV_TAB = 'Schedul_Patient', DV_DEL_TAB = 'Schedul_Patient_ลบแล้ว', DV_TAIL = 1500;
 
@@ -19,6 +19,7 @@ function doctor_(u, req){
   if (op === 'save') return dvSave_(u, req);
   if (op === 'del') return dvDel_(u, req);
   if (op === 'sum') return dvSum_(req);
+  if (op === 'vitals') return dvVitals_(req);
   return {ok:false, error:'ไม่รู้จักคำสั่ง ' + op};
 }
 
@@ -199,4 +200,30 @@ function dvSum_(req){
 
   return {ok:true, branchTh:BRANCHES[BRANCH].th, today:today, days:days, person:person, resident:res ? {id:res.ResidentID, room:String(res.Room || '')} : null,
     meds:meds, adl:adl, intake:intake, vitals:vt, appts:appts, limits:DV_LIM, printedAt:Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm')};
+}
+
+/* ---------- สัญญาณชีพผิดปกติ (หน้าแรก "ต้องทำวันนี้") ----------
+   เกณฑ์เตือนหน้าแรกเข้มกว่าเกณฑ์ในใบสรุป เพื่อไม่ให้เตือนคนที่ค่าต่ำ/สูงประจำตัวทุกวัน */
+var DV_ALERT = {sys:[90, 180], dia:[0, 110], pr:[50, 120], rr:[0, 25], o2:[92, 999], t:[0, 37.5], dtx:[70, 300]};
+var DV_ALERT_TH = {sys:'ความดันบน', dia:'ความดันล่าง', pr:'ชีพจร', rr:'หายใจ', o2:'ออกซิเจน', t:'ไข้', dtx:'น้ำตาล'};
+function dvVitals_(req){
+  var hours = Math.max(6, Math.min(72, Number(req.hours) || 24)), ss = dvSS_(), vs = ss.getSheetByName('Vitals_Log');
+  if (!vs) return {ok:true, items:[], hours:hours};
+  var vh = dvHead_(vs), V = {t:dvIdx_(vh, ['เวลาวัด']), n:dvIdx_(vh, ['ชื่อคนไข้']), sys:dvIdx_(vh, ['ความดันบน']), dia:dvIdx_(vh, ['ความดันล่าง']), pr:dvIdx_(vh, ['ชีพจร']), rr:dvIdx_(vh, ['หายใจ']),
+    o2:dvIdx_(vh, ['ออกซิเจน']), tp:dvIdx_(vh, ['อุณหภูมิ']), dtx:dvIdx_(vh, ['น้ำตาล DTX', 'DTX']), by:dvIdx_(vh, ['ผู้วัด'])};
+  var cut = Date.now() - hours * 3600e3, act = {}; dvPeople_().forEach(function(p){ act[p.name] = 1; });
+  var by = {};
+  dvTail_(vs, V.t, cut - 86400e3, 4000).forEach(function(r){
+    var d = dvDate_(r[V.t]), nm = String(r[V.n] || '').trim(); if (!d || !nm || !act[nm]) return;
+    var at = Utilities.formatDate(d, DVTZ, 'yyyy-MM-dd HH:mm'), real = Utilities.parseDate(at, TZ, 'yyyy-MM-dd HH:mm').getTime();   // เวลาในเซลล์ = เวลาไทย
+    if (real < cut) return;
+    var g = function(k){ return V[k] >= 0 ? dvNum_(r[V[k]]) : null; }, x = {sys:g('sys'), dia:g('dia'), pr:g('pr'), rr:g('rr'), o2:g('o2'), t:g('tp'), dtx:g('dtx')}, fl = [];
+    if (x.o2 != null && x.o2 > 100) x.o2 = null; if (x.t != null && (x.t < 30 || x.t > 43)) x.t = null;
+    Object.keys(DV_ALERT).forEach(function(k){ var v = x[k], L = DV_ALERT[k]; if (v == null || v <= 0) return; if (v < L[0]) fl.push(DV_ALERT_TH[k] + ' ' + v + ' ต่ำ'); else if (v >= L[1]) fl.push(DV_ALERT_TH[k] + ' ' + v + (k === 't' ? '' : ' สูง')); });
+    if (!fl.length) return;
+    var o = by[nm] = by[nm] || {name:nm, n:0, last:'', flags:[], bp:''};
+    o.n++; if (at > o.last){ o.last = at; o.flags = fl; o.bp = x.sys && x.dia ? x.sys + '/' + x.dia : ''; o.by = V.by >= 0 ? String(r[V.by] || '') : ''; }
+  });
+  var items = Object.keys(by).map(function(k){ return by[k]; }).sort(function(a, b){ return b.last.localeCompare(a.last); });
+  return {ok:true, items:items, hours:hours, limits:DV_ALERT};
 }
