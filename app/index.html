@@ -58,7 +58,7 @@ header h1{margin:0;font-size:20px}header .sub{font-size:13px;opacity:.85;margin-
 /* หน้าแรก "ต้องทำวันนี้" (15/12/2569): เข้า LINE ครั้งเดียว แล้วแสดงสรุปงานของสาขาจากระบบที่มีอยู่แล้ว (ยา หัตถการ เบิกของ)
    แต่ละแถวถามระบบของตัวเองแยกกัน แสดงของเดิมที่จำไว้ในเครื่องก่อน แล้วอัปเดตเมื่อระบบตอบ · แสดงเฉพาะระบบที่บัญชีนี้มีสิทธิ์
    เดิมหน้านี้พาไประบบที่ใช้ล่าสุดทันที ตอนนี้เลือกระบบได้จาก "ไปที่หน้า" หรือแถบด้านบนของทุกหน้า (ปุ่ม 🏠 กลับมาที่นี่) */
-var SYS = [['med','💊','ยา','/app/med/'],['physio','🦵','กายภาพ','/app/physio/'],['proc','🩺','หัตถการ','/app/proc/'],['supply','📦','เบิกของ','/app/supply/'],['feed','🍼','อาหาร','/app/feed/'],['hr','👥','สมัครงาน','/app/hr/']];
+var SYS = [['med','💊','ยา','/app/med/'],['physio','🦵','กายภาพ','/app/physio/'],['proc','🩺','หัตถการ','/app/proc/'],['supply','📦','เบิกของ','/app/supply/'],['feed','🍼','อาหาร','/app/feed/'],['roster','🗓️','ตารางเวร','/app/roster/'],['hr','👥','สมัครงาน','/app/hr/']];
 var C = window.APP_CONFIG || {}, API = window.UWC_TABS_API || '/core/api';
 var MED = (window.CUPCHECK_CONFIG || {}).API_URL, PROC = (window.PROC_CONFIG || {}).API_URL, SUP = (window.SUPPLY_CONFIG || {}).API_URL;
 /* สาขา: รหัสที่แต่ละระบบใช้ไม่เหมือนกัน */
