@@ -23,17 +23,20 @@ function doctor_(u, req){
 }
 
 /* ---------- helpers ---------- */
-function dvSS_(){ return SpreadsheetApp.openById(BRANCHES[BRANCH].sheet); }
+/* ชีตสาขาตั้งเขตเวลาไม่ใช่กรุงเทพ (เวลาในเซลล์คือเวลาไทยตามที่เห็น) → อ่าน/เขียนวันเวลาตามเขตเวลาของชีตนั้นเสมอ (16/12/69) */
+var DVTZ = TZ;
+function dvSS_(){ var ss = SpreadsheetApp.openById(BRANCHES[BRANCH].sheet); DVTZ = ss.getSpreadsheetTimeZone() || TZ; return ss; }
+function dvCell_(ymd, hm){ var p = ymd.split('-'); return Number(p[1]) + '/' + Number(p[2]) + '/' + p[0] + ' ' + (hm || '0:00') + ':00'; }   // ข้อความ M/d/yyyy H:mm:ss ชีตแปลงเป็นวันเวลาตามเขตของชีต
 function dvNorm_(s){ return String(s || '').replace(/\s+/g, '').replace(/^(คุณ|นางสาว|นาง|นาย|น\.ส\.)/, ''); }
 function dvSame_(a, b){ a = dvNorm_(a); b = dvNorm_(b); if (!a || !b) return false; if (a === b) return true;
   var lo = a.length < b.length ? a : b, hi = a.length < b.length ? b : a; return lo.length >= 4 && hi.slice(-lo.length) === lo; }   // ยศ/คำนำหน้าอื่น เช่น พ.ต.อ.
-function dvDate_(v){   // ค่าในชีต → Date (รองรับ Date และข้อความ M/d/yyyy H:mm:ss)
+function dvDate_(v, tz){   // ค่าในชีต → Date (รองรับ Date และข้อความ M/d/yyyy H:mm:ss)
   if (v instanceof Date) return isNaN(v) ? null : v;
   var m = String(v || '').match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
-  if (!m) return null; return new Date(Number(m[3]), Number(m[1]) - 1, Number(m[2]), Number(m[4] || 0), Number(m[5] || 0), Number(m[6] || 0));
+  if (!m) return null; try{ return Utilities.parseDate(m[1] + '/' + m[2] + '/' + m[3] + ' ' + (m[4] || '0') + ':' + (m[5] || '00') + ':' + (m[6] || '00'), tz || DVTZ, 'M/d/yyyy H:mm:ss'); }catch(e){ return null; }
 }
-function dvYmd_(d){ return d ? Utilities.formatDate(d, TZ, 'yyyy-MM-dd') : ''; }
-function dvHm_(d){ if (!d) return ''; var t = Utilities.formatDate(d, TZ, 'HH:mm'); return t === '00:00' ? '' : t; }
+function dvYmd_(d){ return d ? Utilities.formatDate(d, DVTZ, 'yyyy-MM-dd') : ''; }
+function dvHm_(d){ if (!d) return ''; var t = Utilities.formatDate(d, DVTZ, 'HH:mm'); return t === '00:00' ? '' : t; }
 function dvAddDay_(ymd, n){ var p = ymd.split('-'); var d = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]) + n); return Utilities.formatDate(d, TZ, 'yyyy-MM-dd'); }
 function dvNum_(v){ if (v === '' || v == null) return null; var n = Number(String(v).replace(/[^\d.\-]/g, '')); return isNaN(n) || String(v).trim() === '-' ? null : n; }
 function dvHead_(sh){ return sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(function(x){ return String(x).trim(); }); }
@@ -56,7 +59,7 @@ function dvApptCols_(h){ return {id:dvIdx_(h, ['Log ID']), name:dvIdx_(h, ['Name
 function dvApptOut_(r, c){
   var at = dvDate_(r[c.at]), back = c.back >= 0 ? dvDate_(r[c.back]) : null, det = String(r[c.det] || '');
   return {id:String(r[c.id] || ''), name:String(r[c.name] || ''), detail:det, date:dvYmd_(at), time:dvHm_(at),
-    back: back && at && back.getTime() !== at.getTime() ? Utilities.formatDate(back, TZ, 'yyyy-MM-dd HH:mm') : '', bot: det.indexOf('🤖') === 0};
+    back: back && at && back.getTime() !== at.getTime() ? Utilities.formatDate(back, DVTZ, 'yyyy-MM-dd HH:mm') : '', bot: det.indexOf('🤖') === 0};
 }
 
 /* ---------- นัดหมอ ---------- */
@@ -89,8 +92,8 @@ function dvSave_(u, req){
   if (!/^\d{4}-\d{2}-\d{2}$/.test(ymd)) throw new Error('ใส่วันที่นัด');
   if (tm && !/^\d{1,2}:\d{2}$/.test(tm)) throw new Error('เวลาไม่ถูกต้อง');
   if (!req.id && !dvPeople_().some(function(p){ return p.name === name; })) throw new Error('ไม่พบชื่อนี้ในรายชื่อผู้รับบริการของสาขา');
-  var p = ymd.split('-'), hm = (tm || '0:00').split(':'), at = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]), Number(hm[0]), Number(hm[1]));
-  var bk = null; if (req.back){ var mb = String(req.back).match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{1,2}):(\d{2})$/); if (!mb) throw new Error('เวลากลับไม่ถูกต้อง'); bk = new Date(Number(mb[1]), Number(mb[2]) - 1, Number(mb[3]), Number(mb[4]), Number(mb[5])); }
+  var at = dvCell_(ymd, tm);
+  var bk = null; if (req.back){ var mb = String(req.back).match(/^(\d{4}-\d{2}-\d{2})[ T](\d{1,2}:\d{2})$/); if (!mb) throw new Error('เวลากลับไม่ถูกต้อง'); bk = dvCell_(mb[1], mb[2]); }
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
   try{
     var sh = dvSheet_(), h = dvHead_(sh), c = dvApptCols_(h);
@@ -151,8 +154,8 @@ function dvSum_(req){
   if (res){
     try{ meds = rxMeds_({residentId:res.ResidentID}).meds.map(function(m){ return {name:m.name, dose:m.dose, type:m.type, unit:m.unit}; }); }catch(e){}
     var a = table_('ADL_Assessments').rows.filter(function(r){ return r.ResidentID === res.ResidentID; });
-    a.sort(function(x, y){ return (dvDate_(x.AssessDate) || 0) - (dvDate_(y.AssessDate) || 0); });
-    if (a.length){ var l = a[a.length - 1]; adl = {date:dvYmd_(dvDate_(l.AssessDate)), score:l.TotalScore, group:String(l.ADLGroup || ''), by:String(l.AssessedBy || '')}; }
+    a.sort(function(x, y){ return (dvDate_(x.AssessDate, TZ) || 0) - (dvDate_(y.AssessDate, TZ) || 0); });
+    if (a.length){ var l = a[a.length - 1]; adl = {date:Utilities.formatDate(dvDate_(l.AssessDate, TZ) || new Date(0), TZ, 'yyyy-MM-dd'), score:l.TotalScore, group:String(l.ADLGroup || ''), by:String(l.AssessedBy || '')}; }
     var it = table_('Intake').rows.filter(function(r){ return r.ResidentID === res.ResidentID; })[0];
     if (it) intake = {allergy:String(it['ยาที่แพ้'] || ''), noAllergy:String(it['ไม่มีประวัติแพ้ยา']).toUpperCase() === 'TRUE', food:String(it['อาหารที่แพ้'] || ''), disease:[it['โรคประจำตัว'], it['โรคอื่นๆ']].filter(String).join(', '), surgery:String(it['ประวัติผ่าตัด'] || ''), level:String(it['ระดับการรักษา'] || ''), devices:String(it['อุปกรณ์ช่วย'] || '')};
   }
@@ -165,10 +168,10 @@ function dvSum_(req){
     var p0 = from.split('-'), cut = new Date(Number(p0[0]), Number(p0[1]) - 1, Number(p0[2])).getTime();
     var nm = person.name;
     dvTail_(vs, V.t, cut, 20000).forEach(function(r){
-      var d = dvDate_(r[V.t]); if (!d || d.getTime() < cut) return;
+      var d = dvDate_(r[V.t]); if (!d || dvYmd_(d) < from) return;
       if (String(r[V.n]).trim() !== nm && !dvSame_(r[V.n], nm)) return;
       var g = function(k){ return V[k] >= 0 ? dvNum_(r[V[k]]) : null; };
-      var x = {at:Utilities.formatDate(d, TZ, 'yyyy-MM-dd HH:mm'), sys:g('sys'), dia:g('dia'), pr:g('pr'), rr:g('rr'), o2:g('o2'), t:g('tp'), dtx:g('dtx'), win:g('win'), wout:g('wout'),
+      var x = {at:Utilities.formatDate(d, DVTZ, 'yyyy-MM-dd HH:mm'), sys:g('sys'), dia:g('dia'), pr:g('pr'), rr:g('rr'), o2:g('o2'), t:g('tp'), dtx:g('dtx'), win:g('win'), wout:g('wout'),
         by:V.by >= 0 ? String(r[V.by] || '') : '', note:V.note >= 0 ? String(r[V.note] || '').slice(0, 200) : ''};
       if (x.o2 != null && x.o2 > 100) x.o2 = null; if (x.t != null && (x.t < 30 || x.t > 43)) x.t = null;
       vt.rows.push(x);
