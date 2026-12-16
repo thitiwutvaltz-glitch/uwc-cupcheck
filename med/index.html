@@ -464,6 +464,8 @@ function mPrefetch(){ if (WEB) return; const br = BRANCH; if (!br || Date.now() 
   Promise.race([Promise.resolve(window.__meP).catch(()=>{}), new Promise(r=>setTimeout(r, 4000))]).then(()=>mPrefetchGo(br)); }
 function mPrefetchGo(br){
   api('list',{branch:br}).then(r=>{ if (Array.isArray(r.cups)) cSet('L:'+br+':check', {cups:r.cups, staff:r.staff||null}); }).catch(()=>{});
+  /* 16/12/69 Note: ① จัดยาใส่ถ้วย เปิดครั้งแรกค้าง 'กำลังโหลด' 16–27 วิ (หลังบ้านสร้างรายการถ้วยช้า) → โหลดล่วงหน้าตั้งแต่หน้าหลัก กดแล้วขึ้นทันทีจากที่จำไว้ แล้วค่อยอัปเดตเบื้องหลัง */
+  api('list',{mode:'prep', branch:br}).then(r=>{ if (Array.isArray(r.cups)) cSet('L:'+br+':prep', {cups:r.cups, staff:r.staff||null}); }).catch(()=>{});
   api('list',{mode:'receive', branch:br}).then(r=>{ if (Array.isArray(r.cups)) cSet('L:'+br+':receive', {cups:r.cups, staff:r.staff||null}); }).catch(()=>{});
   api('rxResidents',{branch:br}).then(r=>{ if (r.residents) cSet('R:'+br, r.residents); }).catch(()=>{}); }
 async function changeBranch(){ if (busy) return; const nb = await pickBranch(); BRANCH = nb; lsSet('uwc_branch', nb); cups = []; RXR = []; lastErr = ''; view = {screen:'list', tab: PREP?'รอจัด':RECV?'ตรวจแล้ว':'รอตรวจ'}; if (RECV){ NA = lsGet('uwc_na_' + BRANCH); ME = NA || 'เลือกชื่อ'; } loadList(); }
