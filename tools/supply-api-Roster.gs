@@ -409,10 +409,59 @@ function ptParse_(ym, br) {
   return out;
 }
 
+/* 18/12/2569 (Note): เทียบ "บันทึกกายภาพ" (/physio/) กับตารางกายภาพ ย้อน 7 วัน รวมวันนี้ · ไม่ตรงแจ้งที่หน้า home ให้หัวหน้ากายภาพ/แอดมิน เพราะมีผลตอนคิดเงิน
+   ตรง = วันเดียวกัน + คนไข้คนเดียวกัน + ชนิด (PT/OT) + รูปแบบเวลา · คิวที่ งด / วันลา / กลุ่ม ไม่นับ · สำรองนับเมื่อติ๊ก ✓ · บันทึก "ไม่ได้ทำ" ถือว่าครบคิวนั้น
+   วันนี้: คิวที่ยังไม่ถึงเวลา ยังไม่เตือน · เช็คเฉพาะวัน+สาขาที่มีตาราง (Victory ยังไม่มีตาราง) */
+var PT_LOG_T = 'บันทึกกายภาพ';
+var PT_PFX_RE = /^(คุณ|นางสาว|นาง|นาย|น\.ส\.|ด\.ญ\.|ด\.ช\.|mrs?\.?|ms\.?|miss|พระ)\s*/i;
+function ptNm2_(n) { var s = String(n || '').split(' · ')[0].replace(/[\u200b-\u200d\u2060\ufeff]/g, '').replace(/([\u0e48-\u0e4c])([\u0e31\u0e34-\u0e3a\u0e47])/g, '$2$1').replace(/\s+/g, ' ').trim().toLowerCase().replace(PT_PFX_RE, '').trim(); var i = s.indexOf(' '); return i < 0 ? { f: s, l: '' } : { f: s.slice(0, i), l: s.slice(i + 1).replace(/\s+/g, '') }; }
+/* ชื่อพิมพ์สลับตัวอักษร (เช่น เฉลิมเกียรติ/เฉลิมเกีรยติ) ถือว่าคนเดียวกันถ้ายาว ≥ 5 ตัวและใช้ตัวอักษรชุดเดียวกัน */
+function ptSrt_(x) { return x.split('').sort().join(''); }
+function ptSame_(a, b) { return (a.f === b.f || (a.f.length >= 5 && ptSrt_(a.f) === ptSrt_(b.f))) && (!a.l || !b.l || a.l.indexOf(b.l) === 0 || b.l.indexOf(a.l) === 0); }
+function ptFmt_(o, kind) { if (/ประเมิน/.test(kind)) return ''; return o.m >= 60 ? 'Extra (60 นาที)' : o.m >= 30 ? 'Extra (30 นาที)' : /Extra/i.test(kind) ? 'Extra (20 นาที)' : 'Standard'; }
+function ptCheck_(b) {
+  var br = rosBr_(b.br || 'พระราม 3'), days = Math.min(Math.max(+b.days || 7, 1), 31), tz = 'Asia/Bangkok', now = new Date();
+  var today = Utilities.formatDate(now, tz, 'yyyy-MM-dd'), hhmm = Utilities.formatDate(now, tz, 'HH.mm');
+  var from = Utilities.formatDate(new Date(now.getTime() - (days - 1) * 864e5), tz, 'yyyy-MM-dd');
+  var ck = 'ptck:' + br + ':' + days + ':' + today, c = CacheService.getScriptCache(), hit = b.fresh ? null : c.get(ck);
+  if (hit) return JSON.parse(hit);
+  var sch = {}, any = false;
+  ptRows_().rows.forEach(function (x) {
+    var r = x.r; if (r[2] !== br || r[1] < from || r[1] > today) return;
+    var o = ptObj_(r); if (o.s === 'ลา' || o.s === 'กลุ่ม' || o.x === 'งด' || (o.s === 'สำรอง' && o.x !== 'ทำแล้ว') || !o.n) return;
+    any = true; (sch[o.d] = sch[o.d] || []).push({ id: o.id, d: o.d, t: o.t, p: o.p, n: o.n, nm: ptNm2_(o.n), k: o.k, f: ptFmt_(o, r[6]), x: o.x });
+  });
+  var out = { ok: true, show: true, br: br, from: from, to: today, at: Utilities.formatDate(now, tz, 'yyyy-MM-dd HH:mm'), checked: Object.keys(sch).sort(), missing: [], extra: [], diff: [] };
+  if (!any) { out.noSchedule = true; c.put(ck, JSON.stringify(out), 180); return out; }
+  var sh = SpreadsheetApp.openById(PT_USERS_ID).getSheetByName(PT_LOG_T), last = sh.getLastRow(), n0 = Math.max(2, last - 3000);
+  var v = last >= 2 ? sh.getRange(n0, 1, last - n0 + 1, 19).getDisplayValues() : [], logs = {};
+  v.forEach(function (r) {
+    var m = String(r[1]).match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/); if (!m || String(r[3]).trim() !== br) return;
+    var d = m[3] + '-' + ('0' + m[1]).slice(-2) + '-' + ('0' + m[2]).slice(-2); if (!sch[d]) return;
+    (logs[d] = logs[d] || []).push({ id: r[0], d: d, n: String(r[2]).split(' · ')[0].trim(), nm: ptNm2_(r[2]), k: String(r[17]).trim() || 'PT', f: String(r[18]).trim() || 'Standard', at: String(r[16]).slice(-8, -3) });
+  });
+  Object.keys(sch).forEach(function (d) {
+    var L = logs[d] || [], used = {};
+    var pick = function (s, strict) { for (var i = 0; i < L.length; i++) { var l = L[i]; if (used[i] || !ptSame_(s.nm, l.nm)) continue; if (strict && !(l.f === 'ไม่ได้ทำ' || (l.k === s.k && (!s.f || l.f === s.f)))) continue; used[i] = 1; return l; } return null; };
+    var S = sch[d].slice().sort(function (a, b) { return a.t < b.t ? -1 : 1; }), rest = [];
+    S.forEach(function (s) { var l = pick(s, true); if (!l) rest.push(s); });
+    rest.forEach(function (s) {
+      var l = pick(s, false);
+      if (l) out.diff.push({ d: d, t: s.t, p: s.p, n: s.n, want: s.k + ' ' + s.f, got: l.k + ' ' + l.f });
+      else if (!(d === today && s.t > hhmm)) out.missing.push({ d: d, t: s.t, p: s.p, n: s.n, want: s.k + (s.f ? ' ' + s.f : ' ประเมิน') });
+    });
+    L.forEach(function (l, i) { if (!used[i] && l.f !== 'ไม่ได้ทำ') out.extra.push({ d: d, n: l.n, got: l.k + ' ' + l.f, at: l.at }); });
+  });
+  var srt = function (a, b) { return a.d === b.d ? String(a.t || a.at || '').localeCompare(String(b.t || b.at || '')) : (a.d < b.d ? 1 : -1); };
+  out.missing.sort(srt); out.extra.sort(srt); out.diff.sort(srt);
+  try { c.put(ck, JSON.stringify(out), 180); } catch (e) {}
+  return out;
+}
 function pt_(b, who) {
   var t = {}; try { t = tabsOf_(who.sub) || {}; } catch (e) {}
   if (!ptCanView_(who.sub)) return { ok: false, error: 'ตารางกายภาพดูได้เฉพาะนักกายภาพ', code: 'denied' };
   var edit = ptCanEdit_(who.sub);
+  if (b.action === 'rosterPtCheck') return edit ? ptCheck_(b) : { ok: true, show: false };
   if (b.action === 'rosterPt') {
     var ym = rosYm_(b.ym), br = rosBr_(b.br || 'พระราม 3'), D = ptRows_(), list = D.rows.filter(function (x) { return x.r[2] === br && x.r[1].slice(0, 7) === ym; });
     var imported = 0;
