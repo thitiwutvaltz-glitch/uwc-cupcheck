@@ -21,6 +21,7 @@ function doctor_(u, req){
   if (op === 'sum') return dvSum_(req);
   if (op === 'vitals') return dvVitals_(req);
   if (op === 'notrec') return nrAll_(req);   // 16/12/69 เตือน "ยังไม่ได้บันทึก" อยู่ในไฟล์ NotRecorded.gs
+  if (op === 'assess') return assess_(u, req);   // 17/12/69 แบบประเมินมาตรฐาน อยู่ในไฟล์ Assess.gs
   return {ok:false, error:'ไม่รู้จักคำสั่ง ' + op};
 }
 
