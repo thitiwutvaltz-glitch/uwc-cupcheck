@@ -779,22 +779,17 @@ function ptSumPat(all){const ym=ptDate.slice(0,7),[y,mo]=ym.split("-").map(Numbe
   const L=all.filter(x=>x.d.slice(0,7)===ym&&(x.s==="คิว"||x.s==="สำรอง")),P={};
   L.forEach(x=>{const k=uwcNm(x.n),p=P[k]=P[k]||{n:x.n,by:{},d:{},std:0,ex:0,exm:0,dn:0};p.by[x.p]=(p.by[x.p]||0)+1;(p.d[+x.d.slice(8)]=p.d[+x.d.slice(8)]||[]).push(x);
     if(x.x==="ทำแล้ว"){p.dn++;if(ptX(x)){p.ex++;p.exm+=x.m}else p.std++}});
-  const own=p=>Object.keys(p.by).sort((a,b)=>p.by[b]-p.by[a])[0];
-  const groups={};Object.values(P).forEach(p=>{const o=own(p);(groups[o]=groups[o]||[]).push(p)});
-  const COL=["#fde7d3","#d6ecd0","#d4e2fb","#f7d9dc","#efe3fb","#fdf3c4","#d9f2f2"];
   const dw=d=>new Date(Date.UTC(y,mo-1,d)).getUTCDay();
   const cell=(p,d)=>{const A=p.d[d]||[];if(!A.length)return '';return A.sort((a,b)=>a.t.localeCompare(b.t)).map(x=>{const cls=x.x==="งด"?"n":x.x==="ทำแล้ว"?(x.s==="สำรอง"?"c":ptX(x)?"e":"d"):"p";const lab=x.x==="งด"?"✕":x.s==="สำรอง"&&x.x==="ทำแล้ว"?"ช":cls==="e"||(cls==="p"&&ptX(x))?x.m:"";return '<u class="'+cls+'">'+lab+'</u>'}).join("")};
   const A=ptCourseAlerts();let h='';
   if(A.low.length||A.out.length)h+='<div class="ptalert">⚠️ คอร์ส Extra '+(A.low.length?'ใกล้หมด '+A.low.length+' คน ('+A.low.map(c=>esc(c.n)).join(", ")+')':'')+(A.low.length&&A.out.length?' · ':'')+(A.out.length?'หมดแล้ว '+A.out.length+' คน ('+A.out.map(c=>esc(c.n)).join(", ")+')':'')+'</div>';
-  h+='<div class="pth">สรุปรายคนไข้ '+TH[mo-1]+' '+(y+543)+' · '+esc(ptBr)+' · เลื่อนซ้าย-ขวาดูวันที่</div><div class="ptpm"><table><thead><tr><th class="nm">ชื่อ</th>';
+  h+='<div class="pth">สรุปรายคนไข้ '+TH[mo-1]+' '+(y+543)+' · '+esc(ptBr)+' · เรียงชื่อ ก-ฮ · เลื่อนซ้าย-ขวาดูวันที่</div><div class="ptpm"><table><thead><tr><th class="nm">ชื่อ</th>';
   for(let d=1;d<=nd;d++){const ds=ym+"-"+String(d).padStart(2,"0");h+='<th class="'+(dw(d)===0?"sun":"")+(ds===td?" td":"")+'">'+d+'</th>'}
   h+='<th class="sm">Std<br>/'+PT_STD_FREE+'</th><th class="sm">Extra</th><th class="sm">เหลือ<br>คอร์ส</th></tr></thead><tbody>';
-  Object.keys(groups).sort().forEach((g,gi)=>{const c=COL[gi%COL.length];
-    h+='<tr class="gh"><td class="nm" style="background:'+c+'">👤 '+esc(g+ptFP(g))+'</td><td colspan="'+(nd+3)+'" style="background:'+c+'"></td></tr>';
-    groups[g].sort((a,b)=>a.n.localeCompare(b.n,"th")).forEach(p=>{const co=ptCourseOf(p.n);
+  Object.values(P).sort((a,b)=>a.n.localeCompare(b.n,"th")).forEach((p,i)=>{const co=ptCourseOf(p.n),c=i%2?"#f6f9f8":"#fff";
       h+='<tr><td class="nm" style="background:'+c+'"><a href="#" data-pq="'+esc(p.n)+'">'+esc(p.n)+'</a></td>';
       for(let d=1;d<=nd;d++){const ds=ym+"-"+String(d).padStart(2,"0");h+='<td class="'+(dw(d)===0?"sun":"")+(ds===td?" td":"")+'">'+cell(p,d)+'</td>'}
-      h+='<td class="sm'+(p.std>PT_STD_FREE?" out":"")+'">'+p.std+'</td><td class="sm">'+(p.exm?ptHM(p.exm):"")+'</td><td class="sm '+(co?(co.left<=0?"out":co.left<=PT_LOW?"low":"ok"):"")+'">'+(co?(co.left<=0?"หมด":ptHM(co.left)):"-")+'</td></tr>'})});
+      h+='<td class="sm'+(p.std>PT_STD_FREE?" out":"")+'">'+p.std+'</td><td class="sm">'+(p.exm?ptHM(p.exm):"")+'</td><td class="sm '+(co?(co.left<=0?"out":co.left<=PT_LOW?"low":"ok"):"")+'">'+(co?(co.left<=0?"หมด":ptHM(co.left)):"-")+'</td></tr>'});
   h+='</tbody></table></div>';
   h+='<div class="ptleg"><u class="d"></u> ทำแล้ว <u class="e">30</u> Extra (เลข = นาที) <u class="c">ช</u> ชดเชย <u class="n">✕</u> งด <u class="p"></u> นัดไว้ ยังไม่ติ๊ก · ช่องดำ = อาทิตย์ · Std = Standard 20′ ที่ทำแล้วเดือนนี้ (แถม '+PT_STD_FREE+' ครั้ง/รอบบิล) · แตะชื่อ = ดูรายคน</div>';
   h+=ptCourseTable();return h}
