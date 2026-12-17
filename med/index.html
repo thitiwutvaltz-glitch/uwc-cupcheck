@@ -399,10 +399,32 @@ async function moBranch(){ if (busy) return; const nb = await pickBranch(); if (
 function moreHome(){ WCUR = ''; if (!WVM) WVM = cGet('WVM'); const adm = (WVM||{}).admin;
   $('app').innerHTML = head('☰ เพิ่มเติม', BTH()) + `<div class="wvg">สาขา</div><button class="wvb" onclick="moBranch()">📍 เปลี่ยนสาขา · ตอนนี้ ${esc(BTH())}<span>›</span></button>`
     + `<div class="wvg">ดูข้อมูล</div><button class="wvb" onclick="openViews()">📊 ยาใกล้หมด · ยอดไม่ตรง · กลับจาก รพ. · ADL · อื่นๆ<span>›</span></button>`
+    + (adm ? `<div class="wvg">🕘 ประวัติ (แอดมิน)</div><button class="wvb" onclick="elList({})">🕘 ประวัติการแก้ไข · ทุกระบบ ทุกสาขา<span>›</span></button>` : '')
     + (adm ? `<div class="wvg">⚙️ ตั้งค่า (แอดมิน · แก้ไขได้)</div>` + Object.keys(AS_T).map(t=>`<button class="wvb" onclick="asOpen('${t}')">${esc(AS_T[t])}<span>›</span></button>`).join('') : '')
     + `<div class="wvg">ช่วยเหลือ</div><button class="wvb" onclick="showGuide()">📖 คู่มือการใช้งาน<span>›</span></button>`
     + `<i data-morehome hidden></i><p class="meta" style="margin:14px 16px">รุ่น 16/12 นัดพบแพทย์ · บันทึกทันที · แถบล่าง · งานพยาบาล · พิมพ์ MedSheet${camTag()}</p>` + navMark('more');
   if (!WVM) api('webView',{view:'menu'}).then(r=>{ WVM = r; cSet('WVM', r); if (r.admin && document.querySelector('#app [data-morehome]')) moreHome(); }).catch(()=>{}); }
+/* ---------- 🕘 ประวัติการแก้ไข (แอดมิน · 17/12/69) ใครบันทึก/แก้/ลบอะไร เมื่อไร · ระบบยา + หัตถการ กายภาพ เบิกของ ตารางเวร ---------- */
+let EL = {days:7, sys:'', resident:'', who:'', back:'moreHome()', d:null, q:''};
+const EL_TH = {adjust:'ปรับยอดสต็อก', airAdd:'บันทึกล้างแอร์', chgAdd:'เพิ่มค่าใช้จ่ายคนไข้', chgBill:'คิดเงินค่าใช้จ่าย', billMark:'ทำเครื่องหมายออกบิล', count:'นับสต็อก', courseRenewed:'ต่อคอร์ส', delItem:'ลบรายการ', editItem:'แก้รายการ', editLog:'แก้บันทึก', itemAdd:'เพิ่มของใหม่', itemSet:'แก้ข้อมูลของ', multi:'เบิกหลายคน', receive:'รับของเข้า', repAdd:'แจ้งซ่อม', repSet:'อัปเดตงานซ่อม', reqReport:'ขอรายงาน', saveCourse:'บันทึกคอร์ส', saveDocPatient:'บันทึกหมอตรวจ', saveDocRound:'บันทึกรอบหมอ', saveGroup:'บันทึกกลุ่ม', saveIncident:'บันทึกเหตุการณ์', saveLog:'บันทึกกายภาพ', savePlan:'บันทึกแผน', saveRound:'บันทึกรอบหัตถการ', saveShift:'บันทึกเวร', saveVisit:'บันทึกหัตถการ', setPrice:'แก้ราคา', setPrices:'แก้ราคา', setUser:'แก้สิทธิ์ผู้ใช้', trNew:'ขอของส่วนกลาง', trPay:'จ่ายของส่วนกลาง', trPhoto:'รูปใบส่งของ', trRecv:'รับของส่วนกลาง', updIncident:'แก้เหตุการณ์', withdraw:'เบิกของ', save:'แก้ตารางเวร', add:'เพิ่มคนในตารางเวร', med:'แก้ตารางจัดยา'};
+const EL_SYS = ['ยา','หัตถการ','กายภาพ','เบิกของ','ตารางเวร'], EL_IC = {'ยา':'💊','หัตถการ':'🩺','กายภาพ':'🦵','เบิกของ':'📦','ตารางเวร':'🗓️'};
+async function elList(o){ WCUR = ''; if (o){ EL = Object.assign({days:7, sys:'', resident:'', who:'', back:'moreHome()', q:''}, o); } EL.d = null; loading('กำลังโหลดประวัติ…'); const ng = NAVGEN, t0 = Date.now();
+  try{ const r = await api('doctor', {op:'elog', days:EL.days, sys:EL.sys, resident:EL.resident, who:EL.who}); if (ng!==NAVGEN) return; EL.d = r; EL.ms = Date.now() - t0; lastErr = ''; }catch(e){ if (ng!==NAVGEN) return; lastErr = e.message; EL.d = {rows:[], warn:[]}; }
+  elRender(); window.scrollTo(0,0); }
+function elDet(s){ try{ const o = JSON.parse(s); return Object.keys(o).filter(k=>o[k]!=='' && o[k]!=null).map(k=>`${k}: ${o[k]}`).join(' · '); }catch(e){ return s; } }
+function elRender(){ const D = EL.d || {rows:[]}, q = EL.q.trim().toLowerCase();
+  const R = D.rows.filter(x => !q || (x.who + ' ' + x.what + ' ' + x.patient + ' ' + x.detail).toLowerCase().includes(q));
+  const day = {}; R.forEach(x => (day[x.at.slice(0,10)] = day[x.at.slice(0,10)] || []).push(x));
+  const chip = (on, t, js) => `<button class="chip${on?' on':''}" onclick="${js}">${t}</button>`;
+  $('app').innerHTML = vHead('🕘 ประวัติการแก้ไข', EL.resident ? esc(EL.resident) : 'ทุกระบบ · ทุกสาขา', EL.back) + errBox()
+    + `<div class="sec"><div class="rxf" style="margin:0">${[1,7,30,90].map(d=>chip(EL.days===d, d===1?'วันนี้':d+' วัน', `EL.days=${d};elList()`)).join('')}</div>`
+    + `<div class="rxf" style="margin:8px 0 0">${chip(!EL.sys,'ทุกระบบ',"EL.sys='';elList()")}${EL_SYS.map(s=>chip(EL.sys===s, EL_IC[s]+' '+s, `EL.sys='${s}';elList()`)).join('')}</div>`
+    + `<div class="rxs" style="margin:8px 0 0;padding:0"><input placeholder="🔍 ค้นชื่อพนักงาน คนไข้ หรือคำสั่ง" value="${esc(EL.q)}" oninput="EL.q=this.value;elRender();const i=document.querySelector('.rxs input');i.focus();i.setSelectionRange(i.value.length,i.value.length)"></div>`
+    + `<p class="meta" style="margin:8px 0 0">${R.length} ครั้ง${D.n > D.rows.length ? ` (แสดงล่าสุด ${D.rows.length} จาก ${D.n})` : ''}${EL.ms ? ' · ' + (EL.ms/1000).toFixed(1) + ' วิ' : ''}</p>${(D.warn||[]).map(w=>`<p class="meta" style="color:#b3261e;margin:4px 0 0">⚠️ ${esc(w)}</p>`).join('')}</div>`
+    + Object.keys(day).map(d => `<div class="wvg">${vDay(d)} · ${day[d].length} ครั้ง</div>` + day[d].map(x => `<div class="sec" style="padding:10px 14px;margin-top:6px"><div style="display:flex;gap:8px"><b style="flex:1">${EL_IC[x.sys]||'•'} ${esc(EL_TH[x.what]||x.what)}</b><span class="meta">${esc(x.at.slice(11))}</span></div>`
+      + `<div class="meta">${esc(x.who||'-')}${x.branch?' · '+esc(x.branch):''}${x.patient?' · '+esc(x.patient):''}${x.ref?' · '+esc(x.ref):''}</div>${x.detail?`<div style="font-size:13px;color:#42524c;margin-top:4px;word-break:break-word">${esc(elDet(x.detail))}</div>`:''}</div>`).join('')).join('')
+    + (R.length ? '' : '<p class="meta" style="text-align:center;padding:20px">ไม่มีประวัติในช่วงนี้</p>')
+    + `<p class="meta" style="margin:14px 16px">ระบบยาเริ่มเก็บ 17/12/69 (ไม่รวมงานถ้วยยาประจำวัน) · ระบบอื่นมาจากบันทึกเดิมของแต่ละระบบ · สิ่งที่ทำใน AppSheet โดยตรงไม่อยู่ในนี้</p>`; }
 /* ---------- 0 · คู่มือการใช้งาน ---------- */
 function showGuide(){
   const g = (icon, title, who, steps, tips) => `<div class="sec"><h2 style="margin:0 0 2px">${icon} ${title}</h2><p class="meta" style="margin:0 0 8px">${who}</p><ol style="margin:0;padding-left:20px;line-height:1.7">${steps.map(x=>`<li>${x}</li>`).join('')}</ol>${tips?`<div class="meta" style="margin-top:8px;background:#f6f8fb;border-radius:10px;padding:8px 10px;line-height:1.6">${tips}</div>`:''}</div>`;
@@ -1506,6 +1528,7 @@ function nfRenderRes(){ const w = nfw, r = w.res, s = r.status, a = s.adl;
     + `<div class="sec"><h2>ADL (ประเมินทุก 90 วัน)</h2>${a.last ? `<div class="nm">${esc(a.score)} คะแนน · ${esc(a.group)}</div><div class="meta">ล่าสุด ${vDay(a.last)} · ครบรอบ ${vDay(a.due)}</div>` : ''}<span class="pill ${nfAdlTone(a.status)}">${esc(a.status)}</span><button class="btn main" style="margin-top:10px" onclick="nfAdl()">📝 ประเมิน ADL</button>`
     + ((r.adlHist||[]).length ? `<table style="margin-top:10px"><tr><th>วันที่</th><th>คะแนน</th><th>เหตุผล · ผู้ประเมิน</th></tr>${r.adlHist.map(h=>`<tr><td>${vDay(h.date)}</td><td class="n">${esc(h.score)}</td><td style="font-size:13px">${esc(h.reason)}<br>${esc(h.by)}</td></tr>`).join('')}</table>` : '') + `</div>`
     + paSecHtml(w)
+    + ((WVM || (WVM = cGet('WVM')) || (api('webView',{view:'menu'}).then(r=>{ WVM = r; cSet('WVM', r); }).catch(()=>{}), {})).admin ? `<div class="sec"><button class="btn ghost" onclick="elList({resident:nfw.res.name, back:'nfRenderRes()'})">🕘 ประวัติการแก้ไขของคนนี้</button></div>` : '')
     + `<div class="sec"><h2>แฟ้มผู้รับบริการ</h2>${['A','B','C','D'].map(k=>row(esc(NF_SECT[k]), s[k], b('แก้ไข', `nfSec('${k}')`))).join('')}<p class="meta" style="margin:8px 0 0">ญาติผู้ติดต่อ ${s.rel} คน · เพิ่ม/แก้ญาติ: ดูข้อมูล › ⚙️ ข้อมูลญาติ (แอดมิน)</p></div>`
     + nfFeedHtml(r)
     + (r.admin ? `<div class="sec"><h2>🔒 ข้อมูลส่วนตัว (แอดมิน)</h2><p class="meta" style="margin:0 0 8px">เลขบัตร ที่อยู่ รูปถ่าย สำเนาบัตร ลายเซ็นและไฟล์สแกนใบยินยอม</p><button class="btn sec2" onclick="nfPriv()">🔒 ดู / แก้ข้อมูลส่วนตัว</button></div>` : '')
