@@ -1236,9 +1236,13 @@ function openBill(force){
     .then(([b, p]) => {
       if (SUB !== 'bill' || STORE !== st) return;
       const lines = b.lines.slice();
-      if (p && !p.err) (p.rows || []).forEach(r => { const key = 'proc:' + r.id; if (b.procDone && b.procDone[key]) return; const f = r.fee === '' ? 0 : Number(r.fee)||0;
-        lines.push({key, src:'proc', patient: nameOf(r.patient), day: r.date, kind:'หัตถการ', text: r.item + (Number(r.qty) > 1 ? ' ' + r.qty + ' ครั้ง' : ''), amount: f, from: 'หัตถการ · ' + (r.nurse||'') + (r.fee === '' ? ' · ยังไม่มีราคา' : ''), check: r.fee === '', proc: 1}); });
-      BILL = {store: st, from: b.from, lines, warn: (b.warn||[]).concat(p && p.err ? ['หัตถการ: ' + p.err] : []), ms: Date.now() - t0, procN: p && !p.err ? (p.rows||[]).length : 0};
+      /* หัตถการ: รวมต่อคนต่อรายการ (ข้ามรายการที่ไม่คิดเงิน) · คีย์ของทุกครั้งเก็บไว้ใน keys */
+      const pg = {};
+      if (p && !p.err) (p.rows || []).forEach(r => { const key = 'proc:' + r.id; if (b.procDone && b.procDone[key]) return; const unp = r.fee === '', f = unp ? 0 : Number(r.fee)||0; if (!unp && !(f > 0)) return;
+        const nm = nameOf(r.patient), gk = 'procg:' + nm + '|' + r.item; const g = pg[gk] || (pg[gk] = {key: gk, keys: [], src:'proc', patient: nm, day: r.date, d0: r.date, kind:'หัตถการ', item: r.item, n: 0, amount: 0, check: false, proc: 1});
+        g.keys.push(key); g.n += Number(r.qty) || 1; g.amount += f; if (unp) g.check = true; if (r.date > g.day) g.day = r.date; if (r.date < g.d0) g.d0 = r.date; });
+      Object.values(pg).forEach(g => { g.text = g.item + ' ' + g.n + ' ครั้ง'; g.dayText = g.d0 === g.day ? bDay(g.day) : bDay(g.d0) + ' - ' + bDay(g.day); g.from = 'หัตถการ ' + g.keys.length + ' ครั้ง ' + thDate(g.d0) + (g.d0 === g.day ? '' : ' - ' + thDate(g.day)) + (g.check ? ' · บางครั้งยังไม่มีราคา' : ''); lines.push(g); });
+      BILL = {store: st, from: b.from, lines, warn: (b.warn||[]).concat(p && p.err ? ['หัตถการ: ' + p.err] : []), ms: Date.now() - t0, procN: Object.keys(pg).length};
       lines.forEach(l => { if (!(l.key in BSEL)) BSEL[l.key] = !l.proc; });
       drawBill();
     }).catch(failBox('รอเรียกเก็บ', 'openBill(1)'));
@@ -1278,15 +1282,15 @@ function bText(p){
   const L = p.lines.filter(l => BSEL[l.key]), out = [], car = {};
   L.forEach(l => { if (l.kind === 'รถ'){ const k = l.text + '|' + bAmt(l); (car[k] = car[k] || {t: l.text, a: bAmt(l), d: []}).d.push(bDay(l.day)); } });
   Object.values(car).forEach(c => out.push(`${c.t} วันที่ ${c.d.join(', ')}${c.d.length>1?` (${baht(c.a)}×${c.d.length})`:''} (${c.a*c.d.length})`));
-  L.filter(l => l.kind !== 'รถ').forEach(l => out.push(`${l.text} วันที่ ${bDay(l.day)} (${bAmt(l)})`));
+  L.filter(l => l.kind !== 'รถ').forEach(l => out.push(`${l.text} วันที่ ${l.dayText || bDay(l.day)} (${bAmt(l)})`));
   return out.join('\n');
 }
 function bCopy(){ const t = ($('btxt')||{}).textContent || ''; (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(()=>toast('คัดลอกแล้ว นำไปวางใน "รายการอื่นๆ" ของบิล'), ()=>{ const r = document.createRange(); r.selectNode($('btxt')); getSelection().removeAllRanges(); getSelection().addRange(r); toast('เลือกข้อความแล้ว กดคัดลอกได้เลย'); }); }
 async function bMark(btn){
   const p = bPeople().find(x => x.name === BP); if (!p) return;
-  const items = p.lines.filter(l => BSEL[l.key]).map(l => ({key: l.key, patient: p.name, text: l.text + ' ' + bDay(l.day), amount: bAmt(l)}));
+  const items = []; p.lines.filter(l => BSEL[l.key]).forEach(l => (l.keys || [l.key]).forEach((k, i) => items.push({key: k, patient: p.name, text: l.text + ' ' + (l.dayText || bDay(l.day)), amount: i ? 0 : bAmt(l)})));
   busy(btn, true);
-  try{ const r = await api('billMark', {store: STORE, items, billNo: BNO}); toast(`บันทึกออกบิลแล้ว ${r.n} รายการ`); const ks = {}; items.forEach(x => ks[x.key] = 1); BILL.lines = BILL.lines.filter(l => !ks[l.key]); BNO = ''; BP = ''; drawBill(); }
+  try{ const r = await api('billMark', {store: STORE, items, billNo: BNO}); toast(`บันทึกออกบิลแล้ว ${r.n} รายการ`); const ks = {}; items.forEach(x => ks[x.key] = 1); BILL.lines = BILL.lines.filter(l => !(l.keys || [l.key]).some(k => ks[k])); BNO = ''; BP = ''; drawBill(); }
   catch(e){ busy(btn, false); toast(e.message); }
 }
 
