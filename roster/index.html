@@ -703,9 +703,10 @@ async function start(){
       return liff.login({redirectUri:location.origin+location.pathname});
     }
     uwcTabsPaint();
+    if(localStorage.getItem("pt_open")==="1"){$("ptTab").hidden=false;const go=()=>{if(typeof ptOpen==="function"){if(!document.body.classList.contains("ptmode"))ptOpen()}else setTimeout(go,30)};go()}
     const t0=Date.now(),iv=setInterval(()=>{const m=document.querySelector("#grid .msg");if(m)m.textContent="กำลังโหลดตารางเวร… "+Math.round((Date.now()-t0)/1000)+" วิ";else clearInterval(iv)},1000);
     google.script.run.withSuccessHandler(d=>{clearInterval(iv);ALL=d||{};ALL.rn=ALL.rn||{};ALL.na=ALL.na||{};ALL.med=ALL.med||{};DATA=ALL[grp];
-        $("sumBtn").hidden=false;$("edBtn").hidden=!ME.canEdit;$("ptTab").hidden=!ME.pt;if(ME.pt&&localStorage.getItem("pt_open")==="1")setTimeout(()=>ptOpen(),0);$("roTag").hidden=ME.canEdit;$("grid").innerHTML="";render()})
+        $("sumBtn").hidden=false;$("edBtn").hidden=!ME.canEdit;$("ptTab").hidden=!ME.pt;if(ME.pt&&localStorage.getItem("pt_open")==="1"&&!document.body.classList.contains("ptmode"))setTimeout(()=>ptOpen(),0);$("roTag").hidden=ME.canEdit;$("grid").innerHTML="";render()})
       .withFailureHandler(e=>{clearInterval(iv);if(e&&e.code==="denied")return fullMsg("🔒 บัญชีนี้ยังไม่มีสิทธิ์ดูตารางเวร<br>ให้แอดมินเพิ่มสิทธิ์ในระบบใดระบบหนึ่งก่อน");fullMsg("⚠️ "+esc(e&&e.message||e),true)}).getRoster();
   }catch(e){fullMsg("⚠️ "+esc(e.message||e),true)}
 }
@@ -728,12 +729,28 @@ function ptClose(){document.body.classList.remove("ptmode");$("ptv").hidden=true
 document.getElementById("tabs").addEventListener("click",e=>{const b=e.target.closest("button[data-g]");if(!b)return;
   if(b.dataset.g==="pt"){e.stopPropagation();ptOpen();return}
   if(document.body.classList.contains("ptmode")){ptClose();render()}},true);
+/* เปิดเร็ว (17/12/2569 Note): จำข้อมูลล่าสุดในเครื่อง แสดงทันที แล้วโหลดใหม่เบื้องหลัง · โหลดหลายเดือนพร้อมกัน */
+function ptCacheSave(){try{const br=ptBr,o={t:Date.now(),M:{},S:PTS[br],C:PTC[br],R:PTR[br],e:!!ME.ptEdit};Object.keys(PT).forEach(k=>{if(k.indexOf(br+"|")===0)o.M[k]=PT[k]});
+  const ks=Object.keys(o.M).sort().reverse();ks.slice(3).forEach(k=>delete o.M[k]);localStorage.setItem("pt_c_"+br,JSON.stringify(o))}catch(e){try{localStorage.removeItem("pt_c_"+ptBr)}catch(e2){}}}
+function ptCacheLoad(br){try{const o=JSON.parse(localStorage.getItem("pt_c_"+br)||"null");if(!o||Date.now()-o.t>3*864e5)return false;let n=0;
+  Object.keys(o.M).forEach(k=>{if(!PT[k]){PT[k]=o.M[k];n++}});if(o.S&&!PTS[br])PTS[br]=o.S;if(o.C&&!PTC[br])PTC[br]=o.C;if(o.R&&!PTR[br]){PTR[br]=o.R;PTR["_m"+br]=null}if(!("ptEdit" in ME))ME.ptEdit=o.e;return n>0}catch(e){return false}}
+function ptBusy(){return !!(document.querySelector(".ptw td.ed")||document.querySelector(".ptshare")||$("ptSheet").classList.contains("open"))}
+let ptLoading=0;
 async function ptLoad(force){
-  const yms=[...new Set(ptWeek(ptDate).concat([ptDate,ptPrevYm(ptDate)+"-01"]).map(x=>x.slice(0,7)))],need=yms.filter(m=>force||!PT[ptBr+"|"+m]);
-  if(need.length){if(!Object.keys(PT).length)$("ptv").innerHTML='<div class="ptempty">กำลังโหลดตารางกายภาพ… (ครั้งแรกของเดือนจะดึงจากชีตเดิม อาจนานสักครู่)</div>';
-    try{for(const m of need){const j=await api("rosterPt",{ym:m,br:ptBr});PT[ptBr+"|"+m]=j.list||[];if(j.staff)PTS[ptBr]=j.staff;if(j.course)PTC[ptBr]=j.course;if(j.rounds){PTR[ptBr]=j.rounds;PTR["_m"+ptBr]=null}ME.ptEdit=!!j.canEdit;if(j.imported)toast("ดึงจากชีตเดิมแล้ว "+j.imported+" รายการ")}}
-    catch(e){$("ptv").innerHTML='<div class="ptempty">⚠️ '+esc(e.message||e)+'<br><button onclick="ptLoad(true)" style="margin-top:10px">ลองใหม่</button></div>';return}}
-  ptRender()}
+  const yms=[...new Set(ptWeek(ptDate).concat([ptDate,ptPrevYm(ptDate)+"-01"]).map(x=>x.slice(0,7)))];
+  let need=yms.filter(m=>force||!PT[ptBr+"|"+m]),fresh=need.slice();
+  if(need.length&&!force&&ptCacheLoad(ptBr)){need=yms.filter(m=>!PT[ptBr+"|"+m]);if(!need.length){ptRender();ptNote("🔄 กำลังอัปเดต…")}}
+  if(need.length&&!Object.keys(PT).some(k=>k.indexOf(ptBr+"|")===0))$("ptv").innerHTML='<div class="ptempty">กำลังโหลดตารางกายภาพ… (ครั้งแรกของเดือนจะดึงจากชีตเดิม อาจนานสักครู่)</div>';
+  if(!fresh.length)return ptRender();
+  const my=++ptLoading,br=ptBr;
+  try{const R=await Promise.all(fresh.map(m=>api("rosterPt",{ym:m,br})));if(my!==ptLoading||br!==ptBr)return;
+    R.forEach((j,i)=>{PT[br+"|"+fresh[i]]=j.list||[];if(j.staff)PTS[br]=j.staff;if(j.course)PTC[br]=j.course;if(j.rounds){PTR[br]=j.rounds;PTR["_m"+br]=null}ME.ptEdit=!!j.canEdit;if(j.imported)toast("ดึงจากชีตเดิมแล้ว "+j.imported+" รายการ")});
+    ptCacheSave()}
+  catch(e){if(my!==ptLoading)return;if(!need.length){ptNote("⚠️ อัปเดตไม่สำเร็จ แสดงข้อมูลล่าสุดในเครื่อง",1);return}
+    $("ptv").innerHTML='<div class="ptempty">⚠️ '+esc(e.message||e)+'<br><button onclick="ptLoad(true)" style="margin-top:10px">ลองใหม่</button></div>';return}
+  if(ptBusy()){const w=setInterval(()=>{if(!ptBusy()){clearInterval(w);ptRender()}},800)}else ptRender()}
+function ptNote(t,keep){let n=$("ptNote");if(!n){n=document.createElement("div");n.id="ptNote";n.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:14px;background:#0e6b62;color:#fff;border-radius:16px;padding:5px 12px;font-size:12px;z-index:15;opacity:.92";document.body.appendChild(n)}
+  n.textContent=t;n.hidden=false;clearTimeout(n._t);n._t=setTimeout(()=>{n.hidden=true},keep?5000:2500)}
 function ptAll(){let a=[];Object.keys(PT).forEach(k=>{if(k.indexOf(ptBr+"|")===0)a=a.concat(PT[k])});return a}
 function ptX(x){return !!(x.e||x.m>20)}
 /* Standard 20′ แถม 12 ครั้ง/รอบบิล (นับ 1–สิ้นเดือน): นับคิว/สำรองที่ไม่ใช่ Extra ที่ติ๊กทำแล้ว */
