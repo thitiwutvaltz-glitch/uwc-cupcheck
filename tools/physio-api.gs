@@ -18,7 +18,7 @@ var FOLDERS = {
 };
 var USERS = 'Web_Users', AUDIT = 'Web_Log';
 var KINDS = ['PT', 'OT'];
-var FMTS = ['Standard', 'Extra (30 นาที)', 'Extra (60 นาที)', 'ไม่ได้ทำ'];
+var FMTS = ['Standard', 'Extra (20 นาที)', 'Extra (30 นาที)', 'Extra (60 นาที)', 'ไม่ได้ทำ'];
 var ROLES = ['นักกายภาพ', 'หัวหน้า', 'แอดมิน', 'CS'];
 // CS (ฝ่ายบริการลูกค้า) ใช้ได้เฉพาะบิลและราคา ไม่เห็นข้อมูลผู้ป่วยหรือบันทึกกายภาพอื่น
 var CS_OK = { billing: 1, prices: 1 };
@@ -742,7 +742,10 @@ function staff_(b, u) {
  * อ่าน/แก้แท็บ ราคากายภาพ (จ่ายทีม + ราคาลูกค้าเดิม) และ ราคาเก็บลูกค้า (กติกาคิดลูกค้า) ชุดเดียวกับที่แอปเดิมและแท็บ สรุปคิดค่ากายภาพ ใช้
  * แก้ได้เฉพาะช่องตัวเลขที่ไม่ใช่สูตร (ช่องสูตร เช่น ราคาต่อครั้ง Extra ที่คำนวณจากแพ็กเกจ 12 ชม. คงไว้) ไม่เพิ่ม/ลบแถว */
 var PRICE_T = 'ราคากายภาพ', CUST_T = 'ราคาเก็บลูกค้า';
-var BILL_FMTS = ['Standard', 'Extra (30 นาที)', 'Extra (60 นาที)'];
+var BILL_FMTS = ['Standard', 'Extra (20 นาที)', 'Extra (30 นาที)', 'Extra (60 นาที)'];
+/* Extra (20 นาที) เพิ่ม 18/12/2569 (Note) · ถ้าแท็บราคายังไม่มีแถวนี้ ใช้ 1/3 ของ Extra (60 นาที) */
+var EX20 = 'Extra (20 นาที)';
+function px20_(m, pre) { var k = (pre || '') + EX20; return k in m ? m[k] : (m[(pre || '') + 'Extra (60 นาที)'] || 0) / 3; }
 function priceGrid_(name, cols) {
   var sh = ss_().getSheetByName(name); if (!sh) throw new Error('ไม่พบแท็บ ' + name);
   var n = sh.getLastRow(), w = Math.max(sh.getLastColumn(), cols);
@@ -830,16 +833,16 @@ function billing_(b, u) {
   });
   var list = Object.keys(by).map(function (k) {
     var p = by[k], n = function (kd, fm) { return p.c[kd + '|' + fm] || 0; };
-    var std = n('PT', 'Standard') + n('OT', 'Standard'), x30 = n('PT', 'Extra (30 นาที)') + n('OT', 'Extra (30 นาที)'), x60 = n('PT', 'Extra (60 นาที)') + n('OT', 'Extra (60 นาที)');
-    var pay = std * (P.pay['Standard'] || 0) + x30 * (P.pay['Extra (30 นาที)'] || 0) + x60 * (P.pay['Extra (60 นาที)'] || 0);
+    var x20 = n('PT', EX20) + n('OT', EX20), std = n('PT', 'Standard') + n('OT', 'Standard'), x30 = n('PT', 'Extra (30 นาที)') + n('OT', 'Extra (30 นาที)'), x60 = n('PT', 'Extra (60 นาที)') + n('OT', 'Extra (60 นาที)');
+    var pay = std * (P.pay['Standard'] || 0) + x20 * px20_(P.pay) + x30 * (P.pay['Extra (30 นาที)'] || 0) + x60 * (P.pay['Extra (60 นาที)'] || 0);
     var stdOver = Math.max(0, std - (R.free || 0)), stdCharge = stdOver * (R.over || 0);
-    var hours = x30 * 0.5 + x60, pack = !!R.packH && hours >= R.packH, exCharge = 0;
+    var hours = round2_(x20 / 3 + x30 * 0.5 + x60), pack = !!R.packH && hours >= R.packH, exCharge = 0;
     if (pack) exCharge = hours * (R.packRate || 0);
-    else KINDS.forEach(function (kd) { BILL_FMTS.slice(1).forEach(function (fm) { exCharge += n(kd, fm) * (P.cust[kd + '|' + fm] || 0); }); });
-    var old = std * (P.old['Standard'] || 0) + x30 * (P.old['Extra (30 นาที)'] || 0) + x60 * (P.old['Extra (60 นาที)'] || 0);
+    else KINDS.forEach(function (kd) { BILL_FMTS.slice(1).forEach(function (fm) { exCharge += n(kd, fm) * (fm === EX20 ? px20_(P.cust, kd + '|') : (P.cust[kd + '|' + fm] || 0)); }); });
+    var old = std * (P.old['Standard'] || 0) + x20 * px20_(P.old) + x30 * (P.old['Extra (30 นาที)'] || 0) + x60 * (P.old['Extra (60 นาที)'] || 0);
     var w3 = Object.keys(p.wk).reduce(function (a, w) { return a + Math.max(0, p.wk[w] - 3); }, 0);
     return { key: p.key, branch: p.branch, total: p.total, other: p.other,
-      ptS: n('PT', 'Standard'), pt30: n('PT', 'Extra (30 นาที)'), pt60: n('PT', 'Extra (60 นาที)'),
+      ptS: n('PT', 'Standard'), pt20: n('PT', EX20), ot20: n('OT', EX20), pt30: n('PT', 'Extra (30 นาที)'), pt60: n('PT', 'Extra (60 นาที)'),
       otS: n('OT', 'Standard'), ot30: n('OT', 'Extra (30 นาที)'), ot60: n('OT', 'Extra (60 นาที)'),
       pay: round2_(pay), stdOver: stdOver, stdCharge: round2_(stdCharge), hours: hours, pack: pack, exCharge: round2_(exCharge),
       charge: round2_(stdCharge + exCharge), chargeOld: round2_(old), over3w: w3 };
