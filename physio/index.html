@@ -202,9 +202,15 @@ const addDays = (ymd, n) => { const [y,m,d] = ymd.split('-').map(Number); return
 let ME = null, BRANCH = '', DATA = null, TAB = 'home', Q = '';
 let PCACHE = {};   // ข้อมูลผู้ป่วยรายคน (เก็บในหน้า)
 
+/* 17/12/69 อ่านข้อมูล (หน้าแรก/คนไข้/รายการ) ถ้าระบบ Google ไม่ตอบใน 40 วินาที ให้หยุดรอ แล้วขึ้นปุ่มลองใหม่ (เดิมหมุนไม่มีที่สิ้นสุด) · งานบันทึกไม่ตัด */
+const API_READ = {me:1, boot:1, patient:1, groups:1, courses:1, logs:1, reports:1, users:1, staff:1, billing:1, prices:1, warmBranch:1};
 async function api(action, data){
   await freshToken();
-  const r = await fetch(C.PROXY || C.API_URL, {method:'POST', body: JSON.stringify(Object.assign({action, idToken: liff.getIDToken()}, data||{}))});
+  const ac = API_READ[action] && window.AbortController ? new AbortController() : null, tm = ac ? setTimeout(() => ac.abort(), 40000) : 0;
+  let r;
+  try{ r = await fetch(C.PROXY || C.API_URL, {method:'POST', body: JSON.stringify(Object.assign({action, idToken: liff.getIDToken()}, data||{})), signal: ac ? ac.signal : undefined}); }
+  catch(e){ clearTimeout(tm); throw new Error(ac && ac.signal.aborted ? 'ระบบ Google ตอบช้าเกินไป (เกิน 40 วินาที) กด "ลองใหม่" อีกครั้ง' : 'เชื่อมต่อระบบไม่ได้ ตรวจสัญญาณเน็ตแล้วลองใหม่'); }
+  clearTimeout(tm);
   let j; try{ j = await r.json(); }catch(e){ throw new Error('เชื่อมต่อระบบไม่ได้ ลองใหม่อีกครั้ง'); }
   if (!j.ok){ if (j.code === 'pending'){ lsSet(meKey(), null); dropBoot(); } throw new Error(j.error || 'ระบบขัดข้อง'); }
   return j;
@@ -239,6 +245,11 @@ async function freshToken(){
 }
 function meKey(){ let s=''; try{ s = (liff.getDecodedIDToken()||{}).sub || ''; }catch(e){} return 'uwc_physio_me_' + s; }
 function loading(t){ $('app').innerHTML = `<div class="center"><div class="spin"></div>${t||'กำลังโหลด…'}</div>`; }
+/* 17/12/69 รอนานเกิน 8 วินาที: บอกว่ายังรอระบบอยู่ + ปุ่มลองใหม่ */
+function slowNote(id){ const t0 = Date.now(); const tick = () => { const el = $(id); if (!el) return; const s = Math.round((Date.now() - t0) / 1000);
+  if (s >= 8){ let n = el.querySelector('.slow'); if (!n){ n = document.createElement('div'); n.className = 'slow'; n.style.cssText = 'margin-top:12px;font-size:14px;color:#64748B;line-height:1.6;text-align:center'; el.appendChild(n); }
+    n.innerHTML = `ระบบ Google ตอบช้ากว่าปกติ รอมา ${s} วินาที…<br><button class="btn ghost" style="margin-top:10px" onclick="renderHome(true)">ลองใหม่</button>`; }
+  setTimeout(tick, 1000); }; setTimeout(tick, 1000); }
 function head(title, sub, back){ return `${back?'':'<div class="uwcbar">'+uwcSysBar('physio')+'</div>'}<header>${back?`<button class="back" onclick="${back}" aria-label="กลับ">‹</button>`:''}<h1>${title}${sub?`<div class="sub">${sub}</div>`:''}</h1>${ME?`<span class="me">👤 ${esc(ME.name)}</span>`:''}</header>`; }
 function nav(){
   if (!ME || ME.status !== 'approved'){ $('nav').innerHTML=''; return; }
@@ -384,7 +395,11 @@ async function loadBoot(force){
 function bootLocal(){
   let c = null; try{ c = JSON.parse(lsGet('uwc_physio_boot_' + BRANCH) || 'null'); }catch(e){}
   const today = new Date(Date.now() + 7*3600e3).toISOString().slice(0,10);
-  return c && c.today === today && Array.isArray(c.patients) ? Object.assign(c, {branch: BRANCH, at: 0, stale: true}) : null;
+  if (!(c && Array.isArray(c.patients))) return null;
+  /* 17/12/69 ยังไม่มีชุดของวันนี้: โชว์รายชื่อจากชุดล่าสุดที่เคยโหลดไว้ก่อน (ยังไม่นับว่าใครทำแล้ว) ไม่ต้องจ้องวงหมุน */
+  return c.today === today ? Object.assign(c, {branch: BRANCH, at: 0, stale: true}) : bootOld(c);
+}
+function bootOld(c){ return Object.assign(c, {branch: BRANCH, at: 0, stale: true, old: c.today || '?', today: new Date(Date.now() + 7*3600e3).toISOString().slice(0,10), logs: []});
 }
 
 /* ---------------- วันนี้ ---------------- */
@@ -401,9 +416,9 @@ async function renderHome(force){
   const fresh = DATA && DATA.branch === BRANCH && Date.now() - DATA.at < 60000;
   if (DATA && DATA.branch === BRANCH){ if (!fresh || force){ DATA.stale = true; } paintHome(''); if (fresh && !force) return; }
   else {
-    loading(); $('app').firstElementChild.id = 'homeload';
+    loading(); $('app').firstElementChild.id = 'homeload'; slowNote('homeload');
     if (C.PROXY){ const br = BRANCH; try{ const r = await apiC('boot', {branch: br});
-      if (r.cached && r.today === new Date(Date.now() + 7*3600e3).toISOString().slice(0,10) && Array.isArray(r.patients) && br === BRANCH && TAB === 'home' && $('homeload') && !(DATA && DATA.branch === br)){ delete r.cached; DATA = Object.assign(r, {branch: br, at: 0, stale: true}); paintHome(''); } }catch(e){} }
+      if (r.cached && Array.isArray(r.patients) && br === BRANCH && TAB === 'home' && $('homeload') && !(DATA && DATA.branch === br)){ delete r.cached; DATA = r.today === new Date(Date.now() + 7*3600e3).toISOString().slice(0,10) ? Object.assign(r, {branch: br, at: 0, stale: true}) : bootOld(r); paintHome(''); } }catch(e){} }
   }
   let err = '';
   try{ await loadBoot(true); }catch(e){ err = errHtml(e); if (!DATA || DATA.branch !== BRANCH){ $('app').innerHTML = head('กายภาพ U Well Care', esc(BR_TH[BRANCH])) + `<main>${brBar()}${err}<button class="btn ghost" onclick="renderHome(true)">ลองใหม่</button></main>`; return; } DATA.stale = false; }
@@ -415,8 +430,8 @@ function paintHome(err){
   if (TAB !== 'home') return;
   const qf = document.activeElement && document.activeElement.id === 'q';
   const d = DATA, here = d.patients.filter(p=>!p.future);
-  const done = here.filter(p => d.logs.some(l=>l.patient===p.key && l.fmt!=='ไม่ได้ทำ')).length;
-  const notYet = here.filter(p => !d.logs.some(l=>l.patient===p.key) && !p.away).length;
+  const done = d.old ? '…' : here.filter(p => d.logs.some(l=>l.patient===p.key && l.fmt!=='ไม่ได้ทำ')).length;
+  const notYet = d.old ? '…' : here.filter(p => !d.logs.some(l=>l.patient===p.key) && !p.away).length;
   const chk = d.patients.filter(p=>p.waiting||p.away).length;
   const q = Q.trim().toLowerCase();
   const order = p => { const s = statusOf(p, d.logs); return ({'รอเกิน 3 วัน':0,'ยังไม่ทำ':1,'ไม่อยู่':3,'ทำแล้ว':4,'ไม่ได้ทำ':4,'จองล่วงหน้า':5})[s.t] ?? 2; };
@@ -427,12 +442,12 @@ function paintHome(err){
     <input class="search" id="q" placeholder="ค้นหาชื่อผู้ป่วย (${d.patients.length} คน)" value="${esc(Q)}" oninput="Q=this.value;renderHomeList()">
     <div class="list" id="hl">${homeRows(list)}</div>
     ${d.openCourses ? `<div class="note" onclick="openCourses()" style="cursor:pointer">📋 คอร์สใกล้หมดที่ยังไม่ต่อ ${d.openCourses} รายการ ›</div>` : ''}
-    <p class="meta" style="text-align:center;margin:4px 0">${d.stale ? '⏳ กำลังอัปเดตข้อมูลล่าสุด…' : `ข้อมูลชุดเดียวกับแอปกายภาพเดิม · <a href="#" onclick="renderHome(true);return false" style="color:var(--pri)">โหลดใหม่</a>`}</p></main>`;
+    <p class="meta" style="text-align:center;margin:4px 0">${d.old && !d.stale ? 'รายชื่อจากรอบก่อน · ยังโหลดของวันนี้ไม่สำเร็จ <a href="#" onclick="renderHome(true);return false" style="color:var(--pri)">ลองใหม่</a>' : d.old ? '⏳ รายชื่อจากรอบก่อน · กำลังโหลดของวันนี้ (สถานะ ทำแล้ว/ยังไม่ทำ จะขึ้นเมื่อโหลดเสร็จ)…' : d.stale ? '⏳ กำลังอัปเดตข้อมูลล่าสุด…' : `ข้อมูลชุดเดียวกับแอปกายภาพเดิม · <a href="#" onclick="renderHome(true);return false" style="color:var(--pri)">โหลดใหม่</a>`}</p></main>`;
   if (qf){ const q = $('q'); if (q){ q.focus(); q.setSelectionRange(q.value.length, q.value.length); } }
 }
 function homeRows(list){
   if (!list.length) return `<div class="row"><span class="meta">ไม่พบผู้ป่วย</span></div>`;
-  return list.map(p => { const s = statusOf(p, DATA.logs); return `<div class="row" onclick="openPatient('${esc(p.key)}')"><div><div class="nm">${esc(p.name||nameOf(p.key))}</div><div class="mt">${esc(s.sub)}</div></div><span class="chip ${s.c}">${s.t}</span></div>`; }).join('');
+  return list.map(p => { const s = DATA.old ? {c:'', t:'…', sub: p.lastLog ? 'ครั้งล่าสุด '+thDate(p.lastLog) : ''} : statusOf(p, DATA.logs); return `<div class="row" onclick="openPatient('${esc(p.key)}')"><div><div class="nm">${esc(p.name||nameOf(p.key))}</div><div class="mt">${esc(s.sub)}</div></div><span class="chip ${s.c}">${s.t}</span></div>`; }).join('');
 }
 function renderHomeList(){ const q = Q.trim().toLowerCase(); const el = $('hl'); if (!el) return;
   el.innerHTML = homeRows(DATA.patients.filter(p => !q || p.key.toLowerCase().includes(q)).sort((a,b)=>a.name.localeCompare(b.name,'th'))); }
