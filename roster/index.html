@@ -475,7 +475,10 @@ function __run(){
     withSuccessHandler: function(f){ ok = f; return o; }, withFailureHandler: function(f){ bad = f; return o; }
   };
   var go = function(p){ p.then(function(j){ ok(j); }, function(e){ bad(e); }); };
-  o.getRoster = function(){ go(api('roster').then(function(j){ ME.canEdit = !!j.canEdit; ME.pt = !!j.pt; ME.ptEdit = !!j.ptEdit; return {rn: j.rn, na: j.na, med: j.med}; })); };
+  o.getRoster = function(){ go(api('roster').then(function(j){ ME.canEdit = !!j.canEdit; ME.pt = !!j.pt; ME.ptEdit = !!j.ptEdit;
+    /* 18/12/69 เก็บตารางล่าสุดไว้ในเครื่อง เปิดครั้งหน้าขึ้นทันที แล้วค่อยอัปเดตจากระบบ */
+    try{ var s = ''; try{ s = (liff.getDecodedIDToken()||{}).sub || ''; }catch(e){} localStorage.setItem('ros_c', JSON.stringify({sub: s, t: Date.now(), me: {canEdit: ME.canEdit, pt: ME.pt, ptEdit: ME.ptEdit}, d: {rn: j.rn, na: j.na, med: j.med}})); }catch(e){}
+    return {rn: j.rn, na: j.na, med: j.med}; })); };
   o.checkPin = function(){ go(Promise.resolve(ME.canEdit)); };
   o.saveChanges = function(pin, changes){ go(api('rosterSave', {changes: changes})); };
   o.addPerson = function(pin, g, ym, br, n, guest){ go(api('rosterAdd', {g: g, ym: ym, br: br, n: n, guest: !!guest})); };
@@ -704,23 +707,39 @@ $("prev").onclick=()=>{const ms=months(),i=ms.indexOf(ym);if(i>0){ym=ms[i-1];$("
 $("next").onclick=()=>{const ms=months(),i=ms.indexOf(ym);if(i<ms.length-1){ym=ms[i+1];$("grid").innerHTML="";render()}};
 window.addEventListener("beforeunload",()=>flush());
 function fullMsg(t,retry){$("grid").innerHTML='<div class="full">'+t+(retry?'<br><br><button class="ed" style="color:var(--brand);border-color:var(--brand);padding:8px 18px;font-size:15px" onclick="location.reload()">ลองใหม่</button>':'')+'</div>'}
+/* 18/12/69 (Note: ตารางเวรยังช้า) แสดงตารางที่จำไว้ในเครื่องทันทีก่อนเข้า LINE เสร็จ แล้วอัปเดตจากระบบเบื้องหลัง · ถ้ากำลังแก้อยู่ไม่วาดทับ */
+let ROS_C=null;try{ROS_C=JSON.parse(localStorage.getItem("ros_c")||"null");if(ROS_C&&(!ROS_C.d||Date.now()-ROS_C.t>14*864e5))ROS_C=null}catch(e){ROS_C=null}
+function rosApply(d,me,cached){
+  if(!cached&&(editing||pending.length||saving))return;
+  if(me){ME.canEdit=!!me.canEdit;ME.pt=!!me.pt;ME.ptEdit=!!me.ptEdit}
+  ALL=d||{};ALL.rn=ALL.rn||{};ALL.na=ALL.na||{};ALL.med=ALL.med||{};DATA=ALL[grp];
+  $("sumBtn").hidden=false;$("edBtn").hidden=!ME.canEdit||!!cached;$("ptTab").hidden=!ME.pt;
+  if(ME.pt&&localStorage.getItem("pt_open")==="1"&&!document.body.classList.contains("ptmode"))setTimeout(()=>ptOpen(),0);
+  $("roTag").hidden=ME.canEdit&&!cached;$("grid").innerHTML="";render();
+  let n=$("rosStale");if(cached){if(!n){n=document.createElement("div");n.id="rosStale";n.style.cssText="text-align:center;font-size:12px;color:#64748B;padding:4px";$("grid").before(n)}
+    const t=new Date(ROS_C.t);n.textContent="ข้อมูลเมื่อ "+t.getDate()+"/"+(t.getMonth()+1)+" "+String(t.getHours()).padStart(2,"0")+":"+String(t.getMinutes()).padStart(2,"0")+" น. · กำลังอัปเดต…"}else if(n)n.remove();
+}
 async function start(){
   $("sysbar").innerHTML=uwcSysBar("roster");
+  let shown=false;
   try{
     if(!C.LIFF_ID||!C.API_URL)throw new Error("ยังไม่ได้ตั้งค่า");
+    if(ROS_C){try{rosApply(ROS_C.d,ROS_C.me,true);shown=true}catch(e){shown=false}}
     await liff.init({liffId:C.LIFF_ID});
     if(!liff.isLoggedIn()){
       if(!liff.isInClient()&&uwcPhoneOutside())return uwcLineCard("ตารางเวร",C.LIFF_ID);
       return liff.login({redirectUri:location.origin+location.pathname});
     }
+    let sub="";try{sub=(liff.getDecodedIDToken()||{}).sub||""}catch(e){}
+    if(shown&&ROS_C.sub&&sub&&ROS_C.sub!==sub){shown=false;ME={canEdit:false};$("grid").innerHTML='<div class="msg">กำลังโหลดตารางเวร…</div>';const n=$("rosStale");if(n)n.remove()}
     uwcTabsPaint();
     try{if(/[?&]pt=1/.test(location.search))localStorage.setItem("pt_open","1")}catch(e){}
     if(localStorage.getItem("pt_open")==="1"){$("ptTab").hidden=false;const go=()=>{if(typeof ptOpen==="function"){if(!document.body.classList.contains("ptmode"))ptOpen()}else setTimeout(go,30)};go()}
     const t0=Date.now(),iv=setInterval(()=>{const m=document.querySelector("#grid .msg");if(m)m.textContent="กำลังโหลดตารางเวร… "+Math.round((Date.now()-t0)/1000)+" วิ";else clearInterval(iv)},1000);
-    google.script.run.withSuccessHandler(d=>{clearInterval(iv);ALL=d||{};ALL.rn=ALL.rn||{};ALL.na=ALL.na||{};ALL.med=ALL.med||{};DATA=ALL[grp];
-        $("sumBtn").hidden=false;$("edBtn").hidden=!ME.canEdit;$("ptTab").hidden=!ME.pt;if(ME.pt&&localStorage.getItem("pt_open")==="1"&&!document.body.classList.contains("ptmode"))setTimeout(()=>ptOpen(),0);$("roTag").hidden=ME.canEdit;$("grid").innerHTML="";render()})
-      .withFailureHandler(e=>{clearInterval(iv);if(e&&e.code==="denied")return fullMsg("🔒 บัญชีนี้ยังไม่มีสิทธิ์ดูตารางเวร<br>ให้แอดมินเพิ่มสิทธิ์ในระบบใดระบบหนึ่งก่อน");fullMsg("⚠️ "+esc(e&&e.message||e),true)}).getRoster();
-  }catch(e){fullMsg("⚠️ "+esc(e.message||e),true)}
+    google.script.run.withSuccessHandler(d=>{clearInterval(iv);rosApply(d,null,false)})
+      .withFailureHandler(e=>{clearInterval(iv);if(e&&e.code==="denied"){try{localStorage.removeItem("ros_c")}catch(x){}return fullMsg("🔒 บัญชีนี้ยังไม่มีสิทธิ์ดูตารางเวร<br>ให้แอดมินเพิ่มสิทธิ์ในระบบใดระบบหนึ่งก่อน")}
+        if(shown){const n=$("rosStale");if(n)n.textContent="⚠️ อัปเดตไม่สำเร็จ แสดงข้อมูลที่จำไว้ · ดึงลงเพื่อลองใหม่";return}fullMsg("⚠️ "+esc(e&&e.message||e),true)}).getRoster();
+  }catch(e){if(!shown)fullMsg("⚠️ "+esc(e.message||e),true)}
 }
 start();
 </script>
