@@ -117,6 +117,23 @@ var NRDEFS = [
 var NRAT = '';
 /* 16/12/69 Note: ปิดการ์ด "ยังไม่ได้บันทึก" ไว้ก่อน (สงสัยทำให้หน้ายาช้า) · เปิดคืน = true */
 var NR_ON = false;
+/* 18/12/69 (Note) 🦵 บันทึกกายภาพ (/physio/) ไม่ตรงกับตารางกายภาพ ย้อน 7 วันรวมวันนี้ · มีผลตอนคิดเงิน · เห็นเฉพาะหัวหน้ากายภาพ/แอดมิน (Supply API rosterPtCheck ตอบ show:false ให้คนอื่น) */
+var PTDEFS = [
+  ['ptmiss','physio','bad','⏳ มีในตาราง แต่ยังไม่บันทึก','/app/physio/'],
+  ['ptextra','roster','warn','❓ บันทึกแล้ว แต่ไม่มีในตาราง','/app/roster/?pt=1'],
+  ['ptdiff','roster','warn','⚠️ ชนิดหรือรูปแบบเวลาไม่ตรงตาราง','/app/roster/?pt=1']
+];
+function ptN(n){ return pName(n).replace(/^(คุณ|นางสาว|นาง|นาย|Mrs?\.?|Ms\.?)\s*/i, ''); }
+function ptD(d){ return +d.slice(8) + '/' + +d.slice(5, 7); }
+function ptPut(j){
+  if (!j.show || j.noSchedule) { PTDEFS.forEach(function(d){ delete ROWS[d[0]]; }); ROWS._pt = {off: 1}; return; }
+  var mk = function(it, a, b, none){ return {n: it.length, sub: it.length ? names(it, function(x){ return ptN(x.n); }) : none, items: list(it, a, b)}; };
+  ROWS.ptmiss = mk(j.missing, function(x){ return pName(x.n) + ' · ' + ptD(x.d) + ' ' + x.t + ' น.'; }, function(x){ return 'ตาราง: ' + x.want + ' · ' + x.p; }, 'บันทึกครบตามตาราง');
+  ROWS.ptextra = mk(j.extra, function(x){ return ptN(x.n) + ' · ' + ptD(x.d); }, function(x){ return 'บันทึก: ' + x.got + (x.at ? ' · ' + x.at + ' น.' : ''); }, 'ไม่มี');
+  ROWS.ptdiff = mk(j.diff, function(x){ return pName(x.n) + ' · ' + ptD(x.d) + ' ' + x.t + ' น.'; }, function(x){ return 'ตาราง ' + x.want + ' → บันทึก ' + x.got + ' · ' + x.p; }, 'ไม่มี');
+  ROWS._pt = {at: j.at || '', from: j.from || ''};
+  PTDEFS.forEach(function(d){ AT[d[0]] = Date.now(); });
+}
 function cacheKey(){ return 'uwc_today_' + sub() + '_' + BR; }
 function loadKept(){ ROWS = {}; AT = {}; try{ var c = JSON.parse(ls(cacheKey()) || 'null'); if (c && c.rows) { ROWS = c.rows; AT = c.at || {}; } }catch(e){} }
 function keep(){ try{ ls(cacheKey(), JSON.stringify({rows: ROWS, at: AT})); }catch(e){} }
@@ -172,6 +189,7 @@ function draw(){
     + '<div class="k"><b style="font-size:17px;padding-top:3px">' + (last ? hm(last) : '–') + '</b><small>อัปเดตล่าสุด</small></div></div>';
   var nrd = NR_ON ? NRDEFS.filter(shows) : [];
   if (nrd.length) h += '<div class="card"><div class="ct">⏰ ยังไม่ได้บันทึก <small>' + (NRAT ? 'ข้อมูล ' + esc(NRAT.slice(11)) + ' น.' : 'แตะเพื่อดูรายชื่อ') + '</small></div>' + nrd.map(rowHtml).join('') + '</div>';
+  if (ROWS.ptmiss && (t.physio || t.roster)) { var pz = ROWS._pt || {}; h += '<div class="card"><div class="ct">🦵 กายภาพ: บันทึกไม่ตรงตาราง <small>' + (pz.from ? 'ตั้งแต่ ' + esc(ptD(pz.from)) + ' · ' : '') + (pz.at ? 'ข้อมูล ' + esc(String(pz.at).slice(11)) + ' น.' : 'แตะเพื่อดูรายชื่อ') + '</small></div>' + PTDEFS.map(rowHtml).join('') + '</div>'; }
   if (defs.length) h += '<div class="card"><div class="ct">ต้องทำวันนี้ <small>แตะเพื่อดูรายชื่อ</small></div>' + defs.map(rowHtml).join('')
     + (W.rn ? SOON : []).map(function(s){ return '<div class="it off"><span class="dot c-off"></span><div class="tx">' + esc(s[0]) + '<small>' + esc(s[1]) + '</small></div><span class="n n-0">เร็วๆ นี้</span></div>'; }).join('') + '</div>';
   h += '<p class="foot"><a href="#" onclick="refresh(\'btn\');return false" style="color:var(--pri)">↻ โหลดใหม่</a> · ตัวเลขมาจากระบบยา หัตถการ และเบิกของ ชุดเดียวกับแอปเดิม</p></div>';
@@ -262,6 +280,9 @@ function refresh(force){
       ROWS.late = {n: late.length, sub: names(late, function(x){ return pName(x.patient); }), items: list(late, function(x){ return pName(x.patient) + ' · ' + x.item; }, function(x){ return 'ครบ ' + x.due + ' · เลย ' + x.late + ' วัน'; })};
       ROWS.due = {n: soon.length, sub: names(soon, function(x){ return pName(x.patient); }), items: list(soon, function(x){ return pName(x.patient) + ' · ' + x.item; }, function(x){ return 'ครบ ' + x.due + ' · ทำล่าสุด ' + x.last; })};
       AT.late = AT.due = Date.now(); keep(); draw(); }, bad(g, ['late', 'due']));
+  }
+  if ((TABS.physio || TABS.roster) && SUP && b.th) {
+    post(SUP, {action:'rosterPtCheck', br: b.th, days: 7, fresh: force === 'btn' ? 1 : 0}).then(function(j){ if (g !== GEN) return; ptPut(j); keep(); draw(); }, function(e){ if (g !== GEN || !ROWS.ptmiss) return; bad(g, PTDEFS.map(function(d){ return d[0]; }))(e); });
   }
   if (t.supply && SUP) {
     post(SUP, {action:'stock', store: b.store}).then(put(g, 'stock', function(j){ var it = (j.rows || []).filter(function(x){ return x.low; });

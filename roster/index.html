@@ -714,6 +714,7 @@ async function start(){
       return liff.login({redirectUri:location.origin+location.pathname});
     }
     uwcTabsPaint();
+    try{if(/[?&]pt=1/.test(location.search))localStorage.setItem("pt_open","1")}catch(e){}
     if(localStorage.getItem("pt_open")==="1"){$("ptTab").hidden=false;const go=()=>{if(typeof ptOpen==="function"){if(!document.body.classList.contains("ptmode"))ptOpen()}else setTimeout(go,30)};go()}
     const t0=Date.now(),iv=setInterval(()=>{const m=document.querySelector("#grid .msg");if(m)m.textContent="กำลังโหลดตารางเวร… "+Math.round((Date.now()-t0)/1000)+" วิ";else clearInterval(iv)},1000);
     google.script.run.withSuccessHandler(d=>{clearInterval(iv);ALL=d||{};ALL.rn=ALL.rn||{};ALL.na=ALL.na||{};ALL.med=ALL.med||{};DATA=ALL[grp];
