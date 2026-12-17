@@ -103,6 +103,7 @@ var DEFS = [
   ['watch','proc','warn','เฝ้าระวัง (บันทึกวันนี้)','/app/proc/'],
   ['due','proc','info','หัตถการถึงรอบ วันนี้–พรุ่งนี้','/app/proc/'],
   ['adl','med','pu','ถึงรอบประเมิน ADL','/app/med/'],
+  ['assess','med','pu','ถึงรอบประเมิน Braden · Morse · MNA · TMSE','/app/med/?go=assess'],
   ['stock','supply','ok','ของใช้ใกล้หมด (คลังสาขา)','/app/supply/'],
   ['repair','supply','info','แจ้งซ่อมรอซ่อม','/app/supply/']
 ];
@@ -239,6 +240,11 @@ function refresh(force){
     post(MED, {action:'doctor', op:'vitals', branch: b.med, hours:24}).then(put(g, 'vit', function(j){ var it = j.items || [];
       return {n: it.length, sub: it.length ? names(it, function(x){ return pName(x.name); }) : 'ไม่มีค่าผิดปกติใน 24 ชม.', items: list(it, function(x){ return x.name + ' · ' + x.last.slice(11) + ' น.'; }, function(x){ return x.flags.join(', ') + (x.n > 1 ? ' · ผิดปกติ ' + x.n + ' ครั้ง' : '') + (x.by ? ' · วัดโดย ' + x.by : ''); })}; }), bad(g, ['vit']));
     /* 16/12/69 นัดหมอ วันนี้–พรุ่งนี้ จากตารางนัดของแอปสาขา (Schedul_Patient) */
+    /* 17/12/69 แบบประเมินมาตรฐาน: เลยรอบ + ยังไม่เคยประเมิน (นับคน ไม่นับซ้ำ) */
+    post(MED, {action:'doctor', op:'assess', sub:'due', branch: b.med}).then(put(g, 'assess', function(j){ var T = j.types || {}, ks = ['braden','morse','mna','tmse'], ab = {braden:'Braden', morse:'Morse', mna:'MNA', tmse:'TMSE'}, who = {}, parts = [];
+      ks.forEach(function(k){ var t = T[k] || {late:[], never:[]}, L = t.late.concat(t.never); L.forEach(function(p){ (who[p.id] = who[p.id] || {name:p.name, room:p.room, k:[]}).k.push(ab[k]); }); if (L.length) parts.push(ab[k] + ' ' + L.length); });
+      var it = Object.keys(who).map(function(id){ return who[id]; });
+      return {n: it.length, sub: it.length ? parts.join(' · ') : 'ประเมินครบตามรอบ', items: list(it, function(x){ return x.name + ' · ห้อง ' + (x.room || '-'); }, function(x){ return 'ถึงรอบ: ' + x.k.join(', '); })}; }), bad(g, ['assess']));
     post(MED, {action:'doctor', op:'appts', branch: b.med, back:0, ahead:1}).then(put(g, 'appt', function(j){ var it = j.items || [], tm = ymd(new Date(Date.now() + 864e5));
       var tt = function(x){ return (x.date === today ? 'วันนี้' : x.date === tm ? 'พรุ่งนี้' : x.date) + (x.time ? ' ' + x.time + ' น.' : ''); };
       return {n: it.length, sub: it.length ? names(it, function(x){ return pName(x.name) + ' (' + tt(x) + ')'; }) : 'ไม่มีนัดวันนี้–พรุ่งนี้', items: list(it, function(x){ return x.name + ' · ' + tt(x); }, function(x){ return String(x.detail || '').replace(/^🤖\s*/, '').replace(/\s+/g, ' ').slice(0, 120); })}; }), bad(g, ['appt']));
