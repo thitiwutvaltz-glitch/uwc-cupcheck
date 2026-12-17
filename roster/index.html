@@ -930,9 +930,10 @@ function ptPick(title,onPick){const L=ptPatList(),Z=[...new Set(L.map(x=>x.z).fi
     if(!s&&ptPickZ==="hot")M=M.sort((a,b)=>a.n.localeCompare(b.n,"th"));
     first=M[0]||null;
     pl.innerHTML=M.map(x=>'<button data-n="'+esc(x.n)+'" class="'+(x.hot?"hot":"")+'">'+esc(x.n)+(x.room?'<small>'+esc(x.room)+'</small>':'')+'</button>').join("")+
-      (M.length?"":'<div class="emp">ไม่พบชื่อ'+(s?' "'+esc(q.value)+'"':'')+'</div>')+(s&&!M.length?'<div class="emp" style="font-size:13px">ชื่อมาจากทะเบียนผู้พักของสาขา · ถ้าไม่มี ให้เพิ่มในแอปสาขาก่อน</div>':'');
+      (M.length?"":'<div class="emp">ไม่พบชื่อ'+(s?' "'+esc(q.value)+'"':'')+'</div>')+(s&&!M.length?'<div class="emp" style="font-size:13px">ชื่อมาจากทะเบียนผู้พักของสาขา · ถ้าไม่มี ให้เพิ่มในแอปสาขาก่อน</div>':'')+(s&&ME.ptEdit&&!L.some(x=>uwcNm(x.n)===s)?'<button class="new" data-new="1">➕ คนไข้ใหม่ (หัวหน้า): '+esc(q.value.trim())+'</button>':'');
     zb.querySelectorAll("button").forEach(b=>b.onclick=()=>{ptPickZ=b.dataset.z;try{localStorage.setItem("pt_pickz",ptPickZ)}catch(e){}q.value="";draw()});
     pl.querySelectorAll("button[data-n]").forEach(b=>b.onclick=()=>pick(b.dataset.n));
+    const nb=pl.querySelector("[data-new]");if(nb)nb.onclick=()=>{const n=q.value.trim();if(confirm("เพิ่มชื่อ \""+n+"\" ที่ไม่มีในทะเบียน?\n(ตรวจตัวสะกดให้ถูกก่อน · ควรเพิ่มในแอปสาขาด้วย)"))pick(n)};
     };
   q.oninput=draw;q.onkeydown=e=>{if(e.key==="Enter"&&first){e.preventDefault();pick(first.n)}else if(e.key==="Escape")close()};
   el.onclick=e=>{if(e.target===el||e.target.classList.contains("ptpx"))close()};draw();
