@@ -149,12 +149,13 @@ var PTDEFS = [
   ['ptextra','roster','warn','❓ บันทึกแล้ว แต่ไม่มีในตาราง','/app/roster/?pt=1'],
   ['ptdiff','roster','warn','⚠️ ชนิดหรือรูปแบบเวลาไม่ตรงตาราง','/app/roster/?pt=1']
 ];
+function ptN(n){ return pName(n).replace(/^(คุณ|นางสาว|นาง|นาย|Mrs?\.?|Ms\.?)\s*/i, ''); }
 function ptD(d){ return +d.slice(8) + '/' + +d.slice(5, 7); }
 function ptPut(j){
   if (!j.show || j.noSchedule) { PTDEFS.forEach(function(d){ delete ROWS[d[0]]; }); ROWS._pt = {off: 1}; return; }
-  var mk = function(it, a, b, none){ return {n: it.length, sub: it.length ? names(it, function(x){ return pName(x.n); }) : none, items: list(it, a, b)}; };
+  var mk = function(it, a, b, none){ return {n: it.length, sub: it.length ? names(it, function(x){ return ptN(x.n); }) : none, items: list(it, a, b)}; };
   ROWS.ptmiss = mk(j.missing, function(x){ return pName(x.n) + ' · ' + ptD(x.d) + ' ' + x.t + ' น.'; }, function(x){ return 'ตาราง: ' + x.want + ' · ' + x.p; }, 'บันทึกครบตามตาราง');
-  ROWS.ptextra = mk(j.extra, function(x){ return pName(x.n) + ' · ' + ptD(x.d); }, function(x){ return 'บันทึก: ' + x.got + (x.at ? ' · ' + x.at + ' น.' : ''); }, 'ไม่มี');
+  ROWS.ptextra = mk(j.extra, function(x){ return ptN(x.n) + ' · ' + ptD(x.d); }, function(x){ return 'บันทึก: ' + x.got + (x.at ? ' · ' + x.at + ' น.' : ''); }, 'ไม่มี');
   ROWS.ptdiff = mk(j.diff, function(x){ return pName(x.n) + ' · ' + ptD(x.d) + ' ' + x.t + ' น.'; }, function(x){ return 'ตาราง ' + x.want + ' → บันทึก ' + x.got + ' · ' + x.p; }, 'ไม่มี');
   ROWS._pt = {at: j.at || '', from: j.from || ''};
   PTDEFS.forEach(function(d){ AT[d[0]] = Date.now(); });
