@@ -218,6 +218,17 @@ body.ptmode #seg,body.ptmode #view,body.ptmode #brush,body.ptmode #grid,body.ptm
 .ptm thead .nm{z-index:3;background:#0e6b62}.ptm .sm{font-size:11px;color:#4b5b6b;background:#f7f9fb;min-width:38px}
 .ptm thead th.we{background:#13867c}.ptm tr.lvr td{background:#fdf2f2;color:#b91c1c;font-size:10.5px}
 .ptwh{font-size:12px;color:var(--muted);padding:6px 12px;text-align:center}
+.ptpick{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:30;display:flex;align-items:flex-end;justify-content:center}
+.ptpick>div{background:#fff;width:100%;max-width:640px;max-height:82vh;border-radius:16px 16px 0 0;display:flex;flex-direction:column;padding:10px 10px 14px}
+@media (min-width:700px){.ptpick{align-items:center}.ptpick>div{border-radius:16px}}
+.ptpick h3{margin:2px 4px 8px;font-size:16px;display:flex;justify-content:space-between;align-items:center}.ptpick h3 small{color:var(--muted);font-weight:400;font-size:12px}
+.ptpick input{font:inherit;font-size:16px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-bottom:8px}
+.ptpz{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;flex:none}.ptpz button{flex:none;border:1px solid var(--line);background:#fff;border-radius:16px;padding:5px 12px;font-size:13.5px;white-space:nowrap}
+.ptpz button.on{background:var(--brand);color:#fff;border-color:var(--brand)}
+.ptpl{overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:6px;padding:2px}
+.ptpl button{border:1px solid #dfe7e5;background:#f8fbfa;border-radius:10px;padding:8px 6px;text-align:left;font-size:14.5px;line-height:1.2}
+.ptpl button small{display:block;color:var(--muted);font-size:11px}.ptpl button.hot{background:#ecfdf5;border-color:#99d5c9}.ptpl button.new{grid-column:1/-1;background:#fff7ed;border-color:#fdba74;text-align:center}
+.ptpl .emp{grid-column:1/-1;color:var(--muted);text-align:center;padding:16px}
 .ptbar{display:flex;gap:6px;align-items:center;padding:8px 10px 0}
 .ptbar select,.ptbar input{font:inherit;font-size:15px;border:1px solid var(--line);border-radius:10px;padding:7px 10px;background:#fff;min-width:0}
 .ptbar input{flex:1}
@@ -882,24 +893,43 @@ function ptBindW(){const v=$("ptv");
     ptEdit(null,{d,n,t:prev.t||"",p:prev.p||"",m:prev.m||20,e:!!prev.e,k:prev.k||"PT",_rep:1})});
   v.querySelectorAll("td[data-wc]").forEach(c=>c.onclick=e=>{if(e.target.closest("[data-wi]")||c.classList.contains("ed"))return;ptCellEd(c)})}
 /* พิมพ์ในช่องแบบ Excel */
-function ptCellEd(c){const [d,p,t]=c.dataset.wc.split("|"),pats=[...new Set(ptAll().filter(y=>y.s==="คิว"||y.s==="สำรอง").map(y=>y.n))].sort((a,b)=>a.localeCompare(b,"th"));
-  document.querySelectorAll(".ptw td.ed").forEach(o=>{o.classList.remove("ed");const i=o.querySelector("input");if(i)i.remove()});
-  c.classList.add("ed");const keep=c.innerHTML;let dl=$("ptNL2");if(!dl){dl=document.createElement("datalist");dl.id="ptNL2";document.body.appendChild(dl)}dl.innerHTML=pats.map(n=>'<option value="'+esc(n)+'">').join("");
-  const inp=document.createElement("input");inp.setAttribute("list","ptNL2");inp.placeholder="ชื่อคนไข้";inp.autocomplete="off";c.appendChild(inp);inp.focus();
-  const tds=[...c.closest("tbody").querySelectorAll("tr")].map(r=>[...r.querySelectorAll("td[data-wc]")]),ri=tds.findIndex(r=>r.indexOf(c)>=0),ci=tds[ri].indexOf(c);
-  const go=(dr,dc)=>{let r=ri+dr,k=ci+dc;while(tds[r]&&!tds[r][k])r+=dr||1;const n=tds[r]&&tds[r][k];if(n)ptCellEd(n)};
-  let done=false;const fin=async(mv)=>{if(done)return;done=true;const n=inp.value.trim();c.classList.remove("ed");inp.remove();
-    if(n){const grp=/กิจกรรมกลุ่ม|กลุ่ม$/.test(n);const last=ptAll().filter(x=>uwcNm(x.n)===uwcNm(n)&&x.s==="คิว").sort((a,b)=>b.d.localeCompare(a.d))[0]||{};
-      const f={id:"",d,br:ptBr,p,t:t||"",n,k:last.k||"PT",m:grp?20:(last.m||20),e:grp?false:!!last.e,s:grp?"กลุ่ม":t?"คิว":"สำรอง",x:""};
-      const dup=ptAll().some(x=>x.d===d&&(x.s==="คิว"||x.s==="สำรอง")&&uwcNm(x.n)===uwcNm(n));
-      const tmp=Object.assign({},f,{id:"tmp"+Date.now()});ptPut(tmp);c.innerHTML=ptSp(tmp);if(mv)go(mv[0],mv[1]);
-      if(dup)toast("⚠️ "+n+" มีในวันนี้แล้ว (ใส่ซ้ำให้แล้ว ลบได้ถ้าผิด)");
-      try{const j=await api("rosterPtSave",{f});Object.keys(PT).forEach(m=>{PT[m]=PT[m].filter(x=>x.id!==tmp.id)});ptPut(j.item);const s=c.querySelector('[data-wi="'+tmp.id+'"]');if(s)s.dataset.wi=j.item.id;
-        if(!document.querySelector(".ptw td.ed"))ptRender()}
-      catch(e){Object.keys(PT).forEach(m=>{PT[m]=PT[m].filter(x=>x.id!==tmp.id)});ptRender();toast("⚠️ "+(e.message||e))}}
-    else{c.innerHTML=keep;if(mv)go(mv[0],mv[1])}};
-  inp.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();fin([1,0])}else if(e.key==="Tab"){e.preventDefault();fin([0,e.shiftKey?-1:1])}else if(e.key==="Escape"){inp.value="";fin()}};
-  inp.onblur=()=>setTimeout(()=>{if(document.activeElement!==inp)fin()},150)}
+function ptCellEd(c){const [d,p,t]=c.dataset.wc.split("|");
+  ptPick(ptDow(d)+(t?" · "+t:" · สำรอง")+" · "+p,async n=>{const grp=/กิจกรรมกลุ่ม/.test(n);const last=ptAll().filter(x=>uwcNm(x.n)===uwcNm(n)&&x.s==="คิว").sort((a,b)=>b.d.localeCompare(a.d))[0]||{};
+    const f={id:"",d,br:ptBr,p,t:t||"",n,k:last.k||"PT",m:grp?20:(last.m||20),e:grp?false:!!last.e,s:grp?"กลุ่ม":t?"คิว":"สำรอง",x:""};
+    const dup=ptAll().some(x=>x.d===d&&(x.s==="คิว"||x.s==="สำรอง")&&uwcNm(x.n)===uwcNm(n));
+    const tmp=Object.assign({},f,{id:"tmp"+Date.now()});ptPut(tmp);c.classList.remove("we");c.innerHTML=ptSp(tmp);
+    if(dup)toast("⚠️ "+n+" มีในวันนี้แล้ว (ใส่ซ้ำให้แล้ว ลบได้ถ้าผิด)");
+    try{const j=await api("rosterPtSave",{f});Object.keys(PT).forEach(m=>{PT[m]=PT[m].filter(x=>x.id!==tmp.id)});ptPut(j.item);if(!ptBusy())ptRender()}
+    catch(e){Object.keys(PT).forEach(m=>{PT[m]=PT[m].filter(x=>x.id!==tmp.id)});ptRender();toast("⚠️ "+(e.message||e))}})}
+/* เลือกคนไข้จากรายชื่อ (17/12/2569 Note: พิมพ์แล้วชื่อผิด → ให้เลือก กรองโซนได้) · รายชื่อ = คนไข้ในตารางกายภาพ + ผู้พักใน apartmentery (แท็บ กายภาพ_รอบบิล) พร้อมห้อง */
+function ptZone(room){room=String(room||"").trim();let m=room.match(/^VIP/i);if(m)return "VIP";m=room.match(/^([A-Za-z]+)-(\d)/);if(m)return m[1].toUpperCase()+"-"+m[2];m=room.match(/^([A-Za-z]+)\d/);if(m)return m[1].toUpperCase();return room?room:""}
+function ptPatList(){const br=ptBr,R=(PTR[br]||[]).slice(),used=new Set(),out=[],seen=new Set(),cnt={};
+  ptAll().forEach(x=>{if(x.s==="คิว"||x.s==="สำรอง"){const k=uwcNm(x.n);cnt[k]=(cnt[k]||0)+1}});
+  const names=[...new Set(ptAll().filter(x=>x.s==="คิว"||x.s==="สำรอง").map(x=>x.n.trim()))];
+  names.forEach(n=>{const k=uwcNm(n);if(seen.has(k))return;seen.add(k);const t=n.split(/\s+/),f=uwcNm(t[0]),l=t[1]?uwcNm(t[1]):"";let c=R.filter(r=>uwcNm(r[0])===f);if(l)c=c.filter(r=>uwcNm(r[1]).indexOf(l)===0);
+    const r=c.length===1?c[0]:null;if(r)used.add(r);out.push({n,room:r?r[3]:"",z:r?ptZone(r[3]):"",hot:cnt[k]||0})});
+  const fc={};R.forEach(r=>{const f=uwcNm(r[0]);fc[f]=(fc[f]||0)+1});
+  R.forEach(r=>{if(used.has(r))return;const f=uwcNm(r[0]);let n=r[0];if(fc[f]>1||seen.has(f))n=r[0]+" "+String(r[1]||"").slice(0,2);if(seen.has(uwcNm(n)))return;seen.add(uwcNm(n));out.push({n,room:r[3],z:ptZone(r[3]),hot:0})});
+  if(!seen.has(uwcNm("กิจกรรมกลุ่ม")))out.push({n:"กิจกรรมกลุ่ม",room:"",z:"",hot:1});
+  return out.sort((a,b)=>(a.room&&b.room?a.room.localeCompare(b.room):a.room?-1:b.room?1:0)||a.n.localeCompare(b.n,"th"))}
+let ptPickZ=localStorage.getItem("pt_pickz")||"hot";
+function ptPick(title,onPick){const L=ptPatList(),Z=[...new Set(L.map(x=>x.z).filter(Boolean))].sort();if(ptPickZ!=="hot"&&ptPickZ!=="*"&&Z.indexOf(ptPickZ)<0)ptPickZ="hot";
+  const el=document.createElement("div");el.className="ptpick";
+  el.innerHTML='<div><h3>เลือกคนไข้ <small>'+esc(title||"")+'</small></h3><input type="search" placeholder="🔍 ค้นชื่อหรือห้อง" autocomplete="off"><div class="ptpz"></div><div class="ptpl"></div><button class="ptpx" style="margin-top:8px;border:0;background:#eef3f2;border-radius:10px;padding:10px;font-size:15px">ยกเลิก</button></div>';
+  document.body.appendChild(el);const q=el.querySelector("input"),zb=el.querySelector(".ptpz"),pl=el.querySelector(".ptpl");let first=null;
+  const close=()=>el.remove(),pick=n=>{close();onPick(n)};
+  const draw=()=>{const s=uwcNm(q.value);zb.innerHTML=[["hot","⭐ มีกายภาพ"],["*","ทั้งหมด"]].concat(Z.map(z=>[z,"โซน "+z])).map(z=>'<button data-z="'+esc(z[0])+'" class="'+(ptPickZ===z[0]&&!s?"on":"")+'">'+esc(z[1])+'</button>').join("");
+    let M=L.filter(x=>s?(uwcNm(x.n).indexOf(s)>=0||uwcNm(x.room).indexOf(s)>=0):ptPickZ==="hot"?x.hot>0:ptPickZ==="*"?true:x.z===ptPickZ);
+    if(!s&&ptPickZ==="hot")M=M.sort((a,b)=>a.n.localeCompare(b.n,"th"));
+    first=M[0]||null;
+    pl.innerHTML=M.map(x=>'<button data-n="'+esc(x.n)+'" class="'+(x.hot?"hot":"")+'">'+esc(x.n)+(x.room?'<small>'+esc(x.room)+'</small>':'')+'</button>').join("")+
+      (M.length?"":'<div class="emp">ไม่พบชื่อ'+(s?' "'+esc(q.value)+'"':'')+'</div>')+(s&&!L.some(x=>uwcNm(x.n)===s)?'<button class="new" data-new="1">➕ คนไข้ใหม่: '+esc(q.value.trim())+'</button>':'');
+    zb.querySelectorAll("button").forEach(b=>b.onclick=()=>{ptPickZ=b.dataset.z;try{localStorage.setItem("pt_pickz",ptPickZ)}catch(e){}q.value="";draw()});
+    pl.querySelectorAll("button[data-n]").forEach(b=>b.onclick=()=>pick(b.dataset.n));
+    const nb=pl.querySelector("[data-new]");if(nb)nb.onclick=()=>{const n=q.value.trim();if(confirm("เพิ่มคนไข้ใหม่ชื่อ \""+n+"\" ?\n(ตรวจตัวสะกดให้ถูกก่อน)"))pick(n)}};
+  q.oninput=draw;q.onkeydown=e=>{if(e.key==="Enter"&&first){e.preventDefault();pick(first.n)}else if(e.key==="Escape")close()};
+  el.onclick=e=>{if(e.target===el||e.target.classList.contains("ptpx"))close()};draw();
+  if(window.matchMedia&&matchMedia("(pointer:fine)").matches)setTimeout(()=>q.focus(),30)}
 function PT_has(d){return !!PT[ptBr+"|"+d.slice(0,7)]&&PT[ptBr+"|"+d.slice(0,7)].length>0}
 function ptSummary(all){
   const sw='<div class="ptseg" id="ptSumM" style="margin:4px 10px 8px"><button data-sm="pat" class="'+(ptSumMode==="pat"?"on":"")+'">รายคนไข้</button><button data-sm="phy" class="'+(ptSumMode==="phy"?"on":"")+'">รายนักกายภาพ</button></div>';
@@ -1007,7 +1037,7 @@ function ptEdit(x,pre){ptEd=x?Object.assign({},x):Object.assign({id:"",d:ptDate,
   h+='<label>วันที่</label><input type="date" id="pfD" value="'+e.d+'">';
   h+='<label>นักกายภาพ</label><input id="pfP" list="pfPL" value="'+esc(e.p)+'" autocomplete="off"><datalist id="pfPL">'+phys.map(p=>'<option value="'+esc(p)+'">').join("")+'</datalist>';
   h+='<div id="pfPat"><label>เวลา</label><select id="pfT"><option value="">- (สำรอง ไม่มีเวลา)</option>'+PT_SLOTS.map(t=>'<option'+(t===e.t?" selected":"")+'>'+t+'</option>').join("")+'</select>';
-  h+='<label>คนไข้</label><input id="pfN" list="pfNL" value="'+esc(e.s==="ลา"?"":e.n)+'" autocomplete="off" placeholder="พิมพ์ชื่อ"><datalist id="pfNL">'+pats.map(p=>'<option value="'+esc(p)+'">').join("")+'</datalist>';
+  h+='<label>คนไข้</label><input id="pfN" readonly value="'+esc(e.s==="ลา"?"":e.n)+'" placeholder="แตะเพื่อเลือกคนไข้" style="cursor:pointer;background:#f8fbfa">';
   h+='<label>ประเภท · ความยาว</label><div class="ptseg" id="pfK"><button data-k="PT">PT</button><button data-k="OT">OT</button></div><div class="ptseg" id="pfM"><button data-m="20">Standard 20′</button><button data-m="20e">Extra 20′</button><button data-m="30">Extra 30′</button><button data-m="60">Extra 1 ชม.</button></div></div>';
   if(!x)h+='<label style="display:flex;gap:8px;align-items:center;margin-top:12px;font-weight:600"><input type="checkbox" id="pfRep" style="width:20px;height:20px"'+(e._rep?" checked":"")+'> 🔁 ใส่ซ้ำวันเดียวกันทุกสัปดาห์ ถึงสิ้นเดือน</label>';
   h='<div id="ptDup" class="ptdup" hidden></div>'+h;
@@ -1017,6 +1047,7 @@ function ptEdit(x,pre){ptEd=x?Object.assign({},x):Object.assign({id:"",d:ptDate,
     $("ptForm").querySelectorAll("#pfK button").forEach(b=>b.classList.toggle("on",b.dataset.k===e.k));$("ptForm").querySelectorAll("#pfM button").forEach(b=>b.classList.toggle("on",b.dataset.m===(e.m==20&&e.e?"20e":String(e.m))))};
   $("pfS").onchange=paint;$("ptForm").querySelectorAll("#pfK button").forEach(b=>b.onclick=()=>{e.k=b.dataset.k;paint()});$("ptForm").querySelectorAll("#pfM button").forEach(b=>b.onclick=()=>{e.m=parseInt(b.dataset.m);e.e=b.dataset.m!=="20";e._stdOk=0;$("ptDup").hidden=true;$("ptOk").textContent="บันทึก";paint()});
   $("ptForm").querySelectorAll("[data-qa]").forEach(b=>b.onclick=()=>{ptSave(Object.assign({},x,{x:b.dataset.qa==="no"?(x.x==="งด"?"":"งด"):"ทำแล้ว"}));if(b.dataset.qa==="no"&&x.x!=="งด")setTimeout(()=>toast("เลือกคนสำรองด้านล่างมาทำแทน แล้วกด ✓"),600)});
+  $("pfN").onclick=()=>ptPick("",n=>{$("pfN").value=n;e._dupOk=0;e._stdOk=0;$("ptDup").hidden=true;$("ptOk").textContent="บันทึก"});
   paint();$("ptSheet").classList.add("open")}
 function ptShut(){$("ptSheet").classList.remove("open")}
 document.querySelector("[data-ptclose]").onclick=ptShut;$("ptSheet").onclick=e=>{if(e.target.id==="ptSheet")ptShut()};
