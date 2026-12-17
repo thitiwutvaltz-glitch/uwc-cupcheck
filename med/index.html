@@ -392,7 +392,7 @@ let NAVGEN = 0;
 function navGo(k){ if (busy) return; NAVGEN++; work = null; lastErr = ''; if (k!=='home') view.screen = 'away';
   if (k==='home'){ RX = false; pickMode(); } else if (k==='rx') setMode('rx', 1); else if (k==='nurse') nurseHome(); else moreHome(); window.scrollTo(0,0); }
 const listBottom = js => WEB ? `<div class="bottom"><button class="btn ghost" style="width:100%" onclick="${js}">↻ โหลดใหม่</button></div>` : navMark(RX ? 'rx' : 'home');
-function nurseHome(){ WCUR = ''; $('app').innerHTML = head('🩺 งานพยาบาล', BTH()) + `<div class="brbar" onclick="nhBranch()">📍 <b>${esc(BTH())}</b> <span>เปลี่ยนสาขา ▾</span></div><div class="sec"><button class="btn main" style="background:#0f7b6c;margin-bottom:10px" onclick="nfList()">📋 แฟ้มผู้รับบริการ / ADL <small style="font-weight:400">· เซ็นยินยอม</small></button><button class="btn main" style="background:#0f7b6c;margin-bottom:10px" onclick="nfRecon()">🏥 กลับจาก รพ. <small style="font-weight:400">· รอตรวจยืนยัน</small></button><button class="btn main" style="background:#0f7b6c;margin-bottom:10px" onclick="nfMis()">⚖️ ยอดนับไม่ตรง <small style="font-weight:400">· นับซ้ำ / ปิดรายการ</small></button><button class="btn main" style="background:#2457c5" onclick="apList()">📅 นัดพบแพทย์ <small style="font-weight:400">· ใบสรุปไปหาหมอ</small></button><button class="btn main" style="background:#b45309;margin-top:10px" onclick="srHome('new')">📦 ขอเบิกของ <small style="font-weight:400">· ส่งถึง CS สาขา · รับของ</small></button></div>` + navMark('nurse'); }
+function nurseHome(){ WCUR = ''; $('app').innerHTML = head('🩺 งานพยาบาล', BTH()) + `<div class="brbar" onclick="nhBranch()">📍 <b>${esc(BTH())}</b> <span>เปลี่ยนสาขา ▾</span></div><div class="sec"><button class="btn main" style="background:#0f7b6c;margin-bottom:10px" onclick="nfList()">📋 แฟ้มผู้รับบริการ / ADL <small style="font-weight:400">· เซ็นยินยอม</small></button><button class="btn main" style="background:#0f7b6c;margin-bottom:10px" onclick="paDueList()">📊 แบบประเมิน <small style="font-weight:400">· Braden · Morse · MNA · TMSE ถึงรอบ</small></button><button class="btn main" style="background:#0f7b6c;margin-bottom:10px" onclick="nfRecon()">🏥 กลับจาก รพ. <small style="font-weight:400">· รอตรวจยืนยัน</small></button><button class="btn main" style="background:#0f7b6c;margin-bottom:10px" onclick="nfMis()">⚖️ ยอดนับไม่ตรง <small style="font-weight:400">· นับซ้ำ / ปิดรายการ</small></button><button class="btn main" style="background:#2457c5" onclick="apList()">📅 นัดพบแพทย์ <small style="font-weight:400">· ใบสรุปไปหาหมอ</small></button><button class="btn main" style="background:#b45309;margin-top:10px" onclick="srHome('new')">📦 ขอเบิกของ <small style="font-weight:400">· ส่งถึง CS สาขา · รับของ</small></button></div>` + navMark('nurse'); }
 async function nhBranch(){ if (busy) return; const nb = await pickBranch(); if (!nb) return; BRANCH = nb; lsSet('uwc_branch', nb); cups = []; RXR = []; lastErr = ''; nurseHome(); }
 async function moBranch(){ if (busy) return; const nb = await pickBranch(); if (!nb) return; BRANCH = nb; lsSet('uwc_branch', nb); cups = []; RXR = []; lastErr = ''; moreHome(); }
 function moreHome(){ WCUR = ''; if (!WVM) WVM = cGet('WVM'); const adm = (WVM||{}).admin;
@@ -897,7 +897,7 @@ async function start(){
     if (sub && cm && cm.status === 'approved' && cm.name){ me = cm;
       meP.then(m => { if (m.status === 'approved'){ lsSet(mk, JSON.stringify({status:'approved', name:m.name})); if (m.name !== cm.name){ NURSE = m.name; if (ME === cm.name) ME = m.name; } } else { lsSet(mk, ''); location.reload(); } }).catch(()=>{}); }
     else { me = await meP; if (sub && me.status === 'approved') lsSet(mk, JSON.stringify({status:'approved', name:me.name})); }
-    if (me.status === 'approved'){ ME = NURSE = me.name; if (!QS.get('m')) return QS.get('go')==='appt' ? (NAVL = 'nurse', apList()) : QS.get('go')==='vit' ? (NAVL = 'nurse', apVit()) : QS.get('go')==='supply' ? (NAVL = 'nurse', srHome('new')) : pickMode(); view = {screen:'list', tab: PREP?'รอจัด':RECV?'ตรวจแล้ว':'รอตรวจ'}; if (RECV){ NA = lsGet('uwc_na_' + BRANCH); ME = NA || 'เลือกชื่อ'; } await loadList(); if (RECV && !NA) pickNA(); }
+    if (me.status === 'approved'){ ME = NURSE = me.name; if (!QS.get('m')) return QS.get('go')==='appt' ? (NAVL = 'nurse', apList()) : QS.get('go')==='vit' ? (NAVL = 'nurse', apVit()) : QS.get('go')==='supply' ? (NAVL = 'nurse', srHome('new')) : QS.get('go')==='assess' ? (NAVL = 'nurse', paDueList()) : pickMode(); view = {screen:'list', tab: PREP?'รอจัด':RECV?'ตรวจแล้ว':'รอตรวจ'}; if (RECV){ NA = lsGet('uwc_na_' + BRANCH); ME = NA || 'เลือกชื่อ'; } await loadList(); if (RECV && !NA) pickNA(); }
     else if (me.status === 'pending') showPending(me.name);
     else if (me.status === 'new' && Array.isArray(me.nurses)) showRegister(me);
     else throw new Error('สถานะบัญชี LINE ไม่ถูกต้อง (' + JSON.stringify(me).slice(0,160) + ') กรุณาแคปหน้านี้ส่งแอดมิน');
@@ -1473,7 +1473,7 @@ function nfRows(){ const el = $('nfrows'); if (!el) return; const d = (NFL[BRANC
 function nfTap(id){ if (nfPick) return nfPick(id); nfOpen(id); }
 
 /* ----- หน้าคนไข้ ----- */
-async function nfOpen(id){ loading(); const ng = NAVGEN; try{ const [d, r] = await Promise.all([nfLoad(), nfApi('res', {residentId:id})]); if (ng!==NAVGEN) return; nfw = {res:r, d}; lastErr = ''; nfRenderRes(); window.scrollTo(0,0); }catch(e){ if (ng!==NAVGEN) return; lastErr = e.message; nfRenderList(); } }
+async function nfOpen(id){ loading(); const ng = NAVGEN; try{ const [d, r, as] = await Promise.all([nfLoad(), nfApi('res', {residentId:id}), paApi('res', {residentId:id}).catch(e=>({err:e.message}))]); if (ng!==NAVGEN) return; nfw = {res:r, d, as}; lastErr = ''; nfRenderRes(); window.scrollTo(0,0); }catch(e){ if (ng!==NAVGEN) return; lastErr = e.message; nfRenderList(); } }
 function nfRenderRes(){ const w = nfw, r = w.res, s = r.status, a = s.adl;
   const row = (t, st, btn) => `<div class="pd" style="cursor:default"><div class="t"><b>${t}</b><div><span class="pill ${nfTone(st)}">${esc(st)}</span></div></div>${btn}</div>`;
   const b = (txt, js) => `<button class="btn ghost" style="padding:8px 12px;font-size:15px" onclick="${js}">${txt}</button>`;
@@ -1482,6 +1482,7 @@ function nfRenderRes(){ const w = nfw, r = w.res, s = r.status, a = s.adl;
     + `<div class="sec"><h2>สถานะแฟ้ม</h2><span class="pill ${nfTone(s.file)}" style="font-size:15px">${esc(s.file)}</span>${s.missing ? `<p class="meta" style="margin:8px 0 0">${esc(s.missing)}</p>` : ''}${s.legacy ? '<p class="meta" style="margin:6px 0 0">🗂️ มีข้อมูลจากระบบเก่า กรอกเพิ่มได้</p>' : ''}</div>`
     + `<div class="sec"><h2>ADL (ประเมินทุก 90 วัน)</h2>${a.last ? `<div class="nm">${esc(a.score)} คะแนน · ${esc(a.group)}</div><div class="meta">ล่าสุด ${vDay(a.last)} · ครบรอบ ${vDay(a.due)}</div>` : ''}<span class="pill ${nfAdlTone(a.status)}">${esc(a.status)}</span><button class="btn main" style="margin-top:10px" onclick="nfAdl()">📝 ประเมิน ADL</button>`
     + ((r.adlHist||[]).length ? `<table style="margin-top:10px"><tr><th>วันที่</th><th>คะแนน</th><th>เหตุผล · ผู้ประเมิน</th></tr>${r.adlHist.map(h=>`<tr><td>${vDay(h.date)}</td><td class="n">${esc(h.score)}</td><td style="font-size:13px">${esc(h.reason)}<br>${esc(h.by)}</td></tr>`).join('')}</table>` : '') + `</div>`
+    + paSecHtml(w)
     + `<div class="sec"><h2>แฟ้มผู้รับบริการ</h2>${['A','B','C','D'].map(k=>row(esc(NF_SECT[k]), s[k], b('แก้ไข', `nfSec('${k}')`))).join('')}<p class="meta" style="margin:8px 0 0">ญาติผู้ติดต่อ ${s.rel} คน · เพิ่ม/แก้ญาติ: ดูข้อมูล › ⚙️ ข้อมูลญาติ (แอดมิน)</p></div>`
     + nfFeedHtml(r)
     + (r.admin ? `<div class="sec"><h2>🔒 ข้อมูลส่วนตัว (แอดมิน)</h2><p class="meta" style="margin:0 0 8px">เลขบัตร ที่อยู่ รูปถ่าย สำเนาบัตร ลายเซ็นและไฟล์สแกนใบยินยอม</p><button class="btn sec2" onclick="nfPriv()">🔒 ดู / แก้ข้อมูลส่วนตัว</button></div>` : '')
@@ -1672,6 +1673,58 @@ async function srRecvSave(){ const r = SR.rcv; if (!r || busy || SR.up) return; 
     r.xs.forEach(x => { x.got = r.xs.length === 1 ? r.qty : x.qty; x.gotBy = r.by; x.photo = r.photo; x.st = x.got >= x.qty ? '✅ ครบแล้ว' : x.got > 0 ? '🟠 ได้บางส่วน' : x.st; });
     SR.rcv = null; lastErr = ''; srRender(); }
   catch(e){ busy = false; lastErr = e.message; srRender(); window.scrollTo(0,0); } }
+
+
+/* ----- 📊 แบบประเมินมาตรฐาน (TrackDuo ข้อ 3 · 17/12/2569) · Braden · Morse · MNA-SF · TMSE · ผลเก็บในชีตระบบยา แท็บ Assessments ----- */
+const paApi = (sub, data) => api('doctor', Object.assign({op:'assess', sub}, data||{}));
+const PA_IC = {braden:'🩹', morse:'🦯', mna:'🍚', tmse:'🧠'}, PA_K = ['braden','morse','mna','tmse'];
+const paTone = t => t==='bad' ? 'bad' : t==='warn' ? 'warn' : 'ok';
+const paStTone = st => st==='เลยรอบ' || st==='ยังไม่เคยประเมิน' ? 'bad' : st==='ใกล้ครบรอบ' ? 'warn' : 'ok';
+function paSecHtml(w){ const A = w.as;
+  if (!A || A.err) return `<div class="sec"><h2>📊 แบบประเมินมาตรฐาน</h2><p class="meta">${A && A.err ? '⚠️ โหลดผลประเมินไม่สำเร็จ · ' + esc(A.err) : 'กำลังโหลด…'}</p></div>`;
+  const todo = PA_K.map(k=>A.types[k].last && A.types[k].last.todo ? `• ${esc(A.defs[k].name.replace(/ \(.*/, ''))}: ${esc(A.types[k].last.todo)}` : '').filter(Boolean);
+  return `<div class="sec"><h2>📊 แบบประเมินมาตรฐาน <span class="meta" style="font-weight:400">แตะเพื่อประเมิน</span></h2>`
+    + PA_K.map(k=>{ const t = A.types[k], l = t.last, d = A.defs[k];
+      return `<div class="pd" onclick="paForm('${k}')"><div class="q" style="background:#f1f5f3;font-size:20px">${PA_IC[k]}</div><div class="t"><b>${esc(d.name)}</b><div class="meta">${l ? vDay(l.date) + ' · ' + esc(l.level) + ' · ' + esc(l.by) : 'แตะเพื่อประเมินครั้งแรก'}</div><span class="pill ${paStTone(t.state)}">${esc(t.state)}${l && t.state!=='ปกติ' ? '' : l ? ' · รอบถัดไป ' + vDay(l.due) : ''}${l && t.state==='เลยรอบ' ? ' · ครบ ' + vDay(l.due) : ''}</span></div>`
+        + (l ? `<div style="text-align:right"><b style="font-size:22px;color:var(--${paTone(l.tone)})">${l.score}</b>${t.hist.length > 1 ? `<div><button class="chip" style="font-size:12px;padding:3px 8px" onclick="event.stopPropagation();paChart('${k}')">📈 แนวโน้ม</button></div>` : ''}</div>` : '<span class="chev">›</span>') + `</div>`; }).join('')
+    + (todo.length ? `<div style="background:#fff7e0;border-radius:10px;padding:8px 10px;margin-top:8px;font-size:14px"><b>⚠️ สิ่งที่ควรทำจากผลประเมิน</b><br>${todo.join('<br>')}</div>` : '') + `</div>`; }
+function paForm(k){ const w = nfw, A = w.as; if (!A || A.err) return; const l = A.types[k].last;
+  w.af = {k, ans:{}, date:nfToday(), note:''}; lastErr = ''; paRender(); window.scrollTo(0,0); }
+function paRender(){ const w = nfw, f = w.af, d = w.as.defs[f.k]; let total = 0, done = 0;
+  d.items.forEach(it=>{ if (f.ans[it[0]] !== undefined){ total += f.ans[it[0]]; done++; } });
+  let lv = d.levels[0]; d.levels.forEach(x=>{ if (total >= x[0]) lv = x; });
+  $('app').innerHTML = vHead('📊 ' + esc(d.name), esc(w.res.name) + ' · ห้อง ' + esc(w.res.room||'-'), 'nfRenderRes()') + errBox()
+    + `<div class="sec"><b style="font-size:14px">วันที่ประเมิน</b><input type="date" class="rxn" style="margin-top:4px" value="${f.date}" max="${nfToday()}" onchange="nfw.af.date=this.value"></div>`
+    + d.items.map((it, i)=>`<div class="sec"><h2 style="color:var(--ink)">${i+1}. ${esc(it[1])}</h2>${it[2].map(o=>`<div class="pd${f.ans[it[0]]===o[0] ? ' on' : ''}" onclick="nfw.af.ans['${it[0]}']=${o[0]};paRender()"><div class="q">${o[0]}</div><div class="t">${esc(o[1])}</div><div class="ck">✓</div></div>`).join('')}</div>`).join('')
+    + `<div class="sec"><h2>หมายเหตุ</h2><textarea class="rxn" rows="2" oninput="nfw.af.note=this.value">${esc(f.note)}</textarea>${nfStaffSel(w.d.nurses)}</div>`
+    + `<div class="bottom"><div class="hint">ตอบแล้ว ${done}/${d.items.length} ข้อ · รวม ${total}/${d.max}${done===d.items.length ? ' · <b>' + esc(lv[1]) + '</b>' : ''}</div><button class="btn main" ${done<d.items.length ? 'disabled' : ''} onclick="paSave()">บันทึกผล</button></div>`; }
+async function paSave(){ const w = nfw, f = w.af; if (busy) return; let st; try{ st = nfStaffVal(w.d.nurses); }catch(e){ return nfErr(paRender)(e); }
+  busy = true; loading('กำลังบันทึกผลประเมิน…');
+  try{ const r = await paApi('save', {residentId:w.res.id, type:f.k, answers:f.ans, date:f.date, note:f.note, staffId:st}); busy = false;
+    nfDone(`${w.as.defs[f.k].name} ${r.score} คะแนน · ${r.level} · รอบถัดไป ${vDay(r.due)}${r.todo ? '\n' + r.todo : ''}`, ()=>nfOpen(w.res.id)); }
+  catch(e){ nfErr(paRender)(e); } }
+function paChart(k){ const w = nfw, t = w.as.types[k], d = w.as.defs[k], H = t.hist; if (!H.length) return;
+  const W = 320, Ht = 170, px = 34, py = 14, mx = d.max, xs = i => px + (H.length===1 ? (W-px-10)/2 : i*(W-px-10)/(H.length-1)), ys = v => py + (1 - v/mx)*(Ht-py-24);
+  const band = d.levels.map((x, i)=>{ const top = i+1 < d.levels.length ? d.levels[i+1][0] : mx + 1, c = x[2]==='bad' ? '#fde8e8' : x[2]==='warn' ? '#fff3cf' : '#e3f5ec';
+    return `<rect x="${px}" y="${ys(Math.min(mx, top))}" width="${W-px-10}" height="${Math.max(0, ys(x[0]) - ys(Math.min(mx, top)))}" fill="${c}"/><text x="2" y="${(ys(x[0]) + ys(Math.min(mx, top)))/2 + 4}" font-size="9" fill="#5b6b64">${esc(x[1].replace('เสี่ยง',''))}</text>`; }).join('');
+  const pts = H.map((h, i)=>xs(i) + ',' + ys(h.score)).join(' ');
+  const diff = H.length > 1 ? H[H.length-1].score - H[0].score : 0;
+  $('app').innerHTML = vHead('📈 แนวโน้ม ' + esc(d.name.replace(/ \(.*/, '')), esc(w.res.name) + ' · ' + H.length + ' ครั้ง', 'nfRenderRes()')
+    + `<div class="sec"><svg viewBox="0 0 ${W} ${Ht}" style="width:100%">${band}<polyline points="${pts}" fill="none" stroke="#0f6b5c" stroke-width="2.5"/>${H.map((h, i)=>`<circle cx="${xs(i)}" cy="${ys(h.score)}" r="4" fill="${h.tone==='bad' ? '#e5484d' : '#0f6b5c'}"/><text x="${xs(i)}" y="${ys(h.score) - 7}" font-size="10" text-anchor="middle">${h.score}</text><text x="${xs(i)}" y="${Ht-6}" font-size="9" text-anchor="middle" fill="#5b6b64">${esc(vDay(h.date).replace(/\/\d+$/, ''))}</text>`).join('')}</svg>`
+    + (H.length > 1 ? `<p class="meta" style="margin:6px 0 0">${diff===0 ? 'คะแนนเท่าเดิม' : (diff > 0 ? '↑ เพิ่ม ' : '↓ ลด ') + Math.abs(diff) + ' คะแนน'} ตั้งแต่ ${vDay(H[0].date)}</p>` : '') + `</div>`
+    + `<div class="sec"><table><tr><th>วันที่</th><th>คะแนน</th><th>ระดับ · ผู้ประเมิน</th></tr>${H.slice().reverse().map(h=>`<tr><td>${vDay(h.date)}</td><td class="n">${h.score}</td><td style="font-size:13px">${esc(h.level)}<br>${esc(h.by)}</td></tr>`).join('')}</table></div>`; window.scrollTo(0,0); }
+/* รายชื่อถึงรอบประเมิน (จากหน้าแรก ?go=assess) */
+let PAD = null, PAF = 'braden';
+async function paDueList(force){ WCUR = ''; if (!PAD || PAD.branch !== BRANCH || force) loading('กำลังโหลดรายชื่อ…'); const ng = NAVGEN;
+  try{ const r = await paApi('due', {fresh: force ? 1 : 0}); if (ng!==NAVGEN) return; PAD = r; lastErr = ''; }catch(e){ if (ng!==NAVGEN) return; lastErr = e.message; } paDueRender(); window.scrollTo(0,0); }
+function paDueRender(){ const D = PAD && PAD.branch === BRANCH ? PAD : null, T = D ? D.types[PAF] : null;
+  const cnt = k => D ? D.types[k].late.length + D.types[k].never.length : 0;
+  const grp = (title, L, tone) => L.length ? `<div class="sec"><h2>${title} <span class="pill ${tone}">${L.length}</span></h2>${L.map(p=>`<div class="rxr" onclick="nfOpen('${esc(p.id)}')"><div class="rm"><small>ห้อง</small>${esc(p.room||'-')}</div><div style="flex:1;min-width:0"><div class="nm">${esc(p.name)}</div><div class="mt">${p.due ? 'ครบรอบ ' + vDay(p.due) + ' · ล่าสุด ' + esc(p.score) + ' ' + esc(p.level) : 'ยังไม่เคยประเมิน'}</div></div><span class="chev">›</span></div>`).join('')}</div>` : '';
+  $('app').innerHTML = vHead('📊 ถึงรอบประเมิน', BTH() + (D ? ' · ' + D.n + ' คน' : ''), 'nurseHome()') + navMark('nurse') + nfBr('paDueList') + errBox()
+    + `<div class="rxf">${PA_K.map(k=>`<button class="${PAF===k?'on':''}${cnt(k)?' warn':''}" onclick="PAF='${k}';paDueRender()">${PA_IC[k]} ${cnt(k)}</button>`).join('')}</div>`
+    + (T ? `<p class="meta" style="margin:8px 16px">${esc(D.names[PAF])} · ข้อมูล ${esc(D.at.slice(11))} น. <a href="#" onclick="paDueList(1);return false">↻ โหลดใหม่</a></p>` + grp('เลยรอบ', T.late, 'bad') + grp('ใกล้ครบรอบ', T.soon, 'warn') + grp('ยังไม่เคยประเมิน', T.never, 'bad')
+      + (!T.late.length && !T.soon.length && !T.never.length ? '<p class="meta" style="text-align:center;padding:20px">✅ ประเมินครบตามรอบแล้ว</p>' : '') : '');
+}
 
 /* ----- ✏️ แฟ้ม A–D ----- */
 function nfSec(k){ const w = nfw, spec = w.d.sec[k], v = {};
