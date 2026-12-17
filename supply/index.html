@@ -1204,6 +1204,7 @@ SCREENS.more = function(){
   $('app').innerHTML = head('เพิ่มเติม') + `<main>${brBar()}
     <div class="list">
       ${b('🚚', 'ขอของจากส่วนกลาง', isCentral() ? 'ใบที่สาขาขอ รอจ่ายของ' : 'ขอของจากคลังพระราม 3 และบันทึกรับของ', 'openTr()')}
+      ${price() ? b('🧾', 'รอเรียกเก็บ (รวมใส่บิล)', 'ค่ารถ คนพาไป ของที่เบิก หัตถการ ค่าใช้จ่าย รวมต่อคน', 'openBill()') : ''}
       ${price() ? b('💰', 'ค่าใช้จ่ายคนไข้', 'ค่าติดตามไป รพ. ของที่ซื้อให้ สำรองจ่าย', 'openChg()') : ''}
       ${b('🔧', 'แจ้งซ่อม', 'แจ้งและปิดงานซ่อม', 'openRep()')}
       ${b('❄️', 'ล้างแอร์ / ซักผ้าม่าน', 'บันทึกรอบล้างแอร์และซักผ้าม่าน', 'openAir()')}
@@ -1218,6 +1219,76 @@ SCREENS.more = function(){
     </div>
   </main>`;
 };
+
+/* ----- 🧾 รอเรียกเก็บ (17/12/2569) · รวมรายการที่ต้องเก็บเงินญาติต่อคน → คัดลอกไปใส่บิล apartmentery แล้วทำเครื่องหมายออกบิลแล้ว ----- */
+let BILL = null, BSEL = {}, BAMT = {}, BP = '', BFROM = 45, BNO = '';
+const BK_IC = {'รถ':'🚑','พาไป':'👩‍⚕️','ของใช้':'📦','หัตถการ':'🩺','แล็บ':'🧪','ค่าใช้จ่าย':'💰'};
+const bNorm = s => String(s||'').replace(/\s+/g,'').replace(/^(คุณ|นางสาว|นาง|นาย|น\.ส\.)/,'');
+function bSame(a, b){ a = bNorm(a); b = bNorm(b); if (!a || !b) return false; if (a === b) return true; const lo = a.length < b.length ? a : b, hi = a.length < b.length ? b : a; return lo.length >= 4 && hi.slice(-lo.length) === lo; }
+async function procUrl(){ if (window.__procUrl) return window.__procUrl; const t = await fetch('/app/proc/config.js').then(r=>r.text()); const m = t.match(/API_URL\s*:\s*['"]([^'"]+)/); if (!m) throw new Error('ไม่พบที่อยู่ระบบหัตถการ'); return (window.__procUrl = m[1]); }
+async function procApi(action, data){ await freshToken(); const url = await procUrl(); const j = await fetch(url, {method:'POST', body: JSON.stringify(Object.assign({action, idToken: liff.getIDToken()}, data||{}))}).then(r=>r.json()); if (!j.ok) throw new Error(j.error || 'ระบบหัตถการขัดข้อง'); return j; }
+const bDay = ymd => { const m = String(ymd||'').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${+m[3]}/${+m[2]}/${(+m[1]+543)%100}` : ''; };
+function openBill(force){
+  F = null; TAB = 'more'; SUB = 'bill'; BP = '';
+  const st = STORE; if (!BILL || BILL.store !== st || force){ BSEL = {}; BAMT = {}; loading('กำลังรวมรายการรอเรียกเก็บ…'); } else return drawBill();
+  const t0 = Date.now(), from = new Date(Date.now() - BFROM*864e5 + 7*3600e3).toISOString().slice(0,10);
+  Promise.all([api('billList', {store: st, from}), procApi('billing', {branch: st, from, to: todayBkk()}).catch(e => ({err: e.message}))])
+    .then(([b, p]) => {
+      if (SUB !== 'bill' || STORE !== st) return;
+      const lines = b.lines.slice();
+      if (p && !p.err) (p.rows || []).forEach(r => { const key = 'proc:' + r.id; if (b.procDone && b.procDone[key]) return; const f = r.fee === '' ? 0 : Number(r.fee)||0;
+        lines.push({key, src:'proc', patient: nameOf(r.patient), day: r.date, kind:'หัตถการ', text: r.item + (Number(r.qty) > 1 ? ' ' + r.qty + ' ครั้ง' : ''), amount: f, from: 'หัตถการ · ' + (r.nurse||'') + (r.fee === '' ? ' · ยังไม่มีราคา' : ''), check: r.fee === '', proc: 1}); });
+      BILL = {store: st, from: b.from, lines, warn: (b.warn||[]).concat(p && p.err ? ['หัตถการ: ' + p.err] : []), ms: Date.now() - t0, procN: p && !p.err ? (p.rows||[]).length : 0};
+      lines.forEach(l => { if (!(l.key in BSEL)) BSEL[l.key] = !l.proc; });
+      drawBill();
+    }).catch(failBox('รอเรียกเก็บ', 'openBill(1)'));
+}
+const nameOf = k => String(k||'').split(' · ').slice(0,-1).join(' · ') || k;
+function bPeople(){ const P = []; BILL.lines.forEach(l => { let p = P.find(x => bSame(x.name, l.patient)); if (!p){ p = {name: l.patient, lines: []}; P.push(p); } else if (l.src === 'wd' || l.src === 'chg') p.name = l.patient; p.lines.push(l); });
+  P.forEach(p => { p.lines.sort((a,b) => a.day < b.day ? -1 : 1); p.total = p.lines.reduce((s,l) => s + (BSEL[l.key] ? bAmt(l) : 0), 0); p.chk = p.lines.filter(l => l.check && BSEL[l.key]).length; });
+  return P.sort((a,b) => b.total - a.total); }
+const bAmt = l => l.key in BAMT ? BAMT[l.key] : Number(l.amount)||0;
+function drawBill(){
+  if (BP) return drawBillOne();
+  const P = bPeople(), tot = P.reduce((s,p)=>s+p.total,0);
+  $('app').innerHTML = head('🧾 รอเรียกเก็บ', 'รวมต่อคน · ใส่ในบิล apartmentery', "go('more')") + `<main>${brBar()}
+    <div class="chips" style="display:flex;gap:6px;flex-wrap:wrap">${[30,45,60,90].map(d=>`<button class="chip${BFROM===d?' on':''}" onclick="BFROM=${d};openBill(1)">${d} วัน</button>`).join('')}<button class="chip" onclick="openBill(1)">↻ โหลดใหม่</button></div>
+    <div class="meta">ตั้งแต่ ${thDate(BILL.from)} · ${P.length} คน · ที่เลือก ฿${baht(tot)}</div>
+    ${BILL.warn.map(w=>`<div class="err">⚠️ ${esc(w)}</div>`).join('')}
+    ${P.length ? `<div class="list">${P.map((p,i)=>`<div class="row" onclick="BP=${JSON.stringify(p.name).replace(/"/g,'&quot;')};drawBill();window.scrollTo(0,0)"><div style="flex:1;min-width:0"><div class="nm">${esc(p.name)}</div><div class="mt">${p.lines.length} รายการ · ${[...new Set(p.lines.map(l=>BK_IC[l.kind]||'•'))].join(' ')}${p.chk?` · <b style="color:#a15c07">ตรวจราคา ${p.chk}</b>`:''}</div></div><span class="money">฿${baht(p.total)}</span><span style="color:var(--muted);margin-left:6px">›</span></div>`).join('')}</div>` : '<div class="card meta">ไม่มีรายการรอเรียกเก็บ</div>'}
+    <div class="card meta" style="font-size:13px">ดึงจาก 🚑 เที่ยวรถ (Ambulance_Trip) · 👩‍⚕️ คนพาไป · 💰 ค่าใช้จ่ายคนไข้ที่ยังไม่คิด · 📦 ของที่เบิกให้คนไข้ · 🩺 หัตถการ (ไม่ติ๊กไว้ก่อน เพราะร่างบิลรายเดือนดึงหัตถการให้อยู่แล้ว) · บรรทัดที่ทำเครื่องหมายออกบิลแล้วจะไม่ขึ้นอีก</div>
+  </main>`;
+}
+function drawBillOne(){
+  const p = bPeople().find(x => x.name === BP); if (!p){ BP = ''; return drawBill(); }
+  const n = p.lines.filter(l => BSEL[l.key]).length;
+  const row = l => `<div class="row" style="cursor:default;align-items:flex-start;${l.check?'background:#fff7e0':''}"><span class="cb ${BSEL[l.key]?'on':''}" onclick="BSEL['${l.key}']=!BSEL['${l.key}'];drawBill()">${BSEL[l.key]?'✓':''}</span>
+    <div style="flex:1;min-width:0"><div class="nm">${BK_IC[l.kind]||'•'} ${esc(l.text)}</div><div class="mt">${thDate(l.day)} · ${esc(l.from)}${l.check?' · <b style="color:#a15c07">ตรวจราคา</b>':''}</div></div>
+    <input inputmode="decimal" value="${bAmt(l)}" style="width:84px;text-align:right;font:inherit;padding:6px;border:1px solid var(--line);border-radius:8px" onchange="BAMT['${l.key}']=parseFloat(this.value.replace(/,/g,''))||0;drawBill()"></div>`;
+  $('app').innerHTML = head(esc(p.name), BR_TH[STORE]||STORE, "BP='';drawBill()") + `<main>
+    <div class="list">${p.lines.map(row).join('')}</div>
+    <div class="card"><div style="display:flex"><b style="flex:1">เลือก ${n} รายการ</b><span class="money">฿${baht(p.total)}</span></div>
+      <pre id="btxt" style="white-space:pre-wrap;font:14px/1.5 inherit;background:#f5f7f6;border-radius:10px;padding:10px;margin:10px 0 0">${esc(bText(p))}</pre></div>
+    <button class="btn" ${n?'':'disabled'} onclick="bCopy()">📋 คัดลอกรายการไปวางในบิล</button>
+    <div class="card"><b>ใส่ในบิลแล้ว?</b><div class="meta">เลขบิล (ถ้ามี)</div><input id="bno" value="${esc(BNO)}" oninput="BNO=this.value" placeholder="เช่น INV-2569-1234" style="width:100%;font:inherit;padding:8px;border:1px solid var(--line);border-radius:10px;box-sizing:border-box">
+      <button class="btn sec" style="margin-top:8px" ${n?'':'disabled'} onclick="bMark(this)">✅ ทำเครื่องหมายออกบิลแล้ว (${n})</button></div>
+  </main>`;
+}
+function bText(p){
+  const L = p.lines.filter(l => BSEL[l.key]), out = [], car = {};
+  L.forEach(l => { if (l.kind === 'รถ'){ const k = l.text + '|' + bAmt(l); (car[k] = car[k] || {t: l.text, a: bAmt(l), d: []}).d.push(bDay(l.day)); } });
+  Object.values(car).forEach(c => out.push(`${c.t} วันที่ ${c.d.join(', ')}${c.d.length>1?` (${baht(c.a)}×${c.d.length})`:''} (${c.a*c.d.length})`));
+  L.filter(l => l.kind !== 'รถ').forEach(l => out.push(`${l.text} วันที่ ${bDay(l.day)} (${bAmt(l)})`));
+  return out.join('\n');
+}
+function bCopy(){ const t = ($('btxt')||{}).textContent || ''; (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(()=>toast('คัดลอกแล้ว นำไปวางใน "รายการอื่นๆ" ของบิล'), ()=>{ const r = document.createRange(); r.selectNode($('btxt')); getSelection().removeAllRanges(); getSelection().addRange(r); toast('เลือกข้อความแล้ว กดคัดลอกได้เลย'); }); }
+async function bMark(btn){
+  const p = bPeople().find(x => x.name === BP); if (!p) return;
+  const items = p.lines.filter(l => BSEL[l.key]).map(l => ({key: l.key, patient: p.name, text: l.text + ' ' + bDay(l.day), amount: bAmt(l)}));
+  busy(btn, true);
+  try{ const r = await api('billMark', {store: STORE, items, billNo: BNO}); toast(`บันทึกออกบิลแล้ว ${r.n} รายการ`); const ks = {}; items.forEach(x => ks[x.key] = 1); BILL.lines = BILL.lines.filter(l => !ks[l.key]); BNO = ''; BP = ''; drawBill(); }
+  catch(e){ busy(btn, false); toast(e.message); }
+}
 
 /* ----- ใบขอของจากส่วนกลาง ----- */
 let TR = null;
