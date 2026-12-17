@@ -100,13 +100,19 @@ function rosName_(s) { s = String(s || '').replace(/\s+/g, ' ').trim(); if (!s) 
 
 // เรียกจาก doPost: action ที่ขึ้นต้นด้วย roster
 function roster_(b, who) {
+  if (/^rosterPt/.test(String(b.action))) return pt_(b, who);
   var edit = rosCanEdit_(who.sub);
   if (!edit) {
     var t = {}; try { t = tabsOf_(who.sub) || {}; } catch (e) {}
     var any = false; for (var k in t) if (k !== 'roster' && t[k]) any = true;
     if (!any) return { ok: false, error: 'บัญชีนี้ยังไม่มีสิทธิ์ดูตารางเวร', code: 'denied' };
   }
-  if (b.action === 'roster') return { ok: true, canEdit: edit, rn: rosReadGrid_('rn'), na: rosReadGrid_('na'), med: rosReadMed_() };
+  if (b.action === 'roster') {
+    var tt = {}; try { tt = tabsOf_(who.sub) || {}; } catch (e) {}
+    var ptv = false, pte = false; try { ptv = ptCanView_(who.sub); pte = ptv && ptCanEdit_(who.sub); } catch (e) {}
+    return { ok: true, canEdit: edit, pt: ptv, ptEdit: pte, rn: rosReadGrid_('rn'), na: rosReadGrid_('na'), med: rosReadMed_() };
+  }
+  if (false) return { ok: true, canEdit: edit, rn: rosReadGrid_('rn'), na: rosReadGrid_('na'), med: rosReadMed_() };
   if (!edit) return { ok: false, error: 'บัญชีนี้ดูได้อย่างเดียว แก้ไม่ได้', code: 'readonly' };
   var fn = { rosterSave: rosSave_, rosterAdd: rosAdd_, rosterMed: rosMed_ }[b.action];
   if (!fn) return { ok: false, error: 'ไม่รู้จักคำสั่ง' };
@@ -159,4 +165,180 @@ function rosMed_(b, who) {
   else if (name) { sh.appendRow([ym, br, day, shift, zone, name]); sh.getRange(sh.getLastRow(), 1, 1, 6).setNumberFormat('@'); }
   rosLog_(who, 'จัดยา', ym + '-' + day + ' ' + br + ' ' + shift + ' ' + zone + ' = ' + (name || '(ลบ)'));
   return {};
+}
+
+/* ───────── 🦵 ตารางกายภาพ (17/12/2569) ─────────
+ * แท็บ "กายภาพ" ในชีตตารางเวร: 1 แถว = 1 คิว
+ *   id | วันที่ (YYYY-MM-DD) | สาขา | เวลา (09.00, ว่าง = สำรอง) | นักกายภาพ | คนไข้ | ชนิด (PT/OT) | นาที (20/30/60)
+ *   | แบบ (คิว/สำรอง/กลุ่ม) | ผล (ว่าง/ทำแล้ว/งด) | ต้นฉบับ | แก้โดย | แก้เมื่อ
+ * เดือนแรกที่เปิด ถ้ายังไม่มีข้อมูลของเดือน+สาขานั้น ระบบดึงจากชีตเดิมของสาขาเอง (PT_SRC) ครั้งเดียว
+ *   ชีตเดิม (พระราม 3 "ตารางคนไข้ 2569"): แท็บรายเดือน เช่น "ธ ค 69" แบ่งเป็นสัปดาห์
+ *   แถว "Time | Day (week N : …)" → แถววัน (Monday 14 …) → แถวชื่อนักกายภาพ → แถวเวลา 09.00–16.30
+ *   แถวใต้ตาราง (17.00 / 18.00 / ไปพบแพทย์ / แถวว่าง) = คนไข้สำรองไว้ทำชดเชย · แถวที่ช่องแรกเป็นข้อความอื่น = หมายเหตุ (ไม่ดึง)
+ * ใครดู: คนที่ approved ในระบบกายภาพ · ใครแก้: บทบาท หัวหน้า/แอดมิน ในระบบกายภาพ หรือแอดมินของ Supply API
+ * แบบ ลา = วันลาของนักกายภาพ (คนไข้ = ประเภทลา: ลาป่วย/ลากิจ/ลาพักร้อน/ลานักขัตร) ใช้นับวันลา
+ * ติ๊กทำแล้ว: ทุกคนที่ดูได้ */
+var PT_TAB = 'กายภาพ';
+var PT_SRC = { 'พระราม 3': '1O-W0ZjKjcCR9twwOCwRsx6QeZK4UypLPH-cLy0mX88o' };
+var PT_H = ['id', 'วันที่', 'สาขา', 'เวลา', 'นักกายภาพ', 'คนไข้', 'ชนิด', 'นาที', 'แบบ', 'ผล', 'ต้นฉบับ', 'แก้โดย', 'แก้เมื่อ'];
+var PT_MON = ['มค', 'กพ', 'มีค', 'เมย', 'พค', 'มิย', 'กค', 'สค', 'กย', 'ตค', 'พย', 'ธค'];
+
+function ptTab_() {
+  var ss = rosSs_(), sh = ss.getSheetByName(PT_TAB);
+  if (!sh) { sh = ss.insertSheet(PT_TAB); sh.getRange(1, 1, 1, PT_H.length).setValues([PT_H]); sh.setFrozenRows(1); sh.getRange('A:M').setNumberFormat('@'); }
+  return sh;
+}
+/* สิทธิ์จากแท็บ Web_Users ของระบบกายภาพ (หน้า /physio/): approved = ดูได้ · บทบาท หัวหน้า/แอดมิน = แก้ได้ (จำ 2 นาที) */
+var PT_USERS_ID = '1B6Jp5mdbg1JWoxENrqsNjDl_GKjnwnvK9RJQzt_oYOQ';
+function ptRole_(sub) {
+  if (ADMINS.indexOf(sub) >= 0) return 'แอดมิน';
+  var c = CacheService.getScriptCache(), k = 'ptr:' + sub, h = c.get(k);
+  if (h != null) return h;
+  var role = '';
+  try {
+    var v = SpreadsheetApp.openById(PT_USERS_ID).getSheetByName('Web_Users').getDataRange().getValues();
+    for (var i = 1; i < v.length; i++) if (String(v[i][0]).trim() === sub && String(v[i][5]).trim() === 'approved') role = String(v[i][3]).trim() || 'นักกายภาพ';
+  } catch (e) {}
+  try { c.put(k, role, 120); } catch (e) {}
+  return role;
+}
+function ptCanEdit_(sub) { var r = ptRole_(sub); return r === 'หัวหน้า' || r === 'แอดมิน'; }
+function ptCanView_(sub) { return !!ptRole_(sub); }
+
+/* แท็บ "กายภาพ_คน": ชื่อเล่น | สาขา | ประเภท (f = Full-time, p = Part-time) · หัวหน้ากายภาพกดเปลี่ยนได้ในหน้า 📊 */
+var PT_STAFF = 'กายภาพ_คน', PT_STAFF_SEED = [['ก้อง', 'พระราม 3', 'f'], ['มุก', 'พระราม 3', 'f'], ['มิน', 'พระราม 3', 'f'], ['ใบเตย', 'พระราม 3', 'f'], ['เฟรช', 'พระราม 3', 'p'], ['ภู', 'พระราม 3', 'p']];
+function ptStaffTab_() {
+  var ss = rosSs_(), sh = ss.getSheetByName(PT_STAFF);
+  if (!sh) { sh = ss.insertSheet(PT_STAFF); sh.getRange('A:C').setNumberFormat('@'); sh.getRange(1, 1, 1, 3).setValues([['ชื่อ', 'สาขา', 'ประเภท']]); sh.setFrozenRows(1); sh.getRange(2, 1, PT_STAFF_SEED.length, 3).setValues(PT_STAFF_SEED); }
+  return sh;
+}
+function ptStaff_(br) {
+  var o = {}; ptStaffTab_().getDataRange().getDisplayValues().slice(1).forEach(function (r) { if (r[0] && (!br || r[1] === br)) o[String(r[0]).trim()] = String(r[2]).trim().toLowerCase() === 'p' ? 'p' : 'f'; });
+  return o;
+}
+function ptRows_() {
+  var sh = ptTab_(), v = sh.getDataRange().getDisplayValues(), out = [];
+  for (var i = 1; i < v.length; i++) { var r = v[i]; if (!r[0]) continue; out.push({ row: i + 1, r: r }); }
+  return { sh: sh, rows: out };
+}
+function ptObj_(r) { return { id: r[0], d: r[1], br: r[2], t: r[3], p: r[4], n: r[5], k: r[6] || 'PT', m: +r[7] || 20, s: r[8] || 'คิว', x: r[9] || '' }; }
+
+/* ดึงเดือนหนึ่งจากชีตเดิมของสาขา → รายการแถวของแท็บกายภาพ */
+function ptParse_(ym, br) {
+  var id = PT_SRC[br]; if (!id) return [];
+  var y = +ym.slice(0, 4), mo = +ym.slice(5, 7), want = PT_MON[mo - 1] + String((y + 543) % 100);
+  var src = SpreadsheetApp.openById(id), sh = null;
+  src.getSheets().forEach(function (s) { if (!sh && s.getName().replace(/[\s.]/g, '') === want) sh = s; });
+  if (!sh) return [];
+  var rng = sh.getDataRange(), v = rng.getDisplayValues(), span = {};
+  // ช่องที่รวมกัน: แนวนอนเติมค่าให้ทุกคอลัมน์ (หัววัน, กิจกรรมกลุ่ม) · แนวตั้งเก็บเฉพาะแถวบน แล้วจำจำนวนแถวไว้คิดเวลา
+  rng.getMergedRanges().forEach(function (m) {
+    var r0 = m.getRow() - 1, c0 = m.getColumn() - 1, nr = m.getNumRows(), nc = m.getNumColumns(), val = (v[r0] || [])[c0] || '';
+    for (var r = r0; r < r0 + nr; r++) for (var c = c0; c < c0 + nc; c++) { if (!v[r]) continue; v[r][c] = r === r0 ? val : ''; }
+    if (nr > 1) for (var c2 = c0; c2 < c0 + nc; c2++) span[r0 + ':' + c2] = nr;
+  });
+  var out = [], i = 0, pad = function (n) { return (n < 10 ? '0' : '') + n; };
+  while (i < v.length) {
+    if (!/^time/i.test(String(v[i][0]).trim())) { i++; continue; }
+    var wk = +((String(v[i][1]).match(/week\s*(\d+)/i) || [])[1] || 0), dayRow = v[i + 1] || [], phRow = v[i + 2] || [], cols = [];
+    for (var c = 1; c < dayRow.length; c++) {
+      var dm = String(dayRow[c]).match(/(\d{1,2})\s*$/), ph = String(phRow[c] || '').trim();
+      if (!dm || !ph) continue;
+      var dn = +dm[1], yy = y, mm = mo;
+      if (wk <= 1 && dn > 20) { mm--; if (!mm) { mm = 12; yy--; } }
+      else if (wk >= 4 && dn < 10) { mm++; if (mm > 12) { mm = 1; yy++; } }
+      if (yy !== y || mm !== mo) continue;
+      var kind = /\bOT\b/i.test(ph) ? 'OT' : 'PT', name = ph.replace(/\b(OT|PT)\b/ig, '').trim() || 'OT';
+      cols.push({ c: c, d: y + '-' + pad(mo) + '-' + pad(dn), p: name, k: kind });
+    }
+    var r = i + 3, stand = false;
+    for (; r < v.length; r++) {
+      var a = String(v[r][0]).trim();
+      if (/^time/i.test(a)) break;
+      var tm = a.match(/^(\d{1,2})[.:](\d{2})/), t = '';
+      if (tm && +tm[1] < 17 && !stand) t = pad(+tm[1]) + '.' + tm[2];
+      else if (tm || a === 'ไปพบแพทย์' || a === '') stand = true;
+      else break; // หมายเหตุใต้ตาราง
+      cols.forEach(function (col) {
+        var raw = String(v[r][col.c] || '').trim();
+        if (!raw || /update|progression/i.test(raw)) return;
+        var lv = raw.match(/^(.+?)\s*(ลาป่วย|ลากิจ|ลาพักร้อน|ลานักขัตร|นักขัตร|ลา)\s*$/);
+        if (lv) { // วันลาของนักกายภาพ (เช่น "ก้อง ลาพักร้อน", "มิน นักขัตร")
+          var lt = lv[2] === 'นักขัตร' ? 'ลานักขัตร' : lv[2] === 'ลา' ? 'ลากิจ' : lv[2];
+          out.push([Utilities.getUuid().slice(0, 8), col.d, br, '', lv[1].trim(), lt, '', '0', 'ลา', '', raw, 'นำเข้า', '']); return;
+        }
+        var s = stand ? 'สำรอง' : 'คิว', n = raw, k = col.k, m = 20;
+        if (/กิจกรรมกลุ่ม|ประชุม/.test(raw)) { s = 'กลุ่ม'; }
+        else {
+          if (/1\s*ชม|60\s*นาที/.test(raw)) m = 60; else if (/30\s*นาที|30$/.test(raw.replace(/\s+/g, ''))) m = 30;
+          if ((span[r + ':' + col.c] || 1) >= 2 && !stand) m = 60;
+          if (/\bOT\b/i.test(raw)) k = 'OT'; else if (/\bPT\b/i.test(raw)) k = 'PT';
+          n = raw.replace(/\d{1,2}[.:]\d{2}/g, '').replace(/\d+\s*(นาที|โมง|ชม\.?)/g, '').replace(/30\s*$/, '').replace(/\b(OT|PT)\b/ig, '').replace(/\*/g, '').replace(/\s+/g, ' ').trim();
+          if (!n) return;
+        }
+        out.push([Utilities.getUuid().slice(0, 8), col.d, br, stand ? '' : t, col.p, n, k, String(m), s, '', raw, 'นำเข้า', '']);
+      });
+    }
+    i = r;
+  }
+  return out;
+}
+
+function pt_(b, who) {
+  var t = {}; try { t = tabsOf_(who.sub) || {}; } catch (e) {}
+  if (!ptCanView_(who.sub)) return { ok: false, error: 'ตารางกายภาพดูได้เฉพาะนักกายภาพ', code: 'denied' };
+  var edit = ptCanEdit_(who.sub);
+  if (b.action === 'rosterPt') {
+    var ym = rosYm_(b.ym), br = rosBr_(b.br || 'พระราม 3'), D = ptRows_(), list = D.rows.filter(function (x) { return x.r[2] === br && x.r[1].slice(0, 7) === ym; });
+    var imported = 0;
+    if (!list.length && PT_SRC[br]) {
+      var lock = LockService.getScriptLock(); lock.waitLock(30000);
+      try {
+        D = ptRows_(); list = D.rows.filter(function (x) { return x.r[2] === br && x.r[1].slice(0, 7) === ym; });
+        if (!list.length) {
+          var add = ptParse_(ym, br);
+          if (add.length) { D.sh.getRange(D.sh.getLastRow() + 1, 1, add.length, PT_H.length).setNumberFormat('@').setValues(add); SpreadsheetApp.flush(); imported = add.length; rosLog_(who, 'นำเข้าตารางกายภาพ', br + ' ' + ym + ' ' + add.length + ' แถว'); }
+          D = ptRows_(); list = D.rows.filter(function (x) { return x.r[2] === br && x.r[1].slice(0, 7) === ym; });
+        }
+      } finally { lock.releaseLock(); }
+    }
+    return { ok: true, canEdit: edit, imported: imported, br: br, ym: ym, staff: ptStaff_(br), list: list.map(function (x) { return ptObj_(x.r); }) };
+  }
+  var lk = LockService.getScriptLock(); lk.waitLock(20000);
+  try {
+    var D2 = ptRows_(), find = function (id) { for (var i = 0; i < D2.rows.length; i++) if (D2.rows[i].r[0] === String(id)) return D2.rows[i]; return null; };
+    var stamp = function (row) { D2.sh.getRange(row, 12, 1, 2).setValues([[who.name || who.sub, Utilities.formatDate(new Date(), 'Asia/Bangkok', 'yyyy-MM-dd HH:mm')]]); };
+    if (b.action === 'rosterPtDone') {
+      var x = find(b.id); if (!x) throw new Error('ไม่พบคิวนี้ (อาจถูกแก้ไปแล้ว)');
+      var res = b.v === 'ทำแล้ว' ? 'ทำแล้ว' : (b.v === 'งด' && edit ? 'งด' : '');
+      D2.sh.getRange(x.row, 10).setValue(res); stamp(x.row); SpreadsheetApp.flush();
+      x.r[9] = res; return { ok: true, item: ptObj_(x.r) };
+    }
+    if (!edit) return { ok: false, error: 'แก้ตารางกายภาพได้เฉพาะหัวหน้ากายภาพ', code: 'readonly' };
+    if (b.action === 'rosterPtStaff') {
+      var sn = String(b.p || '').trim(), sb = rosBr_(b.br || 'พระราม 3'), sv = b.v === 'p' ? 'p' : 'f'; if (!sn) throw new Error('ไม่มีชื่อ');
+      var st = ptStaffTab_(), sr = st.getDataRange().getDisplayValues(), hit = 0;
+      for (var q = 1; q < sr.length; q++) if (sr[q][0] === sn && sr[q][1] === sb) hit = q + 1;
+      if (hit) st.getRange(hit, 3).setValue(sv); else st.appendRow([sn, sb, sv]);
+      return { ok: true, staff: ptStaff_(sb) };
+    }
+    if (b.action === 'rosterPtDel') {
+      var y2 = find(b.id); if (!y2) return { ok: true };
+      rosLog_(who, 'ลบคิวกายภาพ', y2.r.join(' | ')); D2.sh.deleteRow(y2.row); return { ok: true };
+    }
+    if (b.action === 'rosterPtSave') {
+      var f = b.f || {}, d = String(f.d || ''), n = String(f.n || '').replace(/\s+/g, ' ').trim(), p = String(f.p || '').trim();
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || !n || !p) throw new Error('ข้อมูลไม่ครบ (วัน นักกายภาพ คนไข้)');
+      var tt = String(f.t || '').trim(); if (tt && !/^\d{2}\.\d{2}$/.test(tt)) throw new Error('เวลาไม่ถูกต้อง');
+      var s = ['สำรอง', 'กลุ่ม', 'ลา'].indexOf(f.s) >= 0 ? f.s : 'คิว';
+      if (s === 'ลา' && ['ลาป่วย', 'ลากิจ', 'ลาพักร้อน', 'ลานักขัตร'].indexOf(n) < 0) throw new Error('ประเภทลาไม่ถูกต้อง');
+      var row = [d, rosBr_(f.br || 'พระราม 3'), s === 'สำรอง' ? '' : tt, p, n, f.k === 'OT' ? 'OT' : 'PT', String([20, 30, 60].indexOf(+f.m) >= 0 ? +f.m : 20), s, f.x === 'ทำแล้ว' || f.x === 'งด' ? f.x : ''];
+      var z = f.id ? find(f.id) : null, idv;
+      if (z) { D2.sh.getRange(z.row, 2, 1, 9).setValues([row]); stamp(z.row); idv = z.r[0]; }
+      else { idv = Utilities.getUuid().slice(0, 8); D2.sh.appendRow([idv].concat(row).concat(['', who.name || who.sub, Utilities.formatDate(new Date(), 'Asia/Bangkok', 'yyyy-MM-dd HH:mm')])); D2.sh.getRange(D2.sh.getLastRow(), 1, 1, PT_H.length).setNumberFormat('@'); }
+      SpreadsheetApp.flush();
+      return { ok: true, item: ptObj_([idv].concat(row)) };
+    }
+    return { ok: false, error: 'ไม่รู้จักคำสั่ง' };
+  } finally { lk.releaseLock(); }
 }
