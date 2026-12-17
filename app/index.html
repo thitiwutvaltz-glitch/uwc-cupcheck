@@ -46,7 +46,7 @@ header h1{margin:0;font-size:20px}header .sub{font-size:13px;opacity:.85;margin-
 .sheet .in{background:#fff;width:100%;max-width:560px;border-radius:18px 18px 0 0;padding:16px 14px calc(16px + env(safe-area-inset-bottom))}
 .sheet button{display:block;width:100%;margin:6px 0;padding:13px;border-radius:12px;border:1px solid var(--line);background:#fff;font:inherit;font-size:16px}
 .sheet button.on{background:var(--pri);color:#fff;border-color:var(--pri)}
-/* หัวหน้า + ชิป ใช้ร่วมกับหน้าร่างบิลบนเว็บเทส */
+/* หัวหน้า + ชิป ใช้ร่วมกันระหว่างหน้าร่างบิลกับหน้าการเงิน */
 .bh{background:var(--pri);color:#fff;padding:12px 14px;position:sticky;top:0;z-index:5}
 .bh .tt{display:flex;align-items:center;gap:10px}.bh .bk{background:rgba(255,255,255,.2);border:0;color:#fff;border-radius:10px;padding:6px 11px;font:inherit;font-size:15px}
 .bh h1{margin:0;font-size:18px;flex:1;min-width:0}.bh .sub{font-size:12.5px;opacity:.88;margin-top:3px}
@@ -71,6 +71,23 @@ header h1{margin:0;font-size:20px}header .sub{font-size:13px;opacity:.85;margin-
 .frm{display:inline-block;background:#e3f5ec;color:#1f7a55;border-radius:8px;padding:1px 7px;font-size:12.5px;font-weight:600;margin:1px 0 1px 3px}
 .fbl{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-top:1px solid #eef1f3;text-decoration:none;color:var(--ink)}.fbl:first-of-type{border-top:0}
 .fbl small{display:block;color:var(--mut);font-size:12.5px}.fbl b{white-space:nowrap}
+/* 17/12/2569 🧾 ร่างบิล */
+.bl{display:flex;align-items:center;gap:8px;padding:11px 0;border-top:1px solid #eef1f3;cursor:pointer}.bl:first-of-type{border-top:0}
+.bl .tx b{font-size:15.5px}.bl .am{font-weight:800;font-size:15.5px;white-space:nowrap}
+.ln{display:grid;grid-template-columns:1fr 92px 30px;gap:6px;padding:8px 0;border-top:1px solid #eef1f3;align-items:start}
+.ln textarea,.ln input,.bf input,.bf select,.bf textarea{width:100%;font:inherit;font-size:15px;color:var(--ink);background:#f7f9f8;border:1px solid #e3e8e6;border-radius:9px;padding:7px 8px}
+.ln textarea{resize:none;min-height:40px}.ln input{text-align:right;font-weight:700}
+.ln .src{grid-column:1/-1;font-size:12px;color:var(--mut);margin-top:-3px}.ln.chk .src{color:var(--warn);font-weight:700}
+.ln .x{border:0;background:none;font-size:20px;color:#a6b2ad;padding:6px 0}
+.tot{display:flex;justify-content:space-between;align-items:baseline;border-top:2px solid var(--ink);padding:9px 0 4px;font-size:14px}.tot b{font-size:19px}
+.fl{background:var(--warn-bg);color:#7a4a00;border-radius:10px;padding:8px 10px;font-size:13.5px;margin:6px 0}.fl div{padding:2px 0}
+.bf{display:grid;grid-template-columns:120px 1fr;gap:7px 8px;align-items:center;font-size:14px;padding:8px 0;border-top:1px solid #eef1f3}
+.bf label{color:var(--mut)}.bf .full{grid-column:1/-1}.bf .hint{grid-column:1/-1;font-size:12.5px;color:var(--mut)}.bf .hint.bad{color:var(--bad);font-weight:700}
+.bf .chk{grid-column:1/-1;display:flex;gap:8px;align-items:center;color:var(--ink)}.bf .chk input{width:auto}
+.acts{display:flex;gap:8px;flex-wrap:wrap;padding:10px 0 4px}.acts button{flex:1 1 40%;padding:12px 6px;border-radius:12px;font:inherit;font-size:15px;font-weight:700;border:1.5px solid #cdd5d1;background:#fff;color:var(--ink)}
+.acts .ok{background:var(--pri);border-color:var(--pri);color:#fff}.acts button:disabled{opacity:.5}
+.bmsg{font-size:13.5px;text-align:center;color:var(--mut);min-height:18px;padding:2px 0}.bmsg.bad{color:var(--bad);font-weight:700}
+.meta{font-size:12.5px;color:var(--mut);padding:2px 0 6px;line-height:1.5}.meta a{color:var(--pri)}
 </style>
 <script>window.LIFFP = new Promise(function(ok, no){ window.__lok = ok; window.__lno = no; });</script>
 <script src="https://static.line-scdn.net/liff/edge/2/sdk.js" async onload="__lok()" onerror="__lno(new Error('โหลดระบบ LINE ไม่สำเร็จ'))"></script>
@@ -85,7 +102,7 @@ header h1{margin:0;font-size:20px}header .sub{font-size:13px;opacity:.85;margin-
 /* หน้าแรก "ต้องทำวันนี้" (15/12/2569): เข้า LINE ครั้งเดียว แล้วแสดงสรุปงานของสาขาจากระบบที่มีอยู่แล้ว (ยา หัตถการ เบิกของ)
    แต่ละแถวถามระบบของตัวเองแยกกัน แสดงของเดิมที่จำไว้ในเครื่องก่อน แล้วอัปเดตเมื่อระบบตอบ · แสดงเฉพาะระบบที่บัญชีนี้มีสิทธิ์
    เดิมหน้านี้พาไประบบที่ใช้ล่าสุดทันที ตอนนี้เลือกระบบได้จาก "ไปที่หน้า" หรือแถบด้านบนของทุกหน้า (ปุ่ม 🏠 กลับมาที่นี่) */
-var SYS = [['fin','💰','การเงิน','/app/#fin'],['med','💊','ยา','/app/med/'],['physio','🦵','กายภาพ','/app/physio/'],['proc','🩺','หัตถการ','/app/proc/'],['supply','📦','เบิกของ','/app/supply/'],['feed','🍼','อาหาร','/app/feed/'],['roster','🗓️','ตารางเวร','/app/roster/'],['hr','👥','สมัครงาน','/app/hr/']];
+var SYS = [['fin','💰','การเงิน','/app/#fin'],['med','💊','ยา','/app/med/'],['physio','🦵','กายภาพ','/app/physio/'],['proc','🩺','หัตถการ','/app/proc/'],['supply','📦','เบิกของ','/app/supply/'],['feed','🍼','อาหาร','/app/feed/'],['roster','🗓️','ตารางเวร','/app/roster/'],['hr','👥','สมัครงาน','/app/hr/'],['bill','🧾','ร่างบิล','/app/#bill']];
 var C = window.APP_CONFIG || {}, API = window.UWC_TABS_API || '/core/api';
 var MED = (window.CUPCHECK_CONFIG || {}).API_URL, PROC = (window.PROC_CONFIG || {}).API_URL, SUP = (window.SUPPLY_CONFIG || {}).API_URL;
 /* สาขา: รหัสที่แต่ละระบบใช้ไม่เหมือนกัน */
@@ -101,6 +118,7 @@ function sub(){ try{ return (liff.getDecodedIDToken() || {}).sub || ''; }catch(e
 function nm(){ try{ return (liff.getDecodedIDToken() || {}).name || ''; }catch(e){ return ''; } }
 function none(){
   if (location.hash === '#fin' && !FIN.on) return openFin();
+  if (location.hash === '#bill' && !BILL.on) return openBill();
   $('root').innerHTML = '<div class="center"><div class="box"><h1>ยังไม่ได้รับสิทธิ์</h1><p>บัญชี LINE นี้ยังไม่มีสิทธิ์ใช้ระบบไหน เลือกระบบที่ต้องการขอเข้าใช้ แล้วรอแอดมินอนุมัติ</p>'
     + SYS.map(function(x){ return '<a class="b" href="' + x[3] + '">' + x[1] + ' ' + esc(x[2]) + '</a>'; }).join('') + '</div></div>';
 }
@@ -208,12 +226,14 @@ function draw(){
   var last = Object.keys(AT).map(function(k){ return AT[k]; }).sort().pop();
   var np = nPats(), name = nm();
   var go = SYS.filter(function(x){ return t[x[0]]; });
+  var onlyBill = !SYS.some(function(x){ return x[0] !== 'bill' && t[x[0]]; });
   var h = '<div class="wrap"><header>' + (go.length ? (go.length + 1 > 5 ? '<div class="uwcsys two"><b><i>🏠</i>หน้าแรก</b>' : '<div class="uwcsys"><b>🏠 หน้าแรก</b>') + go.map(function(x){ return '<a href="' + x[3] + '" onclick="ls(\'uwc_last_sys\',\'' + x[0] + '\')">' + (go.length + 1 > 5 ? '<i>' + x[1] + '</i>' : x[1] + ' ') + esc(x[2]) + '</a>'; }).join('') + '</div>' : '') + '<h1>' + (name ? 'สวัสดี ' + esc(name) : 'หน้าแรก') + '</h1><div class="sub">' + thDate(new Date()) + ' · ต้องทำวันนี้</div></header>'
     + (W.admin ? '<div class="vsw">' + [['all','ทั้งหมด'],['rn','มุมพยาบาล'],['cs','มุม CS']].map(function(x){ return '<button class="' + (VIEW === x[0] ? 'on' : '') + '" onclick="setView(\'' + x[0] + '\')">' + x[1] + '</button>'; }).join('') + '</div>' : '')
-    + '<div class="brbar" onclick="pickBr()"><b>📍 ' + esc(BRS[BR].th) + '</b><span>เปลี่ยนสาขา ▾</span></div>'
+    + (onlyBill ? '' : '<div class="brbar" onclick="pickBr()"><b>📍 ' + esc(BRS[BR].th) + '</b><span>เปลี่ยนสาขา ▾</span></div>'
     + '<div class="kp"><div class="k"><b>' + (np === '' ? '–' : np) + '</b><small>ผู้รับบริการ</small></div>'
     + '<div class="k"><b style="color:' + (total ? 'var(--bad)' : 'var(--pri)') + '">' + (done ? total : '–') + '</b><small>เรื่องเร่งด่วน</small></div>'
-    + '<div class="k"><b style="font-size:17px;padding-top:3px">' + (last ? hm(last) : '–') + '</b><small>อัปเดตล่าสุด</small></div></div>';
+    + '<div class="k"><b style="font-size:17px;padding-top:3px">' + (last ? hm(last) : '–') + '</b><small>อัปเดตล่าสุด</small></div></div>);
+  if (t.bill) h += billCard();
   var nrd = NR_ON ? NRDEFS.filter(shows) : [];
   if (nrd.length) h += '<div class="card"><div class="ct">⏰ ยังไม่ได้บันทึก <small>' + (NRAT ? 'ข้อมูล ' + esc(NRAT.slice(11)) + ' น.' : 'แตะเพื่อดูรายชื่อ') + '</small></div>' + nrd.map(rowHtml).join('') + '</div>';
   if (ROWS.ptmiss && (t.physio || t.roster)) { var pz = ROWS._pt || {}; h += '<div class="card"><div class="ct">🦵 กายภาพ: บันทึกไม่ตรงตาราง <small>' + (pz.from ? 'ตั้งแต่ ' + esc(ptD(pz.from)) + ' · ' : '') + (pz.at ? 'ข้อมูล ' + esc(String(pz.at).slice(11)) + ' น.' : 'แตะเพื่อดูรายชื่อ') + '</small></div>' + PTDEFS.map(rowHtml).join('') + '</div>'; }
@@ -331,9 +351,11 @@ function askRole(){
 function start(tabs){
   if (!ROLE) { try{ ROLE = JSON.parse(ls(roleKey()) || 'null'); }catch(e){} }
   TABS = tabs; if (!SYS.some(function(x){ return tabs[x[0]]; })) return none();
-  loadKept(); if (FIN.on) return; draw(); refresh();
+  loadKept(); if (FIN.on || BILL.on) return; draw(); refresh();
   if (!start.asked) { start.asked = 1; askRole(); }
+  if (tabs.bill) billPeek();
   if (location.hash === '#fin' && tabs.fin) openFin();
+  if (location.hash === '#bill') openBill();
 }
 document.addEventListener('visibilitychange', function(){ if (!document.hidden && TABS) refresh(); });
 
@@ -447,6 +469,210 @@ function finDraw(){
   $('root').innerHTML = h;
   var mc = document.querySelector('#root .chips button.on'); if (mc && mc.scrollIntoView) mc.parentNode.scrollLeft = mc.offsetLeft - 60;
 }
+
+
+/* ---------- 🧾 ร่างบิล (17/12/2569) ----------
+   หมิวกับ Note ตรวจ แก้ และอนุมัติร่างบิลที่ Claude ร่างจากบิลรอบก่อนใน apartmentery + แอปหัตถการ (แทนหน้า claude.ai "ตรวจร่างบิล UWC")
+   ร่างเก็บในชีตเบิกของ แท็บ Web_ร่างบิล ผ่าน Supply API (action bdList / bdSave) · ใบที่อนุมัติแล้ว Claude ออกบิลใน apartmentery ตามรอบ
+   สูตรยอดเหมือนหน้าเดิม: รวมทุกบรรทัด · VAT = บวก 7% จากยอดรวม · หัก ณ ที่จ่าย คิดจากยอดก่อน VAT */
+var BILL = {on: false, list: null, br: ls('uwc_bill_br') || 'all', f: 'pending', id: '', ed: null, dirty: false, busy: false, msg: '', bad: false};
+var BST = {pending:'รอตรวจ', approved:'อนุมัติแล้ว', skipped:'ข้าม', issued:'ออกบิลแล้ว'};
+var BBRN = {'Victory':'อนุสาวรีย์'}, BBID = {'พระราม 3':'4095','ศรีนครินทร์':'6441','Victory':'7422'};
+var PAYEES = ['ฐิติวุฒิ ศิลปพิพัฒน์','วีณา รัตนสุมาวงศ์','วนิดา รัตนสุมาวงศ์','บริษัท ยู เวล แคร์ จำกัด','บริษัท ยู เวล แคร์ พลัส จำกัด','บริษัท ยูเอ็นซีคลินิก จำกัด'];
+var ACCTS = {'ฐิติวุฒิ ศิลปพิพัฒน์':['ธนาคารซีไอเอ็มบี 7014715780'],'วีณา รัตนสุมาวงศ์':['ธนาคารกรุงไทย 768-0-80830-9','ธนาคารกรุงเทพ 0867382251'],'วนิดา รัตนสุมาวงศ์':['ธนาคารกสิกรไทย 236-1-55067-9','ธนาคารซีไอเอ็มบี 7014715873','ธนาคารไทยพาณิชย์ 176-208-7001','ธนาคารออมสิน 020474616966','ธนาคารทหารไทยธนชาต 038-289-3766'],'บริษัท ยู เวล แคร์ จำกัด':['ธนาคารกรุงไทย 768-040-122-5']};
+function bBr(d){ return d.branch || 'พระราม 3'; }
+function bBrN(n){ return BBRN[n] || n; }
+function bNum(v){ var n = parseFloat(String(v == null ? '' : v).replace(/,/g, '')); return isFinite(n) ? n : 0; }
+function r2(x){ return Math.round(x * 100) / 100; }
+function bTot(d){ return r2((d.lines || []).reduce(function(a, l){ return a + bNum(l.amount); }, 0)); }
+function bVat(d){ return d.vat ? r2(bTot(d) * 0.07) : 0; }
+function bGrand(d){ return r2(bTot(d) + bVat(d)); }
+function bWht(d){ return d.vat && Number(d.wht) ? r2(bTot(d) * Number(d.wht) / 100) : 0; }
+function money(n){ return Number(n || 0).toLocaleString('th-TH', {minimumFractionDigits: 0, maximumFractionDigits: 2}); }
+function thd(s){ var p = String(s || '').split('-').map(Number); return p.length === 3 && p[1] ? p[2] + ' ' + THM[p[1] - 1] : (s || '-'); }
+function bKey(){ return 'uwc_bill_' + sub(); }
+function bKeep(){ try{ ls(bKey(), JSON.stringify({t: Date.now(), list: BILL.list})); }catch(e){} }
+function bKept(){ try{ var c = JSON.parse(ls(bKey()) || 'null'); if (c && c.list) BILL.list = c.list; }catch(e){} }
+function billCard(){
+  if (!BILL.list) bKept();
+  var L = BILL.list || [], p = L.filter(function(d){ return d.status === 'pending'; }), a = L.filter(function(d){ return d.status === 'approved'; });
+  var soon = p.map(function(d){ return d.issueBy; }).sort()[0];
+  return '<div class="card"><div class="ct">🧾 ร่างบิล <small>หมิว · Note</small></div>'
+    + '<div class="it" onclick="openBill()"><span class="dot c-' + (p.length ? 'warn' : 'off') + '"></span><div class="tx">ร่างบิลรอตรวจ<small>' + (BILL.list ? (p.length ? 'ควรออกภายใน ' + thd(soon) + ' · รวม ' + money(p.reduce(function(s, d){ return s + bGrand(d); }, 0)) + ' บาท' : 'ไม่มีร่างรอตรวจ') : 'กำลังโหลด…') + '</small></div>'
+    + (BILL.list ? '<span class="n ' + (p.length ? 'n-warn' : 'n-0') + '">' + p.length + '</span>' : '<span class="sk"></span>') + '<span class="chev">›</span></div>'
+    + (a.length ? '<div class="it" onclick="BILL.f=\'approved\';openBill()"><span class="dot c-ok"></span><div class="tx">อนุมัติแล้ว รอ Claude ออกบิล<small>' + names(a, function(d){ return d.room; }) + '</small></div><span class="n n-info">' + a.length + '</span><span class="chev">›</span></div>' : '')
+    + '</div>';
+}
+function billPeek(){
+  post(SUP, {action: 'bdList'}).then(function(j){ if (j.status !== 'approved') return; BILL.list = j.drafts || []; bKeep(); if (BILL.on) billDraw(); else if (TABS) draw(); }).catch(function(){});
+}
+function openBill(){
+  if (!SUP) return;
+  if (location.hash !== '#bill') { try{ history.pushState(null, '', '#bill'); }catch(e){} }
+  BILL.on = true; window.scrollTo(0, 0); if (!BILL.list) bKept();
+  BILL.id = ''; BILL.ed = null; BILL.dirty = false; billDraw(); billLoad();
+}
+function closeBill(){
+  if (BILL.id) { if (BILL.dirty && !confirm('ยังไม่ได้บันทึกที่แก้ ออกจากใบนี้เลยไหม')) return; BILL.id = ''; BILL.ed = null; BILL.dirty = false; BILL.msg = ''; billDraw(); window.scrollTo(0, 0); return; }
+  BILL.on = false; if (location.hash) { try{ history.replaceState(null, '', location.pathname + location.search); }catch(e){} }
+  if (TABS) { draw(); refresh(); } else none();
+}
+window.addEventListener('hashchange', function(){ if (location.hash === '#bill') { if (!BILL.on) openBill(); } else if (BILL.on) { BILL.id = ''; BILL.dirty = false; closeBill(); } });
+function billLoad(){
+  BILL.loading = true;
+  post(SUP, {action: 'bdList'}).then(function(j){
+    BILL.loading = false; BILL.who = j.status;
+    if (j.status !== 'approved') { BILL.list = null; return billDraw(); }
+    BILL.list = j.drafts || []; bKeep(); if (!BILL.dirty) billDraw();
+  }).catch(function(e){ BILL.loading = false; BILL.msg = 'โหลดไม่สำเร็จ: ' + e.message; BILL.bad = true; billDraw(); });
+}
+function bFiltered(){
+  var L = BILL.list || [];
+  return L.filter(function(d){ return (BILL.br === 'all' || bBr(d) === BILL.br) && (BILL.f === 'all' || d.status === BILL.f); });
+}
+function billDraw(){
+  if (!BILL.on) return;
+  if (BILL.id && BILL.ed) return billDetail();
+  var L = BILL.list, h = '<div class="wrap"><div class="bh"><div class="tt"><button class="bk" onclick="closeBill()">‹</button><h1>🧾 ร่างบิล</h1></div>';
+  if (BILL.who && BILL.who !== 'approved') {
+    $('root').innerHTML = h + '</div><div class="card" style="margin-top:12px;padding:16px"><b>ยังไม่มีสิทธิ์ตรวจร่างบิล</b><p style="color:var(--mut);font-size:14px">ส่งคำขอให้แล้ว (' + esc(nm()) + ') รอ Note อนุมัติ แล้วเปิดหน้านี้ใหม่</p></div></div>';
+    return;
+  }
+  var B = (L || []).filter(function(d){ return BILL.br === 'all' || bBr(d) === BILL.br; });
+  var pend = B.filter(function(d){ return d.status === 'pending'; });
+  h += '<div class="sub">' + (L ? 'รอตรวจ ' + pend.length + ' ใบ · ' + money(pend.reduce(function(s, d){ return s + bGrand(d); }, 0)) + ' บาท' : 'กำลังโหลด…') + (BILL.loading && L ? ' · กำลังอัปเดต…' : '') + '</div></div>';
+  var brs = []; (L || []).forEach(function(d){ if (brs.indexOf(bBr(d)) < 0) brs.push(bBr(d)); });
+  if (BILL.br !== 'all' && brs.indexOf(BILL.br) < 0 && L) BILL.br = 'all';
+  h += '<div class="chips">' + [['all','ทุกสาขา']].concat(brs.map(function(n){ return [n, bBrN(n)]; })).map(function(x){ return '<button class="' + (BILL.br === x[0] ? 'on' : '') + '" onclick="BILL.br=\'' + esc(x[0]) + '\';ls(\'uwc_bill_br\',BILL.br);billDraw()">' + esc(x[1]) + '</button>'; }).join('') + '</div>';
+  var c = {all: B.length}; B.forEach(function(d){ c[d.status] = (c[d.status] || 0) + 1; });
+  h += '<div class="chips">' + [['pending','รอตรวจ'],['approved','อนุมัติแล้ว'],['issued','ออกบิลแล้ว'],['skipped','ข้าม'],['all','ทั้งหมด']].map(function(x){ return '<button class="' + (BILL.f === x[0] ? 'on' : '') + '" onclick="BILL.f=\'' + x[0] + '\';billDraw()">' + x[1] + '<b>' + (c[x[0]] || 0) + '</b></button>'; }).join('') + '</div>';
+  var show = bFiltered();
+  if (!L) h += '<div class="card" style="margin-top:10px;padding:16px;text-align:center"><div class="spin"></div></div>';
+  else if (!show.length) h += '<div class="card" style="margin-top:10px;padding:16px;text-align:center;color:var(--mut)">' + (L.length ? 'ไม่มีใบในสถานะนี้' : 'ยังไม่มีร่างบิล เมื่อ Claude ร่างรอบถัดไปจะขึ้นที่นี่') + '</div>';
+  else h += '<div class="card" style="margin-top:10px">' + show.map(function(d){
+    var nf = (d.flags || []).length;
+    return '<div class="bl" onclick="billOpen(\'' + esc(d.id) + '\')"><div class="tx"><b>' + esc(d.room) + '</b><span class="tg ' + esc(d.status) + '">' + esc(BST[d.status] || d.status) + '</span>'
+      + '<small>' + esc(d.name) + ' · ' + esc(bBrN(bBr(d))) + (d.status === 'issued' ? ' · ' + esc(d.issuedNo || '') : ' · ออกภายใน ' + thd(d.issueBy)) + (nf && d.status === 'pending' ? ' · ⚠️ ' + nf : '') + (d.status === 'approved' ? ' · รอ Claude ออกบิล' : '') + '</small></div>'
+      + '<span class="am">' + money(bGrand(d)) + '</span><span class="chev">›</span></div>';
+  }).join('') + '</div>';
+  if (BILL.msg) h += '<div class="bmsg' + (BILL.bad ? ' bad' : '') + '">' + esc(BILL.msg) + '</div>';
+  h += '<p class="foot">ร่างโดย Claude จากบิลรอบก่อนใน apartmentery และแอปหัตถการ · ใบที่อนุมัติ Claude ออกบิลให้ตามรอบ · <a href="#" onclick="billLoad();return false" style="color:var(--pri)">↻ โหลดใหม่</a></p></div>';
+  $('root').innerHTML = h;
+}
+function billOpen(id){
+  var d = (BILL.list || []).filter(function(x){ return x.id === id; })[0]; if (!d) return;
+  BILL.id = id; BILL.ed = JSON.parse(JSON.stringify(d)); BILL.dirty = false; BILL.msg = ''; BILL.bad = false;
+  if (!Array.isArray(BILL.ed.lines)) BILL.ed.lines = [];
+  billDraw(); window.scrollTo(0, 0);
+}
+function bAccts(p){
+  var out = (ACCTS[p] || []).slice();
+  (BILL.list || []).forEach(function(d){ var a = String(d.payAcct || '').trim(); if (d.payee === p && a && out.indexOf(a) < 0) out.push(a); });
+  return out;
+}
+function bAcctFor(p){
+  var used = (BILL.list || []).filter(function(d){ return d.payee === p && d.payAcct; }).sort(function(a, b){ return String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')); });
+  return used.length ? used[0].payAcct : ((ACCTS[p] || [])[0] || '');
+}
+function billDetail(){
+  var d = BILL.ed, lock = d.status === 'issued';
+  var ro = lock ? ' readonly' : '';
+  var h = '<div class="wrap"><div class="bh"><div class="tt"><button class="bk" onclick="closeBill()">‹</button><h1>' + esc(d.room) + ' · ' + esc(d.name) + '</h1></div>'
+    + '<div class="sub">' + esc(bBrN(bBr(d))) + ' · <span class="tg ' + esc(d.status) + '" style="margin:0">' + esc(BST[d.status] || d.status) + '</span>' + (BILL.dirty ? ' · ✏️ ยังไม่บันทึก' : '') + '</div></div>';
+  h += '<div class="card" style="margin-top:10px"><div class="meta">รอบใหม่เริ่ม ' + thd(d.start) + ' · ควรออกบิลภายใน ' + thd(d.issueBy) + '<br>บิลรอบก่อน ' + esc(d.prevNo || '-')
+    + (d.path ? ' · <a href="https://apartmentery.com/user/branch/' + (BBID[bBr(d)] || '4095') + '/' + esc(d.path) + '" target="_blank" rel="noopener">เปิดใน apartmentery</a>' : '')
+    + (d.issuedUrl ? '<br><a href="' + esc(d.issuedUrl) + '" target="_blank" rel="noopener">ใบที่ออกแล้ว ' + esc(d.issuedNo || '') + '</a>' : '')
+    + (d.issueError ? '<br><b style="color:var(--bad)">ออกบิลไม่สำเร็จ: ' + esc(d.issueError) + '</b>' : '')
+    + (d.decidedBy ? '<br>' + (d.status === 'approved' || d.status === 'issued' ? 'อนุมัติโดย ' : 'ตั้งสถานะโดย ') + esc(d.decidedBy) : '') + '</div>';
+  h += d.lines.map(function(l, i){
+    return '<div class="ln' + (l.check ? ' chk' : '') + '"><textarea rows="1" oninput="bGrow(this);bSet(' + i + ',\'text\',this.value)"' + ro + '>' + esc(l.text) + '</textarea>'
+      + '<input inputmode="decimal" value="' + esc(l.amount) + '" oninput="bSet(' + i + ',\'amount\',this.value)"' + ro + '>'
+      + (lock ? '<span></span>' : '<button class="x" onclick="bDel(' + i + ')" aria-label="ลบรายการ">×</button>')
+      + (l.src ? '<div class="src">' + (l.check ? 'ตรวจราคา · ' : '') + esc(l.src) + '</div>' : '') + '</div>';
+  }).join('');
+  if (!lock) h += '<button class="addl" onclick="bAdd()">+ เพิ่มรายการ</button>';
+  h += '<div class="tot"><span id="btv">' + (d.vat ? 'ก่อน VAT ' + money(bTot(d)) + ' + VAT ' + money(bVat(d)) : 'รวม') + '</span><b id="btg">' + money(bGrand(d)) + ' บาท</b></div>';
+  if ((d.lines || []).filter(function(l){ return bNum(l.amount) !== 0; }).length > 7) h += '<div class="fl"><div>⚠️ apartmentery ใส่ได้ 7 บรรทัด (ที่ยอดไม่ใช่ 0) ใบนี้มีเกิน รวมบางบรรทัดก่อนอนุมัติ</div></div>';
+  if ((d.flags || []).length) h += '<div class="fl">' + d.flags.map(function(f){ return '<div>⚠️ ' + esc(f) + '</div>'; }).join('') + '</div>';
+  // บัญชีผู้รับเงิน
+  var p = d.payee || '', list = p ? bAccts(p) : [], a = String(d.payAcct || '').trim();
+  var custom = p && (d.payAcctOther || !list.length || (a && list.indexOf(a) < 0));
+  var dis = lock ? ' disabled' : '';
+  h += '<div class="bf"><label>บัญชีผู้รับเงิน</label><select onchange="bPay(this.value)"' + dis + '><option value="">ตามบิลรอบก่อน (ไม่เปลี่ยน)</option>'
+    + PAYEES.concat(p && PAYEES.indexOf(p) < 0 ? [p] : []).map(function(n){ return '<option' + (n === p ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('') + '</select>';
+  if (p) {
+    h += '<label>ธนาคาร · เลขบัญชี</label><select onchange="bAcctSel(this.value)"' + dis + '>' + list.map(function(x){ return '<option' + (!custom && a === x ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '<option value="__other"' + (custom ? ' selected' : '') + '>อื่นๆ (พิมพ์เอง)</option></select>';
+    if (custom) h += '<label>พิมพ์บัญชีเอง</label><input value="' + esc(d.payAcct || '') + '" placeholder="เช่น ธนาคารกสิกรไทย 123-4-56789-0" oninput="bF(\'payAcct\',this.value.trim(),1)"' + ro + '>';
+    h += a ? '<div class="hint">บิลจะแสดง "ช่องทางการชำระเงิน-' + esc(a) + ' ' + esc(p) + '"</div>' : '<div class="hint bad">ใส่ธนาคารและเลขบัญชีของ ' + esc(p) + ' ก่อนอนุมัติ</div>';
+  } else h += '<div class="hint">ไม่เลือก = ใช้บัญชีเดิมของห้องนี้ใน apartmentery</div>';
+  h += '</div>';
+  // VAT
+  var bu = d.buyer || {};
+  h += '<div class="bf"><label class="chk"><input type="checkbox"' + (d.vat ? ' checked' : '') + dis + ' onchange="bF(\'vat\',this.checked)"> ออกใบกำกับภาษีในนามบริษัท (VAT 7% บวกเพิ่มจากราคา)</label>';
+  if (d.vat) {
+    [['name','ชื่อบริษัทผู้ซื้อ','บริษัท ... จำกัด'],['taxId','เลขผู้เสียภาษี','13 หลัก'],['branch','สำนักงานใหญ่/สาขา','สำนักงานใหญ่'],['addr','ที่อยู่บริษัท','ที่อยู่ตามทะเบียน']].forEach(function(x){
+      h += '<label>' + x[1] + '</label><input value="' + esc(bu[x[0]] || '') + '" placeholder="' + x[2] + '" oninput="bBuyer(\'' + x[0] + '\',this.value)"' + ro + '>'; });
+    h += '<label>หัก ณ ที่จ่าย</label><select onchange="bF(\'wht\',this.value)"' + dis + '>' + [['0','ไม่หัก'],['1','1%'],['3','3%']].map(function(x){ return '<option value="' + x[0] + '"' + (String(d.wht || '0') === x[0] ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select>';
+    var w = bWht(d);
+    h += (!String(bu.name || '').trim() || !String(bu.taxId || '').trim()) ? '<div class="hint bad">ใส่ชื่อบริษัทและเลขผู้เสียภาษีก่อนอนุมัติ</div>'
+      : '<div class="hint">ก่อน VAT ' + money(bTot(d)) + ' + VAT ' + money(bVat(d)) + ' = ' + money(bGrand(d)) + ' บาท' + (w ? ' · หัก ณ ที่จ่าย ' + d.wht + '% = ' + money(w) + ' ยอดโอนจริง ' + money(r2(bGrand(d) - w)) : '') + '</div>';
+  }
+  h += '</div>';
+  h += '<div class="bf"><label class="full">หมายเหตุถึง Claude</label><textarea class="full" rows="2" placeholder="เช่น ให้ใส่ส่วนลด หรือรอคุยกับญาติก่อน" oninput="bF(\'note\',this.value,1)"' + ro + '>' + esc(d.note || '') + '</textarea></div>';
+  var b = BILL.busy ? ' disabled' : '';
+  h += '<div class="acts">' + (lock
+    ? '<button onclick="bSave(null,1)"' + b + '>บิลถูกลบ/ออกผิด · กลับไปรอตรวจ</button>'
+    : (d.status !== 'approved' ? '<button class="ok" onclick="bSave(\'approved\')"' + b + '>✓ อนุมัติ</button>' : '')
+      + (d.status !== 'skipped' ? '<button onclick="bSave(\'skipped\')"' + b + '>ข้ามใบนี้</button>' : '')
+      + (d.status !== 'pending' ? '<button onclick="bSave(\'pending\')"' + b + '>กลับไปรอตรวจ</button>' : '')
+      + (BILL.dirty ? '<button onclick="bSave(null)"' + b + '>💾 บันทึกที่แก้</button>' : '')) + '</div>';
+  h += '<div class="bmsg' + (BILL.bad ? ' bad' : '') + '" id="bmsg">' + esc(BILL.msg) + '</div>';
+  if (d.status === 'approved') h += '<div class="meta" style="text-align:center">อนุมัติแล้ว Claude จะออกบิลใน apartmentery รอบถัดไป</div>';
+  h += '</div></div>';
+  /* วาดใหม่โดยไม่ให้เคอร์เซอร์/ตำแหน่งเลื่อนหาย (พิมพ์ตัวแรกแล้วหน้าเปลี่ยนเป็น "ยังไม่บันทึก") */
+  var ae = document.activeElement, all = document.querySelectorAll('#root textarea,#root input,#root select'), idx = Array.prototype.indexOf.call(all, ae), pos = null, y = window.scrollY;
+  try{ pos = ae && ae.selectionStart; }catch(e){}
+  $('root').innerHTML = h; bGrow(); window.scrollTo(0, y);
+  if (idx >= 0) { var n = document.querySelectorAll('#root textarea,#root input,#root select')[idx]; if (n) { n.focus(); try{ if (pos != null) n.setSelectionRange(pos, pos); }catch(e){} } }
+}
+function bGrow(el){ (el ? [el] : document.querySelectorAll('#root .ln textarea')).forEach(function(t){ t.style.height = 'auto'; t.style.height = (t.scrollHeight + 2) + 'px'; }); }
+function bDirty(redraw){ var was = BILL.dirty; BILL.dirty = true; BILL.msg = ''; if (redraw || !was) billDetail(); }
+function bSet(i, k, v){
+  var l = BILL.ed.lines[i]; if (!l) return;
+  if (!l._ed) { l._ed = 1; if (!/^แก้/.test(l.src || '')) l.src = 'แก้เอง · ' + (l.src || ''); }
+  l[k] = v;
+  var was = BILL.dirty; BILL.dirty = true;
+  if (!was) return billDetail();
+  var d = BILL.ed, tv = $('btv'), tg = $('btg');
+  if (tv) tv.textContent = d.vat ? 'ก่อน VAT ' + money(bTot(d)) + ' + VAT ' + money(bVat(d)) : 'รวม';
+  if (tg) tg.textContent = money(bGrand(d)) + ' บาท';
+}
+function bDel(i){ BILL.ed.lines.splice(i, 1); bDirty(1); }
+function bAdd(){ BILL.ed.lines.push({text: '', amount: 0, src: 'เพิ่มเอง'}); bDirty(1); var t = document.querySelectorAll('.ln textarea'); if (t.length) t[t.length - 1].focus(); }
+function bF(k, v, quiet){ BILL.ed[k] = v; if (quiet) { if (!BILL.dirty) bDirty(); else BILL.dirty = true; } else bDirty(1); }
+function bBuyer(k, v){ BILL.ed.buyer = Object.assign({}, BILL.ed.buyer || {}); BILL.ed.buyer[k] = v; if (!BILL.dirty) bDirty(); }
+function bPay(p){ var d = BILL.ed; d.payAcct = p ? (p === d.payee && d.payAcct ? d.payAcct : bAcctFor(p)) : ''; d.payee = p; d.payAcctOther = false; bDirty(1); }
+function bAcctSel(v){ var d = BILL.ed; if (v === '__other') { d.payAcctOther = true; d.payAcct = ''; } else { d.payAcctOther = false; d.payAcct = v; } bDirty(1); }
+function bSave(status, reopen){
+  var d = BILL.ed; if (!d || BILL.busy) return;
+  var lines = d.lines.map(function(l){ var o = {text: String(l.text || ''), amount: r2(bNum(l.amount))}; if (l.src) o.src = l.src; if (l.check) o.check = true; return o; });
+  if (status === 'approved') {
+    if (d.payee && !String(d.payAcct || '').trim()) { BILL.msg = 'ใส่ธนาคารและเลขบัญชีก่อนอนุมัติ'; BILL.bad = true; return billDetail(); }
+    if (d.vat && (!String((d.buyer || {}).name || '').trim() || !String((d.buyer || {}).taxId || '').trim())) { BILL.msg = 'ใส่ชื่อบริษัทและเลขผู้เสียภาษีก่อนอนุมัติ'; BILL.bad = true; return billDetail(); }
+  }
+  var patch = {lines: lines, payee: d.payee || '', payAcct: d.payee ? String(d.payAcct || '').trim() : '', payAcctOther: !!d.payAcctOther, vat: !!d.vat, buyer: d.buyer || {}, wht: String(d.wht || '0'), note: d.note || ''};
+  if (status) patch.status = status;
+  BILL.busy = true; BILL.msg = 'กำลังบันทึก…'; BILL.bad = false; billDetail();
+  post(SUP, reopen ? {action: 'bdSave', id: d.id, ver: d.ver, reopen: true} : {action: 'bdSave', id: d.id, ver: d.ver, patch: patch}).then(function(j){
+    BILL.busy = false;
+    if (j.stale) { bPutList(j.draft); BILL.ed = JSON.parse(JSON.stringify(j.draft)); BILL.dirty = false; BILL.msg = j.error; BILL.bad = true; return billDetail(); }
+    bPutList(j.draft); BILL.ed = JSON.parse(JSON.stringify(j.draft)); BILL.dirty = false; bKeep();
+    BILL.msg = reopen ? 'กลับไปรอตรวจแล้ว' : status === 'approved' ? '✓ อนุมัติแล้ว Claude จะออกบิลรอบถัดไป' : status === 'skipped' ? 'ข้ามใบนี้แล้ว' : 'บันทึกแล้ว'; BILL.bad = false;
+    billDetail();
+  }).catch(function(e){ BILL.busy = false; BILL.msg = 'บันทึกไม่สำเร็จ: ' + e.message + ' ลองอีกครั้ง'; BILL.bad = true; billDetail(); });
+}
+function bPutList(d){ if (!d) return; var L = BILL.list || (BILL.list = []), i = L.map(function(x){ return x.id; }).indexOf(d.id); if (i >= 0) L[i] = d; else L.push(d); }
+window.addEventListener('beforeunload', function(e){ if (BILL.dirty) { e.preventDefault(); e.returnValue = ''; } });
 
 /* ---------- เข้าสู่ระบบ (เหมือนเดิม) ---------- */
 function ask(tok, n){ STAGE = 'ตรวจสิทธิ์ที่เซิร์ฟเวอร์';
