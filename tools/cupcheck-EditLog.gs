@@ -36,7 +36,8 @@ function elLabel_(req){
 }
 function elSheet_(){
   var ss = ss_(), sh = ss.getSheetByName(EL_TAB);
-  if (!sh){ sh = ss.insertSheet(EL_TAB); sh.getRange(1, 1, 1, EL_HEAD.length).setValues([EL_HEAD]); sh.setFrozenRows(1); }
+  if (!sh) sh = ss.insertSheet(EL_TAB);
+  if (String(sh.getRange(1, 1).getValue()) !== EL_HEAD[0]){ if (sh.getLastRow() > 0) sh.insertRowBefore(1); sh.getRange(1, 1, 1, EL_HEAD.length).setValues([EL_HEAD]); sh.setFrozenRows(1); }   // หัวตารางหาย → ใส่คืน
   return sh;
 }
 function elClean_(req){   // รายละเอียด: ตัดรหัสลับ รูป และข้อความยาว
@@ -76,7 +77,7 @@ function elog_(u, req){
   var res = String(req.resident || '').trim(), who = String(req.who || '').trim(), out = [], warn = [];
   var hit = function(x){ if (res && !(dvSame_(x.patient, res) || (x.detail && x.detail.indexOf(dvNorm_(res).slice(-6)) >= 0) || (x.detail && x.detail.indexOf(res) >= 0))) return false; if (who && String(x.who).indexOf(who) < 0) return false; return true; };
   // ระบบยา
-  var r = elRead_(ss_().getSheetByName(EL_TAB), 5000);
+  var r = elRead_(elSheet_(), 5000);
   r.v.forEach(function(row){ var d = elDate_(row[0]); if (!d || d.getTime() < since) return;
     var x = {at:Utilities.formatDate(d, TZ, 'yyyy-MM-dd HH:mm'), sys:'ยา', branch:String(row[2]), who:String(row[3]), what:String(row[5]), patient:String(row[6]), ref:String(row[7]), detail:String(row[8])};
     if (hit(x)) out.push(x); });
