@@ -80,7 +80,10 @@ function asOut_(r, S){ var k = String(r.Type), s = Number(r.Score) || 0, ms = nf
   var ans = {}; try{ ans = JSON.parse(String(r.Answers || '{}')); }catch(e){}
   return {id:String(r.AssessID), type:k, date:nfDay_(ms), ms:ms, score:s, level:L.level, tone:L.tone, due:due, every:every,
     by:S ? nfName_(S, r.AssessedBy) : String(r.AssessedBy || ''), note:String(r.Note || ''), ans:ans, todo:d ? d.todo(s) : ''}; }
-function asState_(last, today, soon){ if (!last) return 'ยังไม่เคยประเมิน'; return last.due < today ? 'เลยรอบ' : last.due <= soon ? 'ใกล้ครบรอบ' : 'ปกติ'; }
+// ใกล้ครบรอบ = เหลือ ≤ 1/3 ของรอบ (สูงสุด 7 วัน) เช่น รอบ 7 วัน → เตือนก่อน 2 วัน, รอบ 30 วันขึ้นไป → 7 วัน
+function asState_(last, today){ if (!last) return 'ยังไม่เคยประเมิน'; if (last.due < today) return 'เลยรอบ';
+  var w = Math.min(7, Math.max(1, Math.floor((Number(last.every) || 30) / 3)));
+  return last.due <= Utilities.formatDate(new Date(Date.now() + w*864e5), TZ, 'yyyy-MM-dd') ? 'ใกล้ครบรอบ' : 'ปกติ'; }
 
 /* หน้าคนไข้: ล่าสุดของแต่ละแบบ + ประวัติ (สำหรับกราฟ) */
 function asRes_(req){
@@ -88,7 +91,7 @@ function asRes_(req){
   var mine = asRows_().filter(function(x){ return String(x.ResidentID) === String(r.ResidentID); }).map(function(x){ return asOut_(x, S); })
     .sort(function(a, b){ return a.ms - b.ms; });
   var out = {}; AS_TYPES.forEach(function(k){ var h = mine.filter(function(x){ return x.type === k; }), last = h[h.length - 1] || null;
-    out[k] = {last:last, state:asState_(last, today, soon), hist:h.slice(-12).map(function(x){ return {date:x.date, score:x.score, level:x.level, tone:x.tone, by:x.by}; })}; });
+    out[k] = {last:last, state:asState_(last, today), hist:h.slice(-12).map(function(x){ return {date:x.date, score:x.score, level:x.level, tone:x.tone, by:x.by}; })}; });
   return {ok:true, id:r.ResidentID, name:r.Name, room:String(r.Room || ''), types:out, defs:asDefsOut_()}; }
 
 /* บันทึก (พยาบาลที่ล็อกอิน หรือแอดมินเลือกชื่อพยาบาล) */
@@ -114,7 +117,7 @@ function asDue_(req){
   var res = tableC_('Residents').rows.filter(function(r){ return r.Branch === BRANCH && nfTF_(r.Active) && String(r.Name).indexOf('TEST') < 0; });
   var last = {}; asRows_().forEach(function(x){ var o = asOut_(x, null), key = String(x.ResidentID) + '|' + o.type; if (!last[key] || o.ms >= last[key].ms) last[key] = o; });
   var types = {}; AS_TYPES.forEach(function(k){ types[k] = {late:[], soon:[], never:[]}; });
-  res.forEach(function(r){ AS_TYPES.forEach(function(k){ var l = last[String(r.ResidentID) + '|' + k], st = asState_(l, today, soon), p = {id:r.ResidentID, name:r.Name, room:String(r.Room || ''), due:l ? l.due : '', score:l ? l.score : '', level:l ? l.level : ''};
+  res.forEach(function(r){ AS_TYPES.forEach(function(k){ var l = last[String(r.ResidentID) + '|' + k], st = asState_(l, today), p = {id:r.ResidentID, name:r.Name, room:String(r.Room || ''), due:l ? l.due : '', score:l ? l.score : '', level:l ? l.level : ''};
     if (st === 'เลยรอบ') types[k].late.push(p); else if (st === 'ใกล้ครบรอบ') types[k].soon.push(p); else if (st === 'ยังไม่เคยประเมิน') types[k].never.push(p); }); });
   var out = {ok:true, branch:BRANCH, at:Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm'), n:res.length, types:types, names:AS_TYPES.reduce(function(o, k){ o[k] = AS_DEF[k].name; return o; }, {})};
   try{ var s = JSON.stringify(out); if (s.length < 90000) CacheService.getScriptCache().put(ck, s, 600); }catch(e){}
