@@ -322,6 +322,22 @@ function pt_(b, who) {
       if (hit) st.getRange(hit, 3).setValue(sv); else st.appendRow([sn, sb, sv]);
       return { ok: true, staff: ptStaff_(sb) };
     }
+    if (b.action === 'rosterPtCopy') { // คัดลอกตารางทั้งสัปดาห์ (คิว สำรอง กลุ่ม ไม่รวมวันลาและผล) ไปสัปดาห์ใหม่ ข้ามวันที่มีคิวอยู่แล้ว
+      var cb = rosBr_(b.br || 'พระราม 3'), fr = String(b.from || ''), to = String(b.to || '');
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(fr) || !/^\d{4}-\d{2}-\d{2}$/.test(to)) throw new Error('วันที่ไม่ถูกต้อง');
+      var day = function (s0, k) { var d0 = new Date(s0 + 'T00:00:00Z'); d0.setUTCDate(d0.getUTCDate() + k); return d0.toISOString().slice(0, 10); };
+      var src = {}, have = {}, add2 = [], skip = [];
+      for (var k2 = 0; k2 < 7; k2++) { src[day(fr, k2)] = day(to, k2); }
+      D2.rows.forEach(function (x) { if (x.r[2] === cb && x.r[8] === 'คิว') have[x.r[1]] = 1; });
+      D2.rows.forEach(function (x) {
+        var nd = src[x.r[1]]; if (!nd || x.r[2] !== cb || ['คิว', 'สำรอง', 'กลุ่ม'].indexOf(x.r[8]) < 0) return;
+        if (have[nd]) { if (skip.indexOf(nd) < 0) skip.push(nd); return; }
+        add2.push([Utilities.getUuid().slice(0, 8), nd, cb, x.r[3], x.r[4], x.r[5], x.r[6], x.r[7], x.r[8], '', 'คัดลอกจาก ' + x.r[1], who.name || who.sub, Utilities.formatDate(new Date(), 'Asia/Bangkok', 'yyyy-MM-dd HH:mm')]);
+      });
+      if (add2.length) D2.sh.getRange(D2.sh.getLastRow() + 1, 1, add2.length, PT_H.length).setNumberFormat('@').setValues(add2);
+      rosLog_(who, 'คัดลอกตารางกายภาพ', cb + ' ' + fr + ' → ' + to + ' ' + add2.length + ' แถว' + (skip.length ? ' ข้าม ' + skip.join(',') : ''));
+      return { ok: true, added: add2.length, skipped: skip, list: add2.map(function (r) { return ptObj_(r); }) };
+    }
     if (b.action === 'rosterPtDel') {
       var y2 = find(b.id); if (!y2) return { ok: true };
       rosLog_(who, 'ลบคิวกายภาพ', y2.r.join(' | ')); D2.sh.deleteRow(y2.row); return { ok: true };
