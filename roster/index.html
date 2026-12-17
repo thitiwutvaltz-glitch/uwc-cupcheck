@@ -178,10 +178,14 @@ body.sum .view,body.sum .brush,body.sum #seg{display:none!important}
 .ptcard h2{margin:0;font-size:18px}.ptcard .s{color:#5f716d;font-size:12.5px;margin:2px 0 10px}
 .ptcard table{width:100%;border-collapse:collapse}.ptcard td{border-top:1px solid #e5ebe9;padding:7px 4px;vertical-align:top}
 .ptcard td:first-child{width:78px;font-weight:600}.ptcard .off{color:#94a3b8}
+.ptcal{width:100%;border-collapse:collapse;table-layout:fixed}.ptcal th{font-size:11.5px;color:#5f716d;padding:3px 0;border:0!important}
+.ptcard .ptcal td{border:1px solid #e5ebe9;padding:3px 2px;height:46px;vertical-align:top;width:auto;font-weight:400;font-size:11px;line-height:1.25;text-align:center}
+.ptcal td b{display:block;font-size:12px;color:#17302c;text-align:left}.ptcal td.has{background:#ecfdf5}.ptcal td.no{background:#f8fafc}.ptcal td u{display:block;text-decoration:none;color:#0e6b62;font-weight:600}
+.ptsw{display:flex;gap:6px;width:100%;max-width:420px;margin-bottom:10px}.ptsw button{flex:1;border:0;border-radius:10px;padding:9px;font-weight:700;background:#ffffffaa}.ptsw button.on{background:#fff;color:#0e6b62}
 .ptsbtn{display:flex;gap:8px;flex-wrap:wrap;width:100%;max-width:420px;margin-top:10px}
 .ptsbtn button{flex:1 1 45%;border:0;border-radius:12px;padding:12px;font-weight:700;font-size:15px;background:#fff}
 .ptsbtn button.pri{background:#06C755;color:#fff}
-@media print{body>*:not(.ptshare){display:none!important}.ptshare{position:static;background:#fff;padding:0}.ptsbtn{display:none}.ptcard{max-width:none}}
+@media print{body>*:not(.ptshare){display:none!important}.ptshare{position:static;background:#fff;padding:0}.ptsbtn,.ptsw{display:none}.ptcard{max-width:none}}
 
 body.ptmode #seg,body.ptmode #view,body.ptmode #brush,body.ptmode #grid,body.ptmode #dayv,body.ptmode #sumv,body.ptmode #hint,body.ptmode #sumBtn,body.ptmode #edBtn,body.ptmode #roTag,body.ptmode #prev,body.ptmode #next{display:none!important}
 #ptv{flex:1;overflow:auto;background:#f6f8f7;-webkit-overflow-scrolling:touch;padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))}
@@ -1024,19 +1028,35 @@ function ptWeekOf(n){const wk=ptWeek(ptDate),key=uwcNm(n),all=ptAll().filter(x=>
 function ptLen(x){return x.m==60?"1 ชั่วโมง":x.m+" นาที"}
 function ptKind(x){return x.k==="OT"?"กิจกรรมบำบัด (OT)":"กายภาพบำบัด (PT)"}
 function ptWeekTitle(){const wk=ptWeek(ptDate),a=ptD(wk[0]),b=ptD(wk[6]);return a.getUTCDate()+" "+TH[a.getUTCMonth()]+" – "+b.getUTCDate()+" "+TH[b.getUTCMonth()]+" "+(b.getUTCFullYear()+543)}
-function ptShareText(n){const W=ptWeekOf(n);let t="ตารางกายภาพบำบัด คุณ"+n+"\nU Well Care "+ptBr+"\nสัปดาห์ "+ptWeekTitle()+"\n";
-  W.forEach(w=>{t+="\n"+ptDow(w.d)+": "+(w.items.length?w.items.map(x=>x.t+" น. "+ptKind(x)+" "+ptLen(x)+(x.x==="งด"?" (งด)":"")).join(", "):"-")});
+function ptMonthOf(n){const ym=ptDate.slice(0,7),[y,m]=ym.split("-").map(Number),nd=new Date(Date.UTC(y,m,0)).getUTCDate(),key=uwcNm(n),all=ptAll().filter(x=>uwcNm(x.n)===key&&x.s==="คิว"&&x.d.slice(0,7)===ym),o=[];
+  for(let i=1;i<=nd;i++){const d=ym+"-"+String(i).padStart(2,"0");o.push({d,items:all.filter(x=>x.d===d).sort((a,b)=>a.t.localeCompare(b.t))})}return o}
+function ptMonTitle(){const y=+ptDate.slice(0,4),m=+ptDate.slice(5,7);return TH[m-1]+" "+(y+543)}
+function ptShareText(n,mode){const M=mode==="m",W=M?ptMonthOf(n):ptWeekOf(n);let t="ตารางกายภาพบำบัด คุณ"+n+"\nU Well Care "+ptBr+"\n"+(M?"เดือน "+ptMonTitle():"สัปดาห์ "+ptWeekTitle())+"\n";
+  W.forEach(w=>{if(M&&!w.items.length)return;t+="\n"+ptDow(w.d)+": "+(w.items.length?w.items.map(x=>x.t+" น. "+ptKind(x)+" "+ptLen(x)+(x.x==="งด"?" (งด)":"")).join(", "):"-")});
   const c=W.reduce((a,w)=>a+w.items.filter(x=>x.x!=="งด").length,0);return t+"\n\nรวม "+c+" ครั้ง"}
-function ptShare(n){const W=ptWeekOf(n),c=W.reduce((a,w)=>a+w.items.filter(x=>x.x!=="งด").length,0);
+function ptCalHtml(W){const f=ptD(W[0].d).getUTCDay(),pad=(f+6)%7;let h='<table class="ptcal"><tr>'+["จ","อ","พ","พฤ","ศ","ส","อา"].map(x=>'<th>'+x+'</th>').join("")+'</tr><tr>';
+  for(let i=0;i<pad;i++)h+='<td style="border:0"></td>';
+  W.forEach((w,i)=>{if((pad+i)%7===0&&i)h+='</tr><tr>';const L=w.items.filter(x=>x.x!=="งด");h+='<td class="'+(L.length?"has":"")+'"><b>'+ptD(w.d).getUTCDate()+'</b>'+L.map(x=>'<u>'+esc(x.t)+(x.m>20?' <small>'+(x.m==60?"1ชม.":x.m+"′")+'</small>':'')+'</u>').join("")+'</td>'});
+  return h+'</tr></table>'}
+function ptShare(n,mode){mode=mode||"w";const M=mode==="m",W=M?ptMonthOf(n):ptWeekOf(n),c=W.reduce((a,w)=>a+w.items.filter(x=>x.x!=="งด").length,0);
+  document.querySelectorAll(".ptshare").forEach(e=>e.remove());
   const el=document.createElement("div");el.className="ptshare";
-  el.innerHTML='<div class="ptcard" id="ptCard"><div style="color:#0e6b62;font-weight:700;font-size:13px">U Well Care · '+esc(ptBr)+'</div><h2>ตารางกายภาพบำบัด คุณ'+esc(n)+'</h2><div class="s">สัปดาห์ '+esc(ptWeekTitle())+' · รวม '+c+' ครั้ง</div><table>'+
-    W.map(w=>'<tr><td>'+esc(ptDow(w.d))+'</td><td>'+(w.items.length?w.items.map(x=>'<div'+(x.x==="งด"?' class="off"':'')+'>'+esc(x.t)+' น. · '+esc(ptKind(x))+' · '+esc(ptLen(x))+(x.x==="งด"?" (งด)":"")+'</div>').join(""):'<span class="off">-</span>')+'</td></tr>').join("")+'</table></div>'+
+  el.innerHTML='<div class="ptsw"><button data-a="w" class="'+(M?"":"on")+'">สัปดาห์นี้</button><button data-a="m" class="'+(M?"on":"")+'">เดือนนี้</button></div>'+
+    '<div class="ptcard" id="ptCard"><div style="color:#0e6b62;font-weight:700;font-size:13px">U Well Care · '+esc(ptBr)+'</div><h2>ตารางกายภาพบำบัด คุณ'+esc(n)+'</h2><div class="s">'+(M?'เดือน '+esc(ptMonTitle()):'สัปดาห์ '+esc(ptWeekTitle()))+' · รวม '+c+' ครั้ง</div>'+
+    (M?ptCalHtml(W)+'<div class="s" style="margin-top:8px">เวลาในช่อง = เวลานัด'+(W.some(w=>w.items.some(x=>x.m>20))?' · 30′/1ชม. = Extra':'')+'</div>':'<table>'+
+    W.map(w=>'<tr><td>'+esc(ptDow(w.d))+'</td><td>'+(w.items.length?w.items.map(x=>'<div'+(x.x==="งด"?' class="off"':'')+'>'+esc(x.t)+' น. · '+esc(ptKind(x))+' · '+esc(ptLen(x))+(x.x==="งด"?" (งด)":"")+'</div>').join(""):'<span class="off">-</span>')+'</td></tr>').join("")+'</table>')+'</div>'+
     '<div class="ptsbtn"><button class="pri" data-a="txt">📋 คัดลอกข้อความ ไปวางในแชท LINE OA</button><button data-a="img">🖼️ บันทึกเป็นรูป</button><button data-a="print">🖨️ พิมพ์</button><button data-a="x">ปิด</button></div>';
   document.body.appendChild(el);
   el.onclick=e=>{const a=e.target.dataset&&e.target.dataset.a;if(e.target===el||a==="x")el.remove();
-    if(a==="txt")copyAny(ptShareText(n),"คัดลอกแล้ว ไปวางในแชท LINE OA ของญาติได้เลย");
+    if(a==="w"||a==="m")ptShare(n,a);
+    if(a==="txt")copyAny(ptShareText(n,mode),"คัดลอกแล้ว ไปวางในแชท LINE OA ของญาติได้เลย");
     if(a==="print")window.print();
-    if(a==="img")ptImg(n,W,c)}}
+    if(a==="img")(M?ptImgM(n,W,c):ptImg(n,W,c))}}
+function ptImgOut(cv,n){cv.toBlob(async b=>{const f=new File([b],"ตารางกายภาพ-"+n+".png",{type:"image/png"});
+    try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:"ตารางกายภาพ "+n});return}}catch(e){if(e&&e.name==="AbortError")return}
+    const u=URL.createObjectURL(b),o=document.createElement("div");o.className="ptshare";o.style.zIndex=21;
+    o.innerHTML='<img src="'+u+'" style="width:100%;max-width:420px;border-radius:10px"><div class="ptsbtn"><button data-a="x">ปิด</button></div><div style="color:#fff;font-size:13px;margin-top:8px;text-align:center">กดค้างที่รูปเพื่อบันทึก แล้วส่งในแชท LINE OA</div>';
+    o.onclick=e=>{if(e.target.dataset.a==="x"||e.target===o)o.remove()};document.body.appendChild(o)},"image/png")}
 function ptImg(n,W,c){const lines=[];W.forEach(w=>{if(!w.items.length)lines.push([ptDow(w.d),"-",1]);else w.items.forEach((x,i)=>lines.push([i?"":ptDow(w.d),x.t+" น. · "+ptKind(x)+" · "+ptLen(x)+(x.x==="งด"?" (งด)":""),x.x==="งด"]))});
   const S=2,Wd=720,H=170+lines.length*46+40,cv=document.createElement("canvas");cv.width=Wd*S;cv.height=H*S;const g=cv.getContext("2d");g.scale(S,S);
   g.fillStyle="#fff";g.fillRect(0,0,Wd,H);g.fillStyle="#0e6b62";g.fillRect(0,0,Wd,8);
@@ -1046,11 +1066,17 @@ function ptImg(n,W,c){const lines=[];W.forEach(w=>{if(!w.items.length)lines.push
   g.fillStyle="#5f716d";g.font="22px "+F;g.fillText("สัปดาห์ "+ptWeekTitle()+" · รวม "+c+" ครั้ง",32,132);
   lines.forEach((l,i)=>{const y=170+i*46;if(l[0]){g.fillStyle="#e5ebe9";g.fillRect(32,y,Wd-64,1)}g.fillStyle="#17302c";g.font="700 23px "+F;g.fillText(l[0],32,y+32);
     g.fillStyle=l[2]?"#94a3b8":"#17302c";g.font="23px "+F;g.fillText(l[1],170,y+32)});
-  cv.toBlob(async b=>{const f=new File([b],"ตารางกายภาพ-"+n+".png",{type:"image/png"});
-    try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:"ตารางกายภาพ "+n});return}}catch(e){if(e&&e.name==="AbortError")return}
-    const u=URL.createObjectURL(b),o=document.createElement("div");o.className="ptshare";o.style.zIndex=21;
-    o.innerHTML='<img src="'+u+'" style="width:100%;max-width:420px;border-radius:10px"><div class="ptsbtn"><button data-a="x">ปิด</button></div><div style="color:#fff;font-size:13px;margin-top:8px;text-align:center">กดค้างที่รูปเพื่อบันทึก แล้วส่งในแชท LINE OA</div>';
-    o.onclick=e=>{if(e.target.dataset.a==="x"||e.target===o)o.remove()};document.body.appendChild(o)},"image/png")}
+  ptImgOut(cv,n)}
+function ptImgM(n,W,c){const f=ptD(W[0].d).getUTCDay(),pad=(f+6)%7,rows=Math.ceil((pad+W.length)/7),S=2,Wd=760,cw=(Wd-48)/7,ch=96,H=200+rows*ch+30;
+  const cv=document.createElement("canvas");cv.width=Wd*S;cv.height=H*S;const g=cv.getContext("2d");g.scale(S,S);g.fillStyle="#fff";g.fillRect(0,0,Wd,H);g.fillStyle="#0e6b62";g.fillRect(0,0,Wd,8);
+  const F='system-ui,-apple-system,"Sukhumvit Set","Noto Sans Thai",sans-serif';
+  g.fillStyle="#0e6b62";g.font="600 22px "+F;g.fillText("U Well Care · "+ptBr,24,48);g.fillStyle="#17302c";g.font="700 30px "+F;g.fillText("ตารางกายภาพบำบัด คุณ"+n,24,92);
+  g.fillStyle="#5f716d";g.font="21px "+F;g.fillText("เดือน "+ptMonTitle()+" · รวม "+c+" ครั้ง",24,126);
+  ["จ","อ","พ","พฤ","ศ","ส","อา"].forEach((x,i)=>{g.fillStyle="#5f716d";g.font="600 18px "+F;g.fillText(x,24+i*cw+cw/2-10,170)});
+  W.forEach((w,i)=>{const k=pad+i,cx=24+(k%7)*cw,cy=182+Math.floor(k/7)*ch,L=w.items.filter(x=>x.x!=="งด");g.fillStyle=L.length?"#ecfdf5":"#fff";g.fillRect(cx,cy,cw,ch);g.strokeStyle="#d9e2df";g.strokeRect(cx,cy,cw,ch);
+    g.fillStyle="#17302c";g.font="700 18px "+F;g.fillText(String(ptD(w.d).getUTCDate()),cx+6,cy+22);
+    L.slice(0,3).forEach((x,j)=>{g.fillStyle="#0e6b62";g.font="600 17px "+F;g.fillText(x.t+(x.m>20?(x.m==60?" 1ชม.":" "+x.m+"′"):""),cx+6,cy+46+j*22)})});
+  ptImgOut(cv,n)}
 async function ptSave(f){ptShut();toast("กำลังบันทึก…");
   try{const j=await api("rosterPtSave",{f});ptPut(j.item);ptRender();toast("บันทึกแล้ว")}catch(e){toast("⚠️ "+(e.message||e))}}
 </script>
