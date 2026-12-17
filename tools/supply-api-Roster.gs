@@ -407,35 +407,6 @@ function ptParse_(ym, br) {
   return out;
 }
 
-/* ดึงตามชีตเดิมอัตโนมัติ (17/12/2569, Note เลือก: หัวหน้าเขียนในชีตเหมือนเดิม เว็บตามเอง) · ทุก 10 นาทีต่อสาขา+เดือน ตอนเปิดหน้า
-   วันที่มีคิวติ๊ก/แก้/เพิ่มในเว็บแล้ว (ผล ไม่ว่าง หรือ แก้โดย ≠ นำเข้า) = เว็บเป็นเจ้าของ ไม่แตะ
-   วันอื่น: แถวที่ตรงกับชีต (วันที่|เวลา|นักกายภาพ|ต้นฉบับ|แบบ) เก็บไว้ (id เดิม) · แถวที่หายจากชีตลบ · แถวใหม่ในชีตเพิ่ม → คืนจำนวนที่เปลี่ยน */
-function ptSync_(ym, br, who) {
-  var src = ptParse_(ym, br); if (!src.length) return 0;
-  var lock = LockService.getScriptLock(); lock.waitLock(30000);
-  try {
-    var D = ptRows_(), own = {}, key = function (r) { return [r[1], r[3], r[4], r[10], r[8]].join('|'); };
-    D.rows.forEach(function (x) { var r = x.r; if (r[2] === br && r[1].slice(0, 7) === ym && (r[9] || (r[11] && r[11] !== 'นำเข้า'))) own[r[1]] = 1; });
-    var want = {}; src.forEach(function (r) { if (!own[r[1]]) { var k = key(r); (want[k] = want[k] || []).push(r); } });
-    var del = {}, nDel = 0;
-    D.rows.forEach(function (x) {
-      var r = x.r; if (r[2] !== br || r[1].slice(0, 7) !== ym || own[r[1]]) return;
-      var k = key(r); if (want[k] && want[k].length) want[k].pop(); else { del[x.row] = 1; nDel++; }
-    });
-    var add = []; Object.keys(want).forEach(function (k) { add = add.concat(want[k]); });
-    if (!nDel && !add.length) return 0;
-    if (nDel) {
-      var keep = D.rows.filter(function (x) { return !del[x.row]; }).map(function (x) { return x.r.slice(0, PT_H.length); });
-      var last = D.sh.getLastRow(); if (last > 1) D.sh.getRange(2, 1, last - 1, PT_H.length).clearContent();
-      if (keep.length) D.sh.getRange(2, 1, keep.length, PT_H.length).setNumberFormat('@').setValues(keep);
-    }
-    if (add.length) D.sh.getRange(D.sh.getLastRow() + 1, 1, add.length, PT_H.length).setNumberFormat('@').setValues(add);
-    SpreadsheetApp.flush();
-    rosLog_(who, 'ดึงตามชีตกายภาพ', br + ' ' + ym + ' +' + add.length + ' -' + nDel);
-    return add.length + nDel;
-  } finally { lock.releaseLock(); }
-}
-
 function pt_(b, who) {
   var t = {}; try { t = tabsOf_(who.sub) || {}; } catch (e) {}
   if (!ptCanView_(who.sub)) return { ok: false, error: 'ตารางกายภาพดูได้เฉพาะนักกายภาพ', code: 'denied' };
@@ -454,16 +425,7 @@ function pt_(b, who) {
         }
       } finally { lock.releaseLock(); }
     }
-    var synced = 0;
-    if (!imported && list.length && (PT_SRC[br] || PT_SRC2[br])) {
-      var ck = 'ptsync:' + br + ':' + ym, cc = CacheService.getScriptCache();
-      if (!cc.get(ck) || b.sync) {
-        try { cc.put(ck, '1', 600); } catch (e) {}
-        try { synced = ptSync_(ym, br, who); } catch (e) { synced = -1; }
-        if (synced > 0) { D = ptRows_(); list = D.rows.filter(function (x) { return x.r[2] === br && x.r[1].slice(0, 7) === ym; }); }
-      }
-    }
-    return { ok: true, canEdit: edit, imported: imported, synced: synced, br: br, ym: ym, staff: ptStaff_(br), course: ptCourse_(br, D.rows), rounds: ptRounds_(br), list: list.map(function (x) { return ptObj_(x.r); }) };
+    return { ok: true, canEdit: edit, imported: imported, br: br, ym: ym, staff: ptStaff_(br), course: ptCourse_(br, D.rows), rounds: ptRounds_(br), list: list.map(function (x) { return ptObj_(x.r); }) };
   }
   var lk = LockService.getScriptLock(); lk.waitLock(20000);
   try {
