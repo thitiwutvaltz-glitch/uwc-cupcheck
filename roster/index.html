@@ -913,7 +913,9 @@ function ptPatList(){const br=ptBr,REG=ptRegRows(br),R=REG||(PTR[br]||[]).slice(
   const zOf=r=>REG?(r[4]||ptZone(r[3])):ptZone(r[3]);
   ptAll().forEach(x=>{if(x.s==="คิว"||x.s==="สำรอง"){const k=uwcNm(x.n);cnt[k]=(cnt[k]||0)+1}});
   const names=[...new Set(ptAll().filter(x=>x.s==="คิว"||x.s==="สำรอง").map(x=>x.n.trim()))];
-  names.forEach(n=>{const k=uwcNm(n);if(seen.has(k))return;seen.add(k);const t=n.split(/\s+/),f=uwcNm(t[0]),l=t[1]?uwcNm(t[1]):"";let c=R.filter(r=>uwcNm(r[0])===f);if(l)c=c.filter(r=>uwcNm(r[1]).indexOf(l)===0);
+  /* ชื่อมีนามสกุลจับคู่ก่อน แล้วชื่อเดี่ยวที่ซ้ำในทะเบียน (เช่น "ลัดดา" กับ "ลัดดา แซ่ตั้ง") = คนที่เหลืออยู่คนเดียว (17/12/2569 Note) */
+  const one=n=>!/\s/.test(n.trim());
+  names.sort((a,b)=>one(a)-one(b)).forEach(n=>{const k=uwcNm(n);if(seen.has(k))return;seen.add(k);const t=n.split(/\s+/),f=uwcNm(t[0]),l=t[1]?uwcNm(t[1]):"";let c=R.filter(r=>uwcNm(r[0])===f);if(l)c=c.filter(r=>uwcNm(r[1]).indexOf(l)===0);else if(c.length>1)c=c.filter(r=>!used.has(r));
     const r=c.length===1?c[0]:null;if(r)used.add(r);out.push({n,room:r?r[3]:"",z:r?zOf(r):"",hot:cnt[k]||0})});
   const fc={};R.forEach(r=>{const f=uwcNm(r[0]);fc[f]=(fc[f]||0)+1});
   R.forEach(r=>{if(used.has(r))return;const f=uwcNm(r[0]);let n=r[0];if(fc[f]>1||seen.has(f))n=r[0]+" "+String(r[1]||"").slice(0,2);if(seen.has(uwcNm(n)))return;seen.add(uwcNm(n));out.push({n,room:r[3],z:zOf(r),hot:0})});
