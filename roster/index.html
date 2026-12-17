@@ -222,6 +222,8 @@ body.ptmode #seg,body.ptmode #view,body.ptmode #brush,body.ptmode #grid,body.ptm
 .ptseg{display:flex;gap:6px}.ptseg button{flex:1;border:1px solid var(--line);background:#fff;border-radius:10px;padding:9px 4px;font-size:14px}
 .ptseg button.on{border:2px solid var(--brand);background:#ecfdf5;color:var(--brand);font-weight:700}
 .ptqa{display:flex;gap:6px;flex-wrap:wrap}.ptqa button{flex:1 1 45%;border:1px solid var(--line);background:#fff;border-radius:10px;padding:10px 6px;font-size:14px}
+.ptdup{background:#fef3c7;border:1px solid #f59e0b;color:#78350f;border-radius:10px;padding:8px 10px;font-size:13.5px;margin-bottom:8px;line-height:1.5}
+sub.ptn{font-size:10px;font-weight:700;color:#b45309;margin-left:1px;vertical-align:sub}
 .ptqa button.red{color:#b91c1c;border-color:#fecaca}
 .ptsum{border-collapse:collapse;width:calc(100% - 20px);margin:6px 10px;background:#fff;border-radius:12px;overflow:hidden;font-size:13.5px}
 .ptsum th,.ptsum td{padding:7px 6px;border-bottom:1px solid #eef2f1;text-align:center}
@@ -728,9 +730,11 @@ function ptGrid(day){
   const ppl=[];day.forEach(x=>{if(x.s!=="ลา"&&ppl.indexOf(x.p)<0)ppl.push(x.p)});
   const lv={};day.filter(x=>x.s==="ลา").forEach(x=>{lv[x.p]=x.n;if(ppl.indexOf(x.p)<0)ppl.push(x.p)});
   const q=day.filter(x=>x.s==="คิว"||x.s==="กลุ่ม"),times=[...new Set(q.map(x=>x.t))].sort(),sb=day.filter(x=>x.s==="สำรอง");
+  const nk=x=>uwcNm(x.n),qs=day.filter(x=>x.s==="คิว").sort((a,b)=>a.t.localeCompare(b.t)),cnt={};qs.forEach(x=>{(cnt[nk(x)]=cnt[nk(x)]||[]).push(x.id)});
+  const sub=x=>{const a=x.s==="คิว"&&cnt[nk(x)];return a&&a.length>1?'<sub class="ptn">'+(a.indexOf(x.id)+1)+'/'+a.length+'</sub>':''};
   const cell=L=>L.length?L.map(x=>{if(x.s==="กลุ่ม")return '<span class="c2 g" data-g2="'+x.id+'">👥 '+esc(x.n)+'</span>';
     const tag=(x.k==="OT"?"OT ":"")+(x.m==60?"1 ชม.":x.m==30?"30′":"");
-    return '<span class="c2'+(x.k==="OT"?" ot":"")+(x.x==="ทำแล้ว"?" y":x.x==="งด"?" no":"")+'" data-c2="'+x.id+'">'+esc(x.n)+(tag?'<i>'+tag+'</i>':'')+'</span>'}).join(""):'<span class="c2 e">·</span>';
+    return '<span class="c2'+(x.k==="OT"?" ot":"")+(x.x==="ทำแล้ว"?" y":x.x==="งด"?" no":"")+'" data-c2="'+x.id+'">'+esc(x.n)+sub(x)+(tag?'<i>'+tag+'</i>':'')+'</span>'}).join(""):'<span class="c2 e">·</span>';
   let h='<div class="ptg"><table><thead><tr><th style="width:44px"></th>'+ppl.map(p=>'<th class="'+(lv[p]?"lv":"")+'">'+esc(p+ptFP(p))+(lv[p]?'<small>'+esc(lv[p])+'</small>':'')+'</th>').join("")+'</tr></thead><tbody>';
   const T=ME.ptEdit?[...new Set(times.concat(PT_SLOTS))].sort():times;
   T.forEach(t=>{h+='<tr><td class="tm">'+esc(t)+'</td>'+ppl.map(p=>{const L=q.filter(x=>x.t===t&&x.p===p);return '<td'+(L.length?'':' data-new="'+esc(p)+'|'+esc(t)+'"')+'>'+cell(L)+'</td>'}).join("")+'</tr>'});
@@ -790,7 +794,9 @@ function ptEdit(x,pre){ptEd=x?Object.assign({},x):Object.assign({id:"",d:ptDate,
   h+='<div id="pfPat"><label>เวลา</label><select id="pfT"><option value="">- (สำรอง ไม่มีเวลา)</option>'+PT_SLOTS.map(t=>'<option'+(t===e.t?" selected":"")+'>'+t+'</option>').join("")+'</select>';
   h+='<label>คนไข้</label><input id="pfN" list="pfNL" value="'+esc(e.s==="ลา"?"":e.n)+'" autocomplete="off" placeholder="พิมพ์ชื่อ"><datalist id="pfNL">'+pats.map(p=>'<option value="'+esc(p)+'">').join("")+'</datalist>';
   h+='<label>ประเภท · ความยาว</label><div class="ptseg" id="pfK"><button data-k="PT">PT</button><button data-k="OT">OT</button></div><div class="ptseg" id="pfM"><button data-m="20">Standard 20′</button><button data-m="30">Extra 30′</button><button data-m="60">Extra 1 ชม.</button></div></div>';
-  $("ptForm").innerHTML=h;$("ptDel").hidden=!x;
+  h='<div id="ptDup" class="ptdup" hidden></div>'+h;
+  $("ptForm").innerHTML=h;$("ptDel").hidden=!x;$("ptOk").textContent="บันทึก";
+  ["pfN","pfD","pfT","pfS"].forEach(i=>$("ptForm").querySelector("#"+i).addEventListener("input",()=>{e._dupOk=0;$("ptDup").hidden=true;$("ptOk").textContent="บันทึก"}));
   const paint=()=>{const s=$("pfS").value;$("pfPat").hidden=PT_LEAVE.indexOf(s)>=0;
     $("ptForm").querySelectorAll("#pfK button").forEach(b=>b.classList.toggle("on",b.dataset.k===e.k));$("ptForm").querySelectorAll("#pfM button").forEach(b=>b.classList.toggle("on",+b.dataset.m===+e.m))};
   $("pfS").onchange=paint;$("ptForm").querySelectorAll("#pfK button").forEach(b=>b.onclick=()=>{e.k=b.dataset.k;paint()});$("ptForm").querySelectorAll("#pfM button").forEach(b=>b.onclick=()=>{e.m=+b.dataset.m;paint()});
@@ -800,7 +806,12 @@ function ptShut(){$("ptSheet").classList.remove("open")}
 document.querySelector("[data-ptclose]").onclick=ptShut;$("ptSheet").onclick=e=>{if(e.target.id==="ptSheet")ptShut()};
 $("ptOk").onclick=()=>{const e=ptEd,s=$("pfS").value,lv=PT_LEAVE.indexOf(s)>=0;
   const f={id:e.id,d:$("pfD").value,br:ptBr,p:$("pfP").value.trim(),t:lv||s==="สำรอง"?"":$("pfT").value,n:lv?s:$("pfN").value.trim(),k:e.k,m:e.m,s:lv?"ลา":s,x:e.x};
-  if(!f.d||!f.p||!f.n)return toast("ใส่ให้ครบ: วันที่ นักกายภาพ"+(lv?"":" คนไข้"));if(s==="คิว"&&!f.t)return toast("เลือกเวลา (หรือเปลี่ยนแบบเป็นสำรอง)");ptSave(f)};
+  if(!f.d||!f.p||!f.n)return toast("ใส่ให้ครบ: วันที่ นักกายภาพ"+(lv?"":" คนไข้"));if(s==="คิว"&&!f.t)return toast("เลือกเวลา (หรือเปลี่ยนแบบเป็นสำรอง)");
+  if(!lv&&s!=="กลุ่ม"&&!e._dupOk){const k=uwcNm(f.n),D=ptAll().filter(x=>x.id!==f.id&&x.d===f.d&&(x.s==="คิว"||x.s==="สำรอง")&&uwcNm(x.n)===k);
+    if(D.length){const same=D.some(x=>x.t&&x.t===f.t);
+      $("ptDup").innerHTML='⚠️ <b>'+esc(f.n)+'</b> มีในตารางวันนี้แล้ว '+D.length+' ครั้ง: '+D.map(x=>esc((x.t||"สำรอง")+" "+x.p)).join(", ")+(same?'<br><b>เวลาเดียวกันด้วย</b>':'')+'<br>ถ้าวันนี้ทำ 2 ครั้งจริง กด "ยืนยัน ใส่ซ้ำ"';
+      $("ptDup").hidden=false;e._dupOk=1;$("ptOk").textContent="ยืนยัน ใส่ซ้ำ";$("ptDup").scrollIntoView({block:"nearest"});return}}
+  ptSave(f)};
 $("ptDel").onclick=async()=>{const e=ptEd;if(!e||!e.id)return;if(!confirm("ลบรายการนี้?"))return;ptShut();
   try{await api("rosterPtDel",{id:e.id});Object.keys(PT).forEach(m=>{PT[m]=PT[m].filter(x=>x.id!==e.id)});ptRender();toast("ลบแล้ว")}catch(er){toast("⚠️ "+(er.message||er))}};
 
