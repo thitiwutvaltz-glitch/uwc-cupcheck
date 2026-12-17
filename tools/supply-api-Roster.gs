@@ -221,7 +221,32 @@ function ptRows_() {
   for (var i = 1; i < v.length; i++) { var r = v[i]; if (!r[0]) continue; out.push({ row: i + 1, r: r }); }
   return { sh: sh, rows: out };
 }
-function ptObj_(r) { return { id: r[0], d: r[1], br: r[2], t: r[3], p: r[4], n: r[5], k: r[6] || 'PT', m: +r[7] || 20, s: r[8] || 'คิว', x: r[9] || '' }; }
+function ptObj_(r) { var m = +r[7] || 20; return { id: r[0], d: r[1], br: r[2], t: r[3], p: r[4], n: r[5], k: /^OT/.test(r[6]) ? 'OT' : 'PT', e: m > 20 || /Extra/i.test(r[6]), m: m, s: r[8] || 'คิว', x: r[9] || '' }; }
+
+/* คอร์ส Extra (17/12/2569, Note): จ่าย 10,000 บาท = 12 ชั่วโมง · หักนาทีเมื่อติ๊ก ✓ คิว Extra (20/30/60) · แท็บ "กายภาพ_คอร์ส"
+   นับการใช้เฉพาะวันที่ ≥ วันที่ของรายการคอร์สแรกของคนนั้น (ยอดตั้งต้นที่หัวหน้ากรอก) */
+var PT_COURSE = 'กายภาพ_คอร์ส', PT_CH = ['id', 'สาขา', 'คนไข้', 'วันที่จ่าย', 'นาที', 'หมายเหตุ', 'บันทึกโดย', 'บันทึกเมื่อ'];
+function ptCourseTab_() {
+  var ss = rosSs_(), sh = ss.getSheetByName(PT_COURSE);
+  if (!sh) { sh = ss.insertSheet(PT_COURSE); sh.getRange('A:H').setNumberFormat('@'); sh.getRange(1, 1, 1, PT_CH.length).setValues([PT_CH]); sh.setFrozenRows(1); }
+  return sh;
+}
+function ptNk_(n) { return String(n || '').replace(/[\u200b-\u200d\u2060\ufeff]/g, '').replace(/\s+/g, '').toLowerCase(); }
+function ptCourse_(br, rows) {
+  var o = {};
+  ptCourseTab_().getDataRange().getDisplayValues().slice(1).forEach(function (r) {
+    if (!r[0] || r[1] !== br) return; var k = ptNk_(r[2]);
+    var c = o[k] = o[k] || { n: r[2], paid: [], start: r[3], min: 0, used: 0 };
+    c.paid.push({ id: r[0], d: r[3], min: +r[4] || 0, note: r[5] }); c.min += +r[4] || 0; if (r[3] < c.start) c.start = r[3];
+  });
+  rows.forEach(function (x) {
+    var r = x.r; if (r[2] !== br || r[9] !== 'ทำแล้ว' || (r[8] !== 'คิว' && r[8] !== 'สำรอง')) return;
+    var m = +r[7] || 20; if (!(m > 20 || /Extra/i.test(r[6]))) return;
+    var c = o[ptNk_(r[5])]; if (c && r[1] >= c.start) c.used += m;
+  });
+  Object.keys(o).forEach(function (k) { o[k].left = o[k].min - o[k].used; o[k].paid.sort(function (a, b) { return a.d < b.d ? -1 : 1; }); });
+  return o;
+}
 
 /* ดึงเดือนหนึ่งจากชีตเดิมของสาขา → รายการแถวของแท็บกายภาพ */
 function ptParse_(ym, br) {
@@ -302,7 +327,7 @@ function pt_(b, who) {
         }
       } finally { lock.releaseLock(); }
     }
-    return { ok: true, canEdit: edit, imported: imported, br: br, ym: ym, staff: ptStaff_(br), list: list.map(function (x) { return ptObj_(x.r); }) };
+    return { ok: true, canEdit: edit, imported: imported, br: br, ym: ym, staff: ptStaff_(br), course: ptCourse_(br, D.rows), list: list.map(function (x) { return ptObj_(x.r); }) };
   }
   var lk = LockService.getScriptLock(); lk.waitLock(20000);
   try {
@@ -342,13 +367,27 @@ function pt_(b, who) {
       var y2 = find(b.id); if (!y2) return { ok: true };
       rosLog_(who, 'ลบคิวกายภาพ', y2.r.join(' | ')); D2.sh.deleteRow(y2.row); return { ok: true };
     }
+    if (b.action === 'rosterPtCourseAdd' || b.action === 'rosterPtCourseDel') {
+      var cb = rosBr_(b.br || 'พระราม 3'), cs = ptCourseTab_();
+      if (b.action === 'rosterPtCourseDel') {
+        var cv = cs.getDataRange().getDisplayValues(); for (var ci = cv.length - 1; ci >= 1; ci--) if (cv[ci][0] === String(b.id)) { cs.deleteRow(ci + 1); rosLog_(who, 'ลบคอร์สกายภาพ', cv[ci][2] + ' ' + cv[ci][3] + ' ' + cv[ci][4] + ' นาที'); }
+      } else {
+        var cn = String(b.n || '').replace(/\s+/g, ' ').trim(), cd = String(b.d || ''), cm = Math.round(+b.min || 0);
+        if (!cn || !/^\d{4}-\d{2}-\d{2}$/.test(cd) || !cm || Math.abs(cm) > 6000) throw new Error('ข้อมูลคอร์สไม่ครบ (คนไข้ วันที่ ชั่วโมง)');
+        cs.appendRow([Utilities.getUuid().slice(0, 8), cb, cn, cd, String(cm), String(b.note || '').slice(0, 200), who.name || who.sub, Utilities.formatDate(new Date(), 'Asia/Bangkok', 'yyyy-MM-dd HH:mm')]);
+        cs.getRange(cs.getLastRow(), 1, 1, PT_CH.length).setNumberFormat('@');
+        rosLog_(who, 'เติมคอร์สกายภาพ', cb + ' ' + cn + ' ' + cd + ' ' + cm + ' นาที');
+      }
+      SpreadsheetApp.flush();
+      return { ok: true, course: ptCourse_(cb, D2.rows) };
+    }
     if (b.action === 'rosterPtSave') {
       var f = b.f || {}, d = String(f.d || ''), n = String(f.n || '').replace(/\s+/g, ' ').trim(), p = String(f.p || '').trim();
       if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || !n || !p) throw new Error('ข้อมูลไม่ครบ (วัน นักกายภาพ คนไข้)');
       var tt = String(f.t || '').trim(); if (tt && !/^\d{2}\.\d{2}$/.test(tt)) throw new Error('เวลาไม่ถูกต้อง');
       var s = ['สำรอง', 'กลุ่ม', 'ลา'].indexOf(f.s) >= 0 ? f.s : 'คิว';
       if (s === 'ลา' && ['ลาป่วย', 'ลากิจ', 'ลาพักร้อน', 'ลานักขัตร'].indexOf(n) < 0) throw new Error('ประเภทลาไม่ถูกต้อง');
-      var row = [d, rosBr_(f.br || 'พระราม 3'), s === 'สำรอง' ? '' : tt, p, n, f.k === 'OT' ? 'OT' : 'PT', String([20, 30, 60].indexOf(+f.m) >= 0 ? +f.m : 20), s, f.x === 'ทำแล้ว' || f.x === 'งด' ? f.x : ''];
+      var row = [d, rosBr_(f.br || 'พระราม 3'), s === 'สำรอง' ? '' : tt, p, n, (f.k === 'OT' ? 'OT' : 'PT') + (f.e ? ' Extra' : ''), String([20, 30, 60].indexOf(+f.m) >= 0 ? +f.m : 20), s, f.x === 'ทำแล้ว' || f.x === 'งด' ? f.x : ''];
       var z = f.id ? find(f.id) : null, idv;
       if (z) { D2.sh.getRange(z.row, 2, 1, 9).setValues([row]); stamp(z.row); idv = z.r[0]; }
       else { idv = Utilities.getUuid().slice(0, 8); D2.sh.appendRow([idv].concat(row).concat(['', who.name || who.sub, Utilities.formatDate(new Date(), 'Asia/Bangkok', 'yyyy-MM-dd HH:mm')])); D2.sh.getRange(D2.sh.getLastRow(), 1, 1, PT_H.length).setNumberFormat('@'); }
