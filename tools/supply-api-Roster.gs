@@ -231,6 +231,14 @@ function ptCourseTab_() {
   if (!sh) { sh = ss.insertSheet(PT_COURSE); sh.getRange('A:H').setNumberFormat('@'); sh.getRange(1, 1, 1, PT_CH.length).setValues([PT_CH]); sh.setFrozenRows(1); }
   return sh;
 }
+/* รอบบิลรายคน (17/12/2569, Note: แต่ละคนเริ่มรอบไม่ตรงกัน ดูจาก apartmentery) · แท็บ "กายภาพ_รอบบิล" เติมจาก apartmentery (connector)
+   สาขา | ชื่อใน apartmentery | ชื่อจริง | นามสกุล | ห้อง | วันตัดรอบ | เริ่มพัก | สิ้นสุดสัญญา | อัปเดต  → ส่ง [ชื่อจริง, นามสกุล, วันตัดรอบ, ห้อง] */
+var PT_ROUND = 'กายภาพ_รอบบิล';
+function ptRounds_(br) {
+  var sh = rosSs_().getSheetByName(PT_ROUND); if (!sh) return [];
+  return sh.getDataRange().getDisplayValues().slice(1).filter(function (r) { return r[0] === br && r[2] && +r[5] >= 1 && +r[5] <= 31; })
+    .map(function (r) { return [r[2], r[3], +r[5], r[4]]; });
+}
 function ptNk_(n) { return String(n || '').replace(/[\u200b-\u200d\u2060\ufeff]/g, '').replace(/\s+/g, '').toLowerCase(); }
 function ptCourse_(br, rows) {
   var o = {};
@@ -327,7 +335,7 @@ function pt_(b, who) {
         }
       } finally { lock.releaseLock(); }
     }
-    return { ok: true, canEdit: edit, imported: imported, br: br, ym: ym, staff: ptStaff_(br), course: ptCourse_(br, D.rows), list: list.map(function (x) { return ptObj_(x.r); }) };
+    return { ok: true, canEdit: edit, imported: imported, br: br, ym: ym, staff: ptStaff_(br), course: ptCourse_(br, D.rows), rounds: ptRounds_(br), list: list.map(function (x) { return ptObj_(x.r); }) };
   }
   var lk = LockService.getScriptLock(); lk.waitLock(20000);
   try {
