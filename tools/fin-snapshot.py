@@ -71,7 +71,15 @@ def main(d):
 
 
 if __name__ == "__main__":
-    s = json.dumps(main(sys.argv[1] if len(sys.argv) > 1 else "."), ensure_ascii=False, separators=(",", ":"))
+    def tidy(o):
+        if isinstance(o, float) and o.is_integer():
+            return int(o)
+        if isinstance(o, list):
+            return [tidy(x) for x in o]
+        if isinstance(o, dict):
+            return {k: tidy(v) for k, v in o.items()}
+        return o
+    s = json.dumps(tidy(main(sys.argv[1] if len(sys.argv) > 1 else ".")), ensure_ascii=False, separators=(",", ":"))
     if len(s) > 45000:
         sys.exit("snapshot too big for one cell: %d chars" % len(s))
     print(s)

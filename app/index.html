@@ -646,7 +646,7 @@ function finDraw(){
     + '<tr class="sum"><td>รวม</td><td>' + fM(inv) + '</td><td class="fgr">' + fM(rec) + '</td><td>' + fM(out) + '</td><td class="frd">' + fM(fSum(late.map(function(b){ return b[5]; }))) + '</td></tr></table></div>';
   var U = d.units || {};
   if (Object.keys(U).length) {
-    h += '<div class="card"><div class="ct">🛏️ ห้องว่างวันนี้ <small>นับเป็นห้องตาม apartmentery · แตะดูรายการ</small></div>' + d.br.map(function(b){
+    h += '<div class="card"><div class="ct">🛏️ ห้องว่างวันนี้ <small>นับเป็นห้อง · แตะดูรายการ</small></div>' + d.br.map(function(b){
       var u = U[b[0]]; if (!u) return '';
       var g = {}; (u.vac || []).forEach(function(v){ var k = v[1] || 'อื่นๆ'; (g[k] = g[k] || {r: v[2], n: []}).n.push(v[0]); });
       return '<div class="fbed" onclick="FIN.open[\'' + b[0] + '\']=!FIN.open[\'' + b[0] + '\'];finDraw()"><div class="h"><b>' + esc(b[1]) + '</b><span>มีคน ' + u.occ + '/' + u.n + ' · <b class="fgr">ว่าง ' + (u.n - u.occ) + '</b> ' + (FIN.open[b[0]] ? '▴' : '▾') + '</span></div><div class="fbar"><div style="width:' + Math.round(u.occ / Math.max(u.n, 1) * 100) + '%"></div></div>'
@@ -665,6 +665,7 @@ function finDraw(){
     + (L.length > 12 && !FIN.all ? '<button class="addl" style="width:100%" onclick="FIN.all=true;finDraw()">ดูทั้ง ' + L.length + ' บิล</button>' : '') + '</div>';
   h += '<p class="foot">ตัวเลขดึงจาก apartmentery ทุก 2 ชม. (08:00–20:00) · แจ้งหนี้นับตามวันครบกำหนด รับชำระนับตามวันที่จ่าย · <a href="#" onclick="finLoad();return false" style="color:var(--pri)">↻ โหลดใหม่</a></p></div>';
   $('root').innerHTML = h;
+  var mc = document.querySelector('#root .chips button.on'); if (mc && mc.scrollIntoView) mc.parentNode.scrollLeft = mc.offsetLeft - 60;
 }
 
 /* ---------- เข้าสู่ระบบ (เหมือนเดิม) ---------- */
