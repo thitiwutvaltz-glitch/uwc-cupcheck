@@ -185,7 +185,7 @@ table.t{width:100%;border-collapse:collapse;font-size:14px}table.t th,table.t td
    ใช้ชีตชุดเดิมกับแอป AppSheet · หน้าเว็บไม่มีปุ่มลบ · สร้าง 12/12/2569 */
 const C = window.PHYSIO_CONFIG || {};
 const BR_TH = {'Victory':'อนุสาวรีย์', 'ศรีนครินทร์':'ศรีนครินทร์', 'พระราม 3':'พระราม 3'};
-const KINDS = ['PT','OT'], FMTS = ['Standard','Extra (30 นาที)','Extra (60 นาที)','ไม่ได้ทำ'];
+const KINDS = ['PT','OT'], FMTS = ['Standard','Extra (20 นาที)','Extra (30 นาที)','Extra (60 นาที)','ไม่ได้ทำ'];
 const PLAN_FIELDS = ['อายุ','การวินิจฉัย','สถานะปัจจุบัน','ผลประเมินแรกรับ','การรักษา'];
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
@@ -962,15 +962,15 @@ function paintBilling(err){
   if (document.activeElement !== $('bq') && BILL.q){ const e = $('bq'); if (e){ e.focus(); e.setSelectionRange(e.value.length, e.value.length); } }
 }
 function billRow(x){
-  const parts = [['PT', x.ptS, x.pt30, x.pt60], ['OT', x.otS, x.ot30, x.ot60]].filter(a=>a[1]+a[2]+a[3]).map(a=>`${a[0]} S${a[1]}${a[2]?' · 30น.×'+a[2]:''}${a[3]?' · 60น.×'+a[3]:''}`).join(' | ');
+  const parts = [['PT', x.ptS, x.pt30, x.pt60, x.pt20||0], ['OT', x.otS, x.ot30, x.ot60, x.ot20||0]].filter(a=>a[1]+a[2]+a[3]+a[4]).map(a=>`${a[0]} S${a[1]}${a[4]?' · 20น.×'+a[4]:''}${a[2]?' · 30น.×'+a[2]:''}${a[3]?' · 60น.×'+a[3]:''}`).join(' | ');
   const det = [x.stdOver?`Standard เกิน ${x.stdOver} ครั้ง = ${money(x.stdCharge)}`:'', x.hours?`Extra ${x.hours} ชม.${x.pack?' (เหมา)':''} = ${money(x.exCharge)}`:'', x.over3w?`⚠️ Standard เกิน 3 ครั้ง/สัปดาห์ ${x.over3w} ครั้ง`:'', x.other?`ไม่ระบุชนิด/เวลา หรือไม่ได้ทำ ${x.other}`:''].filter(Boolean).join('<br>');
   return `<div class="row" style="cursor:default;align-items:flex-start"><div style="flex:1"><div class="nm">${esc(nameOf(x.key))}</div><div class="mt">${esc(BR_TH[x.branch]||x.branch)} · ${x.total} ครั้ง · ${esc(parts||'-')}${det?'<br>'+det:''}</div></div>
     <div style="text-align:right;white-space:nowrap"><div class="nm" style="color:var(--ok)">${money(x.charge)}</div><div class="mt">จ่ายทีม ${money(x.pay)}</div></div></div>`;
 }
 function dlBill(){
   const r = window.__BILL; if (!r) return; const q = v => '"' + String(v??'').replace(/"/g,'""') + '"';
-  const rows = [['สาขา','ผู้ป่วย','รวมครั้ง','PT Standard','PT Extra 30','PT Extra 60','OT Standard','OT Extra 30','OT Extra 60','ไม่ระบุ/ไม่ได้ทำ','จ่ายทีม (บาท)','Standard เกินฟรี (ครั้ง)','ค่า Standard เกิน (บาท)','Extra (ชม.)','คิดแบบเหมา','ค่า Extra (บาท)','คิดลูกค้า (บาท)','คิดลูกค้าสูตรเดิม (บาท)','Standard เกิน 3 ครั้ง/สัปดาห์','ตั้งแต่','ถึง']]
-    .concat(r.list.map(x=>[x.branch,x.key,x.total,x.ptS,x.pt30,x.pt60,x.otS,x.ot30,x.ot60,x.other,x.pay,x.stdOver,x.stdCharge,x.hours,x.pack?'ใช่':'',x.exCharge,x.charge,x.chargeOld,x.over3w,r.from,r.to]));
+  const rows = [['สาขา','ผู้ป่วย','รวมครั้ง','PT Standard','PT Extra 20','PT Extra 30','PT Extra 60','OT Standard','OT Extra 20','OT Extra 30','OT Extra 60','ไม่ระบุ/ไม่ได้ทำ','จ่ายทีม (บาท)','Standard เกินฟรี (ครั้ง)','ค่า Standard เกิน (บาท)','Extra (ชม.)','คิดแบบเหมา','ค่า Extra (บาท)','คิดลูกค้า (บาท)','คิดลูกค้าสูตรเดิม (บาท)','Standard เกิน 3 ครั้ง/สัปดาห์','ตั้งแต่','ถึง']]
+    .concat(r.list.map(x=>[x.branch,x.key,x.total,x.ptS,x.pt20||0,x.pt30,x.pt60,x.otS,x.ot20||0,x.ot30,x.ot60,x.other,x.pay,x.stdOver,x.stdCharge,x.hours,x.pack?'ใช่':'',x.exCharge,x.charge,x.chargeOld,x.over3w,r.from,r.to]));
   const blob = new Blob(['﻿' + rows.map(a=>a.map(q).join(',')).join('\r\n')], {type:'text/csv;charset=utf-8'});
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `physio_bill_${BILL.br}_${r.from}_${r.to}.csv`; document.body.appendChild(a); a.click(); a.remove();
 }
