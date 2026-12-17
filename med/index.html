@@ -341,13 +341,13 @@ async function obRun(){ if (OB.run) return; OB.run = true;
         if (it.file && it.photo){ it.photo = null; }
         if (it.sent && it.action==='rxSave' && await obRxSaved(it)){ obDone(it); continue; }
         it.sent++; await obPut(it);
-        await api(it.action, Object.assign({branch: it.br}, it.data, it.kind==='rx' ? {} : it.file ? {photoFile: it.file} : {photo: it.photo}), 60000);
-        obDone(it);
+        const res = await api(it.action, Object.assign({branch: it.br}, it.data, it.kind==='rx' ? {} : it.file ? {photoFile: it.file} : {photo: it.photo}), 60000);
+        obDone(it); if (it.kind==='check') checkDone(it, res);
       }catch(e){ const m = String(e && e.message || e);
         /* ส่งไปแล้วรอบก่อน แต่เน็ตหลุดตอนรอคำตอบ → ระบบบอกว่าถ้วยเปลี่ยนสถานะแล้ว = สำเร็จ */
-        if (it.sent > 1 && /สถานะ ".*" แล้ว/.test(m)){ obDone(it); continue; }
+        if (it.sent > 1 && /สถานะ ".*" แล้ว/.test(m)){ obDone(it); if (it.kind==='check') checkDone(it, null); continue; }
         if (obNet(m) && it.sent < 30){ it.err = m; obPut(it); obBadge(); obKick(Math.min(60000, 3000 * Math.max(1, it.sent))); break; }
-        it.fail = true; it.err = m.replace(/^SAME_PERSON:\s*/, ''); obPut(it); obBadge(); if (typeof renderList==='function' && view && view.screen==='list' && !RX) renderList(); } } }
+        it.fail = true; it.err = m.replace(/^SAME_PERSON:\s*/, ''); obPut(it); obBadge(); if (it.kind==='check') checkDone(it, null, it.err); if (typeof renderList==='function' && view && view.screen==='list' && !RX) renderList(); } } }
   finally{ OB.run = false; obBadge(); } }
 /* รับยาจากญาติไม่มีสถานะให้เช็ค: ก่อนส่งซ้ำ ดูรายการรับยาล่าสุดว่ามีรูปชุดนี้แล้วหรือยัง (กันบันทึกซ้ำ) */
 async function obRxSaved(it){ try{ const r = await api('rxRecent', {branch: it.br, residentId: it.data.residentId}); const ph = (it.data.photos||[])[0];
@@ -1172,18 +1172,38 @@ function askSolo(){
    <div class="acts"><button class="btn ghost" onclick="closeModal()">กลับไปนับ</button><button class="btn main" style="width:auto;background:var(--warn)" onclick="closeModal();work.solo=true;doSubmit()">ยืนยัน ตรวจคนเดียว</button></div>`);
 }
 async function doSubmit(){
-  /* 15/12/69 คำนวณผลในเครื่อง (สูตรเดียวกับระบบ: นับ = จัด ทุกตัว) โชว์ผลทันที แล้วส่งเข้าระบบเบื้องหลัง */
+  /* 15/12/69 กดแล้วบันทึกทันที ส่งเข้าระบบเบื้องหลัง
+     17/12/69 แก้: หน้าตรวจไม่มีจำนวนที่ RN จัด (ระบบไม่ส่งมา เพื่อให้นับเองจริง) เดิมเทียบในเครื่องกับ 0 → ขึ้น "นับไม่ตรง RN จัด 0" ทุกถ้วย
+     ตอนนี้รอผลเทียบจากระบบ (submit_ ตอบ items/prep/count) แล้วค่อยโชว์ผลและแจ้งกลุ่ม */
   const c = cups.find(x=>x.id===view.cupId); if (!c || busy) return;
   if (c.drugs.some(d=>work.counts[d.id]===undefined)){ lastErr = 'ยังนับไม่ครบทุกตัวยา'; return renderCheck(true); }
   if (isSolo(c) && !work.solo) return askSolo();
-  const items = c.drugs.map(d=>{ const cnt = Number(work.counts[d.id]), p = Number(d.q)||0; return {n:d.n, prep:p, count:cnt, ok:Math.abs(cnt-p) < 0.001}; });
-  const bad = items.filter(i=>!i.ok).length, r = {match:!bad, bad, items, prepTotal:items.reduce((a,i)=>a+i.prep,0), total:items.reduce((a,i)=>a+i.count,0), prepBy:c.prepBy};
-  obAdd({action:'submit', kind:'check', cupId:c.id, data:{cupId:c.id, counts:work.counts, solo:!!work.solo}, st: bad ? 'ไม่ตรง' : 'ตรวจแล้ว', w:work, label:`ตรวจนับ ${c.name} · ${c.round}`});
-  c.status = bad ? 'ไม่ตรง' : 'ตรวจแล้ว'; lastErr = '';
-  view = {screen:'result', cupId:c.id, tab:'รอตรวจ', r};
-  renderResult(c, r); notifyChat(c, r);
+  obAdd({action:'submit', kind:'check', cupId:c.id, data:{cupId:c.id, counts:work.counts, solo:!!work.solo}, st:'ตรวจแล้ว', w:work, label:`ตรวจนับ ${c.name} · ${c.round}`,
+    info:{name:c.name, room:c.room, round:c.round, timing:c.timing}});
+  c.status = 'ตรวจแล้ว'; lastErr = '';
+  view = {screen:'result', cupId:c.id, tab:'รอตรวจ', r:null};
+  renderResult(c, null);
+}
+/* ผลตรวจนับจากระบบกลับมาแล้ว (res) / ส่งไม่สำเร็จ (err) / ส่งซ้ำแล้วระบบบอกว่าบันทึกไปแล้ว (ทั้งคู่ว่าง) */
+function checkDone(it, res, err){
+  const c = cups.find(x=>x.id===it.cupId) || Object.assign({id:it.cupId}, it.info||{});
+  if (res) c.status = res.match ? 'ตรวจแล้ว' : 'ไม่ตรง';
+  else if (err) c.status = 'รอตรวจ';
+  const here = view && view.screen==='result' && view.cupId===it.cupId;
+  if (here){ view.r = res || {err: err || '', saved: !err}; renderResult(c, view.r); }
+  else if (view && view.screen==='list' && !PREP && !RX && !RECV && typeof renderList==='function') renderList();
+  if (res && Array.isArray(res.items)) notifyChat(c, res);
 }
 function renderResult(c, r){
+  if (!r || !Array.isArray(r.items)){
+    const msg = !r ? `<div class="res" style="background:#eef5fc"><div class="center" style="min-height:0;padding:6px 0"><div class="spin"></div></div><h2>บันทึกแล้ว กำลังเทียบกับที่ RN คนที่ 1 จัด…</h2><p>รอสักครู่ ผลจะขึ้นที่หน้านี้เอง ไม่ต้องกดซ้ำ</p><p class="meta">ถ้าเน็ตช้า ไปถ้วยถัดไปได้เลย เครื่องส่งให้เอง ผลดูได้ในรายการ</p></div>`
+      : r.err ? `<div class="res bad"><div class="big">⚠️</div><h2>ส่งผลตรวจนับไม่สำเร็จ</h2><p>${esc(r.err)}</p><p class="meta">แตะป้ายแดงด้านล่างเพื่อลองส่งอีกครั้ง</p></div>`
+      : `<div class="res ok"><div class="big">✅</div><h2>บันทึกผลตรวจนับแล้ว</h2><p>ดูผลเทียบได้ในรายการ</p></div>`;
+    $('app').innerHTML = head(esc(c.name||''), `ห้อง ${esc(c.room||'')} · ${esc(c.round||'')} ${esc(c.timing||'')}`, true) + msg +
+      `${work && work.solo ? '<div class="note" style="color:var(--warn)">⚠️ บันทึกเป็น "ตรวจคนเดียว" แล้ว</div>' : ''}<div class="note" id="chatnote"></div>
+      <div class="bottom"><button class="btn main" style="background:var(--pri)" onclick="goList()">กลับหน้ารายการ</button></div>`;
+    return;
+  }
   const rows = r.items.map(i=>`<tr class="${i.ok?'':'x'}"><td>${esc(i.n)}</td><td class="n">${fmt(i.prep)}</td><td class="n">${fmt(i.count)}${i.ok?'':' ❌'}</td></tr>`).join('');
   $('app').innerHTML = head(esc(c.name), `ห้อง ${esc(c.room)} · ${esc(c.round)} ${esc(c.timing)}`, true) +
    (r.match ? `<div class="res ok"><div class="big">✅</div><h2>นับตรงทุกตัวยา</h2><p>${fmt(r.total)} เม็ด · ส่งต่อให้ NA ได้</p></div>`
