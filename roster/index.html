@@ -156,6 +156,16 @@ body.sum .view,body.sum .brush,body.sum #seg{display:none!important}
 .full{padding:40px 18px;text-align:center;color:var(--muted);line-height:1.7}
 
 /* 🦵 ตารางกายภาพ · 17/12/2569 */
+.ptshare{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:20;display:flex;flex-direction:column;align-items:center;overflow:auto;padding:14px}
+.ptcard{background:#fff;border-radius:14px;width:100%;max-width:420px;padding:16px;font-size:14px}
+.ptcard h2{margin:0;font-size:18px}.ptcard .s{color:#5f716d;font-size:12.5px;margin:2px 0 10px}
+.ptcard table{width:100%;border-collapse:collapse}.ptcard td{border-top:1px solid #e5ebe9;padding:7px 4px;vertical-align:top}
+.ptcard td:first-child{width:78px;font-weight:600}.ptcard .off{color:#94a3b8}
+.ptsbtn{display:flex;gap:8px;flex-wrap:wrap;width:100%;max-width:420px;margin-top:10px}
+.ptsbtn button{flex:1 1 45%;border:0;border-radius:12px;padding:12px;font-weight:700;font-size:15px;background:#fff}
+.ptsbtn button.pri{background:#06C755;color:#fff}
+@media print{body>*:not(.ptshare){display:none!important}.ptshare{position:static;background:#fff;padding:0}.ptsbtn{display:none}.ptcard{max-width:none}}
+
 body.ptmode #seg,body.ptmode #view,body.ptmode #brush,body.ptmode #grid,body.ptmode #dayv,body.ptmode #sumv,body.ptmode #hint,body.ptmode #sumBtn,body.ptmode #edBtn,body.ptmode #roTag,body.ptmode #prev,body.ptmode #next{display:none!important}
 #ptv{flex:1;overflow:auto;background:#f6f8f7;-webkit-overflow-scrolling:touch;padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))}
 .ptbar{display:flex;gap:6px;align-items:center;padding:8px 10px 0}
@@ -675,6 +685,8 @@ function ptRender(){
     '<button id="ptSumB" class="'+(ptSum?"pri":"")+'">📊</button>'+(ed?'<button class="pri" id="ptAddB">＋</button>':'')+'</div>';
   if(ptQ.trim()){const q=uwcNm(ptQ),L=all.filter(x=>x.s!=="ลา"&&uwcNm(x.n).indexOf(q)>=0).sort((a,b)=>(a.d+a.t).localeCompare(b.d+b.t));
     const done=L.filter(x=>x.x==="ทำแล้ว").length,ex=L.filter(x=>x.m>20).length;
+    const nms=[...new Set(L.map(x=>x.n))].slice(0,4);
+    h+=nms.map(n=>'<div class="ptbar"><button class="pri" style="flex:1" data-share="'+esc(n)+'">📤 ส่งตารางสัปดาห์นี้ให้ญาติ · '+esc(n)+'</button></div>').join("");
     h+='<div class="pth">พบ '+L.length+' คิว (เดือนที่โหลดไว้) · ทำแล้ว '+done+(ex?' · Extra '+ex:'')+'</div>'+(L.length?L.map(x=>ptRow(x,true,true)).join(""):'<div class="ptempty">ไม่พบชื่อนี้</div>');
     $("ptv").innerHTML=h;ptBind();return}
   h+='<div class="ptdays"><button class="wk" id="ptPrevW">‹</button>'+wk.map(d=>{const x=ptD(d);return '<button data-day="'+d+'" class="'+(d===ptDate?"on ":"")+(d===td?"td":"")+'">'+DOW[x.getUTCDay()]+'<b>'+x.getUTCDate()+'</b></button>'}).join("")+'<button class="wk" id="ptNextW">›</button></div>';
@@ -712,6 +724,7 @@ function ptBind(){const v=$("ptv");
   v.querySelectorAll(".ptchips button").forEach(b=>b.onclick=()=>{ptWho=b.dataset.who;localStorage.setItem("pt_who",ptWho);ptRender()});
   v.querySelectorAll("[data-fp]").forEach(a=>a.onclick=async e=>{e.preventDefault();const n=a.dataset.fp,nv=(PTS[ptBr]||{})[n]==="f"?"p":"f";
     try{const j=await api("rosterPtStaff",{p:n,br:ptBr,v:nv});PTS[ptBr]=j.staff;ptRender();toast(n+" = "+(nv==="f"?"Full-time":"Part-time"))}catch(er){toast("⚠️ "+(er.message||er))}});
+  v.querySelectorAll("[data-share]").forEach(b=>b.onclick=()=>ptShare(b.dataset.share));
   v.querySelectorAll("[data-ck]").forEach(b=>b.onclick=e=>{e.stopPropagation();ptDone(b.dataset.ck)});
   v.querySelectorAll(".ptr[data-id]").forEach(r=>r.onclick=()=>{if(ME.ptEdit)ptEdit(ptFind(r.dataset.id))})}
 function ptFind(id){return ptAll().find(x=>x.id===id)}
@@ -744,6 +757,40 @@ $("ptOk").onclick=()=>{const e=ptEd,s=$("pfS").value,lv=PT_LEAVE.indexOf(s)>=0;
   if(!f.d||!f.p||!f.n)return toast("ใส่ให้ครบ: วันที่ นักกายภาพ"+(lv?"":" คนไข้"));if(s==="คิว"&&!f.t)return toast("เลือกเวลา (หรือเปลี่ยนแบบเป็นสำรอง)");ptSave(f)};
 $("ptDel").onclick=async()=>{const e=ptEd;if(!e||!e.id)return;if(!confirm("ลบรายการนี้?"))return;ptShut();
   try{await api("rosterPtDel",{id:e.id});Object.keys(PT).forEach(m=>{PT[m]=PT[m].filter(x=>x.id!==e.id)});ptRender();toast("ลบแล้ว")}catch(er){toast("⚠️ "+(er.message||er))}};
+
+/* 📤 ตารางสัปดาห์ของคนไข้ 1 คน ให้ญาติ (17/12/2569): คัดลอกข้อความไปวางในแชท LINE OA · บันทึกรูป/แชร์ · พิมพ์ */
+function ptWeekOf(n){const wk=ptWeek(ptDate),key=uwcNm(n),all=ptAll().filter(x=>uwcNm(x.n)===key&&(x.s==="คิว"));
+  return wk.map(d=>({d,items:all.filter(x=>x.d===d).sort((a,b)=>a.t.localeCompare(b.t))}))}
+function ptLen(x){return x.m==60?"1 ชั่วโมง":x.m+" นาที"}
+function ptKind(x){return x.k==="OT"?"กิจกรรมบำบัด (OT)":"กายภาพบำบัด (PT)"}
+function ptWeekTitle(){const wk=ptWeek(ptDate),a=ptD(wk[0]),b=ptD(wk[6]);return a.getUTCDate()+" "+TH[a.getUTCMonth()]+" – "+b.getUTCDate()+" "+TH[b.getUTCMonth()]+" "+(b.getUTCFullYear()+543)}
+function ptShareText(n){const W=ptWeekOf(n);let t="ตารางกายภาพบำบัด คุณ"+n+"\nU Well Care "+ptBr+"\nสัปดาห์ "+ptWeekTitle()+"\n";
+  W.forEach(w=>{t+="\n"+ptDow(w.d)+": "+(w.items.length?w.items.map(x=>x.t+" น. "+ptKind(x)+" "+ptLen(x)+(x.x==="งด"?" (งด)":"")).join(", "):"-")});
+  const c=W.reduce((a,w)=>a+w.items.filter(x=>x.x!=="งด").length,0);return t+"\n\nรวม "+c+" ครั้ง"}
+function ptShare(n){const W=ptWeekOf(n),c=W.reduce((a,w)=>a+w.items.filter(x=>x.x!=="งด").length,0);
+  const el=document.createElement("div");el.className="ptshare";
+  el.innerHTML='<div class="ptcard" id="ptCard"><div style="color:#0e6b62;font-weight:700;font-size:13px">U Well Care · '+esc(ptBr)+'</div><h2>ตารางกายภาพบำบัด คุณ'+esc(n)+'</h2><div class="s">สัปดาห์ '+esc(ptWeekTitle())+' · รวม '+c+' ครั้ง</div><table>'+
+    W.map(w=>'<tr><td>'+esc(ptDow(w.d))+'</td><td>'+(w.items.length?w.items.map(x=>'<div'+(x.x==="งด"?' class="off"':'')+'>'+esc(x.t)+' น. · '+esc(ptKind(x))+' · '+esc(ptLen(x))+(x.x==="งด"?" (งด)":"")+'</div>').join(""):'<span class="off">-</span>')+'</td></tr>').join("")+'</table></div>'+
+    '<div class="ptsbtn"><button class="pri" data-a="txt">📋 คัดลอกข้อความ ไปวางในแชท LINE OA</button><button data-a="img">🖼️ บันทึกเป็นรูป</button><button data-a="print">🖨️ พิมพ์</button><button data-a="x">ปิด</button></div>';
+  document.body.appendChild(el);
+  el.onclick=e=>{const a=e.target.dataset&&e.target.dataset.a;if(e.target===el||a==="x")el.remove();
+    if(a==="txt")copyAny(ptShareText(n),"คัดลอกแล้ว ไปวางในแชท LINE OA ของญาติได้เลย");
+    if(a==="print")window.print();
+    if(a==="img")ptImg(n,W,c)}}
+function ptImg(n,W,c){const lines=[];W.forEach(w=>{if(!w.items.length)lines.push([ptDow(w.d),"-",1]);else w.items.forEach((x,i)=>lines.push([i?"":ptDow(w.d),x.t+" น. · "+ptKind(x)+" · "+ptLen(x)+(x.x==="งด"?" (งด)":""),x.x==="งด"]))});
+  const S=2,Wd=720,H=170+lines.length*46+40,cv=document.createElement("canvas");cv.width=Wd*S;cv.height=H*S;const g=cv.getContext("2d");g.scale(S,S);
+  g.fillStyle="#fff";g.fillRect(0,0,Wd,H);g.fillStyle="#0e6b62";g.fillRect(0,0,Wd,8);
+  const F='system-ui,-apple-system,"Sukhumvit Set","Noto Sans Thai",sans-serif';
+  g.fillStyle="#0e6b62";g.font="600 22px "+F;g.fillText("U Well Care · "+ptBr,32,48);
+  g.fillStyle="#17302c";g.font="700 32px "+F;g.fillText("ตารางกายภาพบำบัด คุณ"+n,32,94);
+  g.fillStyle="#5f716d";g.font="22px "+F;g.fillText("สัปดาห์ "+ptWeekTitle()+" · รวม "+c+" ครั้ง",32,132);
+  lines.forEach((l,i)=>{const y=170+i*46;if(l[0]){g.fillStyle="#e5ebe9";g.fillRect(32,y,Wd-64,1)}g.fillStyle="#17302c";g.font="700 23px "+F;g.fillText(l[0],32,y+32);
+    g.fillStyle=l[2]?"#94a3b8":"#17302c";g.font="23px "+F;g.fillText(l[1],170,y+32)});
+  cv.toBlob(async b=>{const f=new File([b],"ตารางกายภาพ-"+n+".png",{type:"image/png"});
+    try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:"ตารางกายภาพ "+n});return}}catch(e){if(e&&e.name==="AbortError")return}
+    const u=URL.createObjectURL(b),o=document.createElement("div");o.className="ptshare";o.style.zIndex=21;
+    o.innerHTML='<img src="'+u+'" style="width:100%;max-width:420px;border-radius:10px"><div class="ptsbtn"><button data-a="x">ปิด</button></div><div style="color:#fff;font-size:13px;margin-top:8px;text-align:center">กดค้างที่รูปเพื่อบันทึก แล้วส่งในแชท LINE OA</div>';
+    o.onclick=e=>{if(e.target.dataset.a==="x"||e.target===o)o.remove()};document.body.appendChild(o)},"image/png")}
 async function ptSave(f){ptShut();toast("กำลังบันทึก…");
   try{const j=await api("rosterPtSave",{f});ptPut(j.item);ptRender();toast("บันทึกแล้ว")}catch(e){toast("⚠️ "+(e.message||e))}}
 </script>
