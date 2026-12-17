@@ -180,6 +180,9 @@ function rosMed_(b, who) {
  * ติ๊กทำแล้ว: ทุกคนที่ดูได้ */
 var PT_TAB = 'กายภาพ';
 var PT_SRC = { 'พระราม 3': '1O-W0ZjKjcCR9twwOCwRsx6QeZK4UypLPH-cLy0mX88o' };
+/* ศรีนครินทร์ (17/12/2569): ชีต "ตารางทำเคสคนไข้ 2026" แท็บชื่อเดือนเต็ม (ธันวาคม / มกราคม 2026) · ไฟล์ละปี → ระบุปี ค.ศ. ของไฟล์ */
+var PT_SRC2 = { 'ศรีนครินทร์': { id: '1brcaMox-tXyco2V3KgF2aCgQSnq1Bs-uZYwzUF58mg8', y: 2026 } };
+var PT_MONF = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
 var PT_H = ['id', 'วันที่', 'สาขา', 'เวลา', 'นักกายภาพ', 'คนไข้', 'ชนิด', 'นาที', 'แบบ', 'ผล', 'ต้นฉบับ', 'แก้โดย', 'แก้เมื่อ'];
 var PT_MON = ['มค', 'กพ', 'มีค', 'เมย', 'พค', 'มิย', 'กค', 'สค', 'กย', 'ตค', 'พย', 'ธค'];
 
@@ -231,6 +234,14 @@ function ptCourseTab_() {
   if (!sh) { sh = ss.insertSheet(PT_COURSE); sh.getRange('A:H').setNumberFormat('@'); sh.getRange(1, 1, 1, PT_CH.length).setValues([PT_CH]); sh.setFrozenRows(1); }
   return sh;
 }
+/* รอบบิลรายคน (17/12/2569, Note: แต่ละคนเริ่มรอบไม่ตรงกัน ดูจาก apartmentery) · แท็บ "กายภาพ_รอบบิล" เติมจาก apartmentery (connector)
+   สาขา | ชื่อใน apartmentery | ชื่อจริง | นามสกุล | ห้อง | วันตัดรอบ | เริ่มพัก | สิ้นสุดสัญญา | อัปเดต  → ส่ง [ชื่อจริง, นามสกุล, วันตัดรอบ, ห้อง] */
+var PT_ROUND = 'กายภาพ_รอบบิล';
+function ptRounds_(br) {
+  var sh = rosSs_().getSheetByName(PT_ROUND); if (!sh) return [];
+  return sh.getDataRange().getDisplayValues().slice(1).filter(function (r) { return r[0] === br && r[2] && +r[5] >= 1 && +r[5] <= 31; })
+    .map(function (r) { return [r[2], r[3], +r[5], r[4]]; });
+}
 function ptNk_(n) { return String(n || '').replace(/[\u200b-\u200d\u2060\ufeff]/g, '').replace(/\s+/g, '').toLowerCase(); }
 function ptCourse_(br, rows) {
   var o = {};
@@ -248,8 +259,95 @@ function ptCourse_(br, rows) {
   return o;
 }
 
+/* ช่องที่รวมกัน: แนวนอนเติมค่าให้ทุกคอลัมน์ · แนวตั้งเก็บเฉพาะแถวบน แล้วคืนจำนวนแถว (span) ไว้คิดเวลา */
+function ptUnmerge_(rng, v) {
+  var span = {};
+  rng.getMergedRanges().forEach(function (m) {
+    var r0 = m.getRow() - 1, c0 = m.getColumn() - 1, nr = m.getNumRows(), nc = m.getNumColumns(), val = (v[r0] || [])[c0] || '';
+    for (var r = r0; r < r0 + nr; r++) for (var c = c0; c < c0 + nc; c++) { if (!v[r]) continue; v[r][c] = r === r0 ? val : ''; }
+    if (nr > 1) for (var c2 = c0; c2 < c0 + nc; c2++) span[r0 + ':' + c2] = nr;
+  });
+  return span;
+}
+
+/* ศรีนครินทร์: แต่ละวัน = 4 คอลัมน์ ["Time" | นักกายภาพ ×3] วางเรียงแนวนอน 7 วัน/สัปดาห์
+   แถวหัว: Time | "Monday 7" · แถวถัดไป: PT | กอ | ใบพลู | PTปลาย · แถวเวลา "09.00-09.30 น." … "16.30-17.00 น." (12.00-13.00 = พักเที่ยง)
+   ช่อง: "สุณีย์ 30 นาที", "สถาพร 1 ชั่วโมง OPD", "ประเมินวัลลภา", "กิจกรรมกลุ่ม"
+   ใต้ตาราง: แถวว่าง = วันหยุด/ลา ("ใบพลูหยุด" ไม่ดึง, "ใบพลูลาป่วย"/"กอนักขัตฤกษ์" = ลา) · "ไปพบแพทย์" = สำรอง · "กลับบ้าน" ไม่ดึง
+   คอลัมน์ A–B ข้างตาราง (รายชื่อซ้ำทุกสัปดาห์) ไม่ดึง */
+function ptParseSri_(ym, br) {
+  var src = PT_SRC2[br]; if (!src) return [];
+  var y = +ym.slice(0, 4), mo = +ym.slice(5, 7), mname = PT_MONF[mo - 1], sh = null;
+  SpreadsheetApp.openById(src.id).getSheets().forEach(function (s) {
+    if (sh) return; var t = s.getName().replace(/\s+/g, ' ').trim(); if (t.indexOf(mname) !== 0) return;
+    var yr = +((t.match(/(\d{4})/) || [])[1] || 0); if (yr > 2400) yr -= 543;
+    if ((yr || src.y) === y) sh = s;
+  });
+  if (!sh) return [];
+  var rng = sh.getDataRange(), v = rng.getDisplayValues(), span = ptUnmerge_(rng, v);
+  return ptParseSriV_(v, span, y, mo, br, function () { return Utilities.getUuid().slice(0, 8); });
+}
+function ptParseSriV_(v, span, y, mo, br, uid) {
+  var out = [], pad = function (n) { return (n < 10 ? '0' : '') + n; }, wk = 0, seenHi = false;
+  for (var i = 0; i < v.length; i++) {
+    var row = v[i] || [], blocks = [];
+    for (var c = 0; c < row.length; c++) if (/^time$/i.test(String(row[c]).trim())) blocks.push(c);
+    if (!blocks.length) continue;
+    var phRow = v[i + 1] || [], days = [];
+    blocks.forEach(function (tc) {
+      var dm = String(row[tc + 1] || '').match(/(\d{1,2})\s*$/); if (!dm) return;
+      var dn = +dm[1], yy = y, mm = mo;
+      if (wk === 0 && dn > 20) { mm--; if (!mm) { mm = 12; yy--; } }
+      else if (seenHi && dn < 10) { mm++; if (mm > 12) { mm = 1; yy++; } }
+      if (dn >= 20 && mm === mo) seenHi = true;
+      if (yy !== y || mm !== mo) return;
+      var cols = [];
+      for (var k = 1; k <= 3; k++) {
+        var ph = String(phRow[tc + k] || '').trim(); if (!ph) continue;
+        cols.push({ c: tc + k, p: ph.replace(/\b(OT|PT)\b/ig, '').replace(/\s+/g, ' ').trim() || ph, k: /\bOT\b/i.test(ph) ? 'OT' : 'PT' });
+      }
+      days.push({ tc: tc, d: y + '-' + pad(mo) + '-' + pad(dn), cols: cols });
+    });
+    wk++;
+    var r = i + 2;
+    for (; r < v.length; r++) {
+      var rw = v[r] || [], tc0 = blocks[0], a = String(rw[tc0] || '').trim();
+      if (blocks.some(function (tc) { return /^time$/i.test(String(rw[tc] || '').trim()); })) break;
+      var tm = a.match(/^(\d{1,2})[.:](\d{2})/), mode = tm ? (+tm[1] === 12 ? '' : 'q') : /ไปพบแพทย์/.test(a) ? 's' : a ? '' : 'l';
+      days.forEach(function (dy) {
+        for (var k = 1; k <= 3; k++) {
+          var raw = String(rw[dy.tc + k] || '').trim(); if (!raw) continue;
+          var lv = raw.replace(/\s+/g, '').match(/^(.+?)(ลาป่วย|ลากิจ|ลาพักร้อน|นักขัตฤกษ์|นักขัตร|หยุด)$/);
+          if (lv) {
+            if (lv[2] === 'หยุด') continue;
+            var lt = /นักขัต/.test(lv[2]) ? 'ลานักขัตร' : lv[2];
+            out.push([uid(), dy.d, br, '', lv[1], lt, '', '0', 'ลา', '', raw, 'นำเข้า', '']); continue;
+          }
+          if (mode !== 'q' && mode !== 's') continue;
+          var col = null; dy.cols.forEach(function (x) { if (x.c === dy.tc + k) col = x; });
+          if (!col) continue;
+          var st = mode === 's' ? 'สำรอง' : 'คิว', t = mode === 'q' ? pad(+tm[1]) + '.' + tm[2] : '', kk = col.k, m = 20, n = raw, typ;
+          if (/กิจกรรมกลุ่ม|ประชุม/.test(raw)) st = 'กลุ่ม';
+          else {
+            if (/1\s*ชั่วโมง|1\s*ชม|60\s*นาที/.test(raw)) m = 60; else if (/30\s*นาที/.test(raw)) m = 30;
+            else if ((span[r + ':' + (dy.tc + k)] || 1) >= 2 && st === 'คิว') m = 60;
+            if (/\bOT\b/i.test(raw)) kk = 'OT';
+            n = raw.replace(/\d+\s*(นาที|ชั่วโมง|ชม\.?)/g, '').replace(/\b(OT|PT|OPD)\b/ig, '').replace(/\*/g, '').replace(/^ประเมิน\s*/, '').replace(/\s+/g, ' ').trim();
+            if (!n) continue;
+            if (/^ประเมิน/.test(raw)) typ = kk + ' ประเมิน';
+          }
+          out.push([uid(), dy.d, br, t, col.p, n, typ || kk, String(m), st, '', raw, 'นำเข้า', '']);
+        }
+      });
+    }
+    i = r - 1;
+  }
+  return out;
+}
+
 /* ดึงเดือนหนึ่งจากชีตเดิมของสาขา → รายการแถวของแท็บกายภาพ */
 function ptParse_(ym, br) {
+  if (PT_SRC2[br]) return ptParseSri_(ym, br);
   var id = PT_SRC[br]; if (!id) return [];
   var y = +ym.slice(0, 4), mo = +ym.slice(5, 7), want = PT_MON[mo - 1] + String((y + 543) % 100);
   var src = SpreadsheetApp.openById(id), sh = null;
@@ -316,7 +414,7 @@ function pt_(b, who) {
   if (b.action === 'rosterPt') {
     var ym = rosYm_(b.ym), br = rosBr_(b.br || 'พระราม 3'), D = ptRows_(), list = D.rows.filter(function (x) { return x.r[2] === br && x.r[1].slice(0, 7) === ym; });
     var imported = 0;
-    if (!list.length && PT_SRC[br]) {
+    if (!list.length && (PT_SRC[br] || PT_SRC2[br])) {
       var lock = LockService.getScriptLock(); lock.waitLock(30000);
       try {
         D = ptRows_(); list = D.rows.filter(function (x) { return x.r[2] === br && x.r[1].slice(0, 7) === ym; });
@@ -327,7 +425,7 @@ function pt_(b, who) {
         }
       } finally { lock.releaseLock(); }
     }
-    return { ok: true, canEdit: edit, imported: imported, br: br, ym: ym, staff: ptStaff_(br), course: ptCourse_(br, D.rows), list: list.map(function (x) { return ptObj_(x.r); }) };
+    return { ok: true, canEdit: edit, imported: imported, br: br, ym: ym, staff: ptStaff_(br), course: ptCourse_(br, D.rows), rounds: ptRounds_(br), list: list.map(function (x) { return ptObj_(x.r); }) };
   }
   var lk = LockService.getScriptLock(); lk.waitLock(20000);
   try {

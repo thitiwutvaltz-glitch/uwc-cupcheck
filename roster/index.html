@@ -681,7 +681,7 @@ start();
 <script>
 /* 🦵 ตารางกายภาพ (17/12/2569) · ข้อมูลอยู่แท็บ "กายภาพ" ในชีตตารางเวร (เดือนแรกดึงจากชีตเดิมของสาขาให้อัตโนมัติ)
    ดูได้: นักกายภาพ (approved ในระบบกายภาพ) · แก้: หัวหน้ากายภาพ/แอดมิน · ติ๊ก ✓ ทำแล้ว: ทุกคนที่ดูได้ */
-var PT={}, PTS={}, ptBr=localStorage.getItem("pt_br")||"พระราม 3", ptDate=null, ptWho=localStorage.getItem("pt_who")||"*", ptQ="", ptSum=false, ptEd=null, PTC={}, ptSumMode=localStorage.getItem("pt_summ")||"pat";
+var PT={}, PTS={}, ptBr=localStorage.getItem("pt_br")||"พระราม 3", ptDate=null, ptWho=localStorage.getItem("pt_who")||"*", ptQ="", ptSum=false, ptEd=null, PTC={}, ptSumMode=localStorage.getItem("pt_summ")||"pat", PTR={};
 const PT_SLOTS=["09.00","09.30","10.00","10.30","11.00","11.30","12.00","13.00","13.30","14.00","14.30","15.00","15.30","16.00","16.30"];
 const PT_LEAVE=["ลาป่วย","ลากิจ","ลาพักร้อน","ลานักขัตร"];
 function ptIso(d){return d.getUTCFullYear()+"-"+String(d.getUTCMonth()+1).padStart(2,"0")+"-"+String(d.getUTCDate()).padStart(2,"0")}
@@ -696,15 +696,29 @@ document.getElementById("tabs").addEventListener("click",e=>{const b=e.target.cl
   if(b.dataset.g==="pt"){e.stopPropagation();ptOpen();return}
   if(document.body.classList.contains("ptmode")){ptClose();render()}},true);
 async function ptLoad(force){
-  const yms=[...new Set(ptWeek(ptDate).concat([ptDate]).map(x=>x.slice(0,7)))],need=yms.filter(m=>force||!PT[ptBr+"|"+m]);
+  const yms=[...new Set(ptWeek(ptDate).concat([ptDate,ptPrevYm(ptDate)+"-01"]).map(x=>x.slice(0,7)))],need=yms.filter(m=>force||!PT[ptBr+"|"+m]);
   if(need.length){if(!Object.keys(PT).length)$("ptv").innerHTML='<div class="ptempty">กำลังโหลดตารางกายภาพ… (ครั้งแรกของเดือนจะดึงจากชีตเดิม อาจนานสักครู่)</div>';
-    try{for(const m of need){const j=await api("rosterPt",{ym:m,br:ptBr});PT[ptBr+"|"+m]=j.list||[];if(j.staff)PTS[ptBr]=j.staff;if(j.course)PTC[ptBr]=j.course;ME.ptEdit=!!j.canEdit;if(j.imported)toast("ดึงจากชีตเดิมแล้ว "+j.imported+" รายการ")}}
+    try{for(const m of need){const j=await api("rosterPt",{ym:m,br:ptBr});PT[ptBr+"|"+m]=j.list||[];if(j.staff)PTS[ptBr]=j.staff;if(j.course)PTC[ptBr]=j.course;if(j.rounds){PTR[ptBr]=j.rounds;PTR["_m"+ptBr]=null}ME.ptEdit=!!j.canEdit;if(j.imported)toast("ดึงจากชีตเดิมแล้ว "+j.imported+" รายการ")}}
     catch(e){$("ptv").innerHTML='<div class="ptempty">⚠️ '+esc(e.message||e)+'<br><button onclick="ptLoad(true)" style="margin-top:10px">ลองใหม่</button></div>';return}}
   ptRender()}
 function ptAll(){let a=[];Object.keys(PT).forEach(k=>{if(k.indexOf(ptBr+"|")===0)a=a.concat(PT[k])});return a}
 function ptX(x){return !!(x.e||x.m>20)}
 /* Standard 20′ แถม 12 ครั้ง/รอบบิล (นับ 1–สิ้นเดือน): นับคิว/สำรองที่ไม่ใช่ Extra ที่ติ๊กทำแล้ว */
-function ptStdCnt(ym,skipId){const o={};ptAll().forEach(x=>{if(x.id!==skipId&&x.d.slice(0,7)===ym&&(x.s==="คิว"||x.s==="สำรอง")&&x.x==="ทำแล้ว"&&!ptX(x)){const k=uwcNm(x.n);o[k]=(o[k]||0)+1}});return o}
+function ptPrevYm(d){const y=+d.slice(0,4),m=+d.slice(5,7);return m===1?(y-1)+"-12":y+"-"+String(m-1).padStart(2,"0")}
+/* รอบบิลรายคนจาก apartmentery (วันตัดรอบ) · จับคู่ชื่อในตาราง กับ ชื่อจริง (+ นามสกุลขึ้นต้นด้วยคำที่ 2 ถ้ามี) · ไม่เจอ/ซ้ำ = นับตามเดือน */
+function ptRoundDay(n){const br=ptBr,mk="_m"+br;let M=PTR[mk];if(!M)M=PTR[mk]={};const k=uwcNm(n);if(k in M)return M[k];
+  const t=String(n||"").trim().split(/\s+/),f=uwcNm(t[0]),l=t[1]?uwcNm(t[1]):"";
+  let c=(PTR[br]||[]).filter(r=>uwcNm(r[0])===f);if(l)c=c.filter(r=>uwcNm(r[1]).indexOf(l)===0);
+  return M[k]=c.length===1?{day:c[0][2],room:c[0][3]}:null}
+function ptYmd(y,m,d){const L=new Date(Date.UTC(y,m,0)).getUTCDate();return y+"-"+String(m).padStart(2,"0")+"-"+String(Math.min(d,L)).padStart(2,"0")}
+function ptRound(n,d){const y=+d.slice(0,4),m=+d.slice(5,7),r=ptRoundDay(n);
+  if(!r)return {s:d.slice(0,7)+"-01",e:ptYmd(y,m,31),cal:true};
+  let s=ptYmd(y,m,r.day);if(d<s)s=m===1?ptYmd(y-1,12,r.day):ptYmd(y,m-1,r.day);
+  const sy=+s.slice(0,4),sm=+s.slice(5,7),n2=sm===12?ptYmd(sy+1,1,r.day):ptYmd(sy,sm+1,r.day);
+  return {s,e:ptAdd(n2,-1),day:r.day,room:r.room}}
+/* Standard 20′ แถม 12 ครั้ง/รอบบิล: นับคิว/สำรองที่ไม่ใช่ Extra ที่ติ๊กทำแล้ว ในรอบบิลของคนนั้นที่มีวัน d */
+function ptStdCnt(d,skipId){const o={},R={};ptAll().forEach(x=>{if(x.id===skipId||(x.s!=="คิว"&&x.s!=="สำรอง")||x.x!=="ทำแล้ว"||ptX(x))return;const k=uwcNm(x.n),r=R[k]=R[k]||ptRound(x.n,d);if(x.d>=r.s&&x.d<=r.e)o[k]=(o[k]||0)+1});return o}
+function ptRoundTxt(n,d){const r=ptRound(n,d);if(r.cal)return "นับตามเดือน (ไม่พบรอบบิลใน apartmentery)";return "รอบบิล "+ptDow(r.s)+" – "+ptDow(r.e)+(r.room?" · ห้อง "+r.room:"")}
 function ptStdTag(x,S){if(x.s==="กลุ่ม"||x.s==="ลา"||ptX(x))return "";const c=S[uwcNm(x.n)]||0;return c>=12?'<b class="pt12" title="Standard ครบ 12 ครั้งแล้วเดือนนี้">'+c+'/12</b>':""}
 function ptBadge(x){if(x.s==="กลุ่ม"||x.s==="ลา")return "";return (x.k==="OT"?'<span class="bdg ot">OT</span>':"")+(x.m==60?'<span class="bdg x60">1 ชม.</span>':x.m==30?'<span class="bdg x30">30′</span>':ptX(x)?'<span class="bdg x30">Ex 20′</span>':"")}
 function ptRow(x,showP,showD){
@@ -712,7 +726,7 @@ function ptRow(x,showP,showD){
   const sub=[showD?ptDow(x.d):"",showP?x.p+ptFP(x.p):""].filter(Boolean).join(" · ");
   if(x.s==="ลา")return '<div class="ptr lv" data-id="'+x.id+'"><span class="tm">🏖️</span><span class="nm">'+esc(x.p)+' <small>'+esc(x.n)+(showD?" · "+ptDow(x.d):"")+'</small></span></div>';
   const ck=x.s==="กลุ่ม"?"":'<button class="ck'+(x.x==="ทำแล้ว"?" y":x.x==="งด"?" n":"")+'" data-ck="'+x.id+'">'+(x.x==="ทำแล้ว"?"✓":x.x==="งด"?"งด":"")+'</button>';
-  return '<div class="ptr '+cls+no+'" data-id="'+x.id+'"><span class="tm">'+(x.s==="สำรอง"?"🔄":esc(x.t))+'</span><span class="nm">'+(x.s==="กลุ่ม"?"👥 ":"")+esc(x.n)+ptStdTag(x,ptStdCnt(x.d.slice(0,7)))+(sub?'<small>'+esc(sub)+'</small>':"")+'</span>'+ptBadge(x)+ck+'</div>'}
+  return '<div class="ptr '+cls+no+'" data-id="'+x.id+'"><span class="tm">'+(x.s==="สำรอง"?"🔄":esc(x.t))+'</span><span class="nm">'+(x.s==="กลุ่ม"?"👥 ":"")+esc(x.n)+ptStdTag(x,ptStdCnt(x.d))+(sub?'<small>'+esc(sub)+'</small>':"")+'</span>'+ptBadge(x)+ck+'</div>'}
 function ptFP(p){const v=(PTS[ptBr]||{})[p];return v?" ("+v+")":""}
 function ptDow(s){const d=ptD(s);return DOWL[d.getUTCDay()]+" "+d.getUTCDate()+" "+TH[d.getUTCMonth()]}
 function ptRender(){
@@ -748,7 +762,7 @@ function ptGrid(day){
   const ppl=[];day.forEach(x=>{if(x.s!=="ลา"&&ppl.indexOf(x.p)<0)ppl.push(x.p)});
   const lv={};day.filter(x=>x.s==="ลา").forEach(x=>{lv[x.p]=x.n;if(ppl.indexOf(x.p)<0)ppl.push(x.p)});
   const q=day.filter(x=>x.s==="คิว"||x.s==="กลุ่ม"),times=[...new Set(q.map(x=>x.t))].sort(),sb=day.filter(x=>x.s==="สำรอง");
-  const S12=day.length?ptStdCnt(day[0].d.slice(0,7)):{},nk=x=>uwcNm(x.n),qs=day.filter(x=>x.s==="คิว").sort((a,b)=>a.t.localeCompare(b.t)),cnt={};qs.forEach(x=>{(cnt[nk(x)]=cnt[nk(x)]||[]).push(x.id)});
+  const S12=day.length?ptStdCnt(day[0].d):{},nk=x=>uwcNm(x.n),qs=day.filter(x=>x.s==="คิว").sort((a,b)=>a.t.localeCompare(b.t)),cnt={};qs.forEach(x=>{(cnt[nk(x)]=cnt[nk(x)]||[]).push(x.id)});
   const sub=x=>{const a=x.s==="คิว"&&cnt[nk(x)];return a&&a.length>1?'<sub class="ptn">'+(a.indexOf(x.id)+1)+'/'+a.length+'</sub>':''};
   const cell=L=>L.length?L.map(x=>{if(x.s==="กลุ่ม")return '<span class="c2 g" data-g2="'+x.id+'">👥 '+esc(x.n)+'</span>';
     const tag=(x.k==="OT"?"OT ":"")+(x.m==60?"1 ชม.":x.m==30?"30′":ptX(x)?"Ex20′":"");
@@ -785,7 +799,7 @@ function ptSumPat(all){const ym=ptDate.slice(0,7),[y,mo]=ym.split("-").map(Numbe
     if(x.x==="ทำแล้ว"){p.dn++;if(ptX(x)){p.ex++;p.exm+=x.m}else p.std++}});
   const dw=d=>new Date(Date.UTC(y,mo-1,d)).getUTCDay();
   const cell=(p,d)=>{const A=p.d[d]||[];if(!A.length)return '';return A.sort((a,b)=>a.t.localeCompare(b.t)).map(x=>{const cls=x.x==="งด"?"n":x.x==="ทำแล้ว"?(x.s==="สำรอง"?"c":ptX(x)?"e":"d"):"p";const lab=x.x==="งด"?"✕":x.s==="สำรอง"&&x.x==="ทำแล้ว"?"ช":cls==="e"||(cls==="p"&&ptX(x))?x.m:"";return '<u class="'+cls+'">'+lab+'</u>'}).join("")};
-  const A=ptCourseAlerts();let h='';
+  const A=ptCourseAlerts(),SR=ptStdCnt(ptDate);let h='';
   if(A.low.length||A.out.length)h+='<div class="ptalert">⚠️ คอร์ส Extra '+(A.low.length?'ใกล้หมด '+A.low.length+' คน ('+A.low.map(c=>esc(c.n)).join(", ")+')':'')+(A.low.length&&A.out.length?' · ':'')+(A.out.length?'หมดแล้ว '+A.out.length+' คน ('+A.out.map(c=>esc(c.n)).join(", ")+')':'')+'</div>';
   h+='<div class="pth">สรุปรายคนไข้ '+TH[mo-1]+' '+(y+543)+' · '+esc(ptBr)+' · เรียงชื่อ ก-ฮ · เลื่อนซ้าย-ขวาดูวันที่</div><div class="ptpm"><table><thead><tr><th class="nm">ชื่อ</th>';
   for(let d=1;d<=nd;d++){const ds=ym+"-"+String(d).padStart(2,"0");h+='<th class="'+(dw(d)===0?"sun":"")+(ds===td?" td":"")+'">'+d+'</th>'}
@@ -793,9 +807,9 @@ function ptSumPat(all){const ym=ptDate.slice(0,7),[y,mo]=ym.split("-").map(Numbe
   Object.values(P).sort((a,b)=>a.n.localeCompare(b.n,"th")).forEach((p,i)=>{const co=ptCourseOf(p.n),c=i%2?"#f6f9f8":"#fff";
       h+='<tr><td class="nm" style="background:'+c+'"><a href="#" data-pq="'+esc(p.n)+'">'+esc(p.n)+'</a></td>';
       for(let d=1;d<=nd;d++){const ds=ym+"-"+String(d).padStart(2,"0");h+='<td class="'+(dw(d)===0?"sun":"")+(ds===td?" td":"")+'">'+cell(p,d)+'</td>'}
-      h+='<td class="sm'+(p.std>PT_STD_FREE?" out":"")+'">'+p.std+'</td><td class="sm">'+(p.exm?ptHM(p.exm):"")+'</td><td class="sm '+(co?(co.left<=0?"out":co.left<=PT_LOW?"low":"ok"):"")+'">'+(co?(co.left<=0?"หมด":ptHM(co.left)):"-")+'</td></tr>'});
+      const sc=SR[uwcNm(p.n)]||0,rr=ptRound(p.n,ptDate);h+='<td class="sm'+(sc>=PT_STD_FREE?" out":"")+'" title="'+esc(ptRoundTxt(p.n,ptDate))+'">'+sc+(rr.cal?'<br><small style="font-weight:400">เดือน</small>':'<br><small style="font-weight:400">รอบ '+(+rr.s.slice(8))+'</small>')+'</td><td class="sm">'+(p.exm?ptHM(p.exm):"")+'</td><td class="sm '+(co?(co.left<=0?"out":co.left<=PT_LOW?"low":"ok"):"")+'">'+(co?(co.left<=0?"หมด":ptHM(co.left)):"-")+'</td></tr>'});
   h+='</tbody></table></div>';
-  h+='<div class="ptleg"><u class="d"></u> ทำแล้ว <u class="e">30</u> Extra (เลข = นาที) <u class="c">ช</u> ชดเชย <u class="n">✕</u> งด <u class="p"></u> นัดไว้ ยังไม่ติ๊ก · ช่องดำ = อาทิตย์ · Std = Standard 20′ ที่ทำแล้วเดือนนี้ (แถม '+PT_STD_FREE+' ครั้ง/รอบบิล) · <b class="pt12">12/12</b> = Standard ครบแล้ว ทำเพิ่มควรเป็น Extra · แตะชื่อ = ดูรายคน</div>';
+  h+='<div class="ptleg"><u class="d"></u> ทำแล้ว <u class="e">30</u> Extra (เลข = นาที) <u class="c">ช</u> ชดเชย <u class="n">✕</u> งด <u class="p"></u> นัดไว้ ยังไม่ติ๊ก · ช่องดำ = อาทิตย์ · Std = Standard 20′ ที่ทำแล้วในรอบบิลปัจจุบันของแต่ละคน (แถม '+PT_STD_FREE+' ครั้ง/รอบ · "รอบ 11" = รอบเริ่มวันที่ 11 ตาม apartmentery · "เดือน" = หาชื่อใน apartmentery ไม่เจอ นับ 1–สิ้นเดือน) · <b class="pt12">12/12</b> = Standard ครบแล้ว ทำเพิ่มควรเป็น Extra · แตะชื่อ = ดูรายคน</div>';
   h+=ptCourseTable();return h}
 function ptCourseTable(){const C=PTC[ptBr]||{},ks=Object.keys(C).sort((a,b)=>C[a].left-C[b].left);
   let h='<div class="pth" style="font-weight:700;color:var(--ink,#17302c)">⏱️ คอร์ส Extra (10,000 บาท = 12 ชั่วโมง)</div>';
@@ -854,7 +868,7 @@ function ptFind(id){return ptAll().find(x=>x.id===id)}
 function ptPut(it){const k=ptBr+"|"+it.d.slice(0,7);Object.keys(PT).forEach(m=>{PT[m]=PT[m].filter(x=>x.id!==it.id)});(PT[k]=PT[k]||[]).push(it)}
 async function ptDone(id){const x=ptFind(id);if(!x)return;const old=x.x,nv=old==="ทำแล้ว"?"":"ทำแล้ว";
   if(old==="งด"&&!ME.ptEdit)return toast("หัวหน้ากายภาพงดคิวนี้ไว้");
-  if(nv==="ทำแล้ว"&&!ptX(x)&&x.s!=="กลุ่ม"){const c=(ptStdCnt(x.d.slice(0,7))[uwcNm(x.n)]||0)+1;if(c>12)setTimeout(()=>toast("🔴 "+x.n+" Standard ครั้งที่ "+c+" เกิน 12 ของเดือนนี้ · ควรเป็น Extra"),400)}
+  if(nv==="ทำแล้ว"&&!ptX(x)&&x.s!=="กลุ่ม"){const c=(ptStdCnt(x.d)[uwcNm(x.n)]||0)+1;if(c>12)setTimeout(()=>toast("🔴 "+x.n+" Standard ครั้งที่ "+c+" เกิน 12 ของรอบบิลนี้ · ควรเป็น Extra"),400)}
   x.x=nv;ptRender();try{const j=await api("rosterPtDone",{id,v:nv});ptPut(j.item)}catch(e){x.x=old;ptRender();toast("⚠️ "+(e.message||e))}}
 function ptEdit(x,pre){ptEd=x?Object.assign({},x):Object.assign({id:"",d:ptDate,t:"",p:ptWho&&ptWho!=="*"?ptWho:"",n:"",k:"PT",m:20,e:false,s:"คิว",x:""},pre||{});ptEd.e=ptX(ptEd);
   const e=ptEd,all=ptAll(),phys=[...new Set(all.filter(y=>y.s!=="ลา").map(y=>y.p))].sort(),pats=[...new Set(all.filter(y=>y.s==="คิว"||y.s==="สำรอง").map(y=>y.n))].sort();
@@ -881,8 +895,8 @@ document.querySelector("[data-ptclose]").onclick=ptShut;$("ptSheet").onclick=e=>
 $("ptOk").onclick=()=>{if(ptEd&&ptEd.course)return ptCourseSave();const e=ptEd,s=$("pfS").value,lv=PT_LEAVE.indexOf(s)>=0;
   const f={id:e.id,d:$("pfD").value,br:ptBr,p:$("pfP").value.trim(),t:lv||s==="สำรอง"?"":$("pfT").value,n:lv?s:$("pfN").value.trim(),k:e.k,m:e.m,e:!!e.e,s:lv?"ลา":s,x:e.x};
   if(!f.d||!f.p||!f.n)return toast("ใส่ให้ครบ: วันที่ นักกายภาพ"+(lv?"":" คนไข้"));if(s==="คิว"&&!f.t)return toast("เลือกเวลา (หรือเปลี่ยนแบบเป็นสำรอง)");
-  if(!lv&&s!=="กลุ่ม"&&!f.e&&!e._stdOk){const c=ptStdCnt(f.d.slice(0,7),f.id)[uwcNm(f.n)]||0;
-    if(c>=12){$("ptDup").innerHTML='🔴 <b>'+esc(f.n)+'</b> ใช้ Standard ครบ '+c+'/12 ครั้งของเดือนนี้แล้ว<br>ถ้าจะทำเพิ่ม ควรเปลี่ยนเป็น <b>Extra</b> (หักชั่วโมงคอร์ส) · ถ้ายืนยันเป็น Standard กด "ยืนยัน" อีกครั้ง';$("ptDup").hidden=false;e._stdOk=1;$("ptOk").textContent="ยืนยัน";$("ptDup").scrollIntoView({block:"nearest"});return}}
+  if(!lv&&s!=="กลุ่ม"&&!f.e&&!e._stdOk){const c=ptStdCnt(f.d,f.id)[uwcNm(f.n)]||0;
+    if(c>=12){$("ptDup").innerHTML='🔴 <b>'+esc(f.n)+'</b> ใช้ Standard ครบ '+c+'/12 ครั้งของรอบบิลนี้แล้ว ('+esc(ptRoundTxt(f.n,f.d))+')<br>ถ้าจะทำเพิ่ม ควรเปลี่ยนเป็น <b>Extra</b> (หักชั่วโมงคอร์ส) · ถ้ายืนยันเป็น Standard กด "ยืนยัน" อีกครั้ง';$("ptDup").hidden=false;e._stdOk=1;$("ptOk").textContent="ยืนยัน";$("ptDup").scrollIntoView({block:"nearest"});return}}
   if(!lv&&s!=="กลุ่ม"&&!e._dupOk){const k=uwcNm(f.n),D=ptAll().filter(x=>x.id!==f.id&&x.d===f.d&&(x.s==="คิว"||x.s==="สำรอง")&&uwcNm(x.n)===k);
     if(D.length){const same=D.some(x=>x.t&&x.t===f.t);
       $("ptDup").innerHTML='⚠️ <b>'+esc(f.n)+'</b> มีในตารางวันนี้แล้ว '+D.length+' ครั้ง: '+D.map(x=>esc((x.t||"สำรอง")+" "+x.p)).join(", ")+(same?'<br><b>เวลาเดียวกันด้วย</b>':'')+'<br>ถ้าวันนี้ทำ 2 ครั้งจริง กด "ยืนยัน ใส่ซ้ำ"';
