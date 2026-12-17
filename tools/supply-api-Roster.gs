@@ -179,6 +179,8 @@ function rosMed_(b, who) {
  * แบบ ลา = วันลาของนักกายภาพ (คนไข้ = ประเภทลา: ลาป่วย/ลากิจ/ลาพักร้อน/ลานักขัตร) ใช้นับวันลา
  * ติ๊กทำแล้ว: ทุกคนที่ดูได้ */
 var PT_TAB = 'กายภาพ';
+/* 17/12/2569 Note: เลิกใช้ Excel ข้อมูลกายภาพอยู่บนเว็บที่เดียว · นำเข้าจากชีตเดิมได้เฉพาะเดือนไม่เกิน PT_IMPORT_UNTIL (ที่นำเข้าไปแล้ว) */
+var PT_IMPORT_UNTIL = '2026-12';
 var PT_SRC = { 'พระราม 3': '1O-W0ZjKjcCR9twwOCwRsx6QeZK4UypLPH-cLy0mX88o' };
 /* ศรีนครินทร์ (17/12/2569): ชีต "ตารางทำเคสคนไข้ 2026" แท็บชื่อเดือนเต็ม (ธันวาคม / มกราคม 2026) · ไฟล์ละปี → ระบุปี ค.ศ. ของไฟล์ */
 var PT_SRC2 = { 'ศรีนครินทร์': { id: '1brcaMox-tXyco2V3KgF2aCgQSnq1Bs-uZYwzUF58mg8', y: 2026 } };
@@ -414,7 +416,7 @@ function pt_(b, who) {
   if (b.action === 'rosterPt') {
     var ym = rosYm_(b.ym), br = rosBr_(b.br || 'พระราม 3'), D = ptRows_(), list = D.rows.filter(function (x) { return x.r[2] === br && x.r[1].slice(0, 7) === ym; });
     var imported = 0;
-    if (!list.length && (PT_SRC[br] || PT_SRC2[br])) {
+    if (!list.length && ym <= PT_IMPORT_UNTIL && (PT_SRC[br] || PT_SRC2[br])) {
       var lock = LockService.getScriptLock(); lock.waitLock(30000);
       try {
         D = ptRows_(); list = D.rows.filter(function (x) { return x.r[2] === br && x.r[1].slice(0, 7) === ym; });
