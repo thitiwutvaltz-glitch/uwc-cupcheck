@@ -185,6 +185,7 @@ function shows(d){
 }
 function setView(v){ VIEW = v; ls('uwc_today_view', v); draw(); refresh(true); }
 function draw(){
+  if (typeof BILL === "object" && BILL.on) return;   // หน้าร่างบิลเปิดอยู่: ข้อมูลหน้าแรกที่โหลดเสร็จทีหลังห้ามวาดทับ
   var t = TABS || {}, defs = DEFS.filter(shows), W = who();
   var total = 0, done = 0; defs.forEach(function(d){ var r = ROWS[d[0]]; if (r && r.n != null) { done++; if (d[2] === 'bad' || d[2] === 'warn') total += r.n; } });
   var last = Object.keys(AT).map(function(k){ return AT[k]; }).sort().pop();
