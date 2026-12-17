@@ -113,7 +113,7 @@ function billSame_(a, b) {
 function billMark_(b, u) {
   needPrice_(u);
   var store = String(b.store || ''); needStore_(u, store);
-  var items = (b.items || []).slice(0, 300).map(function (x) {
+  var items = (b.items || []).slice(0, 1500).map(function (x) {
     var k = String(x.key || ''); if (!/^(chg|trip|esc|wdl|proc):[\w\-|.]{1,80}$/.test(k)) throw new Error('รายการไม่ถูกต้อง');
     return { key: k, patient: str_(x.patient, 200), text: str_(x.text, 300), amount: num_(x.amount) };
   });
