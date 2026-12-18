@@ -876,11 +876,11 @@ function sumCount(L, st, brs){
   const t = {}; brs.concat(brs.length > 1 ? ['*'] : []).forEach(b => t[b] = one(b));
   return {t, n: L.length, st: st ? {staff: st.staff, other: st.other, from: st.from, to: st.to} : null};
 }
-function drawSummary(V, note){
+function drawSummary(V, note, fresh){
   const R = sumRange(), head2 = ME.role !== 'นักกายภาพ', last30 = !(SUM.from && SUM.to);
   const brs = SUM.br === 'ทุกสาขา' ? ME.branches : [SUM.br];
   const tbl = br => { const o = V.t[br] || {}; return `<table class="t"><tr><th>${esc(br==='*'?'รวมทุกสาขา':(BR_TH[br]||br))}</th>${KINDS.map(k=>`<th>${k}</th>`).join('')}</tr>${FMTS.map(f=>`<tr><td>${esc(f)}</td>${KINDS.map(k=>`<td>${o[k+'|'+f]||0}</td>`).join('')}</tr>`).join('')}<tr><td><b>คิดเงินได้</b></td><td colspan="2"><b>${o.bill||0}</b> ครั้ง</td></tr></table>`; };
-  const st = V.st, S = st ? st.staff : [], fresh = !note;
+  const st = V.st, S = st ? st.staff : []; fresh = fresh || !note;
   const staffCard = !head2 ? '' : `<div class="card"><h2>แยกตามนักกายภาพ</h2>${!st?`<div class="meta">${fresh?'โหลดไม่สำเร็จ ลองเปิดใหม่':'กำลังโหลด…'}</div>`:S.length?`<table class="t"><tr><th>ชื่อ</th><th>ประเภท</th><th>ครั้ง</th><th>คิดเงินได้</th><th>กลุ่ม</th></tr>${S.map(x=>`<tr><td>${esc(x.name)}</td><td>${esc(x.type||'-')}</td><td>${x.logs}</td><td>${x.billable}</td><td>${x.groups}</td></tr>`).join('')}</table>`:'<div class="meta">ยังไม่มีรายการที่บันทึกผ่านเว็บในช่วงนี้</div>'}
     ${st?`<div class="meta" style="margin-top:6px">นับเฉพาะรายการที่บันทึกผ่านเว็บ${st.other?` · อีก ${st.other} ครั้งบันทึกจากแอปเดิม จึงไม่ทราบผู้บันทึก`:''}</div>`:''}
     ${S.length&&fresh?'<button class="btn sec" style="margin-top:8px" onclick="dlStaff()">⬇ CSV แยกตามคน</button>':''}</div>`;
@@ -903,7 +903,7 @@ function sumKeep(key, o){
 }
 async function openSummary(){
   TAB = 'more'; nav();
-  if (!SUM.br) SUM.br = ME.role === 'นักกายภาพ' ? BRANCH : 'ทุกสาขา';
+  if (!SUM.br) SUM.br = ME.role !== 'นักกายภาพ' && ME.branches.includes('พระราม 3') ? 'พระราม 3' : (BRANCH || 'ทุกสาขา');   // Note 18/12: เริ่มที่พระราม 3
   const R = sumRange(), from = R.from, to = R.to, seq = ++SUM.seq, key = sumKey(R), head2 = ME.role !== 'นักกายภาพ';
   let kept = null; try{ kept = JSON.parse(lsGet(key) || 'null'); }catch(e){}
   if (kept && kept.v && kept.today === R.today) drawSummary(kept.v, `⏳ ตัวเลขเมื่อ ${new Date(kept.at).toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'})} น. กำลังอัปเดต…`);
@@ -916,7 +916,9 @@ async function openSummary(){
   window.__SUM = L; window.__STAFF = st;
   const V = sumCount(L, st, brs);
   if (r){ try{ sumKeep(key, {at: Date.now(), today: R.today, v: V}); }catch(e){} }
-  V.err = err; drawSummary(V, '');
+  V.err = err;
+  const old = [r && r.cachedAt, st && st.cachedAt].filter(Boolean).map(Number), oldAt = old.length ? Math.min(...old) : 0;
+  drawSummary(V, oldAt && Date.now() - oldAt > 120000 ? `ตัวเลขเมื่อ ${new Date(oldAt).toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'})} น. ระบบกำลังอัปเดตเบื้องหลัง เปิดใหม่อีกครั้งจะได้ตัวเลขล่าสุด` : '', true);
 }
 function dlStaff(){
   const st = window.__STAFF; if (!st) return; const q = v => '"' + String(v??'').replace(/"/g,'""') + '"';
