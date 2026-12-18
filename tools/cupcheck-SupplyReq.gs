@@ -216,7 +216,11 @@ function srOut_(r, c){
     item:String(g('ของ') || ''), qty:dvNum_(g('จำนวนขอ')) || 0, unit:String(g('หน่วย') || ''), packAt:srAt_(g('เวลาจัด')), packer:String(g('ผู้จัด') || ''),
     got:dvNum_(g('จำนวนรับ')), gotAt:srAt_(g('เวลารับ')), gotBy:String(g('ผู้รับ') || ''), photo:String(g('รูปรับของ') || ''), closed:srTrue_(g('ไม่ต้องรอแล้ว')),
     note:String(g('หมายเหตุ') || ''), order:String(g('ใบขอ') || '')};
-  o.st = srSt_(o); return o;
+  o.st = srSt_(o);
+  /* ค่าที่แอปเก็บไว้ในคอลัมน์ สถานะ: CS ปิดบางแถวเป็น ⚪/✅ โดยไม่ติ๊ก ไม่ต้องรอแล้ว / ไม่ใส่จำนวนรับ → เชื่อค่าที่เก็บไว้ */
+  var stored = String(g('สถานะ') || '');
+  if (/^⚪/.test(stored)){ o.closed = true; o.st = stored; } else if (/^✅/.test(stored) && !/^⚪/.test(o.st)) o.st = stored;
+  return o;
 }
 function srFindRow_(sh, c, id){
   if (!id) return 0; var f = sh.getRange(2, c.ID + 1, Math.max(1, sh.getLastRow() - 1), 1).createTextFinder(id).matchEntireCell(true).findNext();
