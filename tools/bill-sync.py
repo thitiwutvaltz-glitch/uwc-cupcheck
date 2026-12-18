@@ -111,7 +111,7 @@ def main():
         ah = h(ad)
         s = rows.get(id_)
         if not s:
-            if recent(ad):
+            if ad.get('status') in ('pending', 'approved'):   # แถวใหม่ = เฉพาะร่างที่ยังรอตรวจ/อนุมัติ (ใบเก่าไม่ต้องย้าย)
                 d = dict(ad); d['_ah'] = ah; d['_sver'] = 1
                 app.append(row_values(id_, d, 1, 'Claude (หน้าเดิม)', now))
                 notes.append('เพิ่ม ' + id_)
