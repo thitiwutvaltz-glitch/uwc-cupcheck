@@ -477,9 +477,9 @@ function __run(){
     withSuccessHandler: function(f){ ok = f; return o; }, withFailureHandler: function(f){ bad = f; return o; }
   };
   var go = function(p){ p.then(function(j){ ok(j); }, function(e){ bad(e); }); };
-  o.getRoster = function(){ go(api('roster').then(function(j){ ME.canEdit = !!j.canEdit; ME.pt = !!j.pt; ME.ptEdit = !!j.ptEdit;
+  o.getRoster = function(){ go(api('roster').then(function(j){ ME.canEdit = !!j.canEdit; ME.pt = !!j.pt; ME.ptEdit = !!j.ptEdit; ME.ptRo = !!j.ptRo;
     /* 18/12/69 เก็บตารางล่าสุดไว้ในเครื่อง เปิดครั้งหน้าขึ้นทันที แล้วค่อยอัปเดตจากระบบ */
-    try{ var s = ''; try{ s = (liff.getDecodedIDToken()||{}).sub || ''; }catch(e){} localStorage.setItem('ros_c', JSON.stringify({sub: s, t: Date.now(), me: {canEdit: ME.canEdit, pt: ME.pt, ptEdit: ME.ptEdit}, d: {rn: j.rn, na: j.na, med: j.med}})); }catch(e){}
+    try{ var s = ''; try{ s = (liff.getDecodedIDToken()||{}).sub || ''; }catch(e){} localStorage.setItem('ros_c', JSON.stringify({sub: s, t: Date.now(), me: {canEdit: ME.canEdit, pt: ME.pt, ptEdit: ME.ptEdit, ptRo: ME.ptRo}, d: {rn: j.rn, na: j.na, med: j.med}})); }catch(e){}
     return {rn: j.rn, na: j.na, med: j.med}; })); };
   o.checkPin = function(){ go(Promise.resolve(ME.canEdit)); };
   o.saveChanges = function(pin, changes){ go(api('rosterSave', {changes: changes})); };
@@ -713,7 +713,7 @@ function fullMsg(t,retry){$("grid").innerHTML='<div class="full">'+t+(retry?'<br
 let ROS_C=null;try{ROS_C=JSON.parse(localStorage.getItem("ros_c")||"null");if(ROS_C&&(!ROS_C.d||Date.now()-ROS_C.t>14*864e5))ROS_C=null}catch(e){ROS_C=null}
 function rosApply(d,me,cached){
   if(!cached&&(editing||pending.length||saving))return;
-  if(me){ME.canEdit=!!me.canEdit;ME.pt=!!me.pt;ME.ptEdit=!!me.ptEdit}
+  if(me){ME.canEdit=!!me.canEdit;ME.pt=!!me.pt;ME.ptEdit=!!me.ptEdit;ME.ptRo=!!me.ptRo}
   ALL=d||{};ALL.rn=ALL.rn||{};ALL.na=ALL.na||{};ALL.med=ALL.med||{};DATA=ALL[grp];
   $("sumBtn").hidden=false;$("edBtn").hidden=!ME.canEdit||!!cached;$("ptTab").hidden=!ME.pt;
   if(ME.pt&&localStorage.getItem("pt_open")==="1"&&!document.body.classList.contains("ptmode"))setTimeout(()=>ptOpen(),0);
@@ -777,7 +777,7 @@ async function ptLoad(force){
   if(!fresh.length)return ptRender();
   const my=++ptLoading,br=ptBr;
   try{const R=await Promise.all(fresh.map(m=>api("rosterPt",{ym:m,br})));if(my!==ptLoading||br!==ptBr)return;
-    R.forEach((j,i)=>{PT[br+"|"+fresh[i]]=j.list||[];if(j.staff)PTS[br]=j.staff;if(j.course)PTC[br]=j.course;if(j.rounds){PTR[br]=j.rounds;PTR["_m"+br]=null}ME.ptEdit=!!j.canEdit;if(j.imported)toast("ดึงจากชีตเดิมแล้ว "+j.imported+" รายการ")});
+    R.forEach((j,i)=>{PT[br+"|"+fresh[i]]=j.list||[];if(j.staff)PTS[br]=j.staff;if(j.course)PTC[br]=j.course;if(j.rounds){PTR[br]=j.rounds;PTR["_m"+br]=null}ME.ptEdit=!!j.canEdit;ME.ptRo=!!j.ro;if(j.imported)toast("ดึงจากชีตเดิมแล้ว "+j.imported+" รายการ")});
     ptCacheSave()}
   catch(e){if(my!==ptLoading)return;if(!need.length){ptNote("⚠️ อัปเดตไม่สำเร็จ แสดงข้อมูลล่าสุดในเครื่อง",1);return}
     $("ptv").innerHTML='<div class="ptempty">⚠️ '+esc(e.message||e)+'<br><button onclick="ptLoad(true)" style="margin-top:10px">ลองใหม่</button></div>';return}
@@ -1055,7 +1055,7 @@ function ptBind(){const v=$("ptv");
   v.querySelectorAll(".ptr[data-id]").forEach(r=>r.onclick=()=>{if(ME.ptEdit)ptEdit(ptFind(r.dataset.id))})}
 function ptFind(id){return ptAll().find(x=>x.id===id)}
 function ptPut(it){const k=ptBr+"|"+it.d.slice(0,7);Object.keys(PT).forEach(m=>{PT[m]=PT[m].filter(x=>x.id!==it.id)});(PT[k]=PT[k]||[]).push(it)}
-async function ptDone(id){const x=ptFind(id);if(!x)return;const old=x.x,nv=old==="ทำแล้ว"?"":"ทำแล้ว";
+async function ptDone(id){if(ME.ptRo)return toast("👀 CS ดูตารางได้อย่างเดียว");const x=ptFind(id);if(!x)return;const old=x.x,nv=old==="ทำแล้ว"?"":"ทำแล้ว";
   if(old==="งด"&&!ME.ptEdit)return toast("หัวหน้ากายภาพงดคิวนี้ไว้");
   if(nv==="ทำแล้ว"&&!ptX(x)&&x.s!=="กลุ่ม"){const c=(ptStdCnt(x.d)[uwcNm(x.n)]||0)+1;if(c>12)setTimeout(()=>toast("🔴 "+x.n+" Standard ครั้งที่ "+c+" เกิน 12 ของรอบบิลนี้ · ควรเป็น Extra"),400)}
   x.x=nv;ptRender();try{const j=await api("rosterPtDone",{id,v:nv});ptPut(j.item)}catch(e){x.x=old;ptRender();toast("⚠️ "+(e.message||e))}}
