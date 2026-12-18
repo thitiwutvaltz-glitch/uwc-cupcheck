@@ -65,7 +65,7 @@ header h1{margin:0;font-size:20px}header .sub{font-size:13px;opacity:.85;margin-
 .ftb{width:100%;border-collapse:collapse;font-size:13.5px;margin-bottom:6px}.ftb th{color:var(--mut);font-weight:600;font-size:12px;text-align:right;padding:4px 2px;border-bottom:1px solid #eef1f3}
 .ftb td{text-align:right;padding:7px 2px;border-bottom:1px solid #f3f5f4}.ftb td:first-child,.ftb th:first-child{text-align:left}.ftb tr.sum td{font-weight:800;border-bottom:0}
 .fgr{color:#1f7a55;font-weight:700}.frd{color:var(--bad);font-weight:700}
-.fbed{padding:8px 0;border-top:1px solid #eef1f3;cursor:pointer}.fbed:first-of-type{border-top:0}.fbed .h{display:flex;justify-content:space-between;font-size:14.5px}
+.fps{font-size:12.5px;color:var(--mut);padding:2px 0 4px}.fbed{padding:8px 0;border-top:1px solid #eef1f3;cursor:pointer}.fbed:first-of-type{border-top:0}.fbed .h{display:flex;justify-content:space-between;font-size:14.5px}
 .fbar{height:9px;background:#e7ecea;border-radius:6px;overflow:hidden;margin-top:4px}.fbar div{height:100%;background:var(--pri)}
 .fvr{display:flex;justify-content:space-between;gap:8px;font-size:13.5px;padding:5px 0 5px 8px;border-top:1px dashed #e7ebe9}.fvr small{color:var(--mut)}.fvr span{text-align:right}
 .frm{display:inline-block;background:#e3f5ec;color:#1f7a55;border-radius:8px;padding:1px 7px;font-size:12.5px;font-weight:600;margin:1px 0 1px 3px}
@@ -579,8 +579,20 @@ window.addEventListener('beforeunload', function(e){ if (BILL.dirty) { e.prevent
 /* ผู้พักจริง = ทะเบียนกลาง Active (ชุดเดียวกับหน้าอื่น, ไม่นับแถว "ส่วนกลาง") · ห้องว่างยังมาจาก apartmentery */
 function fPeople(k){
   var code = {VC: 'VIC', SR: 'SRI', R3: 'RM3'}[k], c = null; try{ c = JSON.parse(ls('uwc_core_v1') || 'null'); }catch(e){}
-  if (!code || !c || !c.patients || c.sub !== sub()) return '';
-  return c.patients.filter(function(p){ return (CORE_BR[String(p.br || '').toLowerCase()] === code || p.br === code) && !/ส่วนกลาง/.test(String(p.name || p.n || '') + String(p.room || p.r || '')); }).length;
+  if (!code || !c || !c.patients || c.sub !== sub()) return null;
+  return c.patients.filter(function(p){ return (CORE_BR[String(p.br || '').toLowerCase()] === code || p.br === code) && !/ส่วนกลาง/.test(String(p.name || '') + String(p.room || '')); });
+}
+/* 🏥 แอดมิท: Supply API finOut อ่าน Patient_Out ของแอปสาขา (ยังไม่กลับ) · นับเฉพาะคนที่อยู่ในทะเบียนกลาง Active */
+function fKey(s){ return String(s || '').replace(/[\s\u00a0\u200b]+/g, '').replace(/^(คุณ|นางสาว|นาง|นาย|น\.ส\.|Mrs?\.|Miss|Mr\.)/i, ''); }
+function fSame(a, b){ a = fKey(a); b = fKey(b); if (!a || !b) return false; if (a === b) return true; var lo = a.length < b.length ? a : b, hi = a.length < b.length ? b : a; return lo.length >= 6 && hi.slice(-lo.length) === lo; }
+function fAdm(k, P){
+  var A = (FIN.adm || {})[k]; if (!A || !P) return null;
+  var out = []; A.forEach(function(a){ var p = P.filter(function(p){ return fSame(p.name, a[0]) || fSame(p.app, a[0]); })[0]; if (p && !out.some(function(o){ return o.p === p; })) out.push({p: p, t: a[1], w: a[2]}); });
+  return out;
+}
+function fYmd(t){ var d = new Date(t); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+function finOut(){
+  post(SUP, {action: 'finOut'}).then(function(j){ if (j && j.allowed && j.out) { FIN.adm = j.out; FIN.admAt = j.at; if (FIN.tab === 'room') finDraw(); } }).catch(function(){});
 }
 var FIN = {on: false, d: null, m: -1, br: 'all', all: false, open: {}, msg: '', loading: false};
 var FCOL = {VC: '#0f6b5c', SR: '#3b82c4', R3: '#7c4dbd'};
@@ -649,7 +661,7 @@ function fsCard(){
   return h + '<div style="font-size:12px;color:var(--mut);padding-top:6px">สลิปที่ญาติส่งเข้า LINE OA ทั้ง 3 สาขา (ชุดเดียวกับ CEO report) · ขึ้นภายใน ~1 นาที</div></div>';
 }
 function finLoad(){
-  finSlips();
+  finSlips(); finOut();
   FIN.loading = true; FIN.msg = '';
   post(SUP, {action: 'finGet'}).then(function(j){
     FIN.loading = false;
@@ -727,11 +739,15 @@ function finDraw(){
     + '<tr class="sum"><td>รวม</td><td>' + fM(inv) + '</td><td class="fgr">' + fM(rec) + '</td><td>' + fM(out) + '</td><td class="frd">' + fM(fSum(late.map(function(b){ return b[5]; }))) + '</td></tr></table></div>';
   var U = d.units || {};
   if (Object.keys(U).length) {
-    P.room += '<div class="card"><div class="ct">🛏️ ห้องว่างวันนี้ <small>ผู้พักจากทะเบียนกลาง · ห้องจาก apartmentery · แตะดูรายการ</small></div>' + d.br.map(function(b){
+    P.room += '<div class="card"><div class="ct">🛏️ ห้องว่างวันนี้ <small>คนจากทะเบียนกลาง + แอดมิทจากแอปสาขา · ห้องจาก apartmentery · แตะดูรายการ</small></div>' + d.br.map(function(b){
       var u = U[b[0]]; if (!u) return '';
       var g = {}; (u.vac || []).forEach(function(v){ var k = v[1] || 'อื่นๆ'; (g[k] = g[k] || {r: v[2], n: []}).n.push(v[0]); });
-      var pp = fPeople(b[0]);
-      return '<div class="fbed" onclick="FIN.open[\'' + b[0] + '\']=!FIN.open[\'' + b[0] + '\'];finDraw()"><div class="h"><b>' + esc(b[1]) + '</b><span>' + (pp === '' ? 'มีคน ' + u.occ + '/' + u.n + ' ห้อง' : 'ผู้พัก ' + pp + ' คน') + ' · <b class="fgr">ว่าง ' + (u.n - u.occ) + '/' + u.n + ' ห้อง</b> ' + (FIN.open[b[0]] ? '▴' : '▾') + '</span></div><div class="fbar"><div style="width:' + Math.round(u.occ / Math.max(u.n, 1) * 100) + '%"></div></div>'
+      var P = fPeople(b[0]), AD = fAdm(b[0], P), op = FIN.open[b[0]];
+      var ppl = !P ? 'มีคน ' + u.occ + '/' + u.n + ' ห้อง' : (AD ? 'อยู่จริง <b>' + (P.length - AD.length) + '</b>' : 'ผู้พัก ' + P.length + ' คน');
+      return '<div class="fbed" onclick="FIN.open[\'' + b[0] + '\']=!FIN.open[\'' + b[0] + '\'];finDraw()"><div class="h"><b>' + esc(b[1]) + '</b><span>' + ppl + ' · <b class="fgr">ว่าง ' + (u.n - u.occ) + '/' + u.n + ' ห้อง</b> ' + (op ? '▴' : '▾') + '</span></div>'
+        + '<div class="fbar"><div style="width:' + Math.round(u.occ / Math.max(u.n, 1) * 100) + '%"></div></div>'
+        + (P && AD ? '<div class="fps">ยอดคนไข้ ' + P.length + ' · 🏥 แอดมิท ' + AD.length + ' · อยู่จริง ' + (P.length - AD.length) + '</div>' : '')
+        + (op && AD && AD.length ? AD.map(function(a){ return '<div class="fvr"><div>🏥 ' + esc(a.p.name) + '<small> · ' + esc(a.p.room || '') + (a.w ? ' · ' + esc(a.w) : '') + '</small></div><span><small>ตั้งแต่ ' + esc(thd(fYmd(a.t))) + '</small></span></div>'; }).join('') : '')
         + (FIN.open[b[0]] ? Object.keys(g).sort(function(a, c){ return g[c].r - g[a].r; }).map(function(k){ return '<div class="fvr"><div>' + esc(k) + '<small> · ' + money(g[k].r) + '</small></div><span>' + g[k].n.map(function(x){ return '<span class="frm">' + esc(x) + '</span>'; }).join('') + '</span></div>'; }).join('') : '') + '</div>';
     }).join('') + '</div>';
   }
