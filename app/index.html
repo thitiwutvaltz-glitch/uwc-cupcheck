@@ -16,7 +16,7 @@ button.p{background:var(--pri);border-color:var(--pri);color:#fff}
 .wrap{max-width:560px;margin:0 auto;padding-bottom:calc(30px + env(safe-area-inset-bottom))}
 header{background:var(--pri);color:#fff;padding:14px 16px 14px}
 /* 16/12/2569: แถบไปหน้าอื่นอยู่บนสุด แบบเดียวกับหน้า ยา/หัตถการ (เดิมเป็นปุ่มใหญ่ "ไปที่หน้า" ล่างสุด) */
-.uwcsys{display:flex;gap:2px;background:rgba(255,255,255,.16);border-radius:999px;padding:3px;margin:0 0 10px;overflow-x:auto;scrollbar-width:none}.uwcsys::-webkit-scrollbar{display:none}.uwcsys a,.uwcsys b{flex:1 0 auto;text-align:center;padding:6px 9px;border-radius:999px;font-size:13.5px;color:#fff;text-decoration:none;font-weight:500;white-space:nowrap}.uwcsys b{background:#fff;color:var(--pri);font-weight:700}
+.uwcsys{display:flex;gap:2px;background:rgba(255,255,255,.16);border-radius:999px;padding:3px;margin:0 0 10px;overflow-x:auto;scrollbar-width:none}.uwcsys::-webkit-scrollbar{display:none}.uwcsys a,.uwcsys b{flex:1 0 auto;text-align:center;padding:6px 9px;border-radius:999px;font-size:13.5px;color:#fff;text-decoration:none;font-weight:500;white-space:nowrap}.uwcsys b{background:#fff;color:var(--pri);font-weight:700}.uwcsys.two{display:grid;grid-template-columns:repeat(5,1fr);border-radius:14px;gap:3px;overflow:visible}.uwcsys.two a,.uwcsys.two b{padding:5px 2px 4px;border-radius:10px;font-size:11.5px;line-height:1.25;overflow:hidden;text-overflow:ellipsis}.uwcsys.two i{display:block;font-style:normal;font-size:18px;line-height:1.2}
 header h1{margin:0;font-size:20px}header .sub{font-size:13px;opacity:.85;margin-top:2px}
 .brbar{margin:10px 12px;background:#fff8e8;border:1px solid #f1d9a6;border-radius:12px;padding:9px 12px;display:flex;justify-content:space-between;font-size:15px;cursor:pointer}
 .brbar span{color:var(--pri);font-weight:700}
@@ -226,7 +226,7 @@ function draw(){
   var np = nPats(), name = nm();
   var go = SYS.filter(function(x){ return t[x[0]]; });
   var onlyBill = !SYS.some(function(x){ return x[0] !== 'bill' && x[0] !== 'fin' && t[x[0]]; });
-  var h = '<div class="wrap"><header>' + (go.length ? '<div class="uwcsys"><b>🏠 หน้าแรก</b>' + go.map(function(x){ return '<a href="' + x[3] + '" onclick="ls(\'uwc_last_sys\',\'' + x[0] + '\')">' + x[1] + ' ' + esc(x[2]) + '</a>'; }).join('') + '</div>' : '') + '<h1>' + (name ? 'สวัสดี ' + esc(name) : 'หน้าแรก') + '</h1><div class="sub">' + thDate(new Date()) + ' · ต้องทำวันนี้</div></header>'
+  var h = '<div class="wrap"><header>' + (go.length ? (go.length + 1 > 5 ? '<div class="uwcsys two"><b><i>🏠</i>หน้าแรก</b>' : '<div class="uwcsys"><b>🏠 หน้าแรก</b>') + go.map(function(x){ return '<a href="' + x[3] + '" onclick="ls(\'uwc_last_sys\',\'' + x[0] + '\')">' + (go.length + 1 > 5 ? '<i>' + x[1] + '</i>' : x[1] + ' ') + esc(x[2]) + '</a>'; }).join('') + '</div>' : '') + '<h1>' + (name ? 'สวัสดี ' + esc(name) : 'หน้าแรก') + '</h1><div class="sub">' + thDate(new Date()) + ' · ต้องทำวันนี้</div></header>'
     + (W.admin ? '<div class="vsw">' + [['all','ทั้งหมด'],['rn','มุมพยาบาล'],['cs','มุม CS']].map(function(x){ return '<button class="' + (VIEW === x[0] ? 'on' : '') + '" onclick="setView(\'' + x[0] + '\')">' + x[1] + '</button>'; }).join('') + '</div>' : '')
     + (onlyBill ? '' : '<div class="brbar" onclick="pickBr()"><b>📍 ' + esc(BRS[BR].th) + '</b><span>เปลี่ยนสาขา ▾</span></div>'
     + '<div class="kp"><div class="k"><b>' + (np === '' ? '–' : np) + '</b><small>ผู้รับบริการ</small></div>'
