@@ -23,6 +23,7 @@ function doctor_(u, req){
   if (op === 'notrec') return nrAll_(req);   // 16/12/69 เตือน "ยังไม่ได้บันทึก" อยู่ในไฟล์ NotRecorded.gs
   if (op === 'assess') return assess_(u, req);   // 17/12/69 แบบประเมินมาตรฐาน อยู่ในไฟล์ Assess.gs
   if (op === 'elog') return elog_(u, req);   // 17/12/69 ประวัติการแก้ไข (แอดมิน) อยู่ในไฟล์ EditLog.gs
+  if (op === 'supreq') return supreq_(u, req);   // 18/12/69 📦 ขอเบิกของสาขา (พยาบาล) อยู่ในไฟล์ SupplyReq.gs
   return {ok:false, error:'ไม่รู้จักคำสั่ง ' + op};
 }
 
