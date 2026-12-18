@@ -595,7 +595,8 @@ function fAdm(k, P){
 }
 function fYmd(t){ var d = new Date(t); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
 function finOut(){
-  post(SUP, {action: 'finOut'}).then(function(j){ if (j && j.allowed && j.out) { FIN.adm = j.out; FIN.admAt = j.at; if (FIN.tab === 'room') finDraw(); } }).catch(function(){});
+  FIN.admErr = '';
+  post(SUP, {action: 'finOut'}).then(function(j){ if (j && j.allowed && j.out) { FIN.adm = j.out; FIN.admAt = j.at; } else FIN.admErr = 'ไม่มีข้อมูล'; if (FIN.tab === 'room') finDraw(); }).catch(function(e){ FIN.admErr = (e && e.message) || 'โหลดไม่ได้'; if (FIN.tab === 'room') finDraw(); });
 }
 var FIN = {on: false, d: null, m: -1, br: 'all', all: false, open: {}, msg: '', loading: false};
 var FCOL = {VC: '#0f6b5c', SR: '#3b82c4', R3: '#7c4dbd'};
@@ -746,10 +747,10 @@ function finDraw(){
       var u = U[b[0]]; if (!u) return '';
       var g = {}; (u.vac || []).forEach(function(v){ var k = v[1] || 'อื่นๆ'; (g[k] = g[k] || {r: v[2], n: []}).n.push(v[0]); });
       var P = fPeople(b[0]), AD = fAdm(b[0], P), op = FIN.open[b[0]];
-      var ppl = !P ? 'มีคน ' + u.occ + '/' + u.n + ' ห้อง' : (AD ? 'อยู่จริง <b>' + (P.length - AD.length) + '</b>' : 'ผู้พัก ' + P.length + ' คน');
+      var ppl = !P ? 'มีคน ' + u.occ + '/' + u.n + ' ห้อง' : 'ผู้พัก ' + P.length + ' คน' + (AD ? ' <b class="frd">(แอดมิท ' + AD.length + ')</b>' : '');
       return '<div class="fbed" onclick="FIN.open[\'' + b[0] + '\']=!FIN.open[\'' + b[0] + '\'];finDraw()"><div class="h"><b>' + esc(b[1]) + '</b><span>' + ppl + ' · <b class="fgr">ว่าง ' + (u.n - u.occ) + '/' + u.n + ' ห้อง</b> ' + (op ? '▴' : '▾') + '</span></div>'
         + '<div class="fbar"><div style="width:' + Math.round(u.occ / Math.max(u.n, 1) * 100) + '%"></div></div>'
-        + (P && AD ? '<div class="fps">ยอดคนไข้ ' + P.length + ' · 🏥 แอดมิท ' + AD.length + ' · อยู่จริง ' + (P.length - AD.length) + '</div>' : '')
+        + (P && AD ? '<div class="fps">ยอดคนไข้ ' + P.length + ' · 🏥 แอดมิท ' + AD.length + ' · อยู่จริง ' + (P.length - AD.length) + '</div>' : P && FIN.admErr ? '<div class="fps">🏥 ยอดแอดมิทโหลดไม่ได้: ' + esc(FIN.admErr) + '</div>' : '')
         + (op && AD && AD.length ? AD.map(function(a){ return '<div class="fvr"><div>🏥 ' + esc(a.p.name) + '<small> · ' + esc(a.p.room || '') + (a.w ? ' · ' + esc(a.w) : '') + '</small></div><span><small>ตั้งแต่ ' + esc(thd(fYmd(a.t))) + '</small></span></div>'; }).join('') : '')
         + (FIN.open[b[0]] ? Object.keys(g).sort(function(a, c){ return g[c].r - g[a].r; }).map(function(k){ return '<div class="fvr"><div>' + esc(k) + '<small> · ' + money(g[k].r) + '</small></div><span>' + g[k].n.map(function(x){ return '<span class="frm">' + esc(x) + '</span>'; }).join('') + '</span></div>'; }).join('') : '') + '</div>';
     }).join('') + '</div>';
