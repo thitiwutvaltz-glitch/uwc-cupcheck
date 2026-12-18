@@ -179,10 +179,14 @@ body.ro .rw{display:none!important}
 /* แถบสลับระบบ U Well Care (ยา / กายภาพ / หัตถการ / เบิกของ / อาหาร): แสดงเฉพาะระบบที่บัญชี LINE นี้มีสิทธิ์
    จำสิทธิ์ไว้ในเครื่อง เปิดหน้าแล้วแสดงทันที แล้วถามระบบเบิกของ (UWC_TABS_API) เบื้องหลัง · 12/12/2569 */
 (function(){
-  var SYS = [['med','💊','ยา','/med/'],['physio','🦵','กายภาพ','/physio/'],['proc','🩺','หัตถการ','/proc/'],['supply','📦','เบิกของ','/supply/'],['feed','🍼','อาหาร','/feed/'],['hr','👥','สมัครงาน','/hr/']];
+  var SYS = [['fin','💰','การเงิน','/app/#fin'],['med','💊','ยา','/med/'],['physio','🦵','กายภาพ','/physio/'],['proc','🩺','หัตถการ','/proc/'],['supply','📦','เบิกของ','/supply/'],['feed','🍼','อาหาร','/feed/'],['roster','🗓️','ตารางเวร','/roster/'],['hr','👥','สมัครงาน','/hr/']];
   /* หน้าใหม่อยู่ใต้ /app/ (ทางเข้าเดียว LINE login เดียว) ลิงก์แถบระบบจึงต้องอยู่ใต้ /app/ ด้วย · 13/12/2569 */
   var UB = location.pathname.indexOf('/app/') === 0 ? '/app' : ''; SYS.forEach(function(x){ x[3] = UB + x[3]; });
   /* เปิดนอกแอป LINE บนมือถือ (เช่นพิมพ์ลิงก์เองใน Safari): ให้เปิดในแอป LINE เท่านั้น (ปุ่มเข้าสู่ระบบในเบราว์เซอร์มือถือพาไปหน้าอีเมล/รหัสผ่าน จึงเอาออก) · 13/12/2569 */
+  /* 16/12/69 สาขาเดียวกันทุกหน้า: เลือกสาขาหน้าไหนก็จำใน uwc_branch (Victory/Srinakarin/Rama3) หน้าอื่นเปิดมาใช้สาขานั้น */
+  var BRCODE = function(s){ s = String(s || ''); return /victory|อนุสาวรีย์|^vic$/i.test(s) ? 'Victory' : /srinakarin|ศรีนครินทร์|^sri$/i.test(s) ? 'Srinakarin' : /rama ?3|พระราม ?3|^rm3$/i.test(s) ? 'Rama3' : ''; };
+  window.uwcBrGet = function(list){ var c = ''; try{ c = localStorage.getItem('uwc_branch') || ''; }catch(e){} if (!c || !list) return ''; for (var i = 0; i < list.length; i++) if (BRCODE(list[i]) === c) return list[i]; return ''; };
+  window.uwcBrSet = function(v){ var c = BRCODE(v); if (c) try{ localStorage.setItem('uwc_branch', c); }catch(e){} };
   window.uwcPhoneOutside = function(){ var u = navigator.userAgent; return /iPhone|iPad|iPod|Android/i.test(u) && !/ Line\/|LIFF/i.test(u); };
   /* iPhone: เบราว์เซอร์ (โดยเฉพาะ Chrome) มักไม่เด้งเข้าแอป LINE จากลิงก์ liff.line.me แต่ไปหน้า LINE login แทน จึงใช้ line://app/ ที่เปิดแอป LINE ได้ทุกเบราว์เซอร์ */
   window.uwcLineUrl = function(own){ var u = (window.UWC_LIFF_URL || ('https://liff.line.me/' + own)) + location.search; return /iPhone|iPad|iPod/i.test(navigator.userAgent) ? u.replace('https://liff.line.me/', 'line://app/') : u; };
@@ -198,7 +202,7 @@ body.ro .rw{display:none!important}
   var st = document.createElement('style');
   st.textContent = '.uwcsys-slot:empty{display:none}.uwcsys{display:flex;gap:2px;background:rgba(255,255,255,.16);border-radius:999px;padding:3px;margin-bottom:10px;overflow-x:auto;scrollbar-width:none}.uwcsys::-webkit-scrollbar{display:none}'
     + '.uwcsys a,.uwcsys b{flex:1 0 auto;text-align:center;padding:6px 9px;border-radius:999px;font-size:13.5px;color:#fff;text-decoration:none;font-weight:500;white-space:nowrap}.uwcsys b{background:#fff;color:var(--pri,#1D4ED8);font-weight:700}'
-    + '.uwcsys.light{background:rgba(255,255,255,.7);margin:0 0 8px}.uwcsys.light a{color:#4B5551}.uwcsys.light b{background:#6D28D9;color:#fff}.uwcbar{background:var(--pri);padding:8px 14px 0}.uwcbar .uwcsys{margin:0}.uwcbar:has(.uwcsys-slot:empty),.uwcfeed:has(.uwcsys-slot:empty){display:none}';
+    + '.uwcsys.light{background:rgba(255,255,255,.7);margin:0 0 8px}.uwcsys.light a{color:#4B5551}.uwcsys.light b{background:#6D28D9;color:#fff}.uwcbar{background:var(--pri);padding:8px 14px 0}.uwcbar .uwcsys{margin:0}.uwcbar:has(.uwcsys-slot:empty),.uwcfeed:has(.uwcsys-slot:empty){display:none}.uwcsys.two{display:grid;grid-template-columns:repeat(5,1fr);border-radius:14px;gap:3px;overflow:visible}.uwcsys.two a,.uwcsys.two b{padding:5px 2px 4px;border-radius:10px;font-size:11.5px;line-height:1.25;overflow:hidden;text-overflow:ellipsis}.uwcsys.two i{display:block;font-style:normal;font-size:18px;line-height:1.2}';
   document.head.appendChild(st);
   function sub(){ try{ return (window.liff && liff.getDecodedIDToken && (liff.getDecodedIDToken()||{}).sub) || ''; }catch(e){ return ''; } }
   function cached(){ var s = sub(); if (!s) return null; try{ return JSON.parse(localStorage.getItem('uwc_tabs_' + s) || 'null'); }catch(e){ return null; } }
@@ -207,7 +211,9 @@ body.ro .rw{display:none!important}
     var t = cached() || DEF[cur] || {}, o = {}, k; for (k in t) if (t[k]) o[k] = 1; o[cur] = 1;
     var list = SYS.filter(function(x){ return o[x[0]]; });
     /* 15/12/2569: ใต้ /app/ มีปุ่ม 🏠 กลับหน้าแรก "ต้องทำวันนี้" */
-    var inner = list.length < 2 && !UB ? '' : '<div class="uwcsys ' + (cls||'') + '">' + (UB ? '<a href="/app/" style="flex:0 0 auto">🏠</a>' : '') + list.map(function(x){ return x[0] === cur ? '<b>' + x[1] + ' ' + x[2] + '</b>' : '<a href="' + x[3] + '">' + x[1] + ' ' + x[2] + '</a>'; }).join('') + '</div>';
+    /* 18/12/2569: ปุ่มเกิน 5 (แอดมิน) เป็นสองแถว แถวละ 5 ไอคอนบน ชื่อล่าง ไม่ต้องเลื่อน (แถวเดียวเลื่อนแล้วเด้งกลับเมื่อแถบถูกวาดใหม่) */
+    var two = list.length + (UB ? 1 : 0) > 5, lab = function(x){ return two ? '<i>' + x[1] + '</i>' + x[2] : x[1] + ' ' + x[2]; };
+    var inner = list.length < 2 && !UB ? '' : '<div class="uwcsys ' + (cls||'') + (two ? ' two' : '') + '">' + (UB ? (two ? '<a href="/app/"><i>🏠</i>หน้าแรก</a>' : '<a href="/app/" style="flex:0 0 auto">🏠</a>') : '') + list.map(function(x){ return x[0] === cur ? '<b>' + lab(x) + '</b>' : '<a href="' + x[3] + '">' + lab(x) + '</a>'; }).join('') + '</div>';
     return '<div class="uwcsys-slot" data-cur="' + esc(cur) + '" data-cls="' + esc(cls||'') + '">' + inner + '</div>';
   };
   window.uwcTabsPaint = function(){
@@ -351,7 +357,8 @@ var SYNCED=false;
 var inited=false;
 function init(){if(inited)return;inited=true;
   $('brSel').innerHTML='<option value="">ทุกสาขา</option>'+D.branches.map(function(b){return '<option>'+esc(b)+'</option>'}).join('');
-  $('brSel').onchange=function(){S.branch=this.value;S.ward='';render()};
+  if(!S.brInit){S.brInit=1;S.branch=uwcBrGet(D.branches)||S.branch;}
+  $('brSel').onchange=function(){S.branch=this.value;S.ward='';uwcBrSet(this.value);render()};
 }
 /* รายชื่อชุดเดียวกันทุกระบบ: ซ่อนคนไข้ 'ปัจจุบัน' ที่ทะเบียนกลางบอกว่าออกแล้ว · 13/12/2569 */
 function uwcK(p){return !window.uwcActive||uwcActive(p.branch,p.name)}

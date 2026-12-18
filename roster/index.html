@@ -1,0 +1,1164 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>ตารางเวร · U Well Care</title>
+<script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<script src="config.js?v=1"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap">
+<style>
+:root{--ink:#17302c;--muted:#5f716d;--line:#d5dcda;--bg:#fff;--brand:#0e6b62;--brand-ink:#fff;--day:#b86e0e;--day-bg:#fdf0d9;--night:#3a4a9a;--night-bg:#e4e8fb;--sunk:#f3f6f5;--off:#8a3b3b;--off-bg:#f7e3e3;--warn:#b03a2e;
+--font:"IBM Plex Sans Thai",system-ui,-apple-system,sans-serif;--mono:"IBM Plex Mono",ui-monospace,Menlo,monospace}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;font-family:var(--font);color:var(--ink);background:var(--bg);display:flex;flex-direction:column;overflow:hidden}
+button,select{font:inherit;color:inherit;cursor:pointer}
+.liffbar{background:var(--brand);color:var(--brand-ink);padding:10px 12px;font-weight:600;display:flex;align-items:center;gap:6px;flex:none}
+.liffbar .t{font-size:16px;white-space:nowrap}
+.liffbar .nav{border:0;background:rgba(255,255,255,.15);color:#fff;border-radius:8px;width:32px;height:30px;font-size:16px}
+.liffbar .nav:disabled{opacity:.35}
+.liffbar .ed{margin-left:auto;border:1px solid rgba(255,255,255,.6);background:transparent;color:#fff;border-radius:8px;padding:4px 10px;font-size:13px;font-weight:600;white-space:nowrap}
+.liffbar .ed.on{background:#fff;color:var(--brand)}
+.tabs{display:flex;background:var(--brand);padding:0 8px;flex:none}
+.tabs button{flex:1;border:0;background:transparent;color:rgba(255,255,255,.75);font-size:15px;font-weight:600;padding:8px 0 10px;border-bottom:3px solid transparent}
+.tabs button[aria-selected="true"]{color:#fff;border-bottom-color:#fff}
+.seg{display:flex;margin:10px 12px 0;border:1px solid var(--line);border-radius:8px;overflow:hidden;flex:none}
+.seg button{flex:1;border:0;background:#fff;font-size:14px;padding:8px 0}
+.seg button[aria-pressed="true"]{background:var(--brand);color:var(--brand-ink);font-weight:600}
+.view{display:none;margin:8px 12px 0;gap:6px;flex:none}
+body.grp-na .view{display:flex}
+.view button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:4px 14px;font-size:13px}
+.view button[aria-pressed="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.brush{display:none;flex-direction:column;gap:6px;padding:10px 12px 0;flex:none}
+body.editing.mode-grid .brush{display:flex}
+.brow{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.brow .lbl{font-size:12px;color:var(--muted);min-width:34px}
+.brush button{border:2px solid var(--line);background:#fff;border-radius:10px;min-width:44px;height:40px;font-weight:700;font-family:var(--mono);font-size:15px;padding:0 10px}
+.brush button[aria-pressed="true"]{border-color:var(--brand);box-shadow:0 0 0 2px var(--brand) inset}
+.brush .bD{color:var(--day);background:var(--day-bg)} .brush .bN{color:var(--night);background:var(--night-bg)}
+.brush .bDN{background:linear-gradient(90deg,var(--day-bg) 50%,var(--night-bg) 50%)}
+.brush .bO{color:var(--off);background:var(--off-bg)} .brush .bX{font-family:var(--font);font-size:14px}
+.brush .na-row{display:none} body.grp-na .brush .na-row{display:flex}
+.brush .z{height:34px;font-size:13px;min-width:40px}
+.st{margin-left:auto;font-size:12px;color:var(--muted)}
+.brush .bAdd{font-family:var(--font);font-size:14px;border-style:dashed;border-color:var(--brand);color:var(--brand)}
+.gwrap{overflow:auto;flex:1;margin-top:10px;border-top:1px solid var(--line);-webkit-overflow-scrolling:touch}
+table.g{border-collapse:separate;border-spacing:0;font-size:12px;font-variant-numeric:tabular-nums}
+.g th,.g td{border-right:1px solid var(--line);border-bottom:1px solid var(--line);text-align:center;padding:0;white-space:nowrap}
+.g thead th{position:sticky;top:0;background:#fff;z-index:2;font-weight:600;padding:3px 0;min-width:34px}
+.g thead th small{display:block;font-weight:400;color:var(--muted);font-size:10px}
+.g .nm{position:sticky;left:0;background:#fff;z-index:1;text-align:left;padding:4px 8px;font-size:13px;font-weight:600;min-width:70px}
+.g thead .nm{z-index:3}
+.g .nm small{display:block;font-weight:400;color:var(--muted);font-size:10px}
+.g td{height:42px;min-width:34px}
+.g .we,.g thead th.we{background:var(--day-bg)}
+.g .td{box-shadow:inset 0 0 0 2px var(--brand)}
+.g .tot,.g thead th.tot{font-family:var(--mono);background:var(--sunk);min-width:28px;font-weight:600}
+.g thead th.day{cursor:pointer}
+.c{display:flex;flex-direction:column;align-items:center;gap:1px;line-height:1}
+.c b{font-size:11px;border-radius:3px;padding:1px 3px;white-space:nowrap}
+.c b.D{color:var(--day);background:var(--day-bg)} .c b.N{color:var(--night);background:var(--night-bg)}
+.c b i{font-style:normal;font-size:8px;font-weight:700;background:var(--brand);color:#fff;border-radius:3px;padding:0 2px;margin-left:1px;vertical-align:top}
+.c b u{text-decoration:none;font-size:8px;font-weight:600;color:var(--ink);margin-left:1px}
+.c b.O{color:var(--off);background:transparent;font-size:14px}
+.c b.A{border:1px dashed currentColor;display:flex;flex-direction:column;align-items:center;padding:1px 2px}
+.c b.A small{font-size:8px;font-weight:600;margin-top:1px;color:#fff;border-radius:3px;padding:0 2px;background:#6b5b95}
+.c b.A small.b1{background:#7b4fa3}.c b.A small.b2{background:#1f7a8c}.c b.A small.b3{background:#c2410c}
+.g tr.sum th,.g tr.sum td{background:var(--sunk);height:28px;font-weight:600}
+.g tr.sum td.z{color:var(--warn)}
+.g .we .c b.D{background:#fff}
+body.editing .g tbody td:not(.tot){cursor:pointer}
+body.editing .g tbody td:not(.tot):active{background:#e6f2f0}
+.addrow td{height:auto;padding:8px;text-align:left;border-right:0}
+.addrow button{border:1px dashed var(--brand);background:#fff;color:var(--brand);border-radius:8px;padding:6px 12px;font-weight:600;font-size:13px;position:sticky;left:8px}
+/* day (zone) view */
+.dwrap{overflow:auto;flex:1;margin-top:10px;border-top:1px solid var(--line);padding:10px 12px 20px;display:flex;flex-direction:column;gap:12px}
+.dwrap>*{flex:none}
+.dnav{display:flex;align-items:center;gap:8px}
+.dnav button{border:1px solid var(--line);background:#fff;border-radius:8px;width:36px;height:34px}
+.dnav strong{font-size:16px}
+.dnav .cp{margin-left:auto;width:auto;padding:0 10px;font-size:13px}
+.shift{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.shift h3{margin:0;padding:8px 12px;font-size:15px;display:flex;justify-content:space-between}
+.shift.D h3{background:var(--day-bg);color:var(--day)} .shift.N h3{background:var(--night-bg);color:var(--night)}
+.shift h3 span{font-weight:400;font-size:12px;color:var(--muted)}
+.zr{display:grid;grid-template-columns:92px 1fr;gap:8px;padding:8px 12px;border-top:1px solid var(--line);font-size:14px;align-items:baseline}
+.zr .zn{font-weight:700}
+.zr .ppl{display:flex;flex-wrap:wrap;gap:4px 10px}
+.zr .ppl em{font-style:normal;font-size:11px;font-weight:700;color:#fff;background:var(--brand);border-radius:4px;padding:0 4px;margin-left:2px}
+.zr.none .zn,.zr.none .ppl{color:var(--warn)}
+.med{padding:8px 12px;border-top:1px dashed var(--line);font-size:14px;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
+.med b{font-size:13px;color:var(--muted);font-weight:600}
+.med select{border:1px solid var(--line);border-radius:6px;padding:2px 4px;font-size:14px;background:#fff}
+.hint{font-size:12px;color:var(--muted);padding:6px 12px calc(6px + env(safe-area-inset-bottom,0px));flex:none;border-top:1px solid var(--line)}
+.msg{padding:30px 16px;text-align:center;color:var(--muted)}
+.dlg{position:fixed;inset:0;background:rgba(0,0,0,.35);display:none;align-items:center;justify-content:center;z-index:10;padding:16px}
+.dlg.open{display:flex}
+.box{background:#fff;border-radius:14px;padding:16px;width:100%;max-width:320px;display:flex;flex-direction:column;gap:10px}
+.box h3{margin:0;font-size:16px}
+.box input[type=text],.box input[type=password]{font:inherit;font-size:18px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;width:100%}
+.box .row{display:flex;gap:8px;justify-content:flex-end}
+.box .row button{border:0;border-radius:8px;padding:8px 14px;font-weight:600;background:var(--sunk)}
+.box .row button.pri{background:var(--brand);color:#fff}
+.box .err{color:var(--warn);font-size:13px;min-height:18px}
+.box label{font-size:14px;display:flex;gap:6px;align-items:center}
+.box{max-height:88vh}
+.alist{overflow:auto;max-height:46vh;display:flex;flex-direction:column;gap:2px;border:1px solid var(--line);border-radius:8px;padding:4px 8px}
+.alist:empty{display:none}
+.alist label{min-height:36px;font-size:15px}
+.alist label small{font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:0 6px}
+.alist input{width:20px;height:20px;accent-color:var(--brand)}
+.grp2,.alist .gh{font-size:12px;color:var(--muted);padding-top:4px}
+.zr.tap{cursor:pointer}
+.zr.tap:active{background:#e6f2f0}
+.zr .go{color:var(--muted);font-size:12px;justify-self:end}
+.zr{grid-template-columns:92px 1fr auto}
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.35);display:none;z-index:10;align-items:flex-end;justify-content:center}
+.sheet.open{display:flex}
+.sheet .pane{background:#fff;width:100%;max-width:520px;max-height:85%;border-radius:16px 16px 0 0;display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom,0px)}
+.sheet header{padding:12px 16px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px}
+.sheet header b{font-size:16px} .sheet header span{font-size:12px;color:var(--muted)}
+.sheet .list{overflow:auto;padding:4px 0}
+.sheet .grp{font-size:12px;color:var(--muted);padding:8px 16px 2px}
+.pr{display:flex;align-items:center;gap:8px;padding:6px 16px;min-height:44px}
+.pr label{display:flex;align-items:center;gap:10px;flex:1;font-size:15px}
+.pr input{width:20px;height:20px;accent-color:var(--brand)}
+.pr small{font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:0 6px}
+.pr .ld{display:flex;gap:4px}
+.pr .ld button{border:1px solid var(--line);background:#fff;border-radius:6px;font-size:12px;padding:2px 7px;font-family:var(--mono)}
+.pr .ld button[aria-pressed="true"]{background:var(--brand);color:#fff;border-color:var(--brand)}
+.pr:not(.on) .ld{visibility:hidden}
+.sheet footer{display:flex;gap:8px;padding:10px 16px;border-top:1px solid var(--line)}
+.sheet footer button{flex:1;border:0;border-radius:10px;padding:10px;font-weight:600;background:var(--sunk)}
+.sheet footer button.pri{background:var(--brand);color:#fff}
+.toast{position:fixed;left:50%;bottom:40px;transform:translateX(-50%);background:#17302c;color:#fff;padding:8px 14px;border-radius:8px;font-size:13px;display:none;z-index:11}
+
+/* uwellcareplus.com · 16/12/2569 */
+:root{--pri:#0e6b62}
+.uwcbar{flex:none}
+.liffbar .ed+.ed{margin-left:6px}
+body.sum .view,body.sum .brush,body.sum #seg{display:none!important}
+.sumt{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+.sumt th,.sumt td{border-bottom:1px solid var(--line);padding:6px 4px;text-align:right;white-space:nowrap}
+.sumt th:first-child,.sumt td:first-child{text-align:left}
+.sumt thead th{font-size:11.5px;color:var(--muted);font-weight:600;position:sticky;top:0;background:#fff}
+.sumt td small{display:block;color:var(--muted);font-size:10.5px;font-weight:400}
+.sumt .bh td{background:var(--sunk);font-weight:700;text-align:left;color:var(--brand)}
+.sumt .hv{font-weight:700}
+.sumnote{font-size:12px;color:var(--muted);line-height:1.6}
+.sumbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.sumbar button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 12px;font-size:13px;font-weight:600}
+.sumbar button.pri{background:var(--brand);color:#fff;border-color:var(--brand)}
+.ro{font-size:11px;background:rgba(255,255,255,.18);border-radius:999px;padding:2px 8px;margin-left:auto;white-space:nowrap}
+.full{padding:40px 18px;text-align:center;color:var(--muted);line-height:1.7}
+
+/* 🦵 ตารางกายภาพ · 17/12/2569 */
+.ptg{overflow-x:auto;margin:4px 6px 0;background:#fff;border-radius:12px;-webkit-overflow-scrolling:touch}
+.ptg table{border-collapse:collapse;width:100%;table-layout:fixed;font-size:13px}
+.ptg th{background:#f0fdfa;color:var(--brand);font-size:13.5px;padding:7px 2px;border:1px solid #e5ebe9;position:sticky;top:0}
+.ptg th small{display:block;font-size:10.5px;font-weight:600;color:#b45309}
+.ptg td{border:1px solid #eef2f1;padding:2px;height:46px;vertical-align:middle;text-align:center}
+.ptg td.tm{width:44px;color:var(--muted);font-size:11.5px;background:#fafbfb}
+.ptg .c2{display:block;border-radius:8px;padding:5px 2px;line-height:1.2;cursor:pointer;word-break:break-word}
+.ptg .c2 i{display:block;font-style:normal;font-size:10px;font-weight:700;color:#c2410c}
+.ptg .c2.ot i{color:#6d28d9}
+.ptg .c2.y{background:#dcfce7;color:#166534}.ptg .c2.y:after{content:" ✓";font-weight:700}
+.ptg .c2.no{background:#f1f5f9;color:#94a3b8;text-decoration:line-through}
+.ptg .c2.g{background:#eef7f1;color:#166534;font-size:12px}
+.ptg .c2.e{color:#cbd5e1}
+.ptg tr.sbh td{background:#fff7ed;color:#c2410c;font-weight:700;font-size:12px;height:auto;padding:5px}
+.ptg tr.sb td{background:#fffbf5}
+.ptg th.lv{background:#fef3c7;color:#92400e}
+
+.ptshare{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:20;display:flex;flex-direction:column;align-items:center;overflow:auto;padding:14px}
+.ptcard{background:#fff;border-radius:14px;width:100%;max-width:420px;padding:16px;font-size:14px}
+.ptcard h2{margin:0;font-size:18px}.ptcard .s{color:#5f716d;font-size:12.5px;margin:2px 0 10px}
+.ptcard table{width:100%;border-collapse:collapse}.ptcard td{border-top:1px solid #e5ebe9;padding:7px 4px;vertical-align:top}
+.ptcard td:first-child{width:78px;font-weight:600}.ptcard .off{color:#94a3b8}
+.ptcal{width:100%;border-collapse:collapse;table-layout:fixed}.ptcal th{font-size:11.5px;color:#5f716d;padding:3px 0;border:0!important}
+.ptcard .ptcal td{border:1px solid #e5ebe9;padding:3px 2px;height:46px;vertical-align:top;width:auto;font-weight:400;font-size:11px;line-height:1.25;text-align:center}
+.ptcal td b{display:block;font-size:12px;color:#17302c;text-align:left}.ptcal td.has{background:#ecfdf5}.ptcal td.no{background:#f8fafc}.ptcal td u{display:block;text-decoration:none;color:#0e6b62;font-weight:600}
+.ptsw{display:flex;gap:6px;width:100%;max-width:420px;margin-bottom:10px}.ptsw button{flex:1;border:0;border-radius:10px;padding:9px;font-weight:700;background:#ffffffaa}.ptsw button.on{background:#fff;color:#0e6b62}
+.ptsbtn{display:flex;gap:8px;flex-wrap:wrap;width:100%;max-width:420px;margin-top:10px}
+.ptsbtn button{flex:1 1 45%;border:0;border-radius:12px;padding:12px;font-weight:700;font-size:15px;background:#fff}
+.ptsbtn button.pri{background:#06C755;color:#fff}
+@media print{body>*:not(.ptshare){display:none!important}.ptshare{position:static;background:#fff;padding:0}.ptsbtn,.ptsw{display:none}.ptcard{max-width:none}}
+
+body.ptmode #seg,body.ptmode #view,body.ptmode #brush,body.ptmode #grid,body.ptmode #dayv,body.ptmode #sumv,body.ptmode #hint,body.ptmode #sumBtn,body.ptmode #edBtn,body.ptmode #roTag,body.ptmode #prev,body.ptmode #next{display:none!important}
+#ptv{flex:1;overflow:auto;background:#f6f8f7;-webkit-overflow-scrolling:touch;padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))}
+.ptvw{display:flex;gap:4px;margin:8px 10px 0;background:#eef3f2;border-radius:12px;padding:3px}
+.ptvw button{flex:1;border:0;background:transparent;border-radius:9px;padding:7px 2px;font-size:14px;font-weight:600;color:var(--muted)}
+.ptvw button.on{background:#fff;color:var(--brand);box-shadow:0 1px 3px #0002}
+.ptnav{display:flex;align-items:center;gap:6px;padding:8px 10px 4px}.ptnav b{flex:1;text-align:center;font-size:15px}
+.ptnav button{border:1px solid var(--line);background:#fff;border-radius:10px;padding:5px 12px;font-size:16px;color:var(--brand)}
+.ptw{overflow:auto;margin:4px 6px 0;background:#fff;border-radius:12px;border:1px solid #e5ebe9;max-height:calc(100vh - 210px);-webkit-overflow-scrolling:touch}
+.ptw table{border-collapse:separate;border-spacing:0;font-size:12.5px;white-space:nowrap}
+.ptw th,.ptw td{border-right:1px solid #e9eeed;border-bottom:1px solid #e9eeed;padding:3px 4px;text-align:center}
+.ptw thead th{position:sticky;top:0;z-index:2;background:#0e6b62;color:#fff;font-weight:600}
+.ptw thead tr+tr th{top:27px;background:#f0fdfa;color:var(--brand);font-size:12px}
+.ptw thead th.lv{background:#fef3c7;color:#92400e}.ptw thead th.lv small{display:block;font-size:10px}
+.ptw thead th.tdy{background:#f59e0b}
+.ptw .tm{position:sticky;left:0;z-index:1;background:#fafbfb;color:var(--muted);font-weight:700;min-width:44px}
+.ptw thead .tm{z-index:3}
+.ptw td.wc{min-width:66px;max-width:96px;height:30px;cursor:pointer;overflow:hidden;text-overflow:ellipsis}
+.ptw td.wc span{display:block;border-radius:6px;padding:2px 3px;margin:1px 0;overflow:hidden;text-overflow:ellipsis}
+.ptw td.wc span.wy{background:#dcfce7;color:#166534}.ptw td.wc span.wx{background:#ffedd5}.ptw td.wc span.wx.wy{background:#fed7aa}
+.ptw td.wc span.wno{color:#94a3b8;text-decoration:line-through}.ptw td.wc span.wg{background:#eef2ff;color:#4338ca}
+.ptw td.wc span i{font-style:normal;font-size:10px;font-weight:700;color:#c2410c;margin-left:2px}
+.ptw td.wc.we:empty:after{content:"+";color:#d4dcda}
+.ptw td.ed{outline:2px solid #2563eb;outline-offset:-2px;background:#eff6ff;overflow:visible}
+.ptw td.ed input{width:100%;min-width:90px;font:inherit;font-size:16px;border:0;background:transparent;outline:0;padding:2px}
+.ptw tr.lun td{background:#f4f6f6;height:10px;padding:0}.ptw tr.sbr td{background:#fffbf5}
+.ptm td.wc{min-width:44px;max-width:56px;padding:1px}.ptm td.wc span{padding:1px;font-size:11px;line-height:1.15}
+.ptm td.wc span em{display:block;font-style:normal;font-size:9.5px;font-weight:700;border-radius:3px;color:#fff;padding:0 2px}
+.ptm .nm{position:sticky;left:0;z-index:1;background:#fff;text-align:left;font-weight:700;min-width:86px;max-width:120px;overflow:hidden;text-overflow:ellipsis}
+.ptm thead .nm{z-index:3;background:#0e6b62}.ptm .sm{font-size:11px;color:#4b5b6b;background:#f7f9fb;min-width:38px}
+.ptm thead th.we{background:#13867c}.ptm tr.lvr td{background:#fdf2f2;color:#b91c1c;font-size:10.5px}
+.ptwh{font-size:12px;color:var(--muted);padding:6px 12px;text-align:center}
+.ptpick{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:30;display:flex;align-items:flex-end;justify-content:center}
+.ptpick>div{background:#fff;width:100%;max-width:640px;max-height:82vh;border-radius:16px 16px 0 0;display:flex;flex-direction:column;padding:10px 10px 14px}
+@media (min-width:700px){.ptpick{align-items:center}.ptpick>div{border-radius:16px}}
+.ptpick h3{margin:2px 4px 8px;font-size:16px;display:flex;justify-content:space-between;align-items:center}.ptpick h3 small{color:var(--muted);font-weight:400;font-size:12px}
+.ptpick input{font:inherit;font-size:16px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-bottom:8px}
+.ptpz{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;flex:none}.ptpz button{flex:none;border:1px solid var(--line);background:#fff;border-radius:16px;padding:5px 12px;font-size:13.5px;white-space:nowrap}
+.ptpz button.on{background:var(--brand);color:#fff;border-color:var(--brand)}
+.ptpl{overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:6px;padding:2px}
+.ptpl button{border:1px solid #dfe7e5;background:#f8fbfa;border-radius:10px;padding:8px 6px;text-align:left;font-size:14.5px;line-height:1.2}
+.ptpl button small{display:block;color:var(--muted);font-size:11px}.ptpl button.hot{background:#ecfdf5;border-color:#99d5c9}.ptpl button.new{grid-column:1/-1;background:#fff7ed;border-color:#fdba74;text-align:center}
+.ptpl .emp{grid-column:1/-1;color:var(--muted);text-align:center;padding:16px}
+.ptbar{display:flex;gap:6px;align-items:center;padding:8px 10px 0}
+.ptbar select,.ptbar input{font:inherit;font-size:15px;border:1px solid var(--line);border-radius:10px;padding:7px 10px;background:#fff;min-width:0}
+.ptbar input{flex:1}
+.ptbar button{border:1px solid var(--line);background:#fff;border-radius:10px;padding:7px 10px;font-size:14px;font-weight:600;white-space:nowrap}
+.ptbar button.pri{background:var(--brand);color:#fff;border-color:var(--brand)}
+.ptdays{display:flex;gap:4px;padding:8px 6px;align-items:center}
+.ptdays>button{flex:1;border:0;background:transparent;border-radius:12px;padding:5px 0;font-size:11.5px;color:var(--muted);line-height:1.2}
+.ptdays>button b{display:block;font-size:17px;color:var(--ink)}
+.ptdays>button.on{background:var(--brand);color:#cdeee9}.ptdays>button.on b{color:#fff}
+.ptdays>button.td b{text-decoration:underline}
+.ptdays .wk{flex:0 0 28px;font-size:18px;color:var(--brand)}
+.ptchips{display:flex;gap:6px;overflow-x:auto;padding:2px 10px 6px;scrollbar-width:none}
+.ptchips::-webkit-scrollbar{display:none}
+.ptchips button{flex:none;border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 13px;font-size:14px}
+.ptchips button.on{background:var(--brand);color:#fff;border-color:var(--brand);font-weight:600}
+.pth{font-size:12.5px;color:var(--muted);margin:8px 14px 2px}
+.pth.sb{color:#c2410c;font-weight:700}
+.ptr{display:flex;align-items:center;gap:10px;background:#fff;margin:6px 10px;border-radius:14px;padding:10px 12px;box-shadow:0 1px 2px rgba(0,0,0,.06);min-height:54px}
+.ptr .tm{width:44px;font-size:13.5px;color:var(--muted);font-variant-numeric:tabular-nums;flex:none}
+.ptr .nm{flex:1;font-size:16px;font-weight:600;min-width:0}
+.ptr .nm small{display:block;font-size:11.5px;font-weight:400;color:var(--muted)}
+.ptr.grp{background:#eef7f1;box-shadow:none}.ptr.grp .nm{font-weight:500;color:#166534}
+.ptr.sb{background:#fff7ed}
+.ptr.no .nm{text-decoration:line-through;color:#94a3b8}
+.ptr.lv{background:#fef3c7;box-shadow:none}
+.bdg{font-size:11.5px;font-weight:700;border-radius:6px;padding:2px 6px;flex:none}
+.bdg.x30{background:#ffedd5;color:#c2410c}.bdg.x60{background:#fee2e2;color:#b91c1c}.bdg.ot{background:#ede9fe;color:#6d28d9}
+.ck{flex:none;width:36px;height:36px;border-radius:50%;border:2px solid #cbd5e1;background:#fff;color:#fff;font-size:17px;font-weight:700;padding:0}
+.ck.y{background:#16a34a;border-color:#16a34a}
+.ck.n{background:#e2e8f0;border-color:#e2e8f0;color:#64748b;font-size:12px}
+.ptempty{padding:30px 16px;text-align:center;color:var(--muted);line-height:1.7}
+.ptf{display:flex;flex-direction:column;gap:6px;padding:10px 16px;overflow:auto}
+.ptf label{font-size:12.5px;color:var(--muted);margin-top:4px}
+.ptf input,.ptf select{font:inherit;font-size:16px;border:1px solid var(--line);border-radius:10px;padding:9px 10px;background:#fff;width:100%}
+.ptseg{display:flex;gap:6px}.ptseg button{flex:1;border:1px solid var(--line);background:#fff;border-radius:10px;padding:9px 4px;font-size:14px}
+.ptseg button.on{border:2px solid var(--brand);background:#ecfdf5;color:var(--brand);font-weight:700}
+.ptqa{display:flex;gap:6px;flex-wrap:wrap}.ptqa button{flex:1 1 45%;border:1px solid var(--line);background:#fff;border-radius:10px;padding:10px 6px;font-size:14px}
+.ptdup{background:#fef3c7;border:1px solid #f59e0b;color:#78350f;border-radius:10px;padding:8px 10px;font-size:13.5px;margin-bottom:8px;line-height:1.5}
+sub.ptn{font-size:10px;font-weight:700;color:#b45309;margin-left:1px;vertical-align:sub}
+.pt12{display:inline-block;margin-left:4px;background:#dc2626;color:#fff;border-radius:6px;padding:0 4px;font-size:10px;font-weight:700;line-height:15px;vertical-align:1px}
+.ptalert{margin:6px 10px;background:#fee2e2;border:1px solid #fca5a5;color:#7f1d1d;border-radius:10px;padding:8px 10px;font-size:13.5px}
+.ptpm{overflow-x:auto;margin:0 8px;border:1px solid var(--line);border-radius:10px;background:#fff;-webkit-overflow-scrolling:touch}
+.ptpm table{border-collapse:separate;border-spacing:0;font-size:11px}.ptpm th,.ptpm td{border-right:1px solid #e1e8e6;border-bottom:1px solid #e1e8e6;min-width:19px;height:22px;text-align:center;padding:0 1px}
+.ptpm th{background:#eef3f2;font-weight:600}.ptpm .nm{min-width:84px;max-width:110px;text-align:left;padding-left:5px;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;position:sticky;left:0;z-index:1}
+.ptpm th.nm{background:#eef3f2;z-index:2}.ptpm .nm a{color:inherit;text-decoration:none}.ptpm tr.gh td{font-weight:700;height:24px}
+.ptpm .sun{background:#3b3b3b}.ptpm .td{box-shadow:inset 0 0 0 2px #0e6b62}.ptpm .sm{min-width:40px;font-weight:700;font-size:11px;line-height:1.2}
+.ptpm u,.ptleg u{display:block;margin:1px auto;width:15px;height:15px;border-radius:4px;text-decoration:none;font-size:8.5px;line-height:15px;font-weight:700;color:#fff}
+.ptleg u{display:inline-block;vertical-align:middle;margin:0 2px 0 6px}
+u.d{background:#16a34a}u.e{background:#f59e0b}u.n{background:#fee2e2;color:#dc2626!important;font-size:10px}u.c{background:#8b5cf6}u.p{background:#fff;border:1.5px dashed #9fb0ac;width:12px!important;height:12px!important;color:#9fb0ac!important;line-height:12px!important}
+.ptleg{font-size:12px;color:#5f716d;padding:8px 12px;line-height:1.9}
+.ok{color:#0e6b62}.low{background:#fef3c7;color:#92400e}.out{background:#fee2e2;color:#b91c1c}
+.ptcrow{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}.ptcrow button{border:1px solid #fecaca;color:#b91c1c;background:#fff;border-radius:8px;padding:3px 10px}
+.ptqa button.red{color:#b91c1c;border-color:#fecaca}
+.ptsum{border-collapse:collapse;width:calc(100% - 20px);margin:6px 10px;background:#fff;border-radius:12px;overflow:hidden;font-size:13.5px}
+.ptsum th,.ptsum td{padding:7px 6px;border-bottom:1px solid #eef2f1;text-align:center}
+.ptsum th{font-size:11.5px;color:var(--muted);font-weight:600}
+.ptsum td:first-child,.ptsum th:first-child{text-align:left}
+</style>
+</head>
+<body class="mode-grid">
+<div class="uwcbar" id="sysbar"></div>
+<div class="liffbar">
+  <button class="nav" id="prev" aria-label="เดือนก่อน">‹</button>
+  <span class="t" id="title">ตารางเวร</span>
+  <button class="nav" id="next" aria-label="เดือนถัดไป">›</button>
+  <button class="ed" id="sumBtn" hidden>📊 สรุป</button><button class="ed" id="edBtn" hidden>✏️ แก้ไข</button><span class="ro" id="roTag" hidden>ดูอย่างเดียว</span>
+</div>
+<div class="tabs" id="tabs" role="tablist"><button role="tab" data-g="rn" aria-selected="true">พยาบาล</button><button role="tab" data-g="na" aria-selected="false">ผู้ช่วย (NA)</button><button role="tab" data-g="pt" aria-selected="false" id="ptTab" hidden>🦵 กายภาพ</button></div>
+<div class="seg" id="seg" role="group" aria-label="สาขา"></div>
+<div class="view" id="view" role="group" aria-label="มุมมอง"><button data-m="grid" aria-pressed="true">ทั้งเดือน</button><button data-m="day" aria-pressed="false">รายวัน แยกโซน</button></div>
+<div class="brush" id="brush">
+  <div class="brow" id="bShift">
+    <button class="bD" data-v="D" aria-pressed="true">D</button>
+    <button class="bN" data-v="N" aria-pressed="false">N</button>
+    <button class="bDN" data-v="DN" aria-pressed="false">DN</button>
+    <button class="bO" data-v="/" aria-pressed="false">/ หยุด</button>
+    <button class="bX" data-v="" aria-pressed="false">ลบ</button>
+    <button class="bAdd" id="addBtn" type="button">+ เพิ่มชื่อ</button>
+    <span class="st" id="st"></span>
+  </div>
+  <div class="brow na-row" id="bZone"></div>
+  <div class="brow na-row" id="bLead">
+    <span class="lbl">หัวหน้า</span>
+    <button class="z" data-l="" aria-pressed="true">-</button>
+    <button class="z" data-l="c" aria-pressed="false">c</button>
+    <button class="z" data-l="c1" aria-pressed="false">c1</button>
+    <button class="z" data-l="c2" aria-pressed="false">c2</button>
+  </div>
+</div>
+<div class="gwrap" id="grid"><div class="msg">กำลังโหลดตารางเวร…</div></div>
+<div class="dwrap" id="dayv" hidden></div>
+<div class="dwrap" id="sumv" hidden></div>
+<div id="ptv" hidden></div>
+<div class="hint" id="hint"></div>
+
+<div class="dlg" id="addDlg"><div class="box">
+  <h3>เพิ่มชื่อในตาราง</h3>
+  <div class="alist" id="addList"></div>
+  <div class="grp2">คนใหม่ (ยังไม่มีในรายชื่อ)</div>
+  <input type="text" id="addName" placeholder="พิมพ์ชื่อเล่น" autocomplete="off">
+  <label><input type="checkbox" id="addGuest"> มาช่วยจากสาขาอื่น</label>
+  <div class="err" id="addErr"></div>
+  <div class="row"><button data-close>ยกเลิก</button><button class="pri" id="addOk">เพิ่ม</button></div>
+</div></div>
+<div class="sheet" id="zSheet"><div class="pane">
+  <header><b id="zTitle"></b><span id="zSub"></span></header>
+  <div class="list" id="zList"></div>
+  <footer><button data-zclose>ยกเลิก</button><button class="pri" id="zOk">บันทึก</button></footer>
+</div></div>
+<div class="sheet" id="ptSheet"><div class="pane">
+  <header><b id="ptsT"></b><span id="ptsS"></span></header>
+  <div class="ptf" id="ptForm"></div>
+  <footer><button data-ptclose>ยกเลิก</button><button id="ptDel" style="color:#b91c1c">ลบ</button><button class="pri" id="ptOk">บันทึก</button></footer>
+</div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* แถบสลับระบบ U Well Care (ยา / กายภาพ / หัตถการ / เบิกของ / อาหาร / สมัครงาน): แสดงเฉพาะระบบที่บัญชี LINE นี้มีสิทธิ์
+   จำสิทธิ์ไว้ในเครื่อง เปิดหน้าแล้วแสดงทันที แล้วถามระบบเบิกของ (UWC_TABS_API) เบื้องหลัง · 12/12/2569 */
+(function(){
+  var SYS = [['fin','💰','การเงิน','/app/#fin'],['med','💊','ยา','/med/'],['physio','🦵','กายภาพ','/physio/'],['proc','🩺','หัตถการ','/proc/'],['supply','📦','เบิกของ','/supply/'],['feed','🍼','อาหาร','/feed/'],['roster','🗓️','ตารางเวร','/roster/'],['hr','👥','สมัครงาน','/hr/']];
+  /* หน้าใหม่อยู่ใต้ /app/ (ทางเข้าเดียว LINE login เดียว) ลิงก์แถบระบบจึงต้องอยู่ใต้ /app/ ด้วย · 13/12/2569 */
+  var UB = location.pathname.indexOf('/app/') === 0 ? '/app' : ''; SYS.forEach(function(x){ x[3] = UB + x[3]; });
+  /* เปิดนอกแอป LINE บนมือถือ (เช่นพิมพ์ลิงก์เองใน Safari): ให้เปิดในแอป LINE เท่านั้น (ปุ่มเข้าสู่ระบบในเบราว์เซอร์มือถือพาไปหน้าอีเมล/รหัสผ่าน จึงเอาออก) · 13/12/2569 */
+  /* 16/12/69 สาขาเดียวกันทุกหน้า: เลือกสาขาหน้าไหนก็จำใน uwc_branch (Victory/Srinakarin/Rama3) หน้าอื่นเปิดมาใช้สาขานั้น */
+  var BRCODE = function(s){ s = String(s || ''); return /victory|อนุสาวรีย์|^vic$/i.test(s) ? 'Victory' : /srinakarin|ศรีนครินทร์|^sri$/i.test(s) ? 'Srinakarin' : /rama ?3|พระราม ?3|^rm3$/i.test(s) ? 'Rama3' : ''; };
+  window.uwcBrGet = function(list){ var c = ''; try{ c = localStorage.getItem('uwc_branch') || ''; }catch(e){} if (!c || !list) return ''; for (var i = 0; i < list.length; i++) if (BRCODE(list[i]) === c) return list[i]; return ''; };
+  window.uwcBrSet = function(v){ var c = BRCODE(v); if (c) try{ localStorage.setItem('uwc_branch', c); }catch(e){} };
+  window.uwcPhoneOutside = function(){ var u = navigator.userAgent; return /iPhone|iPad|iPod|Android/i.test(u) && !/ Line\/|LIFF/i.test(u); };
+  /* iPhone: เบราว์เซอร์ (โดยเฉพาะ Chrome) มักไม่เด้งเข้าแอป LINE จากลิงก์ liff.line.me แต่ไปหน้า LINE login แทน จึงใช้ line://app/ ที่เปิดแอป LINE ได้ทุกเบราว์เซอร์ */
+  window.uwcLineUrl = function(own){ var u = (window.UWC_LIFF_URL || ('https://liff.line.me/' + own)) + location.search; return /iPhone|iPad|iPod/i.test(navigator.userAgent) ? u.replace('https://liff.line.me/', 'line://app/') : u; };
+  window.uwcLineCard = function(title, own){
+    var b = 'display:block;width:100%;box-sizing:border-box;margin-top:10px;padding:13px;border-radius:12px;font:inherit;font-size:16px;text-align:center;text-decoration:none;';
+    document.body.innerHTML = '<div style="font-family:system-ui,sans-serif;max-width:420px;margin:12vh auto;padding:0 18px;color:#1c2421">'
+      + '<div style="background:#fff;border:1px solid #E5E9E7;border-radius:16px;padding:20px"><h2 style="margin:0 0 8px;font-size:19px">' + String(title).replace(/</g,'&lt;') + ' · เปิดผ่านแอป LINE</h2>'
+      + '<p style="margin:0;line-height:1.6;color:#4B5551">หน้านี้เปิดอยู่นอกแอป LINE กดปุ่มเขียวเพื่อเปิดในแอป LINE แล้วระบบจะเข้าให้เอง</p></div>'
+      + '<a style="' + b + 'background:#06C755;color:#fff;border:0" href="' + uwcLineUrl(own) + '">เปิดในแอป LINE</a>'
+      + '<p style="margin:14px 0 0;font-size:14px;color:#64748B;line-height:1.6">ถ้ากดแล้วไม่เข้า ให้เปิดลิงก์นี้จากแชท LINE แทน</p></div>';
+  };
+  var DEF = {med:{med:1,proc:1}};
+  var st = document.createElement('style');
+  st.textContent = '.uwcsys-slot:empty{display:none}.uwcsys{display:flex;gap:2px;background:rgba(255,255,255,.16);border-radius:999px;padding:3px;margin-bottom:10px;overflow-x:auto;scrollbar-width:none}.uwcsys::-webkit-scrollbar{display:none}'
+    + '.uwcsys a,.uwcsys b{flex:1 0 auto;text-align:center;padding:6px 9px;border-radius:999px;font-size:13.5px;color:#fff;text-decoration:none;font-weight:500;white-space:nowrap}.uwcsys b{background:#fff;color:var(--pri,#1D4ED8);font-weight:700}'
+    + '.uwcsys.light{background:rgba(255,255,255,.7);margin:0 0 8px}.uwcsys.light a{color:#4B5551}.uwcsys.light b{background:#6D28D9;color:#fff}.uwcbar{background:var(--pri);padding:8px 14px 0}.uwcbar .uwcsys{margin:0}.uwcbar:has(.uwcsys-slot:empty),.uwcfeed:has(.uwcsys-slot:empty){display:none}.uwcsys.two{display:grid;grid-template-columns:repeat(5,1fr);border-radius:14px;gap:3px;overflow:visible}.uwcsys.two a,.uwcsys.two b{padding:5px 2px 4px;border-radius:10px;font-size:11.5px;line-height:1.25;overflow:hidden;text-overflow:ellipsis}.uwcsys.two i{display:block;font-style:normal;font-size:18px;line-height:1.2}';
+  document.head.appendChild(st);
+  function sub(){ try{ return (window.liff && liff.getDecodedIDToken && (liff.getDecodedIDToken()||{}).sub) || ''; }catch(e){ return ''; } }
+  function cached(){ var s = sub(); if (!s) return null; try{ return JSON.parse(localStorage.getItem('uwc_tabs_' + s) || 'null'); }catch(e){ return null; } }
+  function esc(s){ return String(s).replace(/"/g, '&quot;'); }
+  window.uwcSysBar = function(cur, cls){
+    var t = cached() || DEF[cur] || {}, o = {}, k; for (k in t) if (t[k]) o[k] = 1; o[cur] = 1;
+    var list = SYS.filter(function(x){ return o[x[0]]; });
+    /* 15/12/2569: ใต้ /app/ มีปุ่ม 🏠 กลับหน้าแรก "ต้องทำวันนี้" */
+    /* 18/12/2569: ปุ่มเกิน 5 (แอดมิน) เป็นสองแถว แถวละ 5 ไอคอนบน ชื่อล่าง ไม่ต้องเลื่อน (แถวเดียวเลื่อนแล้วเด้งกลับเมื่อแถบถูกวาดใหม่) */
+    var two = list.length + (UB ? 1 : 0) > 5, lab = function(x){ return two ? '<i>' + x[1] + '</i>' + x[2] : x[1] + ' ' + x[2]; };
+    var inner = list.length < 2 && !UB ? '' : '<div class="uwcsys ' + (cls||'') + (two ? ' two' : '') + '">' + (UB ? (two ? '<a href="/app/"><i>🏠</i>หน้าแรก</a>' : '<a href="/app/" style="flex:0 0 auto">🏠</a>') : '') + list.map(function(x){ return x[0] === cur ? '<b>' + lab(x) + '</b>' : '<a href="' + x[3] + '">' + lab(x) + '</a>'; }).join('') + '</div>';
+    return '<div class="uwcsys-slot" data-cur="' + esc(cur) + '" data-cls="' + esc(cls||'') + '">' + inner + '</div>';
+  };
+  window.uwcTabsPaint = function(){
+    var n = document.querySelectorAll('.uwcsys-slot');
+    for (var i = 0; i < n.length; i++){ var d = document.createElement('div'); d.innerHTML = uwcSysBar(n[i].getAttribute('data-cur'), n[i].getAttribute('data-cls')); n[i].innerHTML = d.firstChild.innerHTML; }
+  };
+  window.uwcTabsSave = function(tabs){
+    var s = sub(); if (!s || !tabs) return;
+    var v = JSON.stringify(tabs), k = 'uwc_tabs_' + s;
+    try{ if (localStorage.getItem(k) === v) return; localStorage.setItem(k, v); }catch(e){}
+    uwcTabsPaint();
+  };
+  /* รายชื่อคนไข้ชุดเดียวกันทุกระบบ (ทะเบียนกลาง: Active + ออกแล้ว) เก็บในเครื่อง ถามใหม่ไม่เกินทุก 5 นาที · 13/12/2569 */
+  var CK = 'uwc_core_v1', IDX = null;
+  function core(){ try{ var c = JSON.parse(localStorage.getItem(CK) || 'null'); return c && c.patients ? c : null; }catch(e){ return null; } }
+  window.UWC_CORE = core();
+  var BRC = {'victory':'VIC','vic':'VIC','อนุสาวรีย์':'VIC','srinakarin':'SRI','sri':'SRI','ศรีนครินทร์':'SRI','rama3':'RM3','rama 3':'RM3','rm3':'RM3','พระราม 3':'RM3','พระราม3':'RM3'};
+  window.uwcBr = function(b){ return BRC[String(b || '').trim().toLowerCase()] || ''; };
+  window.uwcNm = function(n){ return String(n || '').replace(/[\u200b-\u200d\u2060\ufeff]/g, '').replace(/\s+/g, '').toLowerCase(); };
+  function idx(){
+    if (IDX) return IDX; var c = window.UWC_CORE; if (!c) return null;
+    IDX = {act:{}, left:{}};
+    (c.patients || []).forEach(function(p){ IDX.act[p.br + '|' + uwcNm(p.app)] = p; IDX.act[p.br + '|' + uwcNm(p.name)] = p; });
+    (c.left || []).forEach(function(p){ IDX.left[p.br + '|' + uwcNm(p.app)] = p; });
+    return IDX;
+  }
+  /* true = แสดงชื่อนี้: ซ่อนเฉพาะชื่อที่ทะเบียนกลางบอกว่า "ออกแล้ว" ในสาขานั้น (และไม่ Active อยู่) ชื่อที่ทะเบียนไม่รู้จักยังแสดงเหมือนเดิม */
+  window.uwcKeep = function(branch, name){
+    var x = idx(), b = uwcBr(branch); if (!x || !b) return true;
+    var k = b + '|' + uwcNm(name); return !!x.act[k] || !x.left[k];
+  };
+  /* คนไข้ Active ในทะเบียนกลางของสาขานี้ที่ยังไม่มีในรายชื่อ names */
+  window.uwcMissing = function(branch, names){
+    var c = window.UWC_CORE, b = uwcBr(branch); if (!c || !b) return [];
+    var have = {}; (names || []).forEach(function(n){ have[uwcNm(n)] = 1; });
+    return (c.patients || []).filter(function(p){ return p.br === b && !have[uwcNm(p.app)] && !have[uwcNm(p.name)]; });
+  };
+  function saveCore(j){
+    var o = {sub: sub(), t: Date.now(), at: j.at || '', patients: j.patients, left: j.left || []};
+    try{ localStorage.setItem(CK, JSON.stringify(o)); }catch(e){}
+    var was = window.UWC_CORE, same = was && JSON.stringify(was.patients) === JSON.stringify(o.patients) && JSON.stringify(was.left) === JSON.stringify(o.left);
+    window.UWC_CORE = o; IDX = null;
+    if (!same) try{ window.dispatchEvent(new Event('uwc-core')); }catch(e){}
+  }
+  try{ var here = location.pathname.replace(/^\/app\//, '/').split('/')[1]; if (SYS.some(function(x){ return x[0] === here; })) localStorage.setItem('uwc_last_sys', here); }catch(e){}
+  var asked = false;
+  function refresh(){
+    if (asked || !window.UWC_TABS_API) return; asked = true;
+    /* ไม่ถามซ้ำ 13/12/2569: ถ้าเครื่องนี้เพิ่งถามสิทธิ์ของบัญชีนี้ไม่ถึง 1 นาที (หน้าแรก /app หรือหน้าระบบก่อนหน้า) ใช้ที่จำไว้เลย
+       แถบนี้แค่แสดงปุ่มระบบ สิทธิ์จริงยังตรวจที่ระบบหลังบ้านทุกคำขอ */
+    var pk = 'uwc_perm_at_' + sub(), pa = 0; try{ pa = +localStorage.getItem(pk) || 0; }catch(e){}
+    if (Date.now() - pa < 60000 && cached()) return;
+    var tok = ''; try{ tok = liff.getIDToken(); }catch(e){} if (!tok) { asked = false; return; }
+    var c = window.UWC_CORE, need = !c || c.sub !== sub() || Date.now() - (c.t || 0) > 300000;
+    fetch(window.UWC_TABS_API, {method:'POST', body: JSON.stringify({action: need ? 'core' : 'tabs', idToken: tok})})
+      .then(function(r){ return r.json(); }).then(function(j){
+        if (!j || !j.ok) return;
+        try{ localStorage.setItem(pk, String(Date.now())); }catch(e){}
+        if (j.tabs) uwcTabsSave(j.tabs);
+        if (Array.isArray(j.patients) && j.patients.length) saveCore(j);
+        else if (need && Array.isArray(j.patients)) { try{ localStorage.removeItem(CK); }catch(e){} window.UWC_CORE = null; IDX = null; }
+      }).catch(function(){});
+  }
+  var tries = 0, iv = setInterval(function(){
+    tries++;
+    var ok = false; try{ ok = !!(window.liff && liff.isLoggedIn && liff.isLoggedIn() && sub()); }catch(e){}
+    if (ok){ clearInterval(iv); uwcTabsPaint(); refresh(); }
+    else if (tries > 120) clearInterval(iv);
+  }, 500);
+})();</script>
+<script>
+/* 🗓️ ตารางเวร (uwellcareplus.com/app/roster/) · 16/12/2569
+   ย้ายมาจากแอป "ตารางเวรพยาบาล LIFF" (Apps Script) ใช้ชีตเดิม ข้อมูลไม่ย้าย แอปเดิมยังใช้ได้
+   เข้าด้วย LINE แทนรหัส: ทุกคนที่มีสิทธิ์ระบบใดระบบหนึ่งดูได้ · แก้ได้เฉพาะแอดมิน/คนที่อนุญาตในแท็บ Web_Users ของชีตตารางเวร
+   หลังบ้าน = UWC Supply API (action roster*) · หน้านี้ส่วนอื่นเหมือนแอปเดิม (google.script.run ด้านล่างเป็นตัวแปลงเป็นคำขอ API) */
+var C = window.ROSTER_CONFIG || {}, ME = {canEdit:false};
+async function api(action, data){
+  var exp = 0; try{ exp = (liff.getDecodedIDToken()||{}).exp || 0; }catch(e){}
+  if (exp && exp*1000 < Date.now() + 60000){ liff.login({redirectUri: location.origin + location.pathname}); throw new Error('กำลังเข้าสู่ระบบใหม่…'); }
+  var body = JSON.stringify(Object.assign({action: action, idToken: liff.getIDToken()}, data||{})), j = null;
+  for (var n = 1; n <= 2; n++){
+    try{ var r = await fetch(C.API_URL, {method:'POST', body: body}); j = await r.json(); break; }
+    catch(e){ if (n === 2) throw new Error('เชื่อมต่อระบบไม่ได้ ลองใหม่อีกครั้ง'); await new Promise(function(res){ setTimeout(res, 1500); }); }
+  }
+  if (!j.ok){ var er = new Error(j.error || 'ระบบขัดข้อง'); er.code = j.code; throw er; }
+  return j;
+}
+/* แปลง google.script.run ของแอปเดิม → API (pin ไม่ใช้แล้ว สิทธิ์ตรวจจากบัญชี LINE) */
+function __run(){
+  var ok = function(){}, bad = function(){}, o = {
+    withSuccessHandler: function(f){ ok = f; return o; }, withFailureHandler: function(f){ bad = f; return o; }
+  };
+  var go = function(p){ p.then(function(j){ ok(j); }, function(e){ bad(e); }); };
+  o.getRoster = function(){ go(api('roster').then(function(j){ ME.canEdit = !!j.canEdit; ME.pt = !!j.pt; ME.ptEdit = !!j.ptEdit;
+    /* 18/12/69 เก็บตารางล่าสุดไว้ในเครื่อง เปิดครั้งหน้าขึ้นทันที แล้วค่อยอัปเดตจากระบบ */
+    try{ var s = ''; try{ s = (liff.getDecodedIDToken()||{}).sub || ''; }catch(e){} localStorage.setItem('ros_c', JSON.stringify({sub: s, t: Date.now(), me: {canEdit: ME.canEdit, pt: ME.pt, ptEdit: ME.ptEdit}, d: {rn: j.rn, na: j.na, med: j.med}})); }catch(e){}
+    return {rn: j.rn, na: j.na, med: j.med}; })); };
+  o.checkPin = function(){ go(Promise.resolve(ME.canEdit)); };
+  o.saveChanges = function(pin, changes){ go(api('rosterSave', {changes: changes})); };
+  o.addPerson = function(pin, g, ym, br, n, guest){ go(api('rosterAdd', {g: g, ym: ym, br: br, n: n, guest: !!guest})); };
+  o.saveMed = function(pin, ym, br, day, shift, zone, name){ go(api('rosterMed', {ym: ym, br: br, day: day, shift: shift, zone: zone, name: name})); };
+  return o;
+}
+window.google = {script: {get run(){ return __run(); }}};
+</script>
+<script>
+const TH=["ม.ค.","ก.พ.","มี.ค.","เม.ย.","พ.ค.","มิ.ย.","ก.ค.","ส.ค.","ก.ย.","ต.ค.","พ.ย.","ธ.ค."];
+const DOW=["อา","จ","อ","พ","พฤ","ศ","ส"],DOWL=["อา.","จ.","อ.","พ.","พฤ.","ศ.","ส."];
+const BR_ORDER=["อนุสาวรีย์","ศรีนครินทร์","พระราม 3"];
+// โซนของแต่ละสาขา (โค้ดสั้นที่โชว์ในช่อง : ชื่อเต็ม)
+const ZONES={"อนุสาวรีย์":[["1V","VIP ชั้น1"],["1S","Share ชั้น1"],["2V","VIP ชั้น2"],["2S","Share ชั้น2"],["P2","เฟสสอง"]],
+ "ศรีนครินทร์":[["C","Zone C"],["B","Zone B"],["A","Zone A"]],
+ "พระราม 3":[["VIP","VIP"],["F1","Floor1"],["F2","Floor2"],["F3","Floor3"],["F4","Floor4"],["F5","Floor5"]]};
+let summary=false,ALL={rn:{},na:{},med:{}},grp="rn",DATA={},ym=null,br=null,mode="grid",selDay=null,editing=false,PIN="",
+    brush="D",bzone="",blead="",pending=[],timer=null,saving=false;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const bkk=new Date(Date.now()+7*3600e3),nowYm=bkk.getUTCFullYear()+"-"+String(bkk.getUTCMonth()+1).padStart(2,"0"),today=bkk.getUTCDate();
+const addM=(m,k)=>{let [y,mm]=m.split("-").map(Number);mm+=k;while(mm>12){mm-=12;y++}while(mm<1){mm+=12;y--}return y+"-"+String(mm).padStart(2,"0")};
+
+/* ค่าในช่อง: "/" หรือ token คั่นด้วยช่องว่าง เช่น "Dc:A N:B" (c/c2 = หัวหน้าเวร, :A = โซน) */
+function parse(v){v=String(v||"").trim();if(!v)return {};if(v.indexOf("/")>=0)return {off:true};const o={};
+  if(!/[\s:c]/.test(v)&&/^[DN]+$/.test(v)){v.split("").forEach(L=>o[L]={l:"",z:""});return o}
+  v.split(/\s+/).forEach(t=>{const m=t.match(/^([DN])(c[12]?)?(?::(.+))?$/);if(m)o[m[1]]={l:m[2]||"",z:m[3]||""}});return o}
+function fmt(o){if(o.off)return "/";return ["D","N"].filter(L=>o[L]).map(L=>L+o[L].l+(o[L].z?":"+o[L].z:"")).join(" ")}
+function cell(v){const o=parse(v);if(o.off)return '<b class="O">/</b>';
+  return ["D","N"].filter(L=>o[L]).map(L=>'<b class="'+L+'">'+L+(o[L].l?'<i>'+o[L].l.toUpperCase()+'</i>':'')+(o[L].z?'<u>'+esc(o[L].z)+'</u>':'')+'</b>').join("")}
+const cnt=v=>{const o=parse(v);return [o.D?1:0,o.N?1:0,(o.D&&o.D.l?1:0)+(o.N&&o.N.l?1:0)]};
+
+function months(){const s=new Set(Object.keys(DATA));s.add(nowYm);if(editing){const mx=[...s].sort().pop();s.add(addM(mx,1))}return [...s].sort()}
+function branches(){const s=new Set(BR_ORDER);Object.keys(DATA[ym]||{}).forEach(b=>s.add(b));const bi=x=>{const i=BR_ORDER.indexOf(x);return i<0?99:i};return [...s].sort((a,b)=>bi(a)-bi(b))}
+function toast(t){const e=$("toast");e.textContent=t;e.style.display="block";clearTimeout(e._t);e._t=setTimeout(()=>e.style.display="none",2200)}
+const BSHORT={"อนุสาวรีย์":"อนุฯ","ศรีนครินทร์":"ศรีฯ","พระราม 3":"พ.3"};
+function homeOf(n){const m=DATA[ym]||{};return Object.keys(m).find(b=>m[b].some(r=>r.n===n&&!r.guest))}
+function away(n,d){const m=DATA[ym]||{},out=[];Object.keys(m).forEach(b=>{if(b===br)return;m[b].forEach(r=>{if(r.n===n&&r.guest&&r.d[d])out.push({b,v:r.d[d]})})});return out}
+function rows(){const all=((DATA[ym]||{})[br]||[]).slice().sort((a,b)=>a.guest-b.guest);return editing?all:all.filter(r=>!r.guest||!homeOf(r.n))}
+function awayCell(a){return a.map(x=>{const o=parse(x.v);return ["D","N"].filter(L=>o[L]).map(L=>'<b class="'+L+' A">'+L+'<small class="b'+(BR_ORDER.indexOf(x.b)+1)+'">'+esc(BSHORT[x.b]||x.b)+'</small></b>').join("")}).join("")}
+function daysIn(){const [y,m]=ym.split("-").map(Number);return new Date(y,m,0).getDate()}
+function dw(d){const [y,m]=ym.split("-").map(Number);return new Date(y,m-1,d).getDay()}
+
+function render(){
+  const ms=months();
+  if(!ym)ym=DATA[nowYm]?nowYm:(Object.keys(DATA).sort().pop()||nowYm);
+  const [y,m]=ym.split("-").map(Number),days=daysIn(),isT=d=>ym===nowYm&&d===today;
+  $("title").textContent="ตารางเวร "+TH[m-1]+" "+(y+543);
+  document.body.classList.toggle("grp-na",grp==="na");
+  if(grp!=="na")mode="grid";
+  document.body.classList.toggle("mode-grid",mode==="grid");
+  document.querySelectorAll("#tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.g===grp));
+  document.querySelectorAll("#view button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.m===mode));
+  $("prev").disabled=ms.indexOf(ym)<=0;$("next").disabled=ms.indexOf(ym)>=ms.length-1;
+  document.body.classList.toggle("sum",summary);$("sumv").hidden=!summary;
+  if(summary){$("grid").hidden=true;$("dayv").hidden=true;$("hint").textContent="นับจากตารางเวรของเดือนนี้ทุกสาขา (รวมเวรที่ไปช่วยสาขาอื่นไว้กับคนนั้น) · D/N เวรละ 12 ชม. · DN = นับทั้ง D และ N · C = เวรหัวหน้า";renderSum();return}
+  const brs=branches();if(!br||brs.indexOf(br)<0)br=uwcBrGet(brs)||brs[0];
+  $("seg").innerHTML=brs.map(b=>'<button data-b="'+esc(b)+'" aria-pressed="'+(b===br)+'">'+esc(b)+'</button>').join("");
+  $("bZone").innerHTML='<span class="lbl">โซน</span><button class="z" data-z="" aria-pressed="'+(bzone==="")+'">-</button>'+(ZONES[br]||[]).map(z=>'<button class="z" data-z="'+esc(z[0])+'" aria-pressed="'+(bzone===z[0])+'">'+esc(z[0])+'</button>').join("");
+  setHint();
+  $("grid").hidden=mode!=="grid";$("dayv").hidden=mode!=="day";
+  if(mode==="day"){renderDay();return}
+  const rs=rows();
+  if(!rs.length&&!editing){$("grid").innerHTML='<div class="msg">ยังไม่มีตารางเวรเดือนนี้</div>';return}
+  const na=grp==="na";
+  let h='<table class="g"><thead><tr><th class="nm">ชื่อ</th>';
+  for(let d=1;d<=days;d++){const w=dw(d);h+='<th data-day="'+d+'" class="day '+(w===0||w===6?"we ":"")+(isT(d)?"td":"")+'">'+d+'<small>'+DOW[w]+'</small></th>'}
+  h+='<th class="tot">D</th><th class="tot">N</th>'+(na?'<th class="tot">C</th>':'')+'</tr></thead><tbody>';
+  rs.forEach(r=>{const t=[0,0,0],ri=((DATA[ym]||{})[br]||[]).indexOf(r);
+    h+='<tr><th class="nm">'+esc(r.n)+(r.guest?'<small>มาช่วย</small>':'')+'</th>';
+    for(let d=1;d<=days;d++){const v=r.d[d]||"",w=dw(d),k=cnt(v);t[0]+=k[0];t[1]+=k[1];t[2]+=k[2];
+      const aw=(!editing&&!r.guest)?away(r.n,d):[];aw.forEach(x=>{const q=cnt(x.v);t[0]+=q[0];t[1]+=q[1];t[2]+=q[2]});
+      h+='<td data-r="'+ri+'" data-d="'+d+'" class="'+(w===0||w===6?"we ":"")+(isT(d)?"td":"")+'"><div class="c">'+cell(v)+awayCell(aw)+'</div></td>'}
+    h+='<td class="tot">'+t[0]+'</td><td class="tot">'+t[1]+'</td>'+(na?'<td class="tot">'+t[2]+'</td>':'')+'</tr>'});
+  {const all=(DATA[ym]||{})[br]||[];["D","N"].forEach((L,j)=>{h+='<tr class="sum"><th class="nm"><span class="c" style="display:inline-flex"><b class="'+L+'">'+L+'</b></span> รวม</th>';
+    for(let d=1;d<=days;d++){const n=all.reduce((a,r)=>a+cnt(r.d[d])[j],0),w=dw(d);h+='<td class="'+(w===0||w===6?"we ":"")+(isT(d)?"td ":"")+(n?"":"z")+'">'+n+'</td>'}
+    h+='<td class="tot"></td><td class="tot"></td>'+(na?'<td class="tot"></td>':'')+'</tr>'})}
+  if(editing&&!rs.length){const prev=(DATA[addM(ym,-1)]||{})[br]||[];
+    if(prev.length)h+='<tr class="addrow"><td colspan="'+(days+(na?4:3))+'"><button id="copyBtn">คัดลอกรายชื่อจากเดือนก่อน ('+prev.length+' คน)</button></td></tr>'}
+  const g=$("grid"),sl=g.scrollLeft,st=g.scrollTop,first=!g.querySelector("table");
+  g.innerHTML=h+'</tbody></table>';
+  if(first){const t=g.querySelector("thead .td");if(t)g.scrollLeft=Math.max(0,t.offsetLeft-110)}else{g.scrollLeft=sl;g.scrollTop=st}
+}
+function setHint(){$("hint").textContent=mode==="day"?"แตะวันที่ในตารางทั้งเดือนเพื่อเปิดรายวัน · c = หัวหน้าเวร":
+  editing?"เลือกเวร"+(grp==="na"?" โซน และหัวหน้า":"")+" ด้านบน แล้วแตะช่อง · แตะซ้ำ = ลบ · บันทึกอัตโนมัติ":
+  "D 07–19 · N 19–07 · ช่องที่มีทั้ง D และ N = ควบ 24 ชม. · กรอบเส้นประ = ไปช่วยสาขาอื่น · แถวล่าง = จำนวนคนต่อเวรของสาขานี้ (แดง = ไม่มีคน)"+(grp==="na"?" · C = หัวหน้าเวร · ตัวเล็กข้าง D/N = โซน · แตะวันที่เพื่อดูรายวัน":"")}
+
+
+/* 📊 สรุปเวรรายเดือน (16/12/2569): ต่อคน รวมทุกสาขา ใช้กรอกเงินเดือน (แอปเงินเดือนคิดจาก D / N และเวรหัวหน้า C) */
+function sumData(){
+  const m=DATA[ym]||{},days=daysIn(),P={},order=[];
+  const brs=branches();
+  brs.forEach(b=>(m[b]||[]).forEach(r=>{if(r.guest)return;if(!P[r.n]){P[r.n]={n:r.n,home:b,D:0,N:0,C:0,off:0,away:0,where:{}};order.push(r.n)}}));
+  brs.forEach(b=>(m[b]||[]).forEach(r=>{let p=P[r.n];if(!p){p=P[r.n]={n:r.n,home:"",D:0,N:0,C:0,off:0,away:0,where:{},guestOnly:true};order.push(r.n)}
+    for(let d=1;d<=days;d++){const v=r.d[d];if(!v)continue;const o=parse(v);if(o.off){if(!r.guest)p.off++;continue}const k=cnt(v);p.D+=k[0];p.N+=k[1];p.C+=k[2];
+      if(r.guest&&p.home){p.away+=k[0]+k[1];p.where[b]=(p.where[b]||0)+k[0]+k[1]}}}));
+  return {P,order,brs}}
+function renderSum(){
+  const {P,order,brs}=sumData(),na=grp==="na",[y,m]=ym.split("-").map(Number);
+  let h='<div class="sumbar"><b style="font-size:15px">สรุปเวร'+(na?' ผู้ช่วย (NA)':' พยาบาล')+' '+TH[m-1]+' '+(y+543)+'</b><button class="pri" id="sumCopy" style="margin-left:auto">คัดลอกไปวาง</button></div>';
+  if(!order.length){$("sumv").innerHTML=h+'<div class="msg">ยังไม่มีตารางเวรเดือนนี้</div>';return}
+  h+='<table class="sumt"><thead><tr><th>ชื่อ</th><th>D</th><th>N</th><th>รวมเวร</th><th>ชม.</th>'+(na?'<th>C</th>':'')+'<th>หยุด</th></tr></thead><tbody>';
+  let T={D:0,N:0,C:0};
+  brs.concat([""]).forEach(b=>{const L=order.map(n=>P[n]).filter(p=>p.home===b);if(!L.length)return;
+    h+='<tr class="bh"><td colspan="'+(na?7:6)+'">'+(b?esc(b):'มาช่วยอย่างเดียว (ไม่มีชื่อเป็นคนของสาขาไหน)')+' · '+L.length+' คน</td></tr>';
+    L.forEach(p=>{T.D+=p.D;T.N+=p.N;T.C+=p.C;const aw=Object.keys(p.where).map(x=>(BSHORT[x]||x)+' '+p.where[x]).join(', ');
+      h+='<tr><td>'+esc(p.n)+(aw?'<small>ไปช่วย '+esc(aw)+'</small>':'')+'</td><td>'+p.D+'</td><td>'+p.N+'</td><td class="hv">'+(p.D+p.N)+'</td><td>'+((p.D+p.N)*12)+'</td>'+(na?'<td>'+p.C+'</td>':'')+'<td>'+p.off+'</td></tr>'})});
+  h+='<tr class="hv"><td><b>รวมทุกคน</b></td><td><b>'+T.D+'</b></td><td><b>'+T.N+'</b></td><td><b>'+(T.D+T.N)+'</b></td><td><b>'+((T.D+T.N)*12)+'</b></td>'+(na?'<td><b>'+T.C+'</b></td>':'')+'<td></td></tr></tbody></table>';
+  h+='<div class="sumnote">ปุ่ม "คัดลอกไปวาง" ได้ตาราง สาขา · ชื่อ · D · N · C ไว้วางใน Excel หรือแอปเงินเดือน · ชื่อในตารางเวรเป็นชื่อเล่น ต้องตรงกับชื่อเล่นในแอปเงินเดือน</div>';
+  $("sumv").innerHTML=h}
+function sumText(){const {P,order}=sumData();return "สาขา\tชื่อ\tD\tN\tรวมเวร\tC\tหยุด\n"+order.map(n=>{const p=P[n];return [p.home||"มาช่วย",p.n,p.D,p.N,p.D+p.N,p.C,p.off].join("\t")}).join("\n")}
+function copyAny(t,msg){const fb=()=>{const ta=document.createElement("textarea");ta.value=t;ta.style.position="fixed";ta.style.top="0";document.body.appendChild(ta);ta.select();let ok=false;try{ok=document.execCommand("copy")}catch(e){}ta.remove();toast(ok?msg:"คัดลอกไม่ได้")};
+  try{navigator.clipboard.writeText(t).then(()=>toast(msg),fb)}catch(e){fb()}}
+/* มุมมองรายวัน แบบข้อความจัดโซน */
+function dayText(d){
+  const list=(DATA[ym]||{})[br]||[],zs=ZONES[br]||[],med=(((ALL.med||{})[ym]||{})[br]||{})[d]||{};
+  const out={D:{},N:{}};
+  list.forEach(r=>{const o=parse(r.d[d]);["D","N"].forEach(L=>{if(o[L]){const z=o[L].z||"";(out[L][z]=out[L][z]||[]).push({n:r.n,l:o[L].l})}})});
+  ["D","N"].forEach(L=>Object.values(out[L]).forEach(a=>a.sort((x,y)=>(y.l?1:0)-(x.l?1:0)||(x.l||"").localeCompare(y.l||""))));
+  return {out,zs,med}}
+function renderDay(){
+  if(!selDay)selDay=ym===nowYm?today:1;selDay=Math.min(selDay,daysIn());
+  const [y,m]=ym.split("-").map(Number),{out,zs,med}=dayText(selDay);
+  let h='<div class="dnav"><button id="dPrev" aria-label="วันก่อน">‹</button><strong>'+DOWL[dw(selDay)]+' '+selDay+' '+TH[m-1]+' '+(y+543)+'</strong><button id="dNext" aria-label="วันถัดไป">›</button><button class="cp" id="copyTxt">คัดลอกข้อความ</button></div>';
+  ["D","N"].forEach(L=>{const by=out[L];const total=Object.values(by).reduce((a,b)=>a+b.length,0);
+    h+='<div class="shift '+L+'"><h3>เวร '+(L==="D"?"Day 07–19":"Night 19–07")+'<span>'+total+' คน</span></h3>';
+    zs.forEach(z=>{const p=by[z[0]]||[];h+='<div class="zr tap" data-zone="'+L+'|'+esc(z[0])+'"><span class="zn">'+esc(z[1])+'</span><span class="ppl">'+(p.length?p.map(x=>'<span>'+esc(x.n)+(x.l?'<em>'+x.l+'</em>':'')+'</span>').join(""):'<span style="color:var(--warn)">ยังไม่มีคน แตะเพื่อเลือก</span>')+'</span><span class="go">เลือก ›</span></div>'});
+    const nz=by[""]||[];if(nz.length)h+='<div class="zr none"><span class="zn">ยังไม่ระบุโซน</span><span class="ppl">'+nz.map(x=>'<span>'+esc(x.n)+(x.l?'<em>'+x.l+'</em>':'')+'</span>').join("")+'</span><span></span></div>';
+    const mm=med[L]||{},ppl=[...new Set(Object.values(by).flat().map(x=>x.n))];
+    h+='<div class="med"><b>จัดยา</b>'+zs.map(z=>editing?
+      '<label>'+esc(z[0])+' <select data-med="'+L+'|'+esc(z[0])+'"><option value="">-</option>'+ppl.map(n=>'<option'+(mm[z[0]]===n?' selected':'')+'>'+esc(n)+'</option>').join("")+'</select></label>':
+      (mm[z[0]]?'<span>'+esc(z[0])+' : '+esc(mm[z[0]])+'</span>':'')).join("")+(!editing&&!Object.keys(mm).length?'<span style="color:var(--muted)">ยังไม่ได้ระบุ</span>':'')+'</div></div>'});
+  $("dayv").innerHTML=h}
+function dayPlain(){const [y,m]=ym.split("-").map(Number),{out,zs,med}=dayText(selDay);let t=br+" "+DOWL[dw(selDay)]+" "+selDay+" "+TH[m-1]+" "+(y+543)+"\n";
+  ["D","N"].forEach(L=>{t+="\nเวร "+(L==="D"?"Day":"Night")+"\n";zs.forEach(z=>{const p=out[L][z[0]]||[];t+=z[1]+"  "+p.map(x=>x.n+(x.l?" ("+x.l+")":"")).join(" ")+"\n"});
+    const mm=med[L]||{};if(Object.keys(mm).length){t+="\nจัดยา\n";zs.forEach(z=>{if(mm[z[0]])t+=z[0]+" : "+mm[z[0]]+"\n"})}});return t}
+
+/* แตะโซน → ติ๊กเลือกคนทั้งสาขา */
+let ZP=null;
+function openZone(L,z){
+  const list=(DATA[ym]||{})[br]||[],zn=((ZONES[br]||[]).find(x=>x[0]===z)||[z,z])[1];
+  const rowsP=list.map((r,i)=>{const o=parse(r.d[selDay]);return {i,n:r.n,guest:r.guest,o,part:o[L],off:!!o.off}});
+  ZP={L,z,sel:{}};rowsP.forEach(x=>{if(x.part&&x.part.z===z)ZP.sel[x.i]=x.part.l||""});
+  const g1=rowsP.filter(x=>x.part&&!x.part.z),g0=rowsP.filter(x=>x.part&&x.part.z===z),g2=rowsP.filter(x=>x.part&&x.part.z&&x.part.z!==z),g3=rowsP.filter(x=>!x.part);
+  const row=x=>{const on=x.i in ZP.sel,l=on?ZP.sel[x.i]:"";return '<div class="pr'+(on?' on':'')+'" data-pi="'+x.i+'"><label><input type="checkbox"'+(on?' checked':'')+'>'+esc(x.n)+
+    (x.part&&x.part.z&&x.part.z!==z?' <small>อยู่โซน '+esc(x.part.z)+'</small>':'')+(x.off?' <small>หยุด</small>':'')+(x.guest?' <small>มาช่วย</small>':'')+'</label>'+
+    '<span class="ld">'+["","c","c1","c2"].map(v=>'<button data-ld="'+v+'" aria-pressed="'+(l===v)+'">'+(v||"-")+'</button>').join("")+'</span></div>'};
+  const sec=(t,a)=>a.length?'<div class="grp">'+t+'</div>'+a.map(row).join(""):"";
+  $("zTitle").textContent=zn+" · เวร "+(L==="D"?"Day":"Night");
+  $("zSub").textContent=selDay+" "+TH[+ym.slice(5)-1];
+  $("zList").innerHTML=sec("อยู่โซนนี้",g0)+sec("ขึ้นเวรนี้ ยังไม่มีโซน",g1)+sec("อยู่โซนอื่น (ติ๊กแล้วย้ายมาโซนนี้)",g2)+sec("ไม่ได้ขึ้นเวรนี้ (ติ๊กแล้วลงเวร "+L+" ให้)",g3);
+  $("zSheet").classList.add("open")}
+function saveZone(){const {L,z,sel}=ZP,list=(DATA[ym]||{})[br]||[];
+  list.forEach((r,i)=>{const cur=r.d[selDay]||"",o=parse(cur);let n=o.off?{}:Object.assign({},o);
+    if(i in sel){n[L]={l:sel[i],z:z}}else if(o[L]&&o[L].z===z){n[L]={l:o[L].l,z:""}}else return;
+    const v=fmt(n);if(v===cur)return;if(v)r.d[selDay]=v;else delete r.d[selDay];
+    pending.push({g:grp,ym:ym,br:br,n:r.n,guest:r.guest,day:selDay,v:v})});
+  $("zSheet").classList.remove("open");ZP=null;renderDay();if(pending.length){toast("กำลังบันทึก…");clearTimeout(timer);timer=setTimeout(flush,300)}}
+function setStatus(){$("st").textContent=pending.length||saving?"กำลังบันทึก…":"บันทึกแล้ว ✓"}
+function flush(){if(saving||!pending.length)return;saving=true;const batch=pending;pending=[];setStatus();
+  google.script.run.withSuccessHandler(()=>{saving=false;setStatus();if(pending.length)flush()})
+   .withFailureHandler(e=>{saving=false;pending=batch.concat(pending);$("st").textContent="บันทึกไม่สำเร็จ แตะเพื่อลองใหม่";toast("บันทึกไม่สำเร็จ: "+(e&&e.message||"เน็ตหลุด"))})
+   .saveChanges(PIN,batch)}
+function paint(td){const r=((DATA[ym]||{})[br]||[])[+td.dataset.r],d=+td.dataset.d;if(!r)return;
+  const cur=r.d[d]||"",o=parse(cur);let n;
+  if(brush==="/")n=o.off?{}:{off:true};
+  else if(brush==="")n={};
+  else{const part={l:grp==="na"?blead:"",z:grp==="na"?bzone:""},Ls=brush.split("");
+    const same=Ls.every(L=>o[L]&&o[L].l===part.l&&o[L].z===part.z)&&(brush==="DN"||!o[brush==="D"?"N":"D"]||grp==="na");
+    if(o.off)n={};else n=Object.assign({},o);
+    if(grp!=="na"&&brush!=="DN"){n={}} // พยาบาล: แทนทั้งช่อง
+    if(same&&Ls.every(L=>o[L]))Ls.forEach(L=>delete n[L]);else Ls.forEach(L=>n[L]=Object.assign({},part))}
+  const v=fmt(n);if(v===cur)return;
+  if(v)r.d[d]=v;else delete r.d[d];
+  pending.push({g:grp,ym:ym,br:br,n:r.n,guest:r.guest,day:d,v:v});
+  td.querySelector(".c").innerHTML=cell(v);
+  const t=[0,0,0];Object.values(r.d).forEach(x=>{const k=cnt(x);t[0]+=k[0];t[1]+=k[1];t[2]+=k[2]});td.parentNode.querySelectorAll(".tot").forEach((e,i)=>e.textContent=t[i]);
+  setStatus();clearTimeout(timer);timer=setTimeout(flush,600)}
+function setEditing(on){editing=on;document.body.classList.toggle("editing",on);$("edBtn").classList.toggle("on",on);$("edBtn").textContent=on?"✓ เสร็จ":"✏️ แก้ไข";if(on)setStatus();render()}
+function openDlg(id){$(id).classList.add("open");const i=$(id).querySelector("input");if(i)setTimeout(()=>i.focus(),50)}
+function closeDlg(){document.querySelectorAll(".dlg").forEach(d=>d.classList.remove("open"))}
+function press(sel,el){document.querySelectorAll(sel).forEach(x=>x.setAttribute("aria-pressed",x===el))}
+
+$("edBtn").onclick=()=>{if(editing){flush();setEditing(false);return}if(!ME.canEdit){toast("บัญชีนี้ดูได้อย่างเดียว");return}summary=false;$("sumBtn").classList.remove("on");$("sumBtn").textContent="📊 สรุป";setEditing(true)};
+$("sumBtn").onclick=()=>{if(editing){flush();editing=false;document.body.classList.remove("editing");$("edBtn").classList.remove("on");$("edBtn").textContent="✏️ แก้ไข"}summary=!summary;$("sumBtn").classList.toggle("on",summary);$("sumBtn").textContent=summary?"🗓️ ตาราง":"📊 สรุป";$("grid").innerHTML="";render()};
+function knownPeople(){const home={};Object.keys(DATA).sort().forEach(m=>Object.keys(DATA[m]).forEach(b=>DATA[m][b].forEach(r=>{if(!r.guest)home[r.n]=b;else if(!(r.n in home))home[r.n]=""})));return home}
+function fillAddList(){const have=new Set(((DATA[ym]||{})[br]||[]).map(r=>r.n)),home=knownPeople();
+  const mine=Object.keys(home).filter(n=>!have.has(n)&&home[n]===br),other=Object.keys(home).filter(n=>!have.has(n)&&home[n]!==br);
+  const row=(n,gu)=>'<label><input type="checkbox" data-add="'+esc(n)+'" data-gu="'+(gu?1:0)+'">'+esc(n)+(gu&&home[n]?' <small>'+esc(home[n])+'</small>':'')+'</label>';
+  $("addList").innerHTML=(mine.length?'<div class="gh">คนของสาขานี้</div>'+mine.map(n=>row(n,false)).join(""):"")+(other.length?'<div class="gh">จากสาขาอื่น (ลงเป็นมาช่วย)</div>'+other.map(n=>row(n,true)).join(""):"")}
+$("addOk").onclick=()=>{const picks=[...document.querySelectorAll("#addList input:checked")].map(i=>({n:i.dataset.add,gu:i.dataset.gu==="1"}));
+  const t=$("addName").value.trim();if(t)picks.push({n:t,gu:$("addGuest").checked});
+  if(!picks.length){$("addErr").textContent="ติ๊กชื่อ หรือพิมพ์ชื่อใหม่ก่อน";return}
+  const list=((DATA[ym]=DATA[ym]||{})[br]=(DATA[ym][br]||[]));
+  picks.forEach(p=>{if(list.some(r=>r.n===p.n))return;list.push({n:p.n,guest:p.gu,d:{}});
+    google.script.run.withFailureHandler(e=>toast("เพิ่มชื่อไม่สำเร็จ: "+(e&&e.message||""))).addPerson(PIN,grp,ym,br,p.n,p.gu)});
+  closeDlg();render();toast("เพิ่ม "+picks.length+" ชื่อแล้ว")};
+$("addName").addEventListener("keydown",e=>{if(e.key==="Enter")$("addOk").click()});
+document.addEventListener("change",e=>{const cb=e.target.closest(".pr input[type=checkbox]");if(cb&&ZP){const pr=cb.closest(".pr"),i=pr.dataset.pi;if(cb.checked){ZP.sel[i]=ZP.sel[i]||"";pr.classList.add("on")}else{delete ZP.sel[i];pr.classList.remove("on")}return}
+  const s=e.target.closest("select[data-med]");if(!s)return;const [L,z]=s.dataset.med.split("|");
+  const M=(((ALL.med=ALL.med||{})[ym]=ALL.med[ym]||{})[br]=ALL.med[ym][br]||{});const dd=(M[selDay]=M[selDay]||{});(dd[L]=dd[L]||{})[z]=s.value;
+  google.script.run.withSuccessHandler(()=>toast("บันทึกจัดยาแล้ว")).withFailureHandler(()=>toast("บันทึกจัดยาไม่สำเร็จ")).saveMed(PIN,ym,br,selDay,L,z,s.value)});
+document.addEventListener("click",e=>{
+  if(e.target.closest("[data-close]")){closeDlg();return}
+  if(e.target.closest("[data-zclose]")||e.target.id==="zSheet"){$("zSheet").classList.remove("open");ZP=null;return}
+  if(e.target.closest("#zOk")){saveZone();return}
+  const ld=e.target.closest(".pr .ld button");if(ld&&ZP){const pr=ld.closest(".pr");ZP.sel[pr.dataset.pi]=ld.dataset.ld;pr.querySelectorAll(".ld button").forEach(x=>x.setAttribute("aria-pressed",x===ld));return}
+  const zr=e.target.closest(".zr[data-zone]");if(zr){if(!editing){if(ME.canEdit){setEditing(true)}else{toast("บัญชีนี้ดูได้อย่างเดียว");return}}const [L,z]=zr.dataset.zone.split("|");openZone(L,z);return}
+  const tg=e.target.closest("#tabs button[data-g]");if(tg){if(tg.dataset.g!==grp){flush();grp=tg.dataset.g;DATA=ALL[grp]=ALL[grp]||{};if(!DATA[ym])ym=null;$("grid").innerHTML="";render()}return}
+  const vm=e.target.closest("#view button[data-m]");if(vm){mode=vm.dataset.m;render();return}
+  const b=e.target.closest("button[data-b]");if(b){br=b.dataset.b;uwcBrSet(br);bzone="";$("grid").innerHTML="";render();return}
+  const bb=e.target.closest("#bShift button[data-v]");if(bb){brush=bb.dataset.v;press("#bShift button",bb);return}
+  const bz=e.target.closest("#bZone button[data-z]");if(bz){bzone=bz.dataset.z;press("#bZone button",bz);return}
+  const bl=e.target.closest("#bLead button[data-l]");if(bl){blead=bl.dataset.l;press("#bLead button",bl);return}
+  if(e.target.closest("#st")&&pending.length){flush();return}
+  if(e.target.closest("#dPrev")){if(selDay>1){selDay--;renderDay()}return}
+  if(e.target.closest("#dNext")){if(selDay<daysIn()){selDay++;renderDay()}return}
+  if(e.target.closest("#copyTxt")){copyAny(dayPlain(),"คัดลอกแล้ว วางในไลน์ได้เลย");return}
+  if(e.target.closest("#sumCopy")){copyAny(sumText(),"คัดลอกสรุปแล้ว");return}
+  const hd=e.target.closest("thead th[data-day]");if(hd&&grp==="na"&&!editing){selDay=+hd.dataset.day;mode="day";render();return}
+  if(e.target.closest("#addBtn")){$("addName").value="";$("addGuest").checked=true;$("addErr").textContent="";fillAddList();$("addDlg").classList.add("open");return}
+  if(e.target.closest("#copyBtn")){const prev=(DATA[addM(ym,-1)]||{})[br]||[];const list=((DATA[ym]=DATA[ym]||{})[br]=[]);
+    prev.forEach(r=>{list.push({n:r.n,guest:r.guest,d:{}});google.script.run.withFailureHandler(()=>toast("คัดลอกบางชื่อไม่สำเร็จ")).addPerson(PIN,grp,ym,br,r.n,r.guest)});render();return}
+  const td=e.target.closest("td[data-d]");if(td&&editing)paint(td)});
+$("prev").onclick=()=>{const ms=months(),i=ms.indexOf(ym);if(i>0){ym=ms[i-1];$("grid").innerHTML="";render()}};
+$("next").onclick=()=>{const ms=months(),i=ms.indexOf(ym);if(i<ms.length-1){ym=ms[i+1];$("grid").innerHTML="";render()}};
+window.addEventListener("beforeunload",()=>flush());
+function fullMsg(t,retry){$("grid").innerHTML='<div class="full">'+t+(retry?'<br><br><button class="ed" style="color:var(--brand);border-color:var(--brand);padding:8px 18px;font-size:15px" onclick="location.reload()">ลองใหม่</button>':'')+'</div>'}
+/* 18/12/69 (Note: ตารางเวรยังช้า) แสดงตารางที่จำไว้ในเครื่องทันทีก่อนเข้า LINE เสร็จ แล้วอัปเดตจากระบบเบื้องหลัง · ถ้ากำลังแก้อยู่ไม่วาดทับ */
+let ROS_C=null;try{ROS_C=JSON.parse(localStorage.getItem("ros_c")||"null");if(ROS_C&&(!ROS_C.d||Date.now()-ROS_C.t>14*864e5))ROS_C=null}catch(e){ROS_C=null}
+function rosApply(d,me,cached){
+  if(!cached&&(editing||pending.length||saving))return;
+  if(me){ME.canEdit=!!me.canEdit;ME.pt=!!me.pt;ME.ptEdit=!!me.ptEdit}
+  ALL=d||{};ALL.rn=ALL.rn||{};ALL.na=ALL.na||{};ALL.med=ALL.med||{};DATA=ALL[grp];
+  $("sumBtn").hidden=false;$("edBtn").hidden=!ME.canEdit||!!cached;$("ptTab").hidden=!ME.pt;
+  if(ME.pt&&localStorage.getItem("pt_open")==="1"&&!document.body.classList.contains("ptmode"))setTimeout(()=>ptOpen(),0);
+  $("roTag").hidden=ME.canEdit&&!cached;$("grid").innerHTML="";render();
+  let n=$("rosStale");if(cached){if(!n){n=document.createElement("div");n.id="rosStale";n.style.cssText="text-align:center;font-size:12px;color:#64748B;padding:4px";$("grid").before(n)}
+    const t=new Date(ROS_C.t);n.textContent="ข้อมูลเมื่อ "+t.getDate()+"/"+(t.getMonth()+1)+" "+String(t.getHours()).padStart(2,"0")+":"+String(t.getMinutes()).padStart(2,"0")+" น. · กำลังอัปเดต…"}else if(n)n.remove();
+}
+async function start(){
+  $("sysbar").innerHTML=uwcSysBar("roster");
+  let shown=false;
+  try{
+    if(!C.LIFF_ID||!C.API_URL)throw new Error("ยังไม่ได้ตั้งค่า");
+    if(ROS_C){try{rosApply(ROS_C.d,ROS_C.me,true);shown=true}catch(e){shown=false}}
+    await liff.init({liffId:C.LIFF_ID});
+    if(!liff.isLoggedIn()){
+      if(!liff.isInClient()&&uwcPhoneOutside())return uwcLineCard("ตารางเวร",C.LIFF_ID);
+      return liff.login({redirectUri:location.origin+location.pathname});
+    }
+    let sub="";try{sub=(liff.getDecodedIDToken()||{}).sub||""}catch(e){}
+    if(shown&&ROS_C.sub&&sub&&ROS_C.sub!==sub){shown=false;ME={canEdit:false};$("grid").innerHTML='<div class="msg">กำลังโหลดตารางเวร…</div>';const n=$("rosStale");if(n)n.remove()}
+    uwcTabsPaint();
+    try{if(/[?&]pt=1/.test(location.search))localStorage.setItem("pt_open","1")}catch(e){}
+    if(localStorage.getItem("pt_open")==="1"){$("ptTab").hidden=false;const go=()=>{if(typeof ptOpen==="function"){if(!document.body.classList.contains("ptmode"))ptOpen()}else setTimeout(go,30)};go()}
+    const t0=Date.now(),iv=setInterval(()=>{const m=document.querySelector("#grid .msg");if(m)m.textContent="กำลังโหลดตารางเวร… "+Math.round((Date.now()-t0)/1000)+" วิ";else clearInterval(iv)},1000);
+    google.script.run.withSuccessHandler(d=>{clearInterval(iv);rosApply(d,null,false)})
+      .withFailureHandler(e=>{clearInterval(iv);if(e&&e.code==="denied"){try{localStorage.removeItem("ros_c")}catch(x){}return fullMsg("🔒 บัญชีนี้ยังไม่มีสิทธิ์ดูตารางเวร<br>ให้แอดมินเพิ่มสิทธิ์ในระบบใดระบบหนึ่งก่อน")}
+        if(shown){const n=$("rosStale");if(n)n.textContent="⚠️ อัปเดตไม่สำเร็จ แสดงข้อมูลที่จำไว้ · ดึงลงเพื่อลองใหม่";return}fullMsg("⚠️ "+esc(e&&e.message||e),true)}).getRoster();
+  }catch(e){if(!shown)fullMsg("⚠️ "+esc(e.message||e),true)}
+}
+start();
+</script>
+<script>
+/* 🦵 ตารางกายภาพ (17/12/2569) · ข้อมูลอยู่แท็บ "กายภาพ" ในชีตตารางเวร (เดือนแรกดึงจากชีตเดิมของสาขาให้อัตโนมัติ)
+   ดูได้: นักกายภาพ (approved ในระบบกายภาพ) · แก้: หัวหน้ากายภาพ/แอดมิน · ติ๊ก ✓ ทำแล้ว: ทุกคนที่ดูได้ */
+var PT={}, PTS={}, ptBr=localStorage.getItem("pt_br")||"พระราม 3", ptDate=null, ptWho=localStorage.getItem("pt_who")||"*", ptQ="", ptSum=false, ptEd=null, PTC={}, ptSumMode=localStorage.getItem("pt_summ")||"pat", PTR={}, ptView=localStorage.getItem("pt_view")||"d";
+const PT_SLOTS=["09.00","09.30","10.00","10.30","11.00","11.30","12.00","13.00","13.30","14.00","14.30","15.00","15.30","16.00","16.30"];
+const PT_LEAVE=["ลาป่วย","ลากิจ","ลาพักร้อน","ลานักขัตร"];
+function ptIso(d){return d.getUTCFullYear()+"-"+String(d.getUTCMonth()+1).padStart(2,"0")+"-"+String(d.getUTCDate()).padStart(2,"0")}
+function ptD(s){const [y,m,d]=s.split("-").map(Number);return new Date(Date.UTC(y,m-1,d))}
+function ptAdd(s,k){const d=ptD(s);d.setUTCDate(d.getUTCDate()+k);return ptIso(d)}
+function ptToday(){return ptIso(new Date(Date.now()+7*3600e3))}
+function ptWeek(s){const d=ptD(s),w=(d.getUTCDay()+6)%7,mon=ptAdd(s,-w);return [0,1,2,3,4,5,6].map(i=>ptAdd(mon,i))}
+function ptOpen(){document.body.classList.add("ptmode");$("ptv").hidden=false;document.querySelectorAll("#tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.g==="pt"));
+  $("title").textContent="ตารางกายภาพ";try{localStorage.setItem("pt_open","1")}catch(e){}if(!ptDate)ptDate=ptToday();ptLoad()}
+function ptClose(){document.body.classList.remove("ptmode");$("ptv").hidden=true;try{localStorage.setItem("pt_open","0")}catch(e){}}
+document.getElementById("tabs").addEventListener("click",e=>{const b=e.target.closest("button[data-g]");if(!b)return;
+  if(b.dataset.g==="pt"){e.stopPropagation();ptOpen();return}
+  if(document.body.classList.contains("ptmode")){ptClose();render()}},true);
+/* เปิดเร็ว (17/12/2569 Note): จำข้อมูลล่าสุดในเครื่อง แสดงทันที แล้วโหลดใหม่เบื้องหลัง · โหลดหลายเดือนพร้อมกัน */
+function ptCacheSave(){try{const br=ptBr,o={t:Date.now(),M:{},S:PTS[br],C:PTC[br],R:PTR[br],e:!!ME.ptEdit};Object.keys(PT).forEach(k=>{if(k.indexOf(br+"|")===0)o.M[k]=PT[k]});
+  const ks=Object.keys(o.M).sort().reverse();ks.slice(3).forEach(k=>delete o.M[k]);localStorage.setItem("pt_c_"+br,JSON.stringify(o))}catch(e){try{localStorage.removeItem("pt_c_"+ptBr)}catch(e2){}}}
+function ptCacheLoad(br){try{const o=JSON.parse(localStorage.getItem("pt_c_"+br)||"null");if(!o||Date.now()-o.t>3*864e5)return false;let n=0;
+  Object.keys(o.M).forEach(k=>{if(!PT[k]){PT[k]=o.M[k];n++}});if(o.S&&!PTS[br])PTS[br]=o.S;if(o.C&&!PTC[br])PTC[br]=o.C;if(o.R&&!PTR[br]){PTR[br]=o.R;PTR["_m"+br]=null}if(!("ptEdit" in ME))ME.ptEdit=o.e;return n>0}catch(e){return false}}
+function ptBusy(){return !!(document.querySelector(".ptw td.ed")||document.querySelector(".ptshare")||$("ptSheet").classList.contains("open"))}
+let ptLoading=0;
+async function ptLoad(force){
+  const yms=[...new Set(ptWeek(ptDate).concat([ptDate,ptPrevYm(ptDate)+"-01"]).map(x=>x.slice(0,7)))];
+  let need=yms.filter(m=>force||!PT[ptBr+"|"+m]),fresh=need.slice();
+  if(need.length&&!force&&ptCacheLoad(ptBr)){need=yms.filter(m=>!PT[ptBr+"|"+m]);if(!need.length){ptRender();ptNote("🔄 กำลังอัปเดต…")}}
+  if(need.length&&!Object.keys(PT).some(k=>k.indexOf(ptBr+"|")===0))$("ptv").innerHTML='<div class="ptempty">กำลังโหลดตารางกายภาพ… (ครั้งแรกของเดือนจะดึงจากชีตเดิม อาจนานสักครู่)</div>';
+  if(!fresh.length)return ptRender();
+  const my=++ptLoading,br=ptBr;
+  try{const R=await Promise.all(fresh.map(m=>api("rosterPt",{ym:m,br})));if(my!==ptLoading||br!==ptBr)return;
+    R.forEach((j,i)=>{PT[br+"|"+fresh[i]]=j.list||[];if(j.staff)PTS[br]=j.staff;if(j.course)PTC[br]=j.course;if(j.rounds){PTR[br]=j.rounds;PTR["_m"+br]=null}ME.ptEdit=!!j.canEdit;if(j.imported)toast("ดึงจากชีตเดิมแล้ว "+j.imported+" รายการ")});
+    ptCacheSave()}
+  catch(e){if(my!==ptLoading)return;if(!need.length){ptNote("⚠️ อัปเดตไม่สำเร็จ แสดงข้อมูลล่าสุดในเครื่อง",1);return}
+    $("ptv").innerHTML='<div class="ptempty">⚠️ '+esc(e.message||e)+'<br><button onclick="ptLoad(true)" style="margin-top:10px">ลองใหม่</button></div>';return}
+  if(ptBusy()){const w=setInterval(()=>{if(!ptBusy()){clearInterval(w);ptRender()}},800)}else ptRender()}
+function ptNote(t,keep){let n=$("ptNote");if(!n){n=document.createElement("div");n.id="ptNote";n.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:14px;background:#0e6b62;color:#fff;border-radius:16px;padding:5px 12px;font-size:12px;z-index:15;opacity:.92";document.body.appendChild(n)}
+  n.textContent=t;n.hidden=false;clearTimeout(n._t);n._t=setTimeout(()=>{n.hidden=true},keep?5000:2500)}
+function ptAll(){let a=[];Object.keys(PT).forEach(k=>{if(k.indexOf(ptBr+"|")===0)a=a.concat(PT[k])});return a}
+function ptX(x){return !!(x.e||x.m>20)}
+/* Standard 20′ แถม 12 ครั้ง/รอบบิล (นับ 1–สิ้นเดือน): นับคิว/สำรองที่ไม่ใช่ Extra ที่ติ๊กทำแล้ว */
+function ptPrevYm(d){const y=+d.slice(0,4),m=+d.slice(5,7);return m===1?(y-1)+"-12":y+"-"+String(m-1).padStart(2,"0")}
+/* รอบบิลรายคนจาก apartmentery (วันตัดรอบ) · จับคู่ชื่อในตาราง กับ ชื่อจริง (+ นามสกุลขึ้นต้นด้วยคำที่ 2 ถ้ามี) · ไม่เจอ/ซ้ำ = นับตามเดือน */
+function ptRoundDay(n){const br=ptBr,mk="_m"+br;let M=PTR[mk];if(!M)M=PTR[mk]={};const k=uwcNm(n);if(k in M)return M[k];
+  const t=String(n||"").trim().split(/\s+/),f=uwcNm(t[0]),l=t[1]?uwcNm(t[1]):"";
+  let c=(PTR[br]||[]).filter(r=>uwcNm(r[0])===f);if(l)c=c.filter(r=>uwcNm(r[1]).indexOf(l)===0);
+  return M[k]=c.length===1?{day:c[0][2],room:c[0][3]}:null}
+function ptYmd(y,m,d){const L=new Date(Date.UTC(y,m,0)).getUTCDate();return y+"-"+String(m).padStart(2,"0")+"-"+String(Math.min(d,L)).padStart(2,"0")}
+function ptRound(n,d){const y=+d.slice(0,4),m=+d.slice(5,7),r=ptRoundDay(n);
+  if(!r)return {s:d.slice(0,7)+"-01",e:ptYmd(y,m,31),cal:true};
+  let s=ptYmd(y,m,r.day);if(d<s)s=m===1?ptYmd(y-1,12,r.day):ptYmd(y,m-1,r.day);
+  const sy=+s.slice(0,4),sm=+s.slice(5,7),n2=sm===12?ptYmd(sy+1,1,r.day):ptYmd(sy,sm+1,r.day);
+  return {s,e:ptAdd(n2,-1),day:r.day,room:r.room}}
+/* Standard 20′ แถม 12 ครั้ง/รอบบิล: นับคิว/สำรองที่ไม่ใช่ Extra ที่ติ๊กทำแล้ว ในรอบบิลของคนนั้นที่มีวัน d */
+function ptStdCnt(d,skipId){const o={},R={};ptAll().forEach(x=>{if(x.id===skipId||(x.s!=="คิว"&&x.s!=="สำรอง")||x.x!=="ทำแล้ว"||ptX(x))return;const k=uwcNm(x.n),r=R[k]=R[k]||ptRound(x.n,d);if(x.d>=r.s&&x.d<=r.e)o[k]=(o[k]||0)+1});return o}
+function ptRoundTxt(n,d){const r=ptRound(n,d);if(r.cal)return "นับตามเดือน (ไม่พบรอบบิลใน apartmentery)";return "รอบบิล "+ptDow(r.s)+" – "+ptDow(r.e)+(r.room?" · ห้อง "+r.room:"")}
+function ptStdTag(x,S){if(x.s==="กลุ่ม"||x.s==="ลา"||ptX(x))return "";const c=S[uwcNm(x.n)]||0;return c>=12?'<b class="pt12" title="Standard ครบ 12 ครั้งแล้วเดือนนี้">'+c+'/12</b>':""}
+function ptBadge(x){if(x.s==="กลุ่ม"||x.s==="ลา")return "";return (x.k==="OT"?'<span class="bdg ot">OT</span>':"")+(x.m==60?'<span class="bdg x60">1 ชม.</span>':x.m==30?'<span class="bdg x30">30′</span>':ptX(x)?'<span class="bdg x30">Ex 20′</span>':"")}
+function ptRow(x,showP,showD){
+  const cls=x.s==="กลุ่ม"?"grp":x.s==="สำรอง"?"sb":x.s==="ลา"?"lv":"",no=x.x==="งด"?" no":"";
+  const sub=[showD?ptDow(x.d):"",showP?x.p+ptFP(x.p):""].filter(Boolean).join(" · ");
+  if(x.s==="ลา")return '<div class="ptr lv" data-id="'+x.id+'"><span class="tm">🏖️</span><span class="nm">'+esc(x.p)+' <small>'+esc(x.n)+(showD?" · "+ptDow(x.d):"")+'</small></span></div>';
+  const ck=x.s==="กลุ่ม"?"":'<button class="ck'+(x.x==="ทำแล้ว"?" y":x.x==="งด"?" n":"")+'" data-ck="'+x.id+'">'+(x.x==="ทำแล้ว"?"✓":x.x==="งด"?"งด":"")+'</button>';
+  return '<div class="ptr '+cls+no+'" data-id="'+x.id+'"><span class="tm">'+(x.s==="สำรอง"?"🔄":esc(x.t))+'</span><span class="nm">'+(x.s==="กลุ่ม"?"👥 ":"")+esc(x.n)+ptStdTag(x,ptStdCnt(x.d))+(sub?'<small>'+esc(sub)+'</small>':"")+'</span>'+ptBadge(x)+ck+'</div>'}
+function ptFP(p){const v=(PTS[ptBr]||{})[p];return v?" ("+v+")":""}
+function ptDow(s){const d=ptD(s);return DOWL[d.getUTCDay()]+" "+d.getUTCDate()+" "+TH[d.getUTCMonth()]}
+function ptRender(){
+  const all=ptAll(),wk=ptWeek(ptDate),td=ptToday(),ed=ME.ptEdit;
+  let h='<div class="ptbar"><select id="ptBr">'+BR_ORDER.map(b=>'<option'+(b===ptBr?" selected":"")+'>'+esc(b)+'</option>').join("")+'</select><input id="ptQ" type="search" placeholder="🔍 ค้นชื่อคนไข้" value="'+esc(ptQ)+'">'+
+    '<button id="ptSumB" class="'+(ptSum?"pri":"")+'">📊</button>'+(ed?'<button class="pri" id="ptAddB">＋</button>':'')+'</div>';
+  if(ptQ.trim()){const q=uwcNm(ptQ),L=all.filter(x=>x.s!=="ลา"&&uwcNm(x.n).indexOf(q)>=0).sort((a,b)=>(a.d+a.t).localeCompare(b.d+b.t));
+    const done=L.filter(x=>x.x==="ทำแล้ว").length,ex=L.filter(ptX).length;
+    const nms=[...new Set(L.map(x=>x.n))].slice(0,4);
+    h+=nms.map(n=>'<div class="ptbar"><button class="pri" style="flex:1" data-share="'+esc(n)+'">📤 ส่งตารางสัปดาห์นี้ให้ญาติ · '+esc(n)+'</button></div>').join("");
+    h+='<div class="pth">พบ '+L.length+' คิว (เดือนที่โหลดไว้) · ทำแล้ว '+done+(ex?' · Extra '+ex:'')+'</div>'+(L.length?L.map(x=>ptRow(x,true,true)).join(""):'<div class="ptempty">ไม่พบชื่อนี้</div>');
+    $("ptv").innerHTML=h;ptBind();return}
+  h+='<div class="ptvw" id="ptVw">'+[["d","วันนี้"],["w","สัปดาห์"],["m","เดือน"]].map(v=>'<button data-vw="'+v[0]+'" class="'+(ptView===v[0]&&!ptSum?"on":"")+'">'+v[1]+'</button>').join("")+'</div>';
+  if(!ptSum&&ptView==="w"){$("ptv").innerHTML=h+ptWeekView(all);ptBind();ptBindW();return}
+  if(!ptSum&&ptView==="m"){$("ptv").innerHTML=h+ptMonthView(all);ptBind();ptBindW();return}
+  h+='<div class="ptdays"><button class="wk" id="ptPrevW">‹</button>'+wk.map(d=>{const x=ptD(d);return '<button data-day="'+d+'" class="'+(d===ptDate?"on ":"")+(d===td?"td":"")+'">'+DOW[x.getUTCDay()]+'<b>'+x.getUTCDate()+'</b></button>'}).join("")+'<button class="wk" id="ptNextW">›</button></div>';
+  if(ptSum){$("ptv").innerHTML=h+ptSummary(all);ptBind();return}
+  {const A=ptCourseAlerts();if(A.low.length||A.out.length)h+='<div class="ptalert" id="ptCAl">⚠️ คอร์ส Extra '+(A.low.length?'ใกล้หมด '+A.low.length+' คน':'')+(A.low.length&&A.out.length?' · ':'')+(A.out.length?'หมดแล้ว '+A.out.length+' คน':'')+' · แตะเพื่อดู</div>'}
+  const day=all.filter(x=>x.d===ptDate),ppl=[...new Set(day.filter(x=>x.s!=="ลา").map(x=>x.p))];
+  if(ptWho&&ptWho!=="*"&&ppl.indexOf(ptWho)<0&&ppl.length&&!day.some(x=>x.p===ptWho))ppl.push(ptWho);
+  const who=ptWho&&(ptWho==="*"||ppl.indexOf(ptWho)>=0)?ptWho:"*";
+  h+='<div class="ptchips"><button data-who="*" class="'+(who==="*"?"on":"")+'">ทุกคน</button>'+ppl.map(p=>'<button data-who="'+esc(p)+'" class="'+(who===p?"on":"")+'">'+esc(p+ptFP(p))+'</button>').join("")+'</div>';
+  const lv=day.filter(x=>x.s==="ลา");if(lv.length&&who!=="*")h+=lv.map(x=>ptRow(x)).join("");
+  const mine=day.filter(x=>x.s!=="ลา"&&(who==="*"||x.p===who)),q=mine.filter(x=>x.s!=="สำรอง").sort((a,b)=>(a.t+a.p).localeCompare(b.t+b.p)),sb=mine.filter(x=>x.s==="สำรอง");
+  if(ed)h+='<div class="ptbar"><button style="flex:1" id="ptCopyB">📋 คัดลอกสัปดาห์ก่อน มาลงสัปดาห์นี้</button></div>';
+  if(day.length&&who==="*"){h+=ptGrid(day);h+='<div class="pth" style="text-align:center;margin-top:12px">แต่ละคอลัมน์ = นักกายภาพ 1 คน · แตะชื่อคนไข้เมื่อทำเสร็จ'+(ed?' · หัวหน้าแตะค้างหรือแตะชื่อที่ทำแล้วเพื่อแก้':'')+' · แตะชื่อนักกายภาพด้านบนเพื่อดูเฉพาะคนนั้น</div>';$("ptv").innerHTML=h;ptBind();return}
+  if(!day.length)h+='<div class="ptempty">'+(PT_has(ptDate)?"ไม่มีคิววันนี้":"ยังไม่มีตารางกายภาพของ "+esc(ptBr))+'</div>';
+  else{const pq=q.filter(x=>x.s==="คิว"),dn=pq.filter(x=>x.x==="ทำแล้ว").length;
+    h+='<div class="pth">'+(who==="*"?"ทุกคน":esc(who))+' · '+pq.length+' คิว · ทำแล้ว '+dn+'</div>'+q.map(x=>ptRow(x,who==="*")).join("");
+    if(sb.length)h+='<div class="pth sb">🔄 สำรอง ไว้ทำชดเชย (เมื่อคนในคิวไม่ทำ) · ทำแล้วกด ✓</div>'+sb.map(x=>ptRow(x,who==="*")).join("")}
+  h+='<div class="pth" style="text-align:center;margin-top:14px">'+(ed?"แตะชื่อเพื่อแก้ (หัวหน้ากายภาพ) · ":"")+'แตะวงกลมเมื่อทำเสร็จ</div>';
+  $("ptv").innerHTML=h;ptBind()}
+
+/* มุม "ทุกคน" = ตารางช่องใครช่องมัน เหมือนชีตเดิม (17/12/2569 หัวหน้ากายภาพขอ): คอลัมน์ = นักกายภาพ แถว = เวลา */
+function ptGrid(day){
+  const ppl=[];day.forEach(x=>{if(x.s!=="ลา"&&ppl.indexOf(x.p)<0)ppl.push(x.p)});
+  const lv={};day.filter(x=>x.s==="ลา").forEach(x=>{lv[x.p]=x.n;if(ppl.indexOf(x.p)<0)ppl.push(x.p)});
+  const q=day.filter(x=>x.s==="คิว"||x.s==="กลุ่ม"),times=[...new Set(q.map(x=>x.t))].sort(),sb=day.filter(x=>x.s==="สำรอง");
+  const S12=day.length?ptStdCnt(day[0].d):{},nk=x=>uwcNm(x.n),qs=day.filter(x=>x.s==="คิว").sort((a,b)=>a.t.localeCompare(b.t)),cnt={};qs.forEach(x=>{(cnt[nk(x)]=cnt[nk(x)]||[]).push(x.id)});
+  const sub=x=>{const a=x.s==="คิว"&&cnt[nk(x)];return a&&a.length>1?'<sub class="ptn">'+(a.indexOf(x.id)+1)+'/'+a.length+'</sub>':''};
+  const cell=L=>L.length?L.map(x=>{if(x.s==="กลุ่ม")return '<span class="c2 g" data-g2="'+x.id+'">👥 '+esc(x.n)+'</span>';
+    const tag=(x.k==="OT"?"OT ":"")+(x.m==60?"1 ชม.":x.m==30?"30′":ptX(x)?"Ex20′":"");
+    return '<span class="c2'+(x.k==="OT"?" ot":"")+(x.x==="ทำแล้ว"?" y":x.x==="งด"?" no":"")+'" data-c2="'+x.id+'">'+esc(x.n)+sub(x)+ptStdTag(x,S12)+(tag?'<i>'+tag+'</i>':'')+'</span>'}).join(""):'<span class="c2 e">·</span>';
+  let h='<div class="ptg"><table><thead><tr><th style="width:44px"></th>'+ppl.map(p=>'<th class="'+(lv[p]?"lv":"")+'">'+esc(p+ptFP(p))+(lv[p]?'<small>'+esc(lv[p])+'</small>':'')+'</th>').join("")+'</tr></thead><tbody>';
+  const T=ME.ptEdit?[...new Set(times.concat(PT_SLOTS))].sort():times;
+  T.forEach(t=>{h+='<tr><td class="tm">'+esc(t)+'</td>'+ppl.map(p=>{const L=q.filter(x=>x.t===t&&x.p===p);return '<td'+(L.length?'':' data-new="'+esc(p)+'|'+esc(t)+'"')+'>'+cell(L)+'</td>'}).join("")+'</tr>'});
+  if(sb.length){const n=Math.max(...ppl.map(p=>sb.filter(x=>x.p===p).length));
+    h+='<tr class="sbh"><td colspan="'+(ppl.length+1)+'">🔄 สำรอง ไว้ทำชดเชย (เมื่อคนในคิวไม่ทำ)</td></tr>';
+    for(let i=0;i<n;i++)h+='<tr class="sb"><td class="tm"></td>'+ppl.map(p=>{const x=sb.filter(y=>y.p===p)[i];return '<td>'+(x?cell([x]):'')+'</td>'}).join("")+'</tr>'}
+  return h+'</tbody></table></div>'}
+
+/* 📅 แท็บ สัปดาห์ / เดือน (17/12/2569 Note: "มีแท็บให้เลือก สัปดาห์นี้ เดือนนี้", หน้าเดือนเหมือนตารางเวรพยาบาล) */
+const PT_PC=["#0ea5e9","#a855f7","#f97316","#ec4899","#10b981","#eab308","#64748b"];
+function ptPhyAll(){const S=PTS[ptBr]||{},a=Object.keys(S).filter(p=>S[p]==="f").concat(Object.keys(S).filter(p=>S[p]!=="f"));ptAll().forEach(x=>{if(x.s!=="ลา"&&a.indexOf(x.p)<0)a.push(x.p)});return a}
+function ptPC(p){const i=ptPhyAll().indexOf(p);return PT_PC[(i<0?6:i)%PT_PC.length]}
+function ptSp(x,short){if(x.s==="กลุ่ม")return '<span class="wg" data-wi="'+x.id+'">👥'+(short?"":" "+esc(x.n))+'</span>';
+  const tag=x.m==60?"1ชม.":x.m==30?"30′":ptX(x)?"Ex20":"";
+  return '<span data-wi="'+x.id+'" class="'+(ptX(x)?"wx ":"")+(x.x==="ทำแล้ว"?"wy":x.x==="งด"?"wno":"")+'">'+(short?esc(x.t||"สำรอง")+'<em style="background:'+ptPC(x.p)+'">'+esc(x.p)+'</em>':esc(x.n)+(tag?'<i>'+tag+'</i>':'')+(x.x==="ทำแล้ว"?" ✓":""))+'</span>'}
+function ptWeekView(all){const wk=ptWeek(ptDate),td=ptToday(),ed=ME.ptEdit,W=all.filter(x=>wk.indexOf(x.d)>=0);
+  const used=[...new Set(W.filter(x=>x.s!=="ลา").map(x=>x.p))],fts=ed?Object.keys(PTS[ptBr]||{}).filter(p=>(PTS[ptBr]||{})[p]==="f"):[];
+  const cols=[];wk.forEach(d=>{const lv={};W.filter(x=>x.d===d&&x.s==="ลา").forEach(x=>lv[x.p]=x.n);
+    let ps=[...new Set(W.filter(x=>x.d===d&&x.s!=="ลา").map(x=>x.p))];if(!ps.length)ps=used.length?used.slice():fts.slice();if(!ps.length&&ed)ps=fts.length?fts:ptPhyAll().slice(0,2);
+    ps=ptPhyAll().filter(p=>ps.indexOf(p)>=0).concat(ps.filter(p=>ptPhyAll().indexOf(p)<0));
+    Object.keys(lv).forEach(p=>{if(ps.indexOf(p)<0)ps.push(p)});if(!ps.length)ps=["-"];cols.push({d,ps,lv})});
+  const times=[...new Set(W.filter(x=>x.s==="คิว"||x.s==="กลุ่ม").map(x=>x.t).concat(ed?PT_SLOTS:[]))].filter(Boolean).sort();
+  let h='<div class="ptnav"><button id="ptWP">‹</button><b>สัปดาห์ '+esc(ptWeekTitle())+'</b><button id="ptWN">›</button></div>';
+  if(ed)h+='<div class="ptbar"><button style="flex:1" id="ptCopyB">📋 คัดลอกสัปดาห์ก่อน มาลงสัปดาห์นี้</button></div>';
+  h+='<div class="ptw"><table><thead><tr><th class="tm" rowspan="2">เวลา</th>'+cols.map(c=>{const x=ptD(c.d);return '<th colspan="'+c.ps.length+'" class="'+(c.d===td?"tdy":"")+'">'+DOW[x.getUTCDay()]+' '+x.getUTCDate()+'</th>'}).join("")+'</tr><tr>'+
+    cols.map(c=>c.ps.map(p=>'<th class="'+(c.lv[p]?"lv":"")+'">'+esc(p)+(c.lv[p]?'<small>'+esc(c.lv[p])+'</small>':'')+'</th>').join("")).join("")+'</tr></thead><tbody>';
+  times.forEach(t=>{if(t==="12.00"&&!W.some(x=>x.t==="12.00")){h+='<tr class="lun"><td class="tm" style="font-size:10px;font-weight:400">พัก</td>'+cols.map(c=>c.ps.map(()=>'<td></td>').join("")).join("")+'</tr>';return}
+    h+='<tr><td class="tm">'+esc(t)+'</td>'+cols.map(c=>c.ps.map(p=>{const L=W.filter(x=>x.d===c.d&&x.p===p&&x.t===t&&(x.s==="คิว"||x.s==="กลุ่ม"));
+      return '<td class="wc'+(L.length?'':' we')+'" data-wc="'+c.d+'|'+esc(p)+'|'+t+'">'+L.map(x=>ptSp(x)).join("")+'</td>'}).join("")).join("")+'</tr>'});
+  const sbn=Math.max(0,...cols.map(c=>Math.max(0,...c.ps.map(p=>W.filter(x=>x.d===c.d&&x.p===p&&x.s==="สำรอง").length))));
+  for(let i=0;i<sbn+(ed?1:0);i++)h+='<tr class="sbr"><td class="tm">'+(i?'':'สำรอง')+'</td>'+cols.map(c=>c.ps.map(p=>{const x=W.filter(y=>y.d===c.d&&y.p===p&&y.s==="สำรอง")[i];
+    return '<td class="wc'+(x?'':' we')+'" data-wc="'+c.d+'|'+esc(p)+'|"'+'>'+(x?ptSp(x):'')+'</td>'}).join("")).join("")+'</tr>';
+  return h+'</tbody></table></div><div class="ptwh">'+(ed?'แตะช่องว่างแล้วพิมพ์ชื่อ · Enter = บันทึกแล้วลงช่องล่าง · Tab = ไปขวา · Esc = ยกเลิก · แตะชื่อเพื่อแก้/ติ๊ก':'แตะชื่อเมื่อทำเสร็จ')+'</div>'}
+function ptMonthView(all){const ym=ptDate.slice(0,7),[y,mo]=ym.split("-").map(Number),nd=new Date(Date.UTC(y,mo,0)).getUTCDate(),td=ptToday(),ed=ME.ptEdit;
+  const M=all.filter(x=>x.d.slice(0,7)===ym),ds=[];for(let i=1;i<=nd;i++)ds.push(ym+"-"+String(i).padStart(2,"0"));
+  const pk={};M.filter(x=>x.s==="คิว"||x.s==="สำรอง").forEach(x=>{const k=uwcNm(x.n);if(!pk[k])pk[k]=x.n});
+  const pats=Object.keys(pk).sort((a,b)=>pk[a].localeCompare(pk[b],"th"));
+  const ref=td.slice(0,7)===ym?td:ds[nd-1],S=ptStdCnt(ref);
+  let h='<div class="ptnav"><button id="ptMP">‹</button><b>'+TH[mo-1]+' '+(y+543)+'</b><button id="ptMN">›</button></div>';
+  h+='<div class="ptw ptm"><table><thead><tr><th class="nm">คนไข้</th><th class="sm">Std<br>/12</th><th class="sm">Extra<br>เหลือ</th>'+ds.map(d=>{const x=ptD(d),w=x.getUTCDay();return '<th class="'+(d===td?"tdy":w===0||w===6?"we":"")+'">'+DOW[w]+'<br>'+x.getUTCDate()+'</th>'}).join("")+'</tr></thead><tbody>';
+  const lv=M.filter(x=>x.s==="ลา");
+  h+='<tr class="lvr"><td class="nm" style="background:#fdf2f2">🏖 ลา</td><td class="sm"></td><td class="sm"></td>'+ds.map(d=>'<td>'+lv.filter(x=>x.d===d).map(x=>'<div data-wi="'+x.id+'">'+esc(x.p)+'</div>').join("")+'</td>').join("")+'</tr>';
+  const G=M.filter(x=>x.s==="กลุ่ม");if(G.length)h+='<tr><td class="nm">👥 กิจกรรมกลุ่ม</td><td class="sm"></td><td class="sm"></td>'+ds.map(d=>{const L=G.filter(x=>x.d===d);return '<td class="wc">'+(L.length?'<span class="wg">'+L.length+'</span>':'')+'</td>'}).join("")+'</tr>';
+  pats.forEach(k=>{const n=pk[k],c=ptCourseOf(n),sc=S[k]||0,L=M.filter(x=>(x.s==="คิว"||x.s==="สำรอง")&&uwcNm(x.n)===k);
+    h+='<tr><td class="nm" data-pq="'+esc(n)+'">'+esc(n)+'</td><td class="sm">'+(sc>=12?'<b class="pt12">'+sc+'/12</b>':sc)+'</td><td class="sm">'+(c?(c.left<=PT_LOW?'⚠️ ':'')+ptHM(c.left):'')+'</td>'+
+    ds.map(d=>{const D=L.filter(x=>x.d===d).sort((a,b)=>(a.t||"99").localeCompare(b.t||"99"));return '<td class="wc'+(D.length?'':' we')+'" data-mc="'+d+'|'+esc(n)+'">'+D.map(x=>ptSp(x,1)).join("")+'</td>'}).join("")+'</tr>'});
+  if(!pats.length)h+='<tr><td class="nm">-</td><td colspan="'+(nd+2)+'" style="color:var(--muted)">ยังไม่มีคิวเดือนนี้'+(ed?' · กด ＋ ด้านบนเพื่อเพิ่ม':'')+'</td></tr>';
+  h+='</tbody></table></div><div class="ptleg" style="padding:6px 12px;font-size:12px;display:flex;gap:10px;flex-wrap:wrap">'+ptPhyAll().map(p=>'<span><em style="display:inline-block;width:11px;height:11px;border-radius:3px;background:'+ptPC(p)+';vertical-align:-1px"></em> '+esc(p)+'</span>').join("")+
+    '<span style="background:#dcfce7;padding:0 4px;border-radius:4px">ทำแล้ว</span><span style="background:#ffedd5;padding:0 4px;border-radius:4px">Extra</span></div>';
+  return h+'<div class="ptwh">'+(ed?'แตะช่องว่างเพื่อใส่ (เลือก 🔁 ซ้ำทุกสัปดาห์ได้) · แตะเวลาเพื่อแก้ · แตะชื่อคนไข้เพื่อดูทั้งเดือน':'แตะเวลาเมื่อทำเสร็จ')+'</div>'}
+function ptBindW(){const v=$("ptv");
+  const sc=v.querySelector(".ptw"),th=sc&&sc.querySelector("thead th.tdy");if(sc&&th&&!sc._s){sc._s=1;const tm=sc.querySelector("thead .tm,thead .nm");sc.scrollLeft=Math.max(0,th.offsetLeft-(tm?tm.offsetWidth:0)-4)}
+  const nav=(id,f)=>{if($(id))$(id).onclick=f};
+  nav("ptWP",()=>{ptDate=ptAdd(ptDate,-7);ptLoad()});nav("ptWN",()=>{ptDate=ptAdd(ptDate,7);ptLoad()});
+  const mm=k=>{const y=+ptDate.slice(0,4),m=+ptDate.slice(5,7)+k,d=new Date(Date.UTC(y,m-1,1));ptDate=ptIso(d);ptLoad()};nav("ptMP",()=>mm(-1));nav("ptMN",()=>mm(1));
+  v.querySelectorAll("[data-wi]").forEach(sp=>sp.onclick=e=>{e.stopPropagation();const x=ptFind(sp.dataset.wi);if(!x)return;
+    if(ME.ptEdit&&(x.x||x.s==="กลุ่ม"||x.s==="ลา"||sp.closest(".ptm")))return ptEdit(x);if(x.s==="ลา")return;ptDone(x.id)});
+  if(!ME.ptEdit)return;
+  v.querySelectorAll("td[data-mc]").forEach(c=>c.onclick=()=>{const [d,n]=c.dataset.mc.split("|");const prev=ptAll().filter(x=>uwcNm(x.n)===uwcNm(n)&&x.s==="คิว").sort((a,b)=>b.d.localeCompare(a.d))[0]||{};
+    ptEdit(null,{d,n,t:prev.t||"",p:prev.p||"",m:prev.m||20,e:!!prev.e,k:prev.k||"PT",_rep:1})});
+  v.querySelectorAll("td[data-wc]").forEach(c=>c.onclick=e=>{if(e.target.closest("[data-wi]")||c.classList.contains("ed"))return;ptCellEd(c)})}
+/* พิมพ์ในช่องแบบ Excel */
+function ptCellEd(c){const [d,p,t]=c.dataset.wc.split("|");
+  ptPick(ptDow(d)+(t?" · "+t:" · สำรอง")+" · "+p,async n=>{const grp=/กิจกรรมกลุ่ม/.test(n);const last=ptAll().filter(x=>uwcNm(x.n)===uwcNm(n)&&x.s==="คิว").sort((a,b)=>b.d.localeCompare(a.d))[0]||{};
+    const f={id:"",d,br:ptBr,p,t:t||"",n,k:last.k||"PT",m:grp?20:(last.m||20),e:grp?false:!!last.e,s:grp?"กลุ่ม":t?"คิว":"สำรอง",x:""};
+    const dup=ptAll().some(x=>x.d===d&&(x.s==="คิว"||x.s==="สำรอง")&&uwcNm(x.n)===uwcNm(n));
+    const tmp=Object.assign({},f,{id:"tmp"+Date.now()});ptPut(tmp);c.classList.remove("we");c.innerHTML=ptSp(tmp);
+    if(dup)toast("⚠️ "+n+" มีในวันนี้แล้ว (ใส่ซ้ำให้แล้ว ลบได้ถ้าผิด)");
+    try{const j=await api("rosterPtSave",{f});Object.keys(PT).forEach(m=>{PT[m]=PT[m].filter(x=>x.id!==tmp.id)});ptPut(j.item);if(!ptBusy())ptRender()}
+    catch(e){Object.keys(PT).forEach(m=>{PT[m]=PT[m].filter(x=>x.id!==tmp.id)});ptRender();toast("⚠️ "+(e.message||e))}})}
+/* เลือกคนไข้จากรายชื่อ (17/12/2569 Note: พิมพ์แล้วชื่อผิด → ให้เลือก กรองโซนได้) · รายชื่อ = คนไข้ในตารางกายภาพ + ผู้พักใน apartmentery (แท็บ กายภาพ_รอบบิล) พร้อมห้อง */
+function ptZone(room){room=String(room||"").trim();let m=room.match(/^VIP/i);if(m)return "VIP";m=room.match(/^([A-Za-z]+)-(\d)/);if(m)return m[1].toUpperCase()+"-"+m[2];m=room.match(/^([A-Za-z]+)\d/);if(m)return m[1].toUpperCase();return room?room:""}
+/* รายชื่อคนไข้ = ทะเบียนกลางบนเว็บ (Active ของสาขานี้, 17/12/2569 Note: "เอามาจากรายชื่อระบบบนเวบ เพราะมีรายชื่อจริง") · ถ้ายังไม่มีในเครื่อง ใช้รายชื่อรอบบิล apartmentery แทน */
+const PT_PFX=/^(คุณ|นางสาว|นาง|นาย|น\.ส\.|ด\.ญ\.|ด\.ช\.|Mrs?\.?|Ms\.?|Miss|พระ|พ\.ต\.อ\.|พล\.[^ ]*)\s*/i;
+function ptZoneReg(z){z=String(z||"").trim();let m=z.match(/^Floor\s*(\d+)(?:-(.+))?$/i);if(m)return "ชั้น "+m[1]+(m[2]?" "+m[2]:"");m=z.match(/^Zone\s*(.+)$/i);if(m)return "โซน "+m[1];return z}
+function ptRegRows(br){const c=window.UWC_CORE,b=window.uwcBr?uwcBr(br):"";if(!c||!b||!c.patients)return null;
+  const L=c.patients.filter(p=>p.br===b&&!/TEST/i.test(p.app||""));if(!L.length)return null;
+  return L.map(p=>{const t=String(p.app||p.name||"").replace(/\u200b/g,"").replace(PT_PFX,"").trim().split(/\s+/);return [t[0]||"",t.slice(1).join(" "),"",String(p.room||"").trim(),ptZoneReg(p.zone)]})}
+function ptPatList(){const br=ptBr,REG=ptRegRows(br),R=REG||(PTR[br]||[]).slice(),used=new Set(),out=[],seen=new Set(),cnt={};
+  const zOf=r=>REG?(r[4]||ptZone(r[3])):ptZone(r[3]);
+  ptAll().forEach(x=>{if(x.s==="คิว"||x.s==="สำรอง"){const k=uwcNm(x.n);cnt[k]=(cnt[k]||0)+1}});
+  const names=[...new Set(ptAll().filter(x=>x.s==="คิว"||x.s==="สำรอง").map(x=>x.n.trim()))];
+  /* ชื่อมีนามสกุลจับคู่ก่อน แล้วชื่อเดี่ยวที่ซ้ำในทะเบียน (เช่น "ลัดดา" กับ "ลัดดา แซ่ตั้ง") = คนที่เหลืออยู่คนเดียว (17/12/2569 Note) */
+  const one=n=>!/\s/.test(n.trim());
+  names.sort((a,b)=>one(a)-one(b)).forEach(n=>{const k=uwcNm(n);if(seen.has(k))return;seen.add(k);const t=n.split(/\s+/),f=uwcNm(t[0]),l=t[1]?uwcNm(t[1]):"";let c=R.filter(r=>uwcNm(r[0])===f);if(l)c=c.filter(r=>uwcNm(r[1]).indexOf(l)===0);else if(c.length>1)c=c.filter(r=>!used.has(r));
+    const r=c.length===1?c[0]:null;if(r)used.add(r);out.push({n,room:r?r[3]:"",z:r?zOf(r):"",hot:cnt[k]||0})});
+  const fc={};R.forEach(r=>{const f=uwcNm(r[0]);fc[f]=(fc[f]||0)+1});
+  R.forEach(r=>{if(used.has(r))return;const f=uwcNm(r[0]);let n=r[0];if(fc[f]>1||seen.has(f))n=r[0]+" "+String(r[1]||"").slice(0,2);if(seen.has(uwcNm(n)))return;seen.add(uwcNm(n));out.push({n,room:r[3],z:zOf(r),hot:0})});
+  if(!seen.has(uwcNm("กิจกรรมกลุ่ม")))out.push({n:"กิจกรรมกลุ่ม",room:"",z:"",hot:1});
+  return out.sort((a,b)=>(a.room&&b.room?a.room.localeCompare(b.room):a.room?-1:b.room?1:0)||a.n.localeCompare(b.n,"th"))}
+let ptPickZ=localStorage.getItem("pt_pickz")||"hot";
+function ptPick(title,onPick){const L=ptPatList(),Z=[...new Set(L.map(x=>x.z).filter(Boolean))].sort();if(ptPickZ!=="hot"&&ptPickZ!=="*"&&Z.indexOf(ptPickZ)<0)ptPickZ="hot";
+  const el=document.createElement("div");el.className="ptpick";
+  el.innerHTML='<div><h3>เลือกคนไข้ <small>'+esc(title||"")+'</small></h3><input type="search" placeholder="🔍 ค้นชื่อหรือห้อง" autocomplete="off"><div class="ptpz"></div><div class="ptpl"></div><button class="ptpx" style="margin-top:8px;border:0;background:#eef3f2;border-radius:10px;padding:10px;font-size:15px">ยกเลิก</button></div>';
+  document.body.appendChild(el);const q=el.querySelector("input"),zb=el.querySelector(".ptpz"),pl=el.querySelector(".ptpl");let first=null;
+  const close=()=>el.remove(),pick=n=>{close();onPick(n)};
+  const draw=()=>{const s=uwcNm(q.value);zb.innerHTML=[["hot","⭐ มีกายภาพ"],["*","ทั้งหมด"]].concat(Z.map(z=>[z,/^(ชั้น|โซน)/.test(z)?z:"โซน "+z])).map(z=>'<button data-z="'+esc(z[0])+'" class="'+(ptPickZ===z[0]&&!s?"on":"")+'">'+esc(z[1])+'</button>').join("");
+    let M=L.filter(x=>s?(uwcNm(x.n).indexOf(s)>=0||uwcNm(x.room).indexOf(s)>=0):ptPickZ==="hot"?x.hot>0:ptPickZ==="*"?true:x.z===ptPickZ);
+    if(!s&&ptPickZ==="hot")M=M.sort((a,b)=>a.n.localeCompare(b.n,"th"));
+    first=M[0]||null;
+    pl.innerHTML=M.map(x=>'<button data-n="'+esc(x.n)+'" class="'+(x.hot?"hot":"")+'">'+esc(x.n)+(x.room?'<small>'+esc(x.room)+'</small>':'')+'</button>').join("")+
+      (M.length?"":'<div class="emp">ไม่พบชื่อ'+(s?' "'+esc(q.value)+'"':'')+'</div>')+(s&&!M.length?'<div class="emp" style="font-size:13px">ชื่อมาจากทะเบียนผู้พักของสาขา · ถ้าไม่มี ให้เพิ่มในแอปสาขาก่อน</div>':'')+(s&&ME.ptEdit&&!L.some(x=>uwcNm(x.n)===s)?'<button class="new" data-new="1">➕ คนไข้ใหม่ (หัวหน้า): '+esc(q.value.trim())+'</button>':'');
+    zb.querySelectorAll("button").forEach(b=>b.onclick=()=>{ptPickZ=b.dataset.z;try{localStorage.setItem("pt_pickz",ptPickZ)}catch(e){}q.value="";draw()});
+    pl.querySelectorAll("button[data-n]").forEach(b=>b.onclick=()=>pick(b.dataset.n));
+    const nb=pl.querySelector("[data-new]");if(nb)nb.onclick=()=>{const n=q.value.trim();if(confirm("เพิ่มชื่อ \""+n+"\" ที่ไม่มีในทะเบียน?\n(ตรวจตัวสะกดให้ถูกก่อน · ควรเพิ่มในแอปสาขาด้วย)"))pick(n)};
+    };
+  q.oninput=draw;q.onkeydown=e=>{if(e.key==="Enter"&&first){e.preventDefault();pick(first.n)}else if(e.key==="Escape")close()};
+  el.onclick=e=>{if(e.target===el||e.target.classList.contains("ptpx"))close()};draw();
+  if(window.matchMedia&&matchMedia("(pointer:fine)").matches)setTimeout(()=>q.focus(),30)}
+function PT_has(d){return !!PT[ptBr+"|"+d.slice(0,7)]&&PT[ptBr+"|"+d.slice(0,7)].length>0}
+function ptSummary(all){
+  const sw='<div class="ptseg" id="ptSumM" style="margin:4px 10px 8px"><button data-sm="pat" class="'+(ptSumMode==="pat"?"on":"")+'">รายคนไข้</button><button data-sm="phy" class="'+(ptSumMode==="phy"?"on":"")+'">รายนักกายภาพ</button></div>';
+  return sw+(ptSumMode==="pat"?ptSumPat(all):ptSumPhy(all))}
+function ptSumPhy(all){const ym=ptDate.slice(0,7),L=all.filter(x=>x.d.slice(0,7)===ym),P={};
+  L.forEach(x=>{const p=P[x.p]=P[x.p]||{q:0,dn:0,no:0,ex:0,sb:0,lv:{}};if(x.s==="ลา"){p.lv[x.n]=(p.lv[x.n]||0)+1;return}if(x.s==="กลุ่ม")return;
+    if(x.s==="สำรอง"){if(x.x==="ทำแล้ว")p.sb++;return}p.q++;if(x.x==="ทำแล้ว")p.dn++;if(x.x==="งด")p.no++;if(ptX(x))p.ex++});
+  const [y,m]=ym.split("-").map(Number),names=Object.keys(P).sort();
+  let h='<div class="pth">สรุป '+TH[m-1]+' '+(y+543)+' · '+esc(ptBr)+'</div><table class="ptsum"><tr><th>ชื่อ</th><th>คิว</th><th>ทำแล้ว</th><th>ชดเชย</th><th>งด</th><th>Extra</th></tr>'+
+    names.map(n=>{const p=P[n];return '<tr><td>'+(ME.ptEdit?'<a href="#" data-fp="'+esc(n)+'" style="color:inherit">'+esc(n+(ptFP(n)||" (?)"))+'</a>':esc(n+ptFP(n)))+'</td><td>'+p.q+'</td><td>'+p.dn+'</td><td>'+p.sb+'</td><td>'+p.no+'</td><td>'+p.ex+'</td></tr>'}).join("")+'</table>';
+  h+='<div class="pth">วันลาเดือนนี้</div><table class="ptsum"><tr><th>ชื่อ</th>'+PT_LEAVE.map(t=>'<th>'+t.replace("ลา","")+'</th>').join("")+'<th>รวม</th></tr>'+
+    names.filter(n=>Object.keys(P[n].lv).length).map(n=>{const v=P[n].lv,t=PT_LEAVE.reduce((a,k)=>a+(v[k]||0),0);return '<tr><td>'+esc(n+ptFP(n))+'</td>'+PT_LEAVE.map(k=>'<td>'+(v[k]||"")+'</td>').join("")+'<td><b>'+t+'</b></td></tr>'}).join("")+'</table>';
+  h+='<div class="pth">ทำแล้ว = ติ๊ก ✓ ในหน้านี้ · ชดเชย = คนสำรองที่ทำแทน · Extra = คิว Extra 20′/30′/1 ชม. · (f) = Full-time (p) = Part-time'+(ME.ptEdit?' · หัวหน้าแตะชื่อเพื่อสลับ f/p':'')+' · โควตาวันลาต่อปียังไม่ได้ตั้ง</div>';return h}
+
+/* 📊 สรุปรายคนไข้ทั้งเดือน (17/12/2569, Note: ใช้เก็บเงิน · แบบชีทเดิมแต่เป็นช่องสี) + คอร์ส Extra 10,000 = 12 ชม. · Standard 20′ แถม 12 ครั้ง/รอบบิล (นับ 1–สิ้นเดือน) */
+const PT_STD_FREE=12, PT_COURSE_MIN=720, PT_LOW=120;
+function ptHM(m){const neg=m<0;m=Math.abs(m);const h=Math.floor(m/60),r=m%60;return (neg?"-":"")+(h?h+" ชม."+(r?" ":""):"")+(r||!h?r+"′":"")}
+function ptCourseOf(n){return (PTC[ptBr]||{})[uwcNm(n)]}
+function ptCourseAlerts(){const C=PTC[ptBr]||{},low=[],out=[];Object.keys(C).forEach(k=>{const c=C[k];if(c.left<=0)out.push(c);else if(c.left<=PT_LOW)low.push(c)});return {low,out}}
+function ptSumPat(all){const ym=ptDate.slice(0,7),[y,mo]=ym.split("-").map(Number),nd=new Date(Date.UTC(y,mo,0)).getUTCDate(),td=ptToday();
+  const L=all.filter(x=>x.d.slice(0,7)===ym&&(x.s==="คิว"||x.s==="สำรอง")),P={};
+  L.forEach(x=>{const k=uwcNm(x.n),p=P[k]=P[k]||{n:x.n,by:{},d:{},std:0,ex:0,exm:0,dn:0};p.by[x.p]=(p.by[x.p]||0)+1;(p.d[+x.d.slice(8)]=p.d[+x.d.slice(8)]||[]).push(x);
+    if(x.x==="ทำแล้ว"){p.dn++;if(ptX(x)){p.ex++;p.exm+=x.m}else p.std++}});
+  const dw=d=>new Date(Date.UTC(y,mo-1,d)).getUTCDay();
+  const cell=(p,d)=>{const A=p.d[d]||[];if(!A.length)return '';return A.sort((a,b)=>a.t.localeCompare(b.t)).map(x=>{const cls=x.x==="งด"?"n":x.x==="ทำแล้ว"?(x.s==="สำรอง"?"c":ptX(x)?"e":"d"):"p";const lab=x.x==="งด"?"✕":x.s==="สำรอง"&&x.x==="ทำแล้ว"?"ช":cls==="e"||(cls==="p"&&ptX(x))?x.m:"";return '<u class="'+cls+'">'+lab+'</u>'}).join("")};
+  const A=ptCourseAlerts(),SR=ptStdCnt(ptDate);let h='';
+  if(A.low.length||A.out.length)h+='<div class="ptalert">⚠️ คอร์ส Extra '+(A.low.length?'ใกล้หมด '+A.low.length+' คน ('+A.low.map(c=>esc(c.n)).join(", ")+')':'')+(A.low.length&&A.out.length?' · ':'')+(A.out.length?'หมดแล้ว '+A.out.length+' คน ('+A.out.map(c=>esc(c.n)).join(", ")+')':'')+'</div>';
+  h+='<div class="pth">สรุปรายคนไข้ '+TH[mo-1]+' '+(y+543)+' · '+esc(ptBr)+' · เรียงชื่อ ก-ฮ · เลื่อนซ้าย-ขวาดูวันที่</div><div class="ptpm"><table><thead><tr><th class="nm">ชื่อ</th>';
+  for(let d=1;d<=nd;d++){const ds=ym+"-"+String(d).padStart(2,"0");h+='<th class="'+(dw(d)===0?"sun":"")+(ds===td?" td":"")+'">'+d+'</th>'}
+  h+='<th class="sm">Std<br>/'+PT_STD_FREE+'</th><th class="sm">Extra</th><th class="sm">เหลือ<br>คอร์ส</th></tr></thead><tbody>';
+  Object.values(P).sort((a,b)=>a.n.localeCompare(b.n,"th")).forEach((p,i)=>{const co=ptCourseOf(p.n),c=i%2?"#f6f9f8":"#fff";
+      h+='<tr><td class="nm" style="background:'+c+'"><a href="#" data-pq="'+esc(p.n)+'">'+esc(p.n)+'</a></td>';
+      for(let d=1;d<=nd;d++){const ds=ym+"-"+String(d).padStart(2,"0");h+='<td class="'+(dw(d)===0?"sun":"")+(ds===td?" td":"")+'">'+cell(p,d)+'</td>'}
+      const sc=SR[uwcNm(p.n)]||0,rr=ptRound(p.n,ptDate);h+='<td class="sm'+(sc>=PT_STD_FREE?" out":"")+'" title="'+esc(ptRoundTxt(p.n,ptDate))+'">'+sc+(rr.cal?'<br><small style="font-weight:400">เดือน</small>':'<br><small style="font-weight:400">รอบ '+(+rr.s.slice(8))+'</small>')+'</td><td class="sm">'+(p.exm?ptHM(p.exm):"")+'</td><td class="sm '+(co?(co.left<=0?"out":co.left<=PT_LOW?"low":"ok"):"")+'">'+(co?(co.left<=0?"หมด":ptHM(co.left)):"-")+'</td></tr>'});
+  h+='</tbody></table></div>';
+  h+='<div class="ptleg"><u class="d"></u> ทำแล้ว <u class="e">30</u> Extra (เลข = นาที) <u class="c">ช</u> ชดเชย <u class="n">✕</u> งด <u class="p"></u> นัดไว้ ยังไม่ติ๊ก · ช่องดำ = อาทิตย์ · Std = Standard 20′ ที่ทำแล้วในรอบบิลปัจจุบันของแต่ละคน (แถม '+PT_STD_FREE+' ครั้ง/รอบ · "รอบ 11" = รอบเริ่มวันที่ 11 ตาม apartmentery · "เดือน" = หาชื่อใน apartmentery ไม่เจอ นับ 1–สิ้นเดือน) · <b class="pt12">12/12</b> = Standard ครบแล้ว ทำเพิ่มควรเป็น Extra · แตะชื่อ = ดูรายคน</div>';
+  h+=ptCourseTable();return h}
+function ptCourseTable(){const C=PTC[ptBr]||{},ks=Object.keys(C).sort((a,b)=>C[a].left-C[b].left);
+  let h='<div class="pth" style="font-weight:700;color:var(--ink,#17302c)">⏱️ คอร์ส Extra (10,000 บาท = 12 ชั่วโมง)</div>';
+  if(ME.ptEdit)h+='<div class="ptbar"><button class="pri" style="flex:1" id="ptCAdd">＋ เติมคอร์ส / ใส่ยอดตั้งต้น</button></div>';
+  if(!ks.length)return h+'<div class="ptempty">ยังไม่มีคอร์ส'+(ME.ptEdit?' · กด ＋ เพื่อใส่ยอดชั่วโมงที่เหลือของแต่ละคน':'')+'</div>';
+  h+='<table class="ptsum"><tr><th>คนไข้</th><th>ใช้ไป</th><th>เหลือ</th><th>สถานะ</th></tr>'+ks.map(k=>{const c=C[k],last=c.paid[c.paid.length-1];
+    const st=c.left<=0?'<span class="out">หมด · ต่อคอร์ส</span>':c.left<=PT_LOW?'<span class="low">⚠️ ใกล้หมด</span>':'<span style="color:#0e6b62">ปกติ</span>';
+    return '<tr data-cou="'+esc(k)+'"><td>'+esc(c.n)+'<br><small style="color:#5f716d">'+c.paid.length+' รายการ · ล่าสุด '+esc(ptDow(last.d))+'</small></td><td>'+ptHM(c.used)+'</td><td><b class="'+(c.left<=0?"out":c.left<=PT_LOW?"low":"ok")+'">'+ptHM(c.left)+'</b></td><td>'+st+'</td></tr>'}).join("")+'</table>';
+  return h+'<div class="pth">หักนาทีเมื่อติ๊ก ✓ คิว Extra (20′/30′/1 ชม.) ไม่ว่านักกายภาพคนไหนทำ · เหลือไม่ถึง 2 ชม. = ใกล้หมด · คอร์สหมดยังทำต่อได้ (ติดลบ แล้วหักจากคอร์สใหม่) · แตะแถวเพื่อดูประวัติ</div>'}
+function ptCourseSheet(n,k){const C=PTC[ptBr]||{},c=k?C[k]:null,all=ptAll(),pats=[...new Set(all.filter(y=>y.s==="คิว"||y.s==="สำรอง").map(y=>y.n))].sort();
+  $("ptsT").textContent=c?"คอร์ส · "+c.n:"เติมคอร์ส Extra";$("ptsS").textContent=c?"เหลือ "+ptHM(c.left):"";
+  let h='';
+  if(c)h+='<div class="pth" style="padding:0 0 6px">ประวัติ</div>'+c.paid.map(p=>'<div class="ptcrow"><span>'+esc(ptDow(p.d))+' · '+ptHM(p.min)+(p.note?' · '+esc(p.note):'')+'</span>'+(ME.ptEdit?'<button data-cdel="'+esc(p.id)+'">ลบ</button>':'')+'</div>').join("")+'<div class="ptcrow"><span>ใช้ไปแล้ว</span><b>'+ptHM(c.used)+'</b></div>';
+  if(ME.ptEdit){h+=(c?'<div class="pth" style="padding:10px 0 0">เติมเพิ่ม</div>':'')+'<label>คนไข้</label><input id="pcN" list="pcNL" value="'+esc(c?c.n:n||"")+'" autocomplete="off" placeholder="พิมพ์ชื่อ"><datalist id="pcNL">'+pats.map(p=>'<option value="'+esc(p)+'">').join("")+'</datalist>';
+    h+='<label>วันที่จ่าย</label><input type="date" id="pcD" value="'+ptToday()+'">';
+    h+='<label>ชั่วโมง</label><div class="ptseg" id="pcH"><button data-h="12" class="on">คอร์สใหม่ 12 ชม.</button><button data-h="x">ใส่เอง</button></div><input id="pcX" type="number" step="0.25" placeholder="ชั่วโมงที่เหลือ เช่น 7.5" hidden>';
+    h+='<label>หมายเหตุ</label><input id="pcT" placeholder="เช่น ใบเสร็จ / ยอดตั้งต้นจากชีทเดิม">'}
+  $("ptForm").innerHTML=h;$("ptDel").hidden=true;$("ptOk").textContent="บันทึก";$("ptOk").hidden=!ME.ptEdit;ptEd={course:1};
+  const seg=$("ptForm").querySelectorAll("#pcH button");seg.forEach(b=>b.onclick=()=>{seg.forEach(x=>x.classList.toggle("on",x===b));$("pcX").hidden=b.dataset.h!=="x";$("pcT").placeholder=b.dataset.h==="x"?"เช่น ยอดตั้งต้นจากชีทเดิม":"เช่น ใบเสร็จ"});
+  $("ptForm").querySelectorAll("[data-cdel]").forEach(b=>b.onclick=async()=>{if(!confirm("ลบรายการคอร์สนี้?"))return;ptShut();try{const j=await api("rosterPtCourseDel",{id:b.dataset.cdel,br:ptBr});PTC[ptBr]=j.course;ptRender();toast("ลบแล้ว")}catch(e){toast("⚠️ "+(e.message||e))}});
+  $("ptSheet").classList.add("open")}
+async function ptCourseSave(){const n=$("pcN").value.trim(),d=$("pcD").value,x=$("pcX").hidden?12:parseFloat($("pcX").value),note=$("pcT").value.trim();
+  if(!n||!d||!x)return toast("ใส่ให้ครบ: คนไข้ วันที่ ชั่วโมง");ptShut();toast("กำลังบันทึก…");
+  try{const j=await api("rosterPtCourseAdd",{br:ptBr,n,d,min:Math.round(x*60),note:note||($("pcX").hidden?"คอร์สใหม่":"")});PTC[ptBr]=j.course;ptRender();toast("บันทึกคอร์สแล้ว")}catch(e){toast("⚠️ "+(e.message||e))}}
+function ptBind(){const v=$("ptv");
+  const q=$("ptQ");q.oninput=()=>{ptQ=q.value;clearTimeout(q._t);q._t=setTimeout(()=>{const pos=q.selectionStart;ptRender();const n=$("ptQ");n.focus();try{n.setSelectionRange(pos,pos)}catch(e){}},250)};
+  $("ptBr").onchange=e=>{ptBr=e.target.value;localStorage.setItem("pt_br",ptBr);ptLoad()};
+  $("ptSumB").onclick=()=>{ptSum=!ptSum;ptRender()};
+  v.querySelectorAll("#ptVw button").forEach(b=>b.onclick=()=>{ptView=b.dataset.vw;ptSum=false;try{localStorage.setItem("pt_view",ptView)}catch(e){}if(ptView==="d")ptDate=ptToday();ptLoad()});
+  v.querySelectorAll("#ptSumM button").forEach(b=>b.onclick=()=>{ptSumMode=b.dataset.sm;localStorage.setItem("pt_summ",ptSumMode);ptRender()});
+  v.querySelectorAll("[data-pq]").forEach(a=>a.onclick=e=>{e.preventDefault();ptQ=a.dataset.pq;ptRender()});
+  v.querySelectorAll("[data-cou]").forEach(r=>r.onclick=()=>ptCourseSheet("",r.dataset.cou));
+  if($("ptCAdd"))$("ptCAdd").onclick=()=>ptCourseSheet("");
+  if($("ptCAl"))$("ptCAl").onclick=()=>{ptSum=true;ptSumMode="pat";ptRender()};
+  if($("ptAddB"))$("ptAddB").onclick=()=>ptEdit(null);
+  if($("ptPrevW"))$("ptPrevW").onclick=()=>{ptDate=ptAdd(ptDate,-7);ptLoad()};
+  if($("ptNextW"))$("ptNextW").onclick=()=>{ptDate=ptAdd(ptDate,7);ptLoad()};
+  v.querySelectorAll(".ptdays button[data-day]").forEach(b=>b.onclick=()=>{ptDate=b.dataset.day;ptLoad()});
+  v.querySelectorAll(".ptchips button").forEach(b=>b.onclick=()=>{ptWho=b.dataset.who;localStorage.setItem("pt_who",ptWho);ptRender()});
+  v.querySelectorAll("[data-fp]").forEach(a=>a.onclick=async e=>{e.preventDefault();const n=a.dataset.fp,nv=(PTS[ptBr]||{})[n]==="f"?"p":"f";
+    try{const j=await api("rosterPtStaff",{p:n,br:ptBr,v:nv});PTS[ptBr]=j.staff;ptRender();toast(n+" = "+(nv==="f"?"Full-time":"Part-time"))}catch(er){toast("⚠️ "+(er.message||er))}});
+  v.querySelectorAll("[data-c2]").forEach(c=>{let t=null,lp=false;
+    c.onpointerdown=()=>{lp=false;if(ME.ptEdit)t=setTimeout(()=>{lp=true;ptEdit(ptFind(c.dataset.c2))},550)};
+    c.onpointerup=c.onpointerleave=()=>clearTimeout(t);
+    c.oncontextmenu=e=>e.preventDefault();
+    c.onclick=()=>{if(lp)return;const x=ptFind(c.dataset.c2);if(!x)return;if(ME.ptEdit&&x.x)return ptEdit(x);ptDone(x.id)}});
+  v.querySelectorAll("[data-new]").forEach(c=>c.onclick=()=>{if(!ME.ptEdit)return;const [p,t]=c.dataset.new.split("|");ptEdit(null,{p,t})});
+  if($("ptCopyB"))$("ptCopyB").onclick=async()=>{const wk=ptWeek(ptDate),from=ptAdd(wk[0],-7);
+    if(!confirm("คัดลอกตารางสัปดาห์ "+ptDow(from)+" – "+ptDow(ptAdd(from,6))+"\nมาลงสัปดาห์นี้?\n(วันที่มีคิวอยู่แล้วจะข้าม ไม่ทับ)"))return;
+    toast("กำลังคัดลอก…");try{const j=await api("rosterPtCopy",{br:ptBr,from,to:wk[0]});(j.list||[]).forEach(ptPut);ptRender();
+      toast("คัดลอกแล้ว "+j.added+" รายการ"+(j.skipped&&j.skipped.length?" · ข้าม "+j.skipped.length+" วันที่มีคิวอยู่แล้ว":""))}catch(e){toast("⚠️ "+(e.message||e))}};
+  v.querySelectorAll("[data-g2]").forEach(c=>c.onclick=()=>{if(ME.ptEdit)ptEdit(ptFind(c.dataset.g2))});
+  v.querySelectorAll("[data-share]").forEach(b=>b.onclick=()=>ptShare(b.dataset.share));
+  v.querySelectorAll("[data-ck]").forEach(b=>b.onclick=e=>{e.stopPropagation();ptDone(b.dataset.ck)});
+  v.querySelectorAll(".ptr[data-id]").forEach(r=>r.onclick=()=>{if(ME.ptEdit)ptEdit(ptFind(r.dataset.id))})}
+function ptFind(id){return ptAll().find(x=>x.id===id)}
+function ptPut(it){const k=ptBr+"|"+it.d.slice(0,7);Object.keys(PT).forEach(m=>{PT[m]=PT[m].filter(x=>x.id!==it.id)});(PT[k]=PT[k]||[]).push(it)}
+async function ptDone(id){const x=ptFind(id);if(!x)return;const old=x.x,nv=old==="ทำแล้ว"?"":"ทำแล้ว";
+  if(old==="งด"&&!ME.ptEdit)return toast("หัวหน้ากายภาพงดคิวนี้ไว้");
+  if(nv==="ทำแล้ว"&&!ptX(x)&&x.s!=="กลุ่ม"){const c=(ptStdCnt(x.d)[uwcNm(x.n)]||0)+1;if(c>12)setTimeout(()=>toast("🔴 "+x.n+" Standard ครั้งที่ "+c+" เกิน 12 ของรอบบิลนี้ · ควรเป็น Extra"),400)}
+  x.x=nv;ptRender();try{const j=await api("rosterPtDone",{id,v:nv});ptPut(j.item)}catch(e){x.x=old;ptRender();toast("⚠️ "+(e.message||e))}}
+function ptEdit(x,pre){ptEd=x?Object.assign({},x):Object.assign({id:"",d:ptDate,t:"",p:ptWho&&ptWho!=="*"?ptWho:"",n:"",k:"PT",m:20,e:false,s:"คิว",x:""},pre||{});ptEd.e=ptX(ptEd);
+  const e=ptEd,all=ptAll(),phys=[...new Set(all.filter(y=>y.s!=="ลา").map(y=>y.p))].sort(),pats=[...new Set(all.filter(y=>y.s==="คิว"||y.s==="สำรอง").map(y=>y.n))].sort();
+  $("ptsT").textContent=x?(x.s==="ลา"?"วันลา":(x.t||"สำรอง")+" · "+x.n):"เพิ่มในตาราง";$("ptsS").textContent=x?x.p+" · "+ptDow(x.d):"";
+  const kind=e.s==="ลา"?e.n:e.s;
+  let h='';
+  if(x&&x.s!=="ลา"&&x.s!=="กลุ่ม")h+='<div class="ptqa"><button data-qa="no" class="red">✕ งดวันนี้</button><button data-qa="ok">✓ ทำแล้ว</button></div>';
+  h+='<label>แบบ</label><select id="pfS">'+["คิว","สำรอง","กลุ่ม"].concat(PT_LEAVE).map(k=>'<option'+(k===kind?" selected":"")+'>'+k+'</option>').join("")+'</select>';
+  h+='<label>วันที่</label><input type="date" id="pfD" value="'+e.d+'">';
+  h+='<label>นักกายภาพ</label><input id="pfP" list="pfPL" value="'+esc(e.p)+'" autocomplete="off"><datalist id="pfPL">'+phys.map(p=>'<option value="'+esc(p)+'">').join("")+'</datalist>';
+  h+='<div id="pfPat"><label>เวลา</label><select id="pfT"><option value="">- (สำรอง ไม่มีเวลา)</option>'+PT_SLOTS.map(t=>'<option'+(t===e.t?" selected":"")+'>'+t+'</option>').join("")+'</select>';
+  h+='<label>คนไข้</label><input id="pfN" readonly value="'+esc(e.s==="ลา"?"":e.n)+'" placeholder="แตะเพื่อเลือกคนไข้" style="cursor:pointer;background:#f8fbfa">';
+  h+='<label>ประเภท · ความยาว</label><div class="ptseg" id="pfK"><button data-k="PT">PT</button><button data-k="OT">OT</button></div><div class="ptseg" id="pfM"><button data-m="20">Standard 20′</button><button data-m="20e">Extra 20′</button><button data-m="30">Extra 30′</button><button data-m="60">Extra 1 ชม.</button></div></div>';
+  if(!x)h+='<label style="display:flex;gap:8px;align-items:center;margin-top:12px;font-weight:600"><input type="checkbox" id="pfRep" style="width:20px;height:20px"'+(e._rep?" checked":"")+'> 🔁 ใส่ซ้ำวันเดียวกันทุกสัปดาห์ ถึงสิ้นเดือน</label>';
+  h='<div id="ptDup" class="ptdup" hidden></div>'+h;
+  $("ptForm").innerHTML=h;$("ptDel").hidden=!x;$("ptOk").textContent="บันทึก";$("ptOk").hidden=false;
+  ["pfN","pfD","pfT","pfS"].forEach(i=>$("ptForm").querySelector("#"+i).addEventListener("input",()=>{e._dupOk=0;e._stdOk=0;$("ptDup").hidden=true;$("ptOk").textContent="บันทึก"}));
+  const paint=()=>{const s=$("pfS").value;$("pfPat").hidden=PT_LEAVE.indexOf(s)>=0;
+    $("ptForm").querySelectorAll("#pfK button").forEach(b=>b.classList.toggle("on",b.dataset.k===e.k));$("ptForm").querySelectorAll("#pfM button").forEach(b=>b.classList.toggle("on",b.dataset.m===(e.m==20&&e.e?"20e":String(e.m))))};
+  $("pfS").onchange=paint;$("ptForm").querySelectorAll("#pfK button").forEach(b=>b.onclick=()=>{e.k=b.dataset.k;paint()});$("ptForm").querySelectorAll("#pfM button").forEach(b=>b.onclick=()=>{e.m=parseInt(b.dataset.m);e.e=b.dataset.m!=="20";e._stdOk=0;$("ptDup").hidden=true;$("ptOk").textContent="บันทึก";paint()});
+  $("ptForm").querySelectorAll("[data-qa]").forEach(b=>b.onclick=()=>{ptSave(Object.assign({},x,{x:b.dataset.qa==="no"?(x.x==="งด"?"":"งด"):"ทำแล้ว"}));if(b.dataset.qa==="no"&&x.x!=="งด")setTimeout(()=>toast("เลือกคนสำรองด้านล่างมาทำแทน แล้วกด ✓"),600)});
+  $("pfN").onclick=()=>ptPick("",n=>{$("pfN").value=n;e._dupOk=0;e._stdOk=0;$("ptDup").hidden=true;$("ptOk").textContent="บันทึก"});
+  paint();$("ptSheet").classList.add("open")}
+function ptShut(){$("ptSheet").classList.remove("open")}
+document.querySelector("[data-ptclose]").onclick=ptShut;$("ptSheet").onclick=e=>{if(e.target.id==="ptSheet")ptShut()};
+$("ptOk").onclick=()=>{if(ptEd&&ptEd.course)return ptCourseSave();const e=ptEd,s=$("pfS").value,lv=PT_LEAVE.indexOf(s)>=0;
+  const f={id:e.id,d:$("pfD").value,br:ptBr,p:$("pfP").value.trim(),t:lv||s==="สำรอง"?"":$("pfT").value,n:lv?s:$("pfN").value.trim(),k:e.k,m:e.m,e:!!e.e,s:lv?"ลา":s,x:e.x};
+  if(!f.d||!f.p||!f.n)return toast("ใส่ให้ครบ: วันที่ นักกายภาพ"+(lv?"":" คนไข้"));if(s==="คิว"&&!f.t)return toast("เลือกเวลา (หรือเปลี่ยนแบบเป็นสำรอง)");
+  if(!lv&&s!=="กลุ่ม"&&!f.e&&!e._stdOk){const c=ptStdCnt(f.d,f.id)[uwcNm(f.n)]||0;
+    if(c>=12){$("ptDup").innerHTML='🔴 <b>'+esc(f.n)+'</b> ใช้ Standard ครบ '+c+'/12 ครั้งของรอบบิลนี้แล้ว ('+esc(ptRoundTxt(f.n,f.d))+')<br>ถ้าจะทำเพิ่ม ควรเปลี่ยนเป็น <b>Extra</b> (หักชั่วโมงคอร์ส) · ถ้ายืนยันเป็น Standard กด "ยืนยัน" อีกครั้ง';$("ptDup").hidden=false;e._stdOk=1;$("ptOk").textContent="ยืนยัน";$("ptDup").scrollIntoView({block:"nearest"});return}}
+  if(!lv&&s!=="กลุ่ม"&&!e._dupOk){const k=uwcNm(f.n),D=ptAll().filter(x=>x.id!==f.id&&x.d===f.d&&(x.s==="คิว"||x.s==="สำรอง")&&uwcNm(x.n)===k);
+    if(D.length){const same=D.some(x=>x.t&&x.t===f.t);
+      $("ptDup").innerHTML='⚠️ <b>'+esc(f.n)+'</b> มีในตารางวันนี้แล้ว '+D.length+' ครั้ง: '+D.map(x=>esc((x.t||"สำรอง")+" "+x.p)).join(", ")+(same?'<br><b>เวลาเดียวกันด้วย</b>':'')+'<br>ถ้าวันนี้ทำ 2 ครั้งจริง กด "ยืนยัน ใส่ซ้ำ"';
+      $("ptDup").hidden=false;e._dupOk=1;$("ptOk").textContent="ยืนยัน ใส่ซ้ำ";$("ptDup").scrollIntoView({block:"nearest"});return}}
+  if($("pfRep")&&$("pfRep").checked&&!f.id)return ptSaveRep(f);
+  ptSave(f)};
+async function ptSaveRep(f){ptShut();const ym=f.d.slice(0,7),ds=[];for(let d=f.d;d.slice(0,7)===ym;d=ptAdd(d,7))ds.push(d);
+  const k=uwcNm(f.n),skip=ds.filter(d=>ptAll().some(x=>x.d===d&&uwcNm(x.n)===k&&x.t===f.t&&x.s===f.s)),go=ds.filter(d=>skip.indexOf(d)<0);
+  toast("กำลังบันทึก "+go.length+" วัน…");let n=0;
+  try{for(const d of go){const j=await api("rosterPtSave",{f:Object.assign({},f,{d})});ptPut(j.item);n++}ptRender();toast("บันทึกแล้ว "+n+" วัน"+(skip.length?" · ข้าม "+skip.length+" วันที่มีอยู่แล้ว":""))}
+  catch(e){ptRender();toast("⚠️ บันทึกได้ "+n+" วัน · "+(e.message||e))}}
+$("ptDel").onclick=async()=>{const e=ptEd;if(!e||!e.id)return;if(!confirm("ลบรายการนี้?"))return;ptShut();
+  try{await api("rosterPtDel",{id:e.id});Object.keys(PT).forEach(m=>{PT[m]=PT[m].filter(x=>x.id!==e.id)});ptRender();toast("ลบแล้ว")}catch(er){toast("⚠️ "+(er.message||er))}};
+
+/* 📤 ตารางสัปดาห์ของคนไข้ 1 คน ให้ญาติ (17/12/2569): คัดลอกข้อความไปวางในแชท LINE OA · บันทึกรูป/แชร์ · พิมพ์ */
+function ptWeekOf(n){const wk=ptWeek(ptDate),key=uwcNm(n),all=ptAll().filter(x=>uwcNm(x.n)===key&&(x.s==="คิว"));
+  return wk.map(d=>({d,items:all.filter(x=>x.d===d).sort((a,b)=>a.t.localeCompare(b.t))}))}
+function ptLen(x){return x.m==60?"1 ชั่วโมง":x.m+" นาที"}
+function ptKind(x){return x.k==="OT"?"กิจกรรมบำบัด (OT)":"กายภาพบำบัด (PT)"}
+function ptWeekTitle(){const wk=ptWeek(ptDate),a=ptD(wk[0]),b=ptD(wk[6]);return a.getUTCDate()+" "+TH[a.getUTCMonth()]+" – "+b.getUTCDate()+" "+TH[b.getUTCMonth()]+" "+(b.getUTCFullYear()+543)}
+function ptMonthOf(n){const ym=ptDate.slice(0,7),[y,m]=ym.split("-").map(Number),nd=new Date(Date.UTC(y,m,0)).getUTCDate(),key=uwcNm(n),all=ptAll().filter(x=>uwcNm(x.n)===key&&x.s==="คิว"&&x.d.slice(0,7)===ym),o=[];
+  for(let i=1;i<=nd;i++){const d=ym+"-"+String(i).padStart(2,"0");o.push({d,items:all.filter(x=>x.d===d).sort((a,b)=>a.t.localeCompare(b.t))})}return o}
+function ptMonTitle(){const y=+ptDate.slice(0,4),m=+ptDate.slice(5,7);return TH[m-1]+" "+(y+543)}
+function ptShareText(n,mode){const M=mode==="m",W=M?ptMonthOf(n):ptWeekOf(n);let t="ตารางกายภาพบำบัด คุณ"+n+"\nU Well Care "+ptBr+"\n"+(M?"เดือน "+ptMonTitle():"สัปดาห์ "+ptWeekTitle())+"\n";
+  W.forEach(w=>{if(M&&!w.items.length)return;t+="\n"+ptDow(w.d)+": "+(w.items.length?w.items.map(x=>x.t+" น. "+ptKind(x)+" "+ptLen(x)+(x.x==="งด"?" (งด)":"")).join(", "):"-")});
+  const c=W.reduce((a,w)=>a+w.items.filter(x=>x.x!=="งด").length,0);return t+"\n\nรวม "+c+" ครั้ง"}
+function ptCalHtml(W){const f=ptD(W[0].d).getUTCDay(),pad=(f+6)%7;let h='<table class="ptcal"><tr>'+["จ","อ","พ","พฤ","ศ","ส","อา"].map(x=>'<th>'+x+'</th>').join("")+'</tr><tr>';
+  for(let i=0;i<pad;i++)h+='<td style="border:0"></td>';
+  W.forEach((w,i)=>{if((pad+i)%7===0&&i)h+='</tr><tr>';const L=w.items.filter(x=>x.x!=="งด");h+='<td class="'+(L.length?"has":"")+'"><b>'+ptD(w.d).getUTCDate()+'</b>'+L.map(x=>'<u>'+esc(x.t)+(x.m>20?' <small>'+(x.m==60?"1ชม.":x.m+"′")+'</small>':'')+'</u>').join("")+'</td>'});
+  return h+'</tr></table>'}
+function ptShare(n,mode){mode=mode||"w";const M=mode==="m",W=M?ptMonthOf(n):ptWeekOf(n),c=W.reduce((a,w)=>a+w.items.filter(x=>x.x!=="งด").length,0);
+  document.querySelectorAll(".ptshare").forEach(e=>e.remove());
+  const el=document.createElement("div");el.className="ptshare";
+  el.innerHTML='<div class="ptsw"><button data-a="w" class="'+(M?"":"on")+'">สัปดาห์นี้</button><button data-a="m" class="'+(M?"on":"")+'">เดือนนี้</button></div>'+
+    '<div class="ptcard" id="ptCard"><div style="color:#0e6b62;font-weight:700;font-size:13px">U Well Care · '+esc(ptBr)+'</div><h2>ตารางกายภาพบำบัด คุณ'+esc(n)+'</h2><div class="s">'+(M?'เดือน '+esc(ptMonTitle()):'สัปดาห์ '+esc(ptWeekTitle()))+' · รวม '+c+' ครั้ง</div>'+
+    (M?ptCalHtml(W)+'<div class="s" style="margin-top:8px">เวลาในช่อง = เวลานัด'+(W.some(w=>w.items.some(x=>x.m>20))?' · 30′/1ชม. = Extra':'')+'</div>':'<table>'+
+    W.map(w=>'<tr><td>'+esc(ptDow(w.d))+'</td><td>'+(w.items.length?w.items.map(x=>'<div'+(x.x==="งด"?' class="off"':'')+'>'+esc(x.t)+' น. · '+esc(ptKind(x))+' · '+esc(ptLen(x))+(x.x==="งด"?" (งด)":"")+'</div>').join(""):'<span class="off">-</span>')+'</td></tr>').join("")+'</table>')+'</div>'+
+    '<div class="ptsbtn"><button class="pri" data-a="txt">📋 คัดลอกข้อความ ไปวางในแชท LINE OA</button><button data-a="img">🖼️ บันทึกเป็นรูป</button><button data-a="print">🖨️ พิมพ์</button><button data-a="x">ปิด</button></div>';
+  document.body.appendChild(el);
+  el.onclick=e=>{const a=e.target.dataset&&e.target.dataset.a;if(e.target===el||a==="x")el.remove();
+    if(a==="w"||a==="m")ptShare(n,a);
+    if(a==="txt")copyAny(ptShareText(n,mode),"คัดลอกแล้ว ไปวางในแชท LINE OA ของญาติได้เลย");
+    if(a==="print")window.print();
+    if(a==="img")(M?ptImgM(n,W,c):ptImg(n,W,c))}}
+function ptImgOut(cv,n){cv.toBlob(async b=>{const f=new File([b],"ตารางกายภาพ-"+n+".png",{type:"image/png"});
+    try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:"ตารางกายภาพ "+n});return}}catch(e){if(e&&e.name==="AbortError")return}
+    const u=URL.createObjectURL(b),o=document.createElement("div");o.className="ptshare";o.style.zIndex=21;
+    o.innerHTML='<img src="'+u+'" style="width:100%;max-width:420px;border-radius:10px"><div class="ptsbtn"><button data-a="x">ปิด</button></div><div style="color:#fff;font-size:13px;margin-top:8px;text-align:center">กดค้างที่รูปเพื่อบันทึก แล้วส่งในแชท LINE OA</div>';
+    o.onclick=e=>{if(e.target.dataset.a==="x"||e.target===o)o.remove()};document.body.appendChild(o)},"image/png")}
+function ptImg(n,W,c){const lines=[];W.forEach(w=>{if(!w.items.length)lines.push([ptDow(w.d),"-",1]);else w.items.forEach((x,i)=>lines.push([i?"":ptDow(w.d),x.t+" น. · "+ptKind(x)+" · "+ptLen(x)+(x.x==="งด"?" (งด)":""),x.x==="งด"]))});
+  const S=2,Wd=720,H=170+lines.length*46+40,cv=document.createElement("canvas");cv.width=Wd*S;cv.height=H*S;const g=cv.getContext("2d");g.scale(S,S);
+  g.fillStyle="#fff";g.fillRect(0,0,Wd,H);g.fillStyle="#0e6b62";g.fillRect(0,0,Wd,8);
+  const F='system-ui,-apple-system,"Sukhumvit Set","Noto Sans Thai",sans-serif';
+  g.fillStyle="#0e6b62";g.font="600 22px "+F;g.fillText("U Well Care · "+ptBr,32,48);
+  g.fillStyle="#17302c";g.font="700 32px "+F;g.fillText("ตารางกายภาพบำบัด คุณ"+n,32,94);
+  g.fillStyle="#5f716d";g.font="22px "+F;g.fillText("สัปดาห์ "+ptWeekTitle()+" · รวม "+c+" ครั้ง",32,132);
+  lines.forEach((l,i)=>{const y=170+i*46;if(l[0]){g.fillStyle="#e5ebe9";g.fillRect(32,y,Wd-64,1)}g.fillStyle="#17302c";g.font="700 23px "+F;g.fillText(l[0],32,y+32);
+    g.fillStyle=l[2]?"#94a3b8":"#17302c";g.font="23px "+F;g.fillText(l[1],170,y+32)});
+  ptImgOut(cv,n)}
+function ptImgM(n,W,c){const f=ptD(W[0].d).getUTCDay(),pad=(f+6)%7,rows=Math.ceil((pad+W.length)/7),S=2,Wd=760,cw=(Wd-48)/7,ch=96,H=200+rows*ch+30;
+  const cv=document.createElement("canvas");cv.width=Wd*S;cv.height=H*S;const g=cv.getContext("2d");g.scale(S,S);g.fillStyle="#fff";g.fillRect(0,0,Wd,H);g.fillStyle="#0e6b62";g.fillRect(0,0,Wd,8);
+  const F='system-ui,-apple-system,"Sukhumvit Set","Noto Sans Thai",sans-serif';
+  g.fillStyle="#0e6b62";g.font="600 22px "+F;g.fillText("U Well Care · "+ptBr,24,48);g.fillStyle="#17302c";g.font="700 30px "+F;g.fillText("ตารางกายภาพบำบัด คุณ"+n,24,92);
+  g.fillStyle="#5f716d";g.font="21px "+F;g.fillText("เดือน "+ptMonTitle()+" · รวม "+c+" ครั้ง",24,126);
+  ["จ","อ","พ","พฤ","ศ","ส","อา"].forEach((x,i)=>{g.fillStyle="#5f716d";g.font="600 18px "+F;g.fillText(x,24+i*cw+cw/2-10,170)});
+  W.forEach((w,i)=>{const k=pad+i,cx=24+(k%7)*cw,cy=182+Math.floor(k/7)*ch,L=w.items.filter(x=>x.x!=="งด");g.fillStyle=L.length?"#ecfdf5":"#fff";g.fillRect(cx,cy,cw,ch);g.strokeStyle="#d9e2df";g.strokeRect(cx,cy,cw,ch);
+    g.fillStyle="#17302c";g.font="700 18px "+F;g.fillText(String(ptD(w.d).getUTCDate()),cx+6,cy+22);
+    L.slice(0,3).forEach((x,j)=>{g.fillStyle="#0e6b62";g.font="600 17px "+F;g.fillText(x.t+(x.m>20?(x.m==60?" 1ชม.":" "+x.m+"′"):""),cx+6,cy+46+j*22)})});
+  ptImgOut(cv,n)}
+async function ptSave(f){ptShut();toast("กำลังบันทึก…");
+  try{const j=await api("rosterPtSave",{f});ptPut(j.item);ptRender();toast("บันทึกแล้ว")}catch(e){toast("⚠️ "+(e.message||e))}}
+</script>
+</body>
+</html>
