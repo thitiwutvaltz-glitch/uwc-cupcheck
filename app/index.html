@@ -91,6 +91,7 @@ header h1{margin:0;font-size:20px}header .sub{font-size:13px;opacity:.85;margin-
 .fsl .a{text-align:right;white-space:nowrap}.fsl .a b{display:block}.fsl .a span{font-size:12px}.fsd{font-size:12.5px;color:var(--mut);background:#f4f6f5;margin:6px -12px 0;padding:3px 12px}
 .fok{color:#1f9d6b}.fdu{color:#c98500}.fnm{color:#c98500}.fnw{background:var(--bad);color:#fff;border-radius:8px;font-size:10.5px;padding:1px 6px;margin-left:4px;vertical-align:1px}
 .fk3{grid-template-columns:1fr 1fr 1fr;margin:4px 0 8px}.fk3 div{padding:7px 9px}.fk3 b{font-size:17px;display:block}.fk3 i{margin:0}
+.facc{display:flex;flex-direction:column;gap:10px;align-items:center}.facc svg{width:170px;height:170px}.fal{width:100%;font-size:14px}.fal div{display:flex;align-items:center;gap:8px;padding:5px 0;border-top:1px solid #eef1ef}.fal div:first-child{border-top:0}.fal i{width:10px;height:10px;border-radius:50%;flex:none}.fal span{flex:1;min-width:0}.fal b{white-space:nowrap}.fal small{color:var(--mut);width:32px;text-align:right}
 .ftab{position:fixed;left:0;right:0;bottom:0;display:flex;background:#fff;border-top:1px solid #e3e8e6;padding:4px 0 calc(4px + env(safe-area-inset-bottom));z-index:20}
 .ftab button{flex:1;border:0;background:none;font:inherit;font-size:12px;color:var(--mut);padding:4px 0;cursor:pointer}.ftab button span{display:block;font-size:20px;line-height:24px}.ftab button.on{color:var(--pri);font-weight:700}
 .fbg{background:var(--bad);color:#fff;border-radius:9px;font-size:10.5px;font-style:normal;padding:0 5px;margin-left:2px;line-height:16px;display:inline-block}
@@ -672,6 +673,23 @@ function fChart(d, m){
   }
   return h + '</svg>';
 }
+/* สัดส่วนรายรับแยกบัญชี (Note 18/12/2569 · เหมือน CEO report): ใบเสร็จตามวันที่ชำระ แยกตามบัญชีใน "ช่องทางการชำระเงิน" ของใบแจ้งหนี้ (tools/fin-acct.py) */
+var ACOL = ['#e8a90c', '#1fb6d4', '#9b7ff0', '#13a36f', '#e5484d', '#f2862b', '#8f9ba8', '#5b6672'];
+function fAcct(d, m){
+  var A = d.acct; if (!A || !A.m) return '';
+  var yr = m === 12, key = d.year + '-' + ('0' + (m + 1)).slice(-2), v = A.owners.map(function(){ return 0; });
+  Object.keys(A.m).forEach(function(k){ if (yr ? k.slice(0, 4) === String(d.year) : k === key) A.m[k].forEach(function(x, i){ v[i] += x; }); });
+  var tot = fSum(v), lbl = yr ? 'ปี ' + (d.year + 543) : THM[m] + ' ' + (d.year + 543 - 2500);
+  var h = '<div class="card"><div class="ct">สัดส่วนรายรับแยกบัญชี <small>' + esc(lbl) + ' · ทุกสาขา</small></div>';
+  if (!tot) return h + '<div style="padding:8px 0;color:var(--mut)">ยังไม่มีข้อมูลเดือนนี้</div></div>';
+  var R = 62, r = 38, cx = 70, cy = 70, a0 = -Math.PI / 2, svg = '<svg viewBox="0 0 140 140" width="140" height="140" style="flex:none">';
+  v.forEach(function(x, i){ if (x <= 0) return; var a1 = a0 + x / tot * Math.PI * 2, big = a1 - a0 > Math.PI ? 1 : 0;
+    var p = function(rr, a){ return (cx + rr * Math.cos(a)).toFixed(2) + ' ' + (cy + rr * Math.sin(a)).toFixed(2); };
+    svg += x / tot > 0.9999 ? '<circle cx="70" cy="70" r="50" fill="none" stroke="' + ACOL[i] + '" stroke-width="24"/>' : '<path d="M' + p(R, a0) + 'A' + R + ' ' + R + ' 0 ' + big + ' 1 ' + p(R, a1) + 'L' + p(r, a1) + 'A' + r + ' ' + r + ' 0 ' + big + ' 0 ' + p(r, a0) + 'Z" fill="' + ACOL[i] + '"/>'; a0 = a1; });
+  svg += '<text x="70" y="66" text-anchor="middle" font-size="10" fill="#7a8781">' + esc(lbl) + '</text><text x="70" y="82" text-anchor="middle" font-size="13" font-weight="700" fill="#1d2b26">' + fM(tot) + '</text></svg>';
+  h += '<div class="facc">' + svg + '<div class="fal">' + A.owners.map(function(o, i){ return v[i] ? '<div><i style="background:' + ACOL[i] + '"></i><span>' + esc(o) + '</span><b>' + money(Math.round(v[i])) + '</b><small>' + Math.round(v[i] / tot * 100) + '%</small></div>' : ''; }).join('') + '</div></div>';
+  return h + '<div style="font-size:12px;color:var(--mut);padding-top:4px">ตามวันที่ชำระ · โอนนับตามบัญชีใน "ช่องทางการชำระเงิน" ของบิล · Nursing Home นับเป็นบัญชีคุณวีณา</div></div>';
+}
 /* บิล "จ่ายบางส่วน" ที่เกินกำหนดเกิน 60 วัน ส่วนใหญ่จ่ายครบแล้วแต่ยังไม่ได้ปิดบิลใน apartmentery (Note 18/12/2569: แยกไว้ ไม่นับในยอดค้าง) */
 function fStale(b){ return b[6] === 'p' && fLate(b[3]) > 60; }
 function fUnpaidByMonth(d){
@@ -698,6 +716,7 @@ function finDraw(){
     + '<div class="r"><small>เกินกำหนดแล้ว</small><b>' + money(Math.round(fSum(late.map(function(b){ return b[5]; })))) + '</b><i>' + late.length + ' บิล</i></div></div>';
   P.sum += '<div class="card"><div class="ct">รับชำระรายเดือน ปี ' + (d.year + 543) + ' <small>แตะแท่งเพื่อเลือกเดือน</small></div><div class="flg">'
     + d.br.map(function(b){ return '<span><i style="background:' + FCOL[b[0]] + '"></i>' + esc(b[1]) + '</span>'; }).join('') + '<span><i style="background:#f2c94c"></i>ยังไม่ชำระ (ตามเดือนครบกำหนด)</span></div>' + fChart(d, m) + '</div>';
+  P.sum += fAcct(d, m);
   var row = function(n, a, b, c, e){ return '<tr><td>' + n + '</td><td>' + fM(a) + '</td><td class="fgr">' + fM(b) + '</td><td>' + fM(c) + '</td><td class="frd">' + fM(e) + '</td></tr>'; };
   var outB = function(k, onlyLate){ return fSum(bills.filter(function(b){ return b[0] === k && (!onlyLate || b[3] < today); }).map(function(b){ return b[5]; })); };
   P.sum += '<div class="card"><div class="ct">แยกสาขา <small>' + esc(lbl) + ' · ค้าง = ตอนนี้</small></div><table class="ftb"><tr><th>สาขา</th><th>แจ้งหนี้</th><th>รับแล้ว</th><th>ค้าง</th><th>เกินกำหนด</th></tr>'
