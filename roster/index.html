@@ -757,7 +757,7 @@ start();
 <script>
 /* 🦵 ตารางกายภาพ (17/12/2569) · ข้อมูลอยู่แท็บ "กายภาพ" ในชีตตารางเวร (เดือนแรกดึงจากชีตเดิมของสาขาให้อัตโนมัติ)
    ดูได้: นักกายภาพ (approved ในระบบกายภาพ) · แก้: หัวหน้ากายภาพ/แอดมิน · ติ๊ก ✓ ทำแล้ว: ทุกคนที่ดูได้ */
-var PT={}, PTS={}, ptBr=localStorage.getItem("pt_br")||"พระราม 3", ptDate=null, ptWho=localStorage.getItem("pt_who")||"*", ptQ="", ptSum=false, ptEd=null, PTC={}, ptSumMode=localStorage.getItem("pt_summ")||"pat", PTR={}, PTI={}, ptView=localStorage.getItem("pt_view")||"d";
+var PT={}, PTS={}, ptBr=localStorage.getItem("pt_br")||"พระราม 3", ptDate=null, ptWho=localStorage.getItem("pt_who")||"*", ptQ="", ptSum=false, ptEd=null, PTC={}, ptSumMode=localStorage.getItem("pt_summ")||"pat", PTR={}, PTI={}, PTH={}, ptView=localStorage.getItem("pt_view")||"d";
 /* 18/12/69 Note: 09.00–17.00 = 14 ช่อง/คน/วัน (พักเที่ยง 12.00–13.00) · ลงเกินได้ (บางวัน 18) แค่โชว์ตัวนับสีส้ม */
 const PT_CAP=14;
 const PT_SLOTS=["09.00","09.30","10.00","10.30","11.00","11.30","13.00","13.30","14.00","14.30","15.00","15.30","16.00","16.30"];
@@ -774,10 +774,10 @@ document.getElementById("tabs").addEventListener("click",e=>{const b=e.target.cl
   if(b.dataset.g==="pt"){e.stopPropagation();ptOpen();return}
   if(document.body.classList.contains("ptmode")){ptClose();render()}},true);
 /* เปิดเร็ว (17/12/2569 Note): จำข้อมูลล่าสุดในเครื่อง แสดงทันที แล้วโหลดใหม่เบื้องหลัง · โหลดหลายเดือนพร้อมกัน */
-function ptCacheSave(){try{const br=ptBr,o={t:Date.now(),M:{},S:PTS[br],I:PTI[br],C:PTC[br],R:PTR[br],e:!!ME.ptEdit};Object.keys(PT).forEach(k=>{if(k.indexOf(br+"|")===0)o.M[k]=PT[k]});
+function ptCacheSave(){try{const br=ptBr,o={t:Date.now(),M:{},S:PTS[br],I:PTI[br],H:PTH[br],C:PTC[br],R:PTR[br],e:!!ME.ptEdit};Object.keys(PT).forEach(k=>{if(k.indexOf(br+"|")===0)o.M[k]=PT[k]});
   const ks=Object.keys(o.M).sort().reverse();ks.slice(3).forEach(k=>delete o.M[k]);localStorage.setItem("pt_c_"+br,JSON.stringify(o))}catch(e){try{localStorage.removeItem("pt_c_"+ptBr)}catch(e2){}}}
 function ptCacheLoad(br){try{const o=JSON.parse(localStorage.getItem("pt_c_"+br)||"null");if(!o||Date.now()-o.t>3*864e5)return false;let n=0;
-  Object.keys(o.M).forEach(k=>{if(!PT[k]){PT[k]=o.M[k];n++}});if(o.S&&!PTS[br])PTS[br]=o.S;if(o.I&&!PTI[br])PTI[br]=o.I;if(o.C&&!PTC[br])PTC[br]=o.C;if(o.R&&!PTR[br]){PTR[br]=o.R;PTR["_m"+br]=null}if(!("ptEdit" in ME))ME.ptEdit=o.e;return n>0}catch(e){return false}}
+  Object.keys(o.M).forEach(k=>{if(!PT[k]){PT[k]=o.M[k];n++}});if(o.S&&!PTS[br])PTS[br]=o.S;if(o.I&&!PTI[br])PTI[br]=o.I;if(o.H&&!PTH[br])PTH[br]=o.H;if(o.C&&!PTC[br])PTC[br]=o.C;if(o.R&&!PTR[br]){PTR[br]=o.R;PTR["_m"+br]=null}if(!("ptEdit" in ME))ME.ptEdit=o.e;return n>0}catch(e){return false}}
 function ptBusy(){return !!(document.querySelector(".ptw td.ed")||document.querySelector(".ptshare")||$("ptSheet").classList.contains("open"))}
 let ptLoading=0;
 async function ptLoad(force){
@@ -788,7 +788,7 @@ async function ptLoad(force){
   if(!fresh.length)return ptRender();
   const my=++ptLoading,br=ptBr;
   try{const R=await Promise.all(fresh.map(m=>api("rosterPt",{ym:m,br})));if(my!==ptLoading||br!==ptBr)return;
-    R.forEach((j,i)=>{PT[br+"|"+fresh[i]]=j.list||[];if(j.staff)PTS[br]=j.staff;if(j.staffInfo)PTI[br]=j.staffInfo;if(j.course)PTC[br]=j.course;if(j.rounds){PTR[br]=j.rounds;PTR["_m"+br]=null}ME.ptEdit=!!j.canEdit;ME.ptRo=!!j.ro;if(j.imported)toast("ดึงจากชีตเดิมแล้ว "+j.imported+" รายการ")});
+    R.forEach((j,i)=>{PT[br+"|"+fresh[i]]=j.list||[];if(j.staff)PTS[br]=j.staff;if(j.staffInfo)PTI[br]=j.staffInfo;if(j.hrNew)PTH[br]=j.hrNew;if(j.course)PTC[br]=j.course;if(j.rounds){PTR[br]=j.rounds;PTR["_m"+br]=null}ME.ptEdit=!!j.canEdit;ME.ptRo=!!j.ro;if(j.imported)toast("ดึงจากชีตเดิมแล้ว "+j.imported+" รายการ")});
     ptCacheSave()}
   catch(e){if(my!==ptLoading)return;if(!need.length){ptNote("⚠️ อัปเดตไม่สำเร็จ แสดงข้อมูลล่าสุดในเครื่อง",1);return}
     $("ptv").innerHTML='<div class="ptempty">⚠️ '+esc(e.message||e)+'<br><button onclick="ptLoad(true)" style="margin-top:10px">ลองใหม่</button></div>';return}
@@ -845,21 +845,25 @@ function ptThDate(s){if(!s)return "";const d=ptD(s);return d.getUTCDate()+" "+TH
 function ptStaffView(all){const L=(PTI[ptBr]||[]).slice(),td=ptToday(),ed=ME.ptEdit;
   const extra=[...new Set(all.filter(x=>x.s!=="ลา"&&x.p).map(x=>x.p))].filter(p=>!L.some(s=>s.p===p));
   const act=L.filter(s=>!s.end||s.end>=td).sort((a,b)=>(b.head-a.head)||("fpo".indexOf(a.t)-"fpo".indexOf(b.t))||a.p.localeCompare(b.p,"th")),gone=L.filter(s=>s.end&&s.end<td);
-  const card=s=>'<div class="pts'+(s.end&&s.end<td?" gone":"")+'" data-st="'+esc(s.p)+'"><div class="r"><i style="background:'+ptPC(s.p)+'"></i><b>'+esc(s.p)+'</b>'+(s.full?'<small>'+esc(s.full)+'</small>':'')+'<span class="sp"></span>'+(s.head?'<em class="h">หัวหน้า</em>':'')+(s.end&&s.end<td?'<em class="p">ลาออกแล้ว</em>':'<em class="'+(s.t!=="f"?"p":"")+'">'+(s.t==="p"?"Part-time":"Full-time")+'</em>')+'</div>'+
-    '<div class="m">'+(s.end&&s.end<td?'สิ้นสุด '+esc(ptThDate(s.end))+' · ไม่ขึ้นในตารางใหม่ (ประวัติเดิมยังอยู่)':(s.start?'เริ่มงาน '+esc(ptThDate(s.start)):'ยังไม่ใส่วันเริ่มงาน')+' · '+(s.offN?'หยุด <u>'+s.offN+' วัน/สัปดาห์</u>':(s.t!=="f"?'มาเฉพาะวันที่ลงตาราง':'วันหยุดไม่กำหนด'))+(s.end?' · ถึง '+esc(ptThDate(s.end)):''))+'</div></div>';
+  const card=s=>'<div class="pts'+(s.end&&s.end<td?" gone":"")+'" data-st="'+esc(s.p)+'"><div class="r"><i style="background:'+ptPC(s.p)+'"></i><b>'+esc(s.p)+'</b>'+((s.full||s.hrFull)?'<small>'+esc(s.full||s.hrFull)+'</small>':'')+'<span class="sp"></span>'+(s.head?'<em class="h">หัวหน้า</em>':'')+(s.end&&s.end<td?'<em class="p">ลาออกแล้ว</em>':'<em class="'+(s.t!=="f"?"p":"")+'">'+(s.t==="p"?"Part-time":"Full-time")+'</em>')+'</div>'+
+    '<div class="m">'+(s.end&&s.end<td?'สิ้นสุด '+esc(ptThDate(s.end))+' · ไม่ขึ้นในตารางใหม่ (ประวัติเดิมยังอยู่)':((s.start||s.hrStart)?'เริ่มงาน '+esc(ptThDate(s.start||s.hrStart)):'ยังไม่ใส่วันเริ่มงาน')+' · '+(s.offN?'หยุด <u>'+s.offN+' วัน/สัปดาห์</u>':(s.t!=="f"?'มาเฉพาะวันที่ลงตาราง':'วันหยุดไม่กำหนด'))+(s.end?' · ถึง '+esc(ptThDate(s.end)):''))+'</div></div>';
   let h='<div class="pth">นักกายภาพ · '+esc(ptBr)+(ed?' · แตะชื่อเพื่อแก้':'')+'</div>'+act.map(card).join("");
   if(extra.length)h+='<div class="pth">มีชื่อในตารางแต่ยังไม่อยู่ในรายชื่อ'+(ed?' (แตะเพื่อเพิ่ม)':'')+'</div>'+extra.map(p=>'<div class="pts new" data-st="'+esc(p)+'" data-nw="1"><div class="r"><i style="background:'+ptPC(p)+'"></i><b>'+esc(p)+'</b><span class="sp"></span><em class="p">ยังไม่ตั้งค่า</em></div></div>').join("");
+  const hn=(PTH[ptBr]||[]).filter(z=>extra.indexOf(z.nick)<0);
+  if(hn.length)h+='<div class="pth">ลงทะเบียนพนักงาน (/join) เป็นนักกายภาพ แต่ยังไม่อยู่ในรายชื่อ'+(ed?' (แตะเพื่อเพิ่ม)':'')+'</div>'+hn.map(z=>'<div class="pts new" data-st="'+esc(z.nick)+'" data-nw="1"><div class="r"><i style="background:'+ptPC(z.nick)+'"></i><b>'+esc(z.nick)+'</b><small>'+esc(z.full)+'</small><span class="sp"></span><em class="p">ยังไม่ตั้งค่า</em></div>'+(z.start?'<div class="m">เริ่มงาน '+esc(ptThDate(z.start))+'</div>':'')+'</div>').join("");
   h+=gone.map(card).join("");
   if(ed)h+='<button class="ptsadd" id="ptStAdd">＋ เพิ่มนักกายภาพ</button>';
   return h+'<div class="ptwh">วันลา (ป่วย/กิจ/พักร้อน/นักขัตร) ยังลงที่ตารางเหมือนเดิม: ＋ › แบบ = ลา… · วันหยุด: หน้า "สัปดาห์" แตะชื่อที่หัวคอลัมน์ของวันนั้น › 🛌 วันหยุด · ถ้ามีคิวในวันหยุด = OT (ขึ้น "OT (วันหยุด)" และนับใน 📊 รายนักกายภาพ)</div>'}
-function ptStaffSheet(p,isNew){if(!ME.ptEdit)return;const s=(p&&!isNew&&ptInfoOf(p))||{p:p||"",t:"f",full:"",head:false,start:"",offN:0,end:""};
+function ptStaffSheet(p,isNew){if(!ME.ptEdit)return;const s=Object.assign({},(p&&!isNew&&ptInfoOf(p))||{p:p||"",t:"f",full:"",head:false,start:"",offN:0,end:""});
+  if(isNew&&p){const z=(PTH[ptBr]||[]).find(x=>x.nick===p);if(z){s.hrFull=z.full;s.hrStart=z.start}}
+  const hF=!s.full&&s.hrFull,hS=!s.start&&s.hrStart;if(hF)s.full=s.hrFull;if(hS)s.start=s.hrStart;
   $("ptsT").textContent=p&&!isNew?"แก้ไข · "+p:"เพิ่มนักกายภาพ";$("ptsS").textContent=ptBr;
   let h='<label>ชื่อที่ใช้ในตาราง</label><input id="psP" value="'+esc(s.p)+'" maxlength="30" autocomplete="off">';
   if(p&&!isNew)h+='<div class="ptnote">เปลี่ยนชื่อ = เปลี่ยนให้ทุกคิวของคนนี้ในสาขานี้ทุกเดือน (เช่น แก้ชื่อที่พิมพ์ผิด)</div>';
-  h+='<label>ชื่อจริง (ไม่บังคับ)</label><input id="psF" value="'+esc(s.full)+'" maxlength="80">';
+  h+='<label>ชื่อจริง (ไม่บังคับ)</label><input id="psF" value="'+esc(s.full)+'" maxlength="80">'+(hF?'<div class="ptnote" style="color:#0e6b62;background:#ecfdf5">เติมจากทะเบียนพนักงาน (/join)</div>':'');
   h+='<label>ประเภท</label><div class="ptseg" id="psT"><button data-v="f" class="'+(s.t!=="p"?"on":"")+'">Full-time</button><button data-v="p" class="'+(s.t==="p"?"on":"")+'">Part-time</button></div>';
   h+='<label>ตำแหน่ง</label><div class="ptseg" id="psH"><button data-v="0" class="'+(!s.head?"on":"")+'">นักกายภาพ</button><button data-v="1" class="'+(s.head?"on":"")+'">หัวหน้า</button></div>';
-  h+='<label>วันเริ่มงาน</label><input type="date" id="psS" value="'+esc(s.start)+'">';
+  h+='<label>วันเริ่มงาน</label><input type="date" id="psS" value="'+esc(s.start)+'">'+(hS?'<div class="ptnote" style="color:#0e6b62;background:#ecfdf5">เติมจากทะเบียนพนักงาน (/join)</div>':'');
   h+='<label>หยุดได้กี่วันต่อสัปดาห์</label><div class="ptseg" id="psO">'+[[1,"1 วัน"],[2,"2 วัน"],[0,"ไม่กำหนด"]].map(o=>'<button data-v="'+o[0]+'" class="'+((s.offN||0)===o[0]?"on":"")+'">'+o[1]+'</button>').join("")+'</div><div class="ptnote" style="color:#0e6b62;background:#ecfdf5">วันหยุดไม่ตายตัว → ลงที่หน้า "สัปดาห์" แตะชื่อที่หัวคอลัมน์ของวันนั้น › 🛌 วันหยุด · ลงไม่ตรงจำนวนนี้จะเตือนเหลือง</div>';
   h+='<label>วันสิ้นสุด (ลาออก) · เว้นว่าง = ยังทำงานอยู่</label><input type="date" id="psE" value="'+esc(s.end)+'">';
   $("ptForm").innerHTML=h;$("ptDel").hidden=true;$("ptOk").textContent="บันทึก";$("ptOk").hidden=false;ptEd={staff:1,old:p&&!isNew?p:"",nw:!!isNew};
@@ -870,7 +874,7 @@ async function ptStaffSave(){const e=ptEd,f=$("ptForm"),nn=$("psP").value.replac
   if(b.start&&b.end&&b.end<b.start)return toast("วันสิ้นสุดต้องหลังวันเริ่มงาน");
   if(e.old&&e.old!==nn&&!confirm("เปลี่ยนชื่อ \""+e.old+"\" เป็น \""+nn+"\" ในทุกคิวของ"+ptBr+"?"))return;
   ptShut();toast("กำลังบันทึก…");
-  try{const j=await api("rosterPtStaffSave",b);PTS[ptBr]=j.staff;PTI[ptBr]=j.staffInfo;
+  try{const j=await api("rosterPtStaffSave",b);PTS[ptBr]=j.staff;PTI[ptBr]=j.staffInfo;if(j.hrNew)PTH[ptBr]=j.hrNew;
     if(e.old&&e.old!==nn)Object.keys(PT).forEach(k=>{if(k.indexOf(ptBr+"|")===0)PT[k].forEach(x=>{if(x.p===e.old)x.p=nn})});
     ptRender();toast("บันทึกแล้ว"+(j.moved?" · เปลี่ยนชื่อ "+j.moved+" คิว":""))}catch(er){toast("⚠️ "+(er.message||er))}}
 function ptFP(p){const v=(PTS[ptBr]||{})[p];return v?" ("+v+")":""}
