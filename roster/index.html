@@ -837,7 +837,7 @@ function ptRender(){
   const lv=day.filter(x=>x.s==="ลา");if(lv.length&&who!=="*")h+=lv.map(x=>ptRow(x)).join("");
   const mine=day.filter(x=>x.s!=="ลา"&&(who==="*"||x.p===who)),q=mine.filter(x=>x.s!=="สำรอง").sort((a,b)=>(a.t+a.p).localeCompare(b.t+b.p)),sb=mine.filter(x=>x.s==="สำรอง");
   if(ed)h+='<div class="ptbar"><button style="flex:1" id="ptCopyB">📋 คัดลอกสัปดาห์ก่อน มาลงสัปดาห์นี้</button></div>';
-  if(day.length&&who==="*"){h+=ptGrid(day);h+='<div class="pth" style="text-align:center;margin-top:12px">แต่ละคอลัมน์ = นักกายภาพ 1 คน · แตะชื่อคนไข้เมื่อทำเสร็จ'+(ed?' · หัวหน้าแตะค้างหรือแตะชื่อที่ทำแล้วเพื่อแก้':'')+' · แตะชื่อนักกายภาพด้านบนเพื่อดูเฉพาะคนนั้น</div>';$("ptv").innerHTML=h;ptBind();return}
+  if(day.length&&who==="*"){h+=ptGrid(day);h+='<div class="pth" style="text-align:center;margin-top:12px">แต่ละคอลัมน์ = นักกายภาพ 1 คน · แตะชื่อเพื่อดูรายละเอียด แล้วกด ✓ ทำแล้ว เมื่อทำเสร็จ'+(ed?' · หัวหน้าแตะชื่อจะเห็นปุ่มแก้ไขด้วย':'')+' · แตะชื่อนักกายภาพด้านบนเพื่อดูเฉพาะคนนั้น</div>';$("ptv").innerHTML=h;ptBind();return}
   if(!day.length)h+='<div class="ptempty">'+(PT_has(ptDate)?"ไม่มีคิววันนี้":"ยังไม่มีตารางกายภาพของ "+esc(ptBr))+'</div>';
   else{const pq=q.filter(x=>x.s==="คิว"),dn=pq.filter(x=>x.x==="ทำแล้ว").length;
     h+='<div class="pth">'+(who==="*"?"ทุกคน":esc(who))+' · '+pq.length+' คิว · ทำแล้ว '+dn+'</div>'+q.map(x=>ptRow(x,who==="*")).join("");
@@ -904,14 +904,14 @@ function ptMonthView(all){const ym=ptDate.slice(0,7),[y,mo]=ym.split("-").map(Nu
   if(!pats.length)h+='<tr><td class="nm">-</td><td colspan="'+(nd+2)+'" style="color:var(--muted)">ยังไม่มีคิวเดือนนี้'+(ed?' · กด ＋ ด้านบนเพื่อเพิ่ม':'')+'</td></tr>';
   h+='</tbody></table></div><div class="ptleg" style="padding:6px 12px;font-size:12px;display:flex;gap:10px;flex-wrap:wrap">'+ptPhyAll().map(p=>'<span><em style="display:inline-block;width:11px;height:11px;border-radius:3px;background:'+ptPC(p)+';vertical-align:-1px"></em> '+esc(p)+'</span>').join("")+
     '<span style="background:#dcfce7;padding:0 4px;border-radius:4px">ทำแล้ว</span><span style="background:#ffedd5;padding:0 4px;border-radius:4px">Extra</span></div>';
-  return h+'<div class="ptwh">'+(ed?'แตะช่องว่างเพื่อใส่ (เลือก 🔁 ซ้ำทุกสัปดาห์ได้) · แตะเวลาเพื่อแก้ · แตะชื่อคนไข้เพื่อดูทั้งเดือน':'แตะเวลาเมื่อทำเสร็จ')+'</div>'}
+  return h+'<div class="ptwh">'+(ed?'แตะช่องว่างเพื่อใส่ (เลือก 🔁 ซ้ำทุกสัปดาห์ได้) · แตะเวลาเพื่อแก้ · แตะชื่อคนไข้เพื่อดูทั้งเดือน':'แตะชื่อเพื่อดูรายละเอียด · ทำเสร็จแล้วกด ✓ ทำแล้ว')+'</div>'}
 function ptBindW(){const v=$("ptv");
   const sc=v.querySelector(".ptw"),th=sc&&sc.querySelector("thead th.tdy");if(sc&&th&&!sc._s){sc._s=1;const tm=sc.querySelector("thead .tm,thead .nm");sc.scrollLeft=Math.max(0,th.offsetLeft-(tm?tm.offsetWidth:0)-4)}
   const nav=(id,f)=>{if($(id))$(id).onclick=f};
   nav("ptWP",()=>{ptDate=ptAdd(ptDate,-7);ptLoad()});nav("ptWN",()=>{ptDate=ptAdd(ptDate,7);ptLoad()});
   const mm=k=>{const y=+ptDate.slice(0,4),m=+ptDate.slice(5,7)+k,d=new Date(Date.UTC(y,m-1,1));ptDate=ptIso(d);ptLoad()};nav("ptMP",()=>mm(-1));nav("ptMN",()=>mm(1));
   v.querySelectorAll("[data-wi]").forEach(sp=>sp.onclick=e=>{e.stopPropagation();const x=ptFind(sp.dataset.wi);if(!x)return;
-    if(ME.ptEdit&&(x.x||x.s==="กลุ่ม"||x.s==="ลา"||sp.closest(".ptm")))return ptEdit(x);if(x.s==="ลา")return;ptDone(x.id)});
+    if(ME.ptEdit&&(x.s==="กลุ่ม"||x.s==="ลา"||sp.closest(".ptm")))return ptEdit(x);if(x.s==="ลา")return;ptInfo(x)});
   if(!ME.ptEdit)return;
   v.querySelectorAll("td[data-mc]").forEach(c=>c.onclick=()=>{const [d,n]=c.dataset.mc.split("|");const prev=ptAll().filter(x=>uwcNm(x.n)===uwcNm(n)&&x.s==="คิว").sort((a,b)=>b.d.localeCompare(a.d))[0]||{};
     ptEdit(null,{d,n,t:prev.t||"",p:prev.p||"",m:prev.m||20,e:!!prev.e,k:prev.k||"PT",_rep:1})});
@@ -1045,7 +1045,7 @@ function ptBind(){const v=$("ptv");
     c.onpointerdown=()=>{lp=false;if(ME.ptEdit)t=setTimeout(()=>{lp=true;ptEdit(ptFind(c.dataset.c2))},550)};
     c.onpointerup=c.onpointerleave=()=>clearTimeout(t);
     c.oncontextmenu=e=>e.preventDefault();
-    c.onclick=()=>{if(lp)return;const x=ptFind(c.dataset.c2);if(!x)return;if(ME.ptEdit&&x.x)return ptEdit(x);ptDone(x.id)}});
+    c.onclick=()=>{if(lp)return;const x=ptFind(c.dataset.c2);if(!x)return;ptInfo(x)}});
   v.querySelectorAll("[data-new]").forEach(c=>c.onclick=()=>{if(!ME.ptEdit)return;const [p,t]=c.dataset.new.split("|");ptEdit(null,{p,t})});
   if($("ptCopyB"))$("ptCopyB").onclick=async()=>{const wk=ptWeek(ptDate),from=ptAdd(wk[0],-7);
     if(!confirm("คัดลอกตารางสัปดาห์ "+ptDow(from)+" – "+ptDow(ptAdd(from,6))+"\nมาลงสัปดาห์นี้?\n(วันที่มีคิวอยู่แล้วจะข้าม ไม่ทับ)"))return;
@@ -1060,13 +1060,22 @@ function ptPut(it){const k=ptBr+"|"+it.d.slice(0,7);Object.keys(PT).forEach(m=>{
 async function ptDone(id){if(ME.ptRo)return toast("👀 CS ดูตารางได้อย่างเดียว");const x=ptFind(id);if(!x)return;const old=x.x,nv=old==="ทำแล้ว"?"":"ทำแล้ว";
   if(old==="งด"&&!ME.ptEdit)return toast("หัวหน้ากายภาพงดคิวนี้ไว้");
   if(nv==="ทำแล้ว"&&!ptX(x)&&x.s!=="กลุ่ม"){const c=(ptStdCnt(x.d)[uwcNm(x.n)]||0)+1;if(c>12)setTimeout(()=>toast("🔴 "+x.n+" Standard ครั้งที่ "+c+" เกิน 12 ของรอบบิลนี้ · ควรเป็น Extra"),400)}
-  x.x=nv;ptRender();try{const j=await api("rosterPtDone",{id,v:nv});ptPut(j.item)}catch(e){x.x=old;ptRender();toast("⚠️ "+(e.message||e))}}
+  x.x=nv;ptRender();toast(nv?"✓ "+x.n+" ทำแล้ว · กดผิด? แตะชื่อเดิม แล้วกด ↩️ ยกเลิก":"↩️ ยกเลิก ✓ "+x.n+" แล้ว");try{const j=await api("rosterPtDone",{id,v:nv});ptPut(j.item)}catch(e){x.x=old;ptRender();toast("⚠️ "+(e.message||e))}}
+/* แตะชื่อ = ดูรายละเอียดก่อน (ไม่ติ๊กทันที) · Note 18 Dec */
+function ptInfo(x){if(!x)return;if(ME.ptEdit)return ptEdit(x);ptEd=null;const done=x.x==="ทำแล้ว";
+  $("ptsT").textContent=(x.t||"สำรอง")+" · "+x.n;$("ptsS").textContent=x.p+" · "+ptDow(x.d);
+  const st=done?'<b style="color:#166534">✓ ทำแล้ว</b>':x.x==="งด"?'<b style="color:#b91c1c">งด (หัวหน้างดไว้)</b>':'ยังไม่ได้ทำ';
+  let h='<div style="line-height:1.9;font-size:15px">คนไข้: <b>'+esc(x.n)+'</b><br>เวลา: '+esc(x.t||"สำรอง")+'<br>นักกายภาพ: '+esc(x.p)+'<br>ประเภท: '+esc(x.k||"PT")+' · '+(ptX(x)?"Extra ":"Standard ")+(x.m||20)+'′'+(x.s==="กลุ่ม"?" (กลุ่ม)":"")+'<br>สถานะ: '+st+'</div>';
+  if(!ME.ptRo&&x.s!=="กลุ่ม"&&x.x!=="งด")h+='<div class="ptqa" style="margin-top:12px"><button data-qi'+(done?' class="red">↩️ ยกเลิก ✓ (ยังไม่ได้ทำ)':' style="background:#0f6b5f;color:#fff;border-color:#0f6b5f">✓ ทำแล้ว')+'</button></div>';
+  $("ptForm").innerHTML=h;$("ptDel").hidden=true;$("ptOk").hidden=true;document.querySelector("[data-ptclose]").textContent="ปิด";
+  const b=$("ptForm").querySelector("[data-qi]");if(b)b.onclick=()=>{ptShut();ptDone(x.id)};
+  $("ptSheet").classList.add("open")}
 function ptEdit(x,pre){ptEd=x?Object.assign({},x):Object.assign({id:"",d:ptDate,t:"",p:ptWho&&ptWho!=="*"?ptWho:"",n:"",k:"PT",m:20,e:false,s:"คิว",x:""},pre||{});ptEd.e=ptX(ptEd);
   const e=ptEd,all=ptAll(),phys=[...new Set(all.filter(y=>y.s!=="ลา").map(y=>y.p))].sort(),pats=[...new Set(all.filter(y=>y.s==="คิว"||y.s==="สำรอง").map(y=>y.n))].sort();
   $("ptsT").textContent=x?(x.s==="ลา"?"วันลา":(x.t||"สำรอง")+" · "+x.n):"เพิ่มในตาราง";$("ptsS").textContent=x?x.p+" · "+ptDow(x.d):"";
   const kind=e.s==="ลา"?e.n:e.s;
   let h='';
-  if(x&&x.s!=="ลา"&&x.s!=="กลุ่ม")h+='<div class="ptqa"><button data-qa="no" class="red">✕ งดวันนี้</button><button data-qa="ok">✓ ทำแล้ว</button></div>';
+  if(x&&x.s!=="ลา"&&x.s!=="กลุ่ม")h+='<div class="ptqa"><button data-qa="no" class="red">✕ งดวันนี้</button><button data-qa="ok"'+(x.x==="ทำแล้ว"?' class="red">↩️ ยกเลิก ✓ (ยังไม่ได้ทำ)':'>✓ ทำแล้ว')+'</button></div>';
   h+='<label>แบบ</label><select id="pfS">'+["คิว","สำรอง","กลุ่ม"].concat(PT_LEAVE).map(k=>'<option'+(k===kind?" selected":"")+'>'+k+'</option>').join("")+'</select>';
   h+='<label>วันที่</label><input type="date" id="pfD" value="'+e.d+'">';
   h+='<label>นักกายภาพ</label><input id="pfP" list="pfPL" value="'+esc(e.p)+'" autocomplete="off"><datalist id="pfPL">'+phys.map(p=>'<option value="'+esc(p)+'">').join("")+'</datalist>';
@@ -1075,12 +1084,12 @@ function ptEdit(x,pre){ptEd=x?Object.assign({},x):Object.assign({id:"",d:ptDate,
   h+='<label>ประเภท · ความยาว</label><div class="ptseg" id="pfK"><button data-k="PT">PT</button><button data-k="OT">OT</button></div><div class="ptseg" id="pfM"><button data-m="20">Standard 20′</button><button data-m="20e">Extra 20′</button><button data-m="30">Extra 30′</button><button data-m="60">Extra 1 ชม.</button></div></div>';
   if(!x)h+='<label style="display:flex;gap:8px;align-items:center;margin-top:12px;font-weight:600"><input type="checkbox" id="pfRep" style="width:20px;height:20px"'+(e._rep?" checked":"")+'> 🔁 ใส่ซ้ำวันเดียวกันทุกสัปดาห์ ถึงสิ้นเดือน</label>';
   h='<div id="ptDup" class="ptdup" hidden></div>'+h;
-  $("ptForm").innerHTML=h;$("ptDel").hidden=!x;$("ptOk").textContent="บันทึก";$("ptOk").hidden=false;
+  $("ptForm").innerHTML=h;document.querySelector("[data-ptclose]").textContent="ยกเลิก";$("ptDel").hidden=!x;$("ptOk").textContent="บันทึก";$("ptOk").hidden=false;
   ["pfN","pfD","pfT","pfS"].forEach(i=>$("ptForm").querySelector("#"+i).addEventListener("input",()=>{e._dupOk=0;e._stdOk=0;$("ptDup").hidden=true;$("ptOk").textContent="บันทึก"}));
   const paint=()=>{const s=$("pfS").value;$("pfPat").hidden=PT_LEAVE.indexOf(s)>=0;
     $("ptForm").querySelectorAll("#pfK button").forEach(b=>b.classList.toggle("on",b.dataset.k===e.k));$("ptForm").querySelectorAll("#pfM button").forEach(b=>b.classList.toggle("on",b.dataset.m===(e.m==20&&e.e?"20e":String(e.m))))};
   $("pfS").onchange=paint;$("ptForm").querySelectorAll("#pfK button").forEach(b=>b.onclick=()=>{e.k=b.dataset.k;paint()});$("ptForm").querySelectorAll("#pfM button").forEach(b=>b.onclick=()=>{e.m=parseInt(b.dataset.m);e.e=b.dataset.m!=="20";e._stdOk=0;$("ptDup").hidden=true;$("ptOk").textContent="บันทึก";paint()});
-  $("ptForm").querySelectorAll("[data-qa]").forEach(b=>b.onclick=()=>{ptSave(Object.assign({},x,{x:b.dataset.qa==="no"?(x.x==="งด"?"":"งด"):"ทำแล้ว"}));if(b.dataset.qa==="no"&&x.x!=="งด")setTimeout(()=>toast("เลือกคนสำรองด้านล่างมาทำแทน แล้วกด ✓"),600)});
+  $("ptForm").querySelectorAll("[data-qa]").forEach(b=>b.onclick=()=>{ptSave(Object.assign({},x,{x:b.dataset.qa==="no"?(x.x==="งด"?"":"งด"):(x.x==="ทำแล้ว"?"":"ทำแล้ว")}));if(b.dataset.qa==="no"&&x.x!=="งด")setTimeout(()=>toast("เลือกคนสำรองด้านล่างมาทำแทน แล้วกด ✓"),600)});
   $("pfN").onclick=()=>ptPick("",n=>{$("pfN").value=n;e._dupOk=0;e._stdOk=0;$("ptDup").hidden=true;$("ptOk").textContent="บันทึก"});
   paint();$("ptSheet").classList.add("open")}
 function ptShut(){$("ptSheet").classList.remove("open")}
