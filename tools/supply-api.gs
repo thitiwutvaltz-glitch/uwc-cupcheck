@@ -71,7 +71,7 @@ function doPost(e) {
 }
 
 var ACTIONS = {
-  boot: boot_, slips: slips_, slipSet: slipSet_,
+  boot: boot_, slips: slips_, slipSet: slipSet_, slipBulk: slipBulk_,
   withdraw: withdraw_, withdrawals: withdrawals_, multi: multi_,
   receive: receive_, receipts: receipts_,
   stock: stock_, stockAll: stockAll_, count: count_, adjust: adjust_, hist: hist_,
@@ -418,6 +418,41 @@ function slipSet_(b, u) {
     setCells_(t, r._row, o, f);
     audit_(u, 'slip:' + act, id, s.store + ' ' + s.patient);
     var t2 = table_(T.slips); return { slip: slipOut_(findRow_(t2, 'ID', id)) };
+  });
+}
+
+// ปิด/ยกเลิกหลายใบทีเดียว (ใบค้างเกิน 7 วัน, Note 18 ธ.ค.) — ผลเหมือน slipSet close/cancel ทีละใบ
+// close: srTick ตัดสต็อกเพราะมีผู้เตรียม + หมายเหตุ "CS ปิดใบเอง"; ใบญาติไม่ตัดสต็อกเหมือนเดิม
+function slipBulk_(b, u) {
+  var act = pick_(b.act, ['close', 'cancel'], 'คำสั่ง');
+  var ids = (b.ids || []).map(function (x) { return checkId_(x); });
+  if (!ids.length || ids.length > 300) throw new Error('เลือก 1 ถึง 300 ใบ');
+  var why = b.reason ? ': ' + str_(b.reason, 200) : '';
+  return withLock_(function () {
+    var t = wtable_(T.slips), by = {}, now = new Date(), n = 0, skip = 0, out = [], stores = {};
+    t.rows.forEach(function (r) { by[String(r.ID || '').trim()] = r; });
+    var cSt = colIdx_(t, 'สถานะ'), cNote = colIdx_(t, 'หมายเหตุ'), cPrep = colIdx_(t, 'ผู้เตรียม'), cRecv = colIdx_(t, 'เวลารับของ');
+    ids.forEach(function (id) {
+      var r = by[id]; if (!r) { skip++; return; }
+      var s = slipOut_(r); needStore_(u, s.store);
+      if (SLIP_OPEN.indexOf(s.status) < 0) { skip++; return; }
+      var sh = t.sh, row = r._row;
+      if (act === 'close') {
+        sh.getRange(row, cSt).setValue('รับของแล้ว');
+        sh.getRange(row, cRecv).setNumberFormat(FMT_DT).setValue(now);
+        if (!s.prep) sh.getRange(row, cPrep).setValue(u.name);
+        sh.getRange(row, cNote).setValue((s.note ? s.note + ' | ' : '') + 'CS ปิดใบเอง (เว็บ ปิดหลายใบ) ' + u.name);
+      } else {
+        sh.getRange(row, cSt).setValue('ยกเลิก');
+        sh.getRange(row, cNote).setValue((s.note ? s.note + ' | ' : '') + 'ยกเลิกโดย ' + u.name + why);
+      }
+      n++; stores[s.store] = 1; out.push(id);
+    });
+    dropCopies_(t.sh.getName());
+    audit_(u, 'slip:bulk-' + act, String(n) + ' ใบ', Object.keys(stores).join(',') + ' ' + out.join(','));
+    SpreadsheetApp.flush();
+    var t2 = table_(T.slips), set = {}; out.forEach(function (id) { set[id] = 1; });
+    return { n: n, skip: skip, slips: t2.rows.filter(function (r) { return set[String(r.ID || '').trim()]; }).map(slipOut_) };
   });
 }
 
