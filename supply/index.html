@@ -547,6 +547,7 @@ function drawSlips(){
   $('app').innerHTML = head('ใบขอจากแอปสาขา', 'NA และญาติขอในแอปสาขา') + `<main>
     ${brBar()}
     <div class="seg">${SLIP_ST.map(k => `<button class="${SL.f===k?'on':''}" onclick="SL.f='${k}';drawSlips()">${k}<br><small>${n(k)}</small></button>`).join('')}</div>
+    ${slipOldBanner(all)}
     <input class="search" placeholder="🔍 ค้นหาชื่อคนไข้ โซน หรือของ" value="${esc(SL.q)}" oninput="SL.q=this.value;clearTimeout(window._sq);window._sq=setTimeout(drawSlipList,250)">
     <div id="slist"></div>
     ${SL.f==='ปิดแล้ว'?'<div class="meta">แสดงใบที่ปิดใน 3 วันล่าสุด</div>':''}
@@ -584,6 +585,66 @@ async function slipAct(i, act, btn, reason){
     const k = SL.d.findIndex(x => x.id === s.id); if (k >= 0) SL.d[k] = r.slip;
     viewPut('slips_' + STORE, SL.d);
     closeSheet(); toast({prep:'บันทึกเตรียมแล้ว', wait:'รอของจากส่วนกลาง', close:'ปิดใบแล้ว', cancel:'ยกเลิกแล้ว', reopen:'เปิดใบใหม่แล้ว'}[act]); drawSlips();
+  }catch(e){ busy(btn, false); toast(e.message); }
+}
+
+/* ใบค้างเกิน 7 วัน: CS ปิด/ยกเลิกทีเดียวหลายใบ (Note 18 ธ.ค.) */
+const SLIP_OLD_D = 7;
+const slipDay = n => { const d = new Date(Date.now() + 7*3600e3 - n*864e5); return d.toISOString().slice(0,10); };
+const slipOld = all => all.filter(s => SLIP_OPEN_ST.includes(s.status) && s.at && s.at.slice(0,10) < slipDay(SLIP_OLD_D)).sort((a,b) => a.at < b.at ? -1 : 1);
+const SLIP_OPEN_ST = ['รอเตรียม','รอส่วนกลาง','เตรียมแล้ว'];
+const slipRel = s => /\(ญาติ\)/.test(parseSlip(s.text).by);
+function slipOldBanner(all){
+  if (SL.f === 'ปิดแล้ว') return '';
+  const o = slipOld(all); if (!o.length) return '';
+  const rel = o.filter(slipRel).length;
+  return `<div class="card" style="background:var(--warn-bg);border:1.5px solid #F5C36B"><b style="color:var(--warn)">🧹 มี ${o.length} ใบค้างเกิน ${SLIP_OLD_D} วัน</b>
+    <div class="meta" style="margin:2px 0 8px">เก่าสุด ${thStamp(o[0].at)} · ญาติ ${rel} · NA/อื่น ${o.length - rel} · ของน่าจะส่งไปแล้วแต่ยังไม่ปิดใบ</div>
+    <button class="btn" style="min-height:44px" onclick="slipBulkOpen()">จัดการใบเก่าทีเดียว</button></div>`;
+}
+let SB = null;
+function slipBulkOpen(){
+  const o = slipOld((SL.d || []).filter(s => s.store === STORE));
+  SB = {list: o, on: new Set(o.map(s => s.id)), f: 'all'};
+  slipBulkDraw();
+}
+function slipBulkDraw(){
+  const o = SB.list, rel = o.filter(slipRel), d14 = slipDay(14);
+  const fl = {all: o, rel, na: o.filter(s => !slipRel(s)), d14: o.filter(s => s.at.slice(0,10) < d14)};
+  const view = fl[SB.f], n = SB.on.size;
+  const chip = (k, t) => `<button class="chip ${SB.f===k?'pri':''}" style="font-size:13px;padding:6px 12px" onclick="SB.f='${k}';slipBulkDraw()">${t} ${fl[k].length}</button>`;
+  const row = s => { const p = parseSlip(s.text); return `<label class="row" style="align-items:flex-start;justify-content:flex-start"><input type="checkbox" style="width:22px;height:22px;flex:none;margin-top:2px;accent-color:var(--pri)" ${SB.on.has(s.id)?'checked':''} onchange="slipBulkTick('${s.id}',this.checked)"><div style="min-width:0"><div class="nm">${esc(s.patient)} · ${esc(s.zone)}</div><div class="mt">${thStamp(s.at)} · ${esc(p.by)} · ${esc(s.status)}</div><div class="mt" style="color:var(--ink)">${esc(p.items.join(' · '))}</div></div></label>`; };
+  const d = sheet(`<h3>🧹 ใบค้างเกิน ${SLIP_OLD_D} วัน · ${esc(BR_TH[STORE]||STORE)}<button class="chip" onclick="closeSheet()">ปิด ✕</button></h3>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">${chip('all','ทั้งหมด')}${chip('rel','ญาติ')}${chip('na','NA/อื่น')}${chip('d14','เกิน 14 วัน')}</div>
+    <div class="meta" style="margin-bottom:6px">✔ เลือกแล้ว <b id="sbN">${n}</b> จาก ${o.length} · <a href="#" onclick="event.preventDefault();slipBulkAll(1)">เลือกที่เห็นทั้งหมด</a> · <a href="#" onclick="event.preventDefault();slipBulkAll(0)">ไม่เลือกที่เห็น</a></div>
+    <div class="list" style="border:1px solid var(--line);max-height:44vh;overflow:auto">${view.map(row).join('') || '<div class="card meta">ไม่มี</div>'}</div>
+    <div style="display:flex;flex-direction:column;gap:8px;margin-top:12px">
+      <button class="btn" id="sbClose" onclick="slipBulkGo('close',this)">📦 ปิดใบ <span class="sbn">${n}</span> ใบ (ส่งของแล้ว)</button>
+      <div class="meta">ใบ NA ที่ปิดจะตัดสต็อกส่วนกลางตามรายการ เหมือนกดปิดทีละใบ · ใบญาติไม่ตัดสต็อก</div>
+      <button class="btn ghost" style="color:var(--bad);border:1.5px solid var(--bad)" onclick="slipBulkGo('cancel',this)">ยกเลิก <span class="sbn">${n}</span> ใบ (ไม่ได้ส่ง / ขอซ้ำ)</button>
+      <div class="meta">ยกเลิก = ไม่ตัดสต็อก · ทุกใบบันทึกชื่อคนกดและเวลาไว้</div></div>`);
+  return d;
+}
+function slipBulkCount(){ const n = SB.on.size; const e = $('sbN'); if (e) e.textContent = n; document.querySelectorAll('.sbn').forEach(x => x.textContent = n); }
+function slipBulkTick(id, on){ if (on) SB.on.add(id); else SB.on.delete(id); slipBulkCount(); }
+function slipBulkAll(on){
+  const o = SB.list, d14 = slipDay(14);
+  const view = SB.f === 'rel' ? o.filter(slipRel) : SB.f === 'na' ? o.filter(s => !slipRel(s)) : SB.f === 'd14' ? o.filter(s => s.at.slice(0,10) < d14) : o;
+  view.forEach(s => on ? SB.on.add(s.id) : SB.on.delete(s.id)); slipBulkDraw();
+}
+async function slipBulkGo(act, btn){
+  const ids = SB.list.filter(s => SB.on.has(s.id)).map(s => s.id);
+  if (!ids.length) return toast('ยังไม่ได้เลือกใบ');
+  const what = act === 'close' ? 'ปิดใบ (ส่งของแล้ว)' : 'ยกเลิก (ไม่ได้ส่ง)';
+  if (btn.dataset.ok !== '1'){ btn.dataset.ok = '1'; btn.dataset.t0 = btn.innerHTML; btn.innerHTML = `แตะอีกครั้งเพื่อยืนยัน ${what} ${ids.length} ใบ`; setTimeout(() => { if (btn.isConnected && btn.dataset.ok === '1'){ btn.dataset.ok = ''; btn.innerHTML = btn.dataset.t0; } }, 5000); return; }
+  btn.dataset.ok = ''; btn.innerHTML = btn.dataset.t0;
+  busy(btn, true, `กำลังบันทึก ${ids.length} ใบ…`);
+  try{
+    const r = await api('slipBulk', {act, ids, reason: 'ใบค้างเกิน ' + SLIP_OLD_D + ' วัน (ปิดหลายใบ)'});
+    const map = {}; (r.slips || []).forEach(s => map[s.id] = s);
+    SL.d = (SL.d || []).map(s => map[s.id] || s);
+    viewPut('slips_' + STORE, SL.d);
+    closeSheet(); toast((act === 'close' ? 'ปิดใบแล้ว ' : 'ยกเลิกแล้ว ') + r.n + ' ใบ' + (r.skip ? ' · ข้าม ' + r.skip + ' ใบ (ถูกปิดไปก่อนแล้ว)' : '')); drawSlips();
   }catch(e){ busy(btn, false); toast(e.message); }
 }
 
