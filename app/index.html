@@ -583,8 +583,8 @@ function fPeople(k){
   return c.patients.filter(function(p){ return (CORE_BR[String(p.br || '').toLowerCase()] === code || p.br === code) && !/ส่วนกลาง/.test(String(p.name || '') + String(p.room || '')); });
 }
 /* 🏥 แอดมิท: Supply API finOut อ่าน Patient_Out ของแอปสาขา (ยังไม่กลับ) · นับเฉพาะคนที่อยู่ในทะเบียนกลาง Active */
-function fKey(s){ return String(s || '').replace(/[\s\u00a0\u200b]+/g, '').replace(/^(คุณ|นางสาว|นาง|นาย|น\.ส\.|Mrs?\.|Miss|Mr\.)/i, ''); }
-function fSame(a, b){ a = fKey(a); b = fKey(b); if (!a || !b) return false; if (a === b) return true; var lo = a.length < b.length ? a : b, hi = a.length < b.length ? b : a; return lo.length >= 6 && hi.slice(-lo.length) === lo; }
+function fNmKey(s){ return String(s || '').replace(/[\s\u00a0\u200b]+/g, '').replace(/^(คุณ|นางสาว|นาง|นาย|น\.ส\.|Mrs?\.|Miss|Mr\.)/i, ''); }
+function fSame(a, b){ a = fNmKey(a); b = fNmKey(b); if (!a || !b) return false; if (a === b) return true; var lo = a.length < b.length ? a : b, hi = a.length < b.length ? b : a; return lo.length >= 6 && hi.slice(-lo.length) === lo; }
 function fAdm(k, P){
   var A = (FIN.adm || {})[k]; if (!A || !P) return null;
   var out = []; A.forEach(function(a){ var p = P.filter(function(p){ return fSame(p.name, a[0]) || fSame(p.app, a[0]); })[0]; if (p && !out.some(function(o){ return o.p === p; })) out.push({p: p, t: a[1], w: a[2]}); });
