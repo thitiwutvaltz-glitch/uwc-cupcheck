@@ -270,7 +270,8 @@ body.ptmode #seg,body.ptmode #view,body.ptmode #brush,body.ptmode #grid,body.ptm
 .ptempty{padding:30px 16px;text-align:center;color:var(--muted);line-height:1.7}
 .ptf{display:flex;flex-direction:column;gap:6px;padding:10px 16px;overflow:auto}
 .ptf label{font-size:12.5px;color:var(--muted);margin-top:4px}
-.ptf input,.ptf select{font:inherit;font-size:16px;border:1px solid var(--line);border-radius:10px;padding:9px 10px;background:#fff;width:100%}
+.ptf input,.ptf select{font:inherit;font-size:16px;border:1px solid var(--line);border-radius:10px;padding:9px 10px;background:#fff;width:100%;box-sizing:border-box;min-width:0;max-width:100%}
+.ptf input[type=date]{-webkit-appearance:none;appearance:none;display:block;min-height:42px;text-align:left} /* iPhone: ช่องวันที่ล้นขอบขวา (Note 18/12) */
 .ptseg{display:flex;gap:6px}.ptseg button{flex:1;border:1px solid var(--line);background:#fff;border-radius:10px;padding:9px 4px;font-size:14px}
 .ptseg button.on{border:2px solid var(--brand);background:#ecfdf5;color:var(--brand);font-weight:700}
 .ptqa{display:flex;gap:6px;flex-wrap:wrap}.ptqa button{flex:1 1 45%;border:1px solid var(--line);background:#fff;border-radius:10px;padding:10px 6px;font-size:14px}
