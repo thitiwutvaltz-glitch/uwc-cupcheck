@@ -325,8 +325,11 @@ async function api(action, data){
     if (j.code === 'pending'){ lsSet(meKey(), null); dropBoot(); }
     throw new Error(j.error || 'ระบบขัดข้อง');
   }
-  return j;
+  return noCenter(j);
 }
+/* แถว "ส่วนกลาง (Center)" ในชีตสาขาไม่ใช่คนไข้ ไม่แสดงและไม่นับ · 18/12/2569 */
+const isCenter = n => /center|ส่วนกลาง/i.test(String(n || ''));
+const noCenter = o => { if (o && Array.isArray(o.patients)) o.patients = o.patients.filter(p => !isCenter(p && (p.name || p.key))); return o; };
 /* LINE token มีอายุราว 1 ชั่วโมง: ใกล้หมดให้เข้าใหม่ (ฟอร์มที่กรอกค้างถูกเก็บไว้ในเครื่อง) */
 async function freshToken(){
   let exp = 0; try{ exp = (liff.getDecodedIDToken()||{}).exp || 0; }catch(e){}
@@ -525,7 +528,7 @@ function warmBranch(){
 }
 function bootLocal(){
   let c = null; try{ c = JSON.parse(lsGet(LSP+'boot_' + BRANCH) || 'null'); }catch(e){}
-  return c && c.today === todayBkk() && Array.isArray(c.patients) && c.me && c.me.role === ME.role ? Object.assign(c, {branch: BRANCH, at: 0, stale: true}) : null;
+  return c && c.today === todayBkk() && Array.isArray(c.patients) && c.me && c.me.role === ME.role ? Object.assign(noCenter(c), {branch: BRANCH, at: 0, stale: true}) : null;
 }
 let BOOTP = null;
 function bootBg(){ if (!BOOTP) BOOTP = loadBoot(true).catch(()=>{}).finally(()=>{ BOOTP = null; }); return BOOTP; }

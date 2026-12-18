@@ -215,8 +215,11 @@ async function api(action, data){
   clearTimeout(tm);
   let j; try{ j = await r.json(); }catch(e){ throw new Error('เชื่อมต่อระบบไม่ได้ ลองใหม่อีกครั้ง'); }
   if (!j.ok){ if (j.code === 'pending'){ lsSet(meKey(), null); dropBoot(); } throw new Error(j.error || 'ระบบขัดข้อง'); }
-  return j;
+  return noCenter(j);
 }
+/* แถว "ส่วนกลาง (Center)" ในชีตสาขาไม่ใช่คนไข้ ไม่แสดงและไม่นับ · 18/12/2569 */
+const isCenter = n => /center|ส่วนกลาง/i.test(String(n || ''));
+const noCenter = o => { if (o && Array.isArray(o.patients)) o.patients = o.patients.filter(p => !isCenter(p && (p.name || p.key))); return o; };
 /* สำเนาล่าสุดของบัญชีนี้ที่เก็บไว้บน Cloudflare (ขึ้นทันที) แล้วหน้าเว็บขอข้อมูลสดต่อเบื้องหลังเสมอ · ถ้าไม่มีที่เก็บ ใช้ข้อมูลสดตามเดิม */
 async function apiC(action, data){ return api(action, C.PROXY ? Object.assign({}, data||{}, {cached:1}) : data); }
 /* เตรียมหน้าคนไข้ของสาขานี้ไว้ล่วงหน้า (ทีละ 2 คน, ไม่เกินทุก 20 นาทีต่อสาขา) เพื่อให้กดชื่อแล้วขึ้นทันที */
@@ -398,6 +401,7 @@ function bootLocal(){
   let c = null; try{ c = JSON.parse(lsGet('uwc_physio_boot_' + BRANCH) || 'null'); }catch(e){}
   const today = new Date(Date.now() + 7*3600e3).toISOString().slice(0,10);
   if (!(c && Array.isArray(c.patients))) return null;
+  noCenter(c);
   /* 17/12/69 ยังไม่มีชุดของวันนี้: โชว์รายชื่อจากชุดล่าสุดที่เคยโหลดไว้ก่อน (ยังไม่นับว่าใครทำแล้ว) ไม่ต้องจ้องวงหมุน */
   return c.today === today ? Object.assign(c, {branch: BRANCH, at: 0, stale: true}) : bootOld(c);
 }
