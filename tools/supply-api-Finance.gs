@@ -86,7 +86,7 @@ function finOut_(who) {
     var c = cGet_('finO1'); if (c) return { ok: true, allowed: true, out: c.o, at: c.at };
     var o = {};
     Object.keys(FIN_OUT_SS).forEach(function (k) {
-      var last = {};
+      var last = {}, bad = false;
       try {
         var sh = SpreadsheetApp.openById(FIN_OUT_SS[k]).getSheetByName('Patient_Out');
         var v = sh.getRange(2, 2, Math.max(sh.getLastRow() - 1, 1), 5).getValues();
@@ -94,8 +94,8 @@ function finOut_(who) {
           var key = finOutKey_(r[0]), t = finOutMs_(r[3]); if (!key || !t) return;
           if (!last[key] || t >= last[key].t) last[key] = { n: String(r[0]).trim(), kind: String(r[1]), where: String(r[2] || ''), t: t, back: !!r[4] };
         });
-      } catch (e) { console.error(k, e && e.message); }
-      o[k] = Object.keys(last).map(function (x) { return last[x]; })
+      } catch (e) { bad = true; console.error(k, e && e.message); }
+      o[k] = bad ? null : Object.keys(last).map(function (x) { return last[x]; })
         .filter(function (x) { return /แอดมิท/.test(x.kind) && !x.back; })
         .map(function (x) { return [x.n, x.t, x.where]; });
     });
