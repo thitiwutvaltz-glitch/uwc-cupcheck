@@ -318,6 +318,7 @@ async function checkReg(){
 }
 function fail(t, retry){ $('app').innerHTML = hdr() + '<main><div class="msg">' + t + (retry ? '<br><br><button class="save" style="width:auto;padding:12px 24px" onclick="location.reload()">ลองใหม่</button>' : '') + '</div></main>'; }
 async function start(){
+  var iv = 0;
   try{
     if (!C.LIFF_ID || !C.API_URL) throw new Error('ยังไม่ได้ตั้งค่า');
     await liff.init({liffId: C.LIFF_ID});
@@ -326,10 +327,11 @@ async function start(){
       return liff.login({redirectUri: location.origin + location.pathname});
     }
     uwcTabsPaint();
-    var t0 = Date.now(), iv = setInterval(function(){ var m = document.querySelector('.msg'); if (m && !D) m.innerHTML = '<div class="spin"></div>กำลังโหลดรายชื่อ… ' + Math.round((Date.now()-t0)/1000) + ' วิ'; else clearInterval(iv); }, 1000);
+    var t0 = Date.now(); iv = setInterval(function(){ var m = document.querySelector('.msg'); if (m && !D) m.innerHTML = '<div class="spin"></div>กำลังโหลดรายชื่อ… ' + Math.round((Date.now()-t0)/1000) + ' วิ'; else clearInterval(iv); }, 1000);
     D = await api('hrList'); clearInterval(iv); D.apps = latestOnly(D.apps || [], function(r){ return r['ชื่อ-นามสกุล']; }); D.regs = latestOnly(D.regs || [], function(r){ return (r['ชื่อ']||'') + (r['นามสกุล']||''); });
     draw();
   }catch(e){
+    clearInterval(iv);   /* 18/12/2569: ไม่งั้นตัวนับวินาทีทับข้อความ "เฉพาะแอดมิน" จนดูเหมือนหมุนค้าง */
     if (e.code === 'denied') return fail('🔒 หน้านี้เฉพาะแอดมิน<br>ถ้าต้องใช้ ให้แอดมินเพิ่มสิทธิ์ให้');
     fail('⚠️ ' + esc(e.message || e), true);
   }
