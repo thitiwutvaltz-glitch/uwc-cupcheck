@@ -67,3 +67,40 @@ function finSlips_(who) {
     return { ok: true, allowed: true, slips: s, at: at };
   } catch (e) { console.error(e && e.stack || e); return { ok: false, error: String(e && e.message || e) }; }
 }
+
+/* 🏥 แอดมิท รพ. (Note 18/12/2569: ยอดผู้พักต้องแยก "แอดมิท" ออกเหมือนรายงานสาขา เช่น 66 · แอดมิท 4 · อยู่จริง 62)
+ * อ่านแท็บ Patient_Out ของแอปสาขา (ชื่อคนไข้ | ประเภท | ไปที่ | เวลาออก | เวลากลับ) · ต่อคน ดูแถวที่ "เวลาออก" ล่าสุด
+ * ถ้าแถวนั้นเป็น "ไป รพ. / แอดมิท" และยังไม่มีเวลากลับ = ยังแอดมิทอยู่ · หน้าเว็บนับเฉพาะคนที่ Active ในทะเบียนกลาง · แคช 2 นาที
+ * ต่อเข้า Code.js doPost: if (b.action === 'finOut') return json_(finOut_(who));
+ */
+var FIN_OUT_SS = { VC: '1uf75LLGQqU55PiAJBlMlyKM-Ymv9Yt8EohQEr8-i0v0', SR: '1MhpahLINFnmLaDqNsZpsOeze2EnTOMG1jlAxBzAU18c', R3: '1qWCr49rEWfPPj1-nbwLA6SKTPLZnQcMEBSXKyCQMVbQ' };
+function finOutMs_(v) {
+  if (v instanceof Date) return isNaN(v) ? 0 : v.getTime();
+  var m = String(v || '').match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2}))?/);   // M/d/yyyy H:mm
+  return m ? new Date(+m[3], +m[1] - 1, +m[2], +(m[4] || 0), +(m[5] || 0)).getTime() : 0;
+}
+function finOutKey_(s) { return String(s || '').replace(/[\s\u00a0\u200b]+/g, '').replace(/^(คุณ|นางสาว|นาง|นาย|น\.ส\.|Mrs?\.|Miss|Mr\.)/i, ''); }
+function finOut_(who) {
+  try {
+    if (!finOk_(who.sub)) return { ok: true, allowed: false };
+    var c = cGet_('finO1'); if (c) return { ok: true, allowed: true, out: c.o, at: c.at };
+    var o = {};
+    Object.keys(FIN_OUT_SS).forEach(function (k) {
+      var last = {}, bad = false;
+      try {
+        var sh = SpreadsheetApp.openById(FIN_OUT_SS[k]).getSheetByName('Patient_Out');
+        var v = sh.getRange(2, 2, Math.max(sh.getLastRow() - 1, 1), 5).getValues();
+        v.forEach(function (r) {
+          var key = finOutKey_(r[0]), t = finOutMs_(r[3]); if (!key || !t) return;
+          if (!last[key] || t >= last[key].t) last[key] = { n: String(r[0]).trim(), kind: String(r[1]), where: String(r[2] || ''), t: t, back: !!r[4] };
+        });
+      } catch (e) { bad = true; console.error(k, e && e.message); }
+      o[k] = bad ? null : Object.keys(last).map(function (x) { return last[x]; })
+        .filter(function (x) { return /แอดมิท/.test(x.kind) && !x.back; })
+        .map(function (x) { return [x.n, x.t, x.where]; });
+    });
+    var at = Date.now();
+    cPut_('finO1', { o: o, at: at }, 120);
+    return { ok: true, allowed: true, out: o, at: at };
+  } catch (e) { console.error(e && e.stack || e); return { ok: false, error: String(e && e.message || e) }; }
+}

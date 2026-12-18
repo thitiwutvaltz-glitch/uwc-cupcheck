@@ -18,8 +18,12 @@ for r in json.load(open(hist)):
     d = m.setdefault(r['month'], {}); d[r['owner']] = d.get(r['owner'], 0) + r['amount']
 code = dict(l.split() for l in open(mp) if l.strip())
 miss, seen = [], set()
+def load(f):
+    d = json.load(open(f))
+    if isinstance(d, list) and d and 'text' in d[0]: d = json.loads(d[0]['text'])   # persisted tool output
+    return d
 for f in sys.argv[4:]:
-    for x in json.load(open(f))['items']:
+    for x in load(f)['items']:
         if x['id'] in seen: continue
         seen.add(x['id'])
         if x['createdAt'] <= CUT: continue

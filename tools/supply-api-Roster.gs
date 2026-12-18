@@ -109,8 +109,8 @@ function roster_(b, who) {
   }
   if (b.action === 'roster') {
     var tt = {}; try { tt = tabsOf_(who.sub) || {}; } catch (e) {}
-    var ptv = false, pte = false; try { ptv = ptCanView_(who.sub); pte = ptv && ptCanEdit_(who.sub); } catch (e) {}
-    return { ok: true, canEdit: edit, pt: ptv, ptEdit: pte, rn: rosReadGrid_('rn'), na: rosReadGrid_('na'), med: rosReadMed_() };
+    var ptv = false, pte = false, pro = false; try { ptv = ptCanView_(who.sub); pte = ptv && ptCanEdit_(who.sub); pro = ptv && ptRole_(who.sub) === 'CS'; } catch (e) {}
+    return { ok: true, canEdit: edit, pt: ptv, ptEdit: pte, ptRo: pro, rn: rosReadGrid_('rn'), na: rosReadGrid_('na'), med: rosReadMed_() };
   }
   if (false) return { ok: true, canEdit: edit, rn: rosReadGrid_('rn'), na: rosReadGrid_('na'), med: rosReadMed_() };
   if (!edit) return { ok: false, error: 'บัญชีนี้ดูได้อย่างเดียว แก้ไม่ได้', code: 'readonly' };
@@ -204,6 +204,8 @@ function ptRole_(sub) {
     var v = SpreadsheetApp.openById(PT_USERS_ID).getSheetByName('Web_Users').getDataRange().getValues();
     for (var i = 1; i < v.length; i++) if (String(v[i][0]).trim() === sub && String(v[i][5]).trim() === 'approved') role = String(v[i][3]).trim() || 'นักกายภาพ';
   } catch (e) {}
+  /* 18/12/69 (Note): CS ต้องเห็นตารางกายภาพ เพราะญาติถามบ่อย · CS ที่อนุมัติในระบบเบิกของ (หรือ CS ของหัตถการ) = ดูอย่างเดียว */
+  if (!role) { try { var su = userOf_(sub); if (su && su.status === 'approved' && su.role === 'CS') role = 'CS'; } catch (e) {} }
   try { c.put(k, role, 120); } catch (e) {}
   return role;
 }
@@ -461,6 +463,7 @@ function pt_(b, who) {
   var t = {}; try { t = tabsOf_(who.sub) || {}; } catch (e) {}
   if (!ptCanView_(who.sub)) return { ok: false, error: 'ตารางกายภาพดูได้เฉพาะนักกายภาพ', code: 'denied' };
   var edit = ptCanEdit_(who.sub);
+  if (ptRole_(who.sub) === 'CS' && b.action !== 'rosterPt' && b.action !== 'rosterPtCheck') return { ok: false, error: 'CS ดูตารางกายภาพได้อย่างเดียว', code: 'readonly' };
   if (b.action === 'rosterPtCheck') return edit ? ptCheck_(b) : { ok: true, show: false };
   if (b.action === 'rosterPt') {
     var ym = rosYm_(b.ym), br = rosBr_(b.br || 'พระราม 3'), D = ptRows_(), list = D.rows.filter(function (x) { return x.r[2] === br && x.r[1].slice(0, 7) === ym; });
@@ -476,7 +479,7 @@ function pt_(b, who) {
         }
       } finally { lock.releaseLock(); }
     }
-    return { ok: true, canEdit: edit, imported: imported, br: br, ym: ym, staff: ptStaff_(br), course: ptCourse_(br, D.rows), rounds: ptRounds_(br), list: list.map(function (x) { return ptObj_(x.r); }) };
+    return { ok: true, canEdit: edit, ro: ptRole_(who.sub) === 'CS', imported: imported, br: br, ym: ym, staff: ptStaff_(br), course: ptCourse_(br, D.rows), rounds: ptRounds_(br), list: list.map(function (x) { return ptObj_(x.r); }) };
   }
   var lk = LockService.getScriptLock(); lk.waitLock(20000);
   try {
