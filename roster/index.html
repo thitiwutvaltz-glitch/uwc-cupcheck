@@ -716,7 +716,7 @@ function rosApply(d,me,cached){
   if(me){ME.canEdit=!!me.canEdit;ME.pt=!!me.pt;ME.ptEdit=!!me.ptEdit;ME.ptRo=!!me.ptRo}
   ALL=d||{};ALL.rn=ALL.rn||{};ALL.na=ALL.na||{};ALL.med=ALL.med||{};DATA=ALL[grp];
   $("sumBtn").hidden=false;$("edBtn").hidden=!ME.canEdit||!!cached;$("ptTab").hidden=!ME.pt;
-  if(ME.pt&&localStorage.getItem("pt_open")==="1"&&!document.body.classList.contains("ptmode"))setTimeout(()=>ptOpen(),0);
+  if(ME.pt&&localStorage.getItem("pt_open")==="1"&&!document.body.classList.contains("ptmode"))setTimeout(()=>{if(typeof ptOpen==="function"&&!document.body.classList.contains("ptmode"))ptOpen()},0);
   $("roTag").hidden=ME.canEdit&&!cached;$("grid").innerHTML="";render();
   let n=$("rosStale");if(cached){if(!n){n=document.createElement("div");n.id="rosStale";n.style.cssText="text-align:center;font-size:12px;color:#64748B;padding:4px";$("grid").before(n)}
     const t=new Date(ROS_C.t);n.textContent="ข้อมูลเมื่อ "+t.getDate()+"/"+(t.getMonth()+1)+" "+String(t.getHours()).padStart(2,"0")+":"+String(t.getMinutes()).padStart(2,"0")+" น. · กำลังอัปเดต…"}else if(n)n.remove();
@@ -749,7 +749,9 @@ start();
 /* 🦵 ตารางกายภาพ (17/12/2569) · ข้อมูลอยู่แท็บ "กายภาพ" ในชีตตารางเวร (เดือนแรกดึงจากชีตเดิมของสาขาให้อัตโนมัติ)
    ดูได้: นักกายภาพ (approved ในระบบกายภาพ) · แก้: หัวหน้ากายภาพ/แอดมิน · ติ๊ก ✓ ทำแล้ว: ทุกคนที่ดูได้ */
 var PT={}, PTS={}, ptBr=localStorage.getItem("pt_br")||"พระราม 3", ptDate=null, ptWho=localStorage.getItem("pt_who")||"*", ptQ="", ptSum=false, ptEd=null, PTC={}, ptSumMode=localStorage.getItem("pt_summ")||"pat", PTR={}, ptView=localStorage.getItem("pt_view")||"d";
-const PT_SLOTS=["09.00","09.30","10.00","10.30","11.00","11.30","12.00","13.00","13.30","14.00","14.30","15.00","15.30","16.00","16.30"];
+/* 18/12/69 Note: 09.00–17.00 = 14 ช่อง/คน/วัน (พักเที่ยง 12.00–13.00) · ลงเกินได้ (บางวัน 18) แค่โชว์ตัวนับสีส้ม */
+const PT_CAP=14;
+const PT_SLOTS=["09.00","09.30","10.00","10.30","11.00","11.30","13.00","13.30","14.00","14.30","15.00","15.30","16.00","16.30"];
 const PT_LEAVE=["ลาป่วย","ลากิจ","ลาพักร้อน","ลานักขัตร"];
 function ptIso(d){return d.getUTCFullYear()+"-"+String(d.getUTCMonth()+1).padStart(2,"0")+"-"+String(d.getUTCDate()).padStart(2,"0")}
 function ptD(s){const [y,m,d]=s.split("-").map(Number);return new Date(Date.UTC(y,m-1,d))}
@@ -853,7 +855,7 @@ function ptGrid(day){
   const cell=L=>L.length?L.map(x=>{if(x.s==="กลุ่ม")return '<span class="c2 g" data-g2="'+x.id+'">👥 '+esc(x.n)+'</span>';
     const tag=(x.k==="OT"?"OT ":"")+(x.m==60?"1 ชม.":x.m==30?"30′":ptX(x)?"Ex20′":"");
     return '<span class="c2'+(x.k==="OT"?" ot":"")+(x.x==="ทำแล้ว"?" y":x.x==="งด"?" no":"")+'" data-c2="'+x.id+'">'+esc(x.n)+sub(x)+ptStdTag(x,S12)+(tag?'<i>'+tag+'</i>':'')+'</span>'}).join(""):'<span class="c2 e">·</span>';
-  let h='<div class="ptg"><table><thead><tr><th style="width:44px"></th>'+ppl.map(p=>'<th class="'+(lv[p]?"lv":"")+'">'+esc(p+ptFP(p))+(lv[p]?'<small>'+esc(lv[p])+'</small>':'')+'</th>').join("")+'</tr></thead><tbody>';
+  let h='<div class="ptg"><table><thead><tr><th style="width:44px"></th>'+ppl.map(p=>{const nn=day.filter(x=>x.p===p&&((x.s==="คิว"&&x.x!=="งด")||(x.s==="สำรอง"&&x.x==="ทำแล้ว"))).length;return '<th class="'+(lv[p]?"lv":"")+'">'+esc(p+ptFP(p))+(lv[p]?'<small>'+esc(lv[p])+'</small>':'')+(nn?'<small style="display:block;font-weight:600;color:'+(nn>PT_CAP?'#ea580c':'#64748B')+'">'+nn+'/'+PT_CAP+'</small>':'')+'</th>'}).join("")+'</tr></thead><tbody>';
   const T=ME.ptEdit?[...new Set(times.concat(PT_SLOTS))].sort():times;
   T.forEach(t=>{h+='<tr><td class="tm">'+esc(t)+'</td>'+ppl.map(p=>{const L=q.filter(x=>x.t===t&&x.p===p);return '<td'+(L.length?'':' data-new="'+esc(p)+'|'+esc(t)+'"')+'>'+cell(L)+'</td>'}).join("")+'</tr>'});
   if(sb.length){const n=Math.max(...ppl.map(p=>sb.filter(x=>x.p===p).length));
