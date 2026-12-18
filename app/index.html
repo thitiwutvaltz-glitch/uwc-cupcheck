@@ -579,6 +579,12 @@ window.addEventListener('beforeunload', function(e){ if (BILL.dirty) { e.prevent
    Note คนเดียว (Supply API ADMINS): แจ้งหนี้ / รับชำระ / ค้างรับ / เกินกำหนด + กราฟรายเดือนแยกสาขา + ห้องว่าง
    ข้อมูลจาก apartmentery: งานตั้งเวลาของ Claude ดึงแบบอ่านอย่างเดียว แล้วเขียนสรุปลงชีตเบิกของ แท็บ Web_การเงิน (tools/fin-snapshot.py)
    หน้านี้อ่านผ่าน Supply API action finGet · ไม่แก้อะไรใน apartmentery */
+/* ผู้พักจริง = ทะเบียนกลาง Active (ชุดเดียวกับหน้าอื่น, ไม่นับแถว "ส่วนกลาง") · ห้องว่างยังมาจาก apartmentery */
+function fPeople(k){
+  var code = {VC: 'VIC', SR: 'SRI', R3: 'RM3'}[k], c = null; try{ c = JSON.parse(ls('uwc_core_v1') || 'null'); }catch(e){}
+  if (!code || !c || !c.patients || c.sub !== sub()) return '';
+  return c.patients.filter(function(p){ return (CORE_BR[String(p.br || '').toLowerCase()] === code || p.br === code) && !/ส่วนกลาง/.test(String(p.name || p.n || '') + String(p.room || p.r || '')); }).length;
+}
 var FIN = {on: false, d: null, m: -1, br: 'all', all: false, open: {}, msg: '', loading: false};
 var FCOL = {VC: '#0f6b5c', SR: '#3b82c4', R3: '#7c4dbd'};
 function fKey(){ return 'uwc_fin_' + sub(); }
@@ -724,10 +730,11 @@ function finDraw(){
     + '<tr class="sum"><td>รวม</td><td>' + fM(inv) + '</td><td class="fgr">' + fM(rec) + '</td><td>' + fM(out) + '</td><td class="frd">' + fM(fSum(late.map(function(b){ return b[5]; }))) + '</td></tr></table></div>';
   var U = d.units || {};
   if (Object.keys(U).length) {
-    P.room += '<div class="card"><div class="ct">🛏️ ห้องว่างวันนี้ <small>นับเป็นห้อง · แตะดูรายการ</small></div>' + d.br.map(function(b){
+    P.room += '<div class="card"><div class="ct">🛏️ ห้องว่างวันนี้ <small>ผู้พักจากทะเบียนกลาง · ห้องจาก apartmentery · แตะดูรายการ</small></div>' + d.br.map(function(b){
       var u = U[b[0]]; if (!u) return '';
       var g = {}; (u.vac || []).forEach(function(v){ var k = v[1] || 'อื่นๆ'; (g[k] = g[k] || {r: v[2], n: []}).n.push(v[0]); });
-      return '<div class="fbed" onclick="FIN.open[\'' + b[0] + '\']=!FIN.open[\'' + b[0] + '\'];finDraw()"><div class="h"><b>' + esc(b[1]) + '</b><span>มีคน ' + u.occ + '/' + u.n + ' · <b class="fgr">ว่าง ' + (u.n - u.occ) + '</b> ' + (FIN.open[b[0]] ? '▴' : '▾') + '</span></div><div class="fbar"><div style="width:' + Math.round(u.occ / Math.max(u.n, 1) * 100) + '%"></div></div>'
+      var pp = fPeople(b[0]);
+      return '<div class="fbed" onclick="FIN.open[\'' + b[0] + '\']=!FIN.open[\'' + b[0] + '\'];finDraw()"><div class="h"><b>' + esc(b[1]) + '</b><span>' + (pp === '' ? 'มีคน ' + u.occ + '/' + u.n + ' ห้อง' : 'ผู้พัก ' + pp + ' คน') + ' · <b class="fgr">ว่าง ' + (u.n - u.occ) + '/' + u.n + ' ห้อง</b> ' + (FIN.open[b[0]] ? '▴' : '▾') + '</span></div><div class="fbar"><div style="width:' + Math.round(u.occ / Math.max(u.n, 1) * 100) + '%"></div></div>'
         + (FIN.open[b[0]] ? Object.keys(g).sort(function(a, c){ return g[c].r - g[a].r; }).map(function(k){ return '<div class="fvr"><div>' + esc(k) + '<small> · ' + money(g[k].r) + '</small></div><span>' + g[k].n.map(function(x){ return '<span class="frm">' + esc(x) + '</span>'; }).join('') + '</span></div>'; }).join('') : '') + '</div>';
     }).join('') + '</div>';
   }
@@ -761,6 +768,7 @@ function ask(tok, n){ STAGE = 'ตรวจสิทธิ์ที่เซิ�
       if (!j || !j.ok || !j.tabs) throw new Error((j && j.error) || 'ระบบยังไม่ตอบ');
       var s = sub(); if (s) { ls('uwc_tabs_' + s, JSON.stringify(j.tabs)); ls('uwc_perm_at_' + s, String(Date.now())); }
       if (Array.isArray(j.patients) && j.patients.length) ls('uwc_core_v1', JSON.stringify({sub: s, t: Date.now(), at: j.at || '', patients: j.patients, left: j.left || []}));
+      if (FIN.on && FIN.d && FIN.tab === 'room') finDraw();
       var was = JSON.stringify(TABS); TABS = null; start(j.tabs);
       if (was !== JSON.stringify(j.tabs)) refresh(true);
     })
