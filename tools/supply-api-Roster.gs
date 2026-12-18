@@ -223,6 +223,19 @@ function ptStaff_(br) {
   var o = {}; ptStaffTab_().getDataRange().getDisplayValues().slice(1).forEach(function (r) { if (r[0] && (!br || r[1] === br)) o[String(r[0]).trim()] = String(r[2]).trim().toLowerCase() === 'p' ? 'p' : 'f'; });
   return o;
 }
+/* 👥 นักกายภาพ (18/12/2569, Note "ทำเลย" mockup physio-staff-v1): แท็บ กายภาพ_คน ขยายคอลัมน์
+   ชื่อ|สาขา|ประเภท f/p|ชื่อจริง|ตำแหน่ง (หัวหน้า/ว่าง)|เริ่มงาน yyyy-MM-dd|หยุดประจำ (เลขวัน 0=อา..6=ส คั่น ,)|สิ้นสุด yyyy-MM-dd
+   ลงคิวในวันหยุดประจำ = OT (Note: "ot คือทำเสริมในวันหยุด") คิดที่หน้าเว็บ · live เดิมอ่านแค่ A-C จึงใช้ชีทเดียวกันได้ */
+var PT_STAFF_H = ['ชื่อ', 'สาขา', 'ประเภท', 'ชื่อจริง', 'ตำแหน่ง', 'เริ่มงาน', 'หยุดประจำ', 'สิ้นสุด'];
+function ptStaffInfo_(br) {
+  var sh = ptStaffTab_(), v = sh.getDataRange().getDisplayValues(), out = [];
+  if (v[0].length < PT_STAFF_H.length || v[0][3] !== PT_STAFF_H[3]) { sh.getRange(1, 1, 1, PT_STAFF_H.length).setValues([PT_STAFF_H]); sh.getRange('A:H').setNumberFormat('@'); }
+  v.slice(1).forEach(function (r) {
+    if (!r[0] || (br && r[1] !== br)) return;
+    out.push({ p: String(r[0]).trim(), br: r[1], t: String(r[2]).trim().toLowerCase() === 'p' ? 'p' : 'f', full: r[3] || '', head: /หัวหน้า/.test(r[4] || ''), start: r[5] || '', off: String(r[6] || '').split(',').filter(function (x) { return /^[0-6]$/.test(x.trim()); }).map(function (x) { return +x; }), end: r[7] || '' });
+  });
+  return out;
+}
 function ptRows_() {
   var sh = ptTab_(), v = sh.getDataRange().getDisplayValues(), out = [];
   for (var i = 1; i < v.length; i++) { var r = v[i]; if (!r[0]) continue; out.push({ row: i + 1, r: r }); }
@@ -512,7 +525,7 @@ function pt_(b, who) {
     var cs = ptCourseTab_().getDataRange().getDisplayValues().slice(1).reduce(function (a, r) { return r[1] === br && r[3] && r[3] < a ? r[3] : a; }, ym + '-01');
     var lf = Utilities.formatDate(new Date(new Date(ym + '-01T00:00:00Z').getTime() - 92 * 864e5), 'UTC', 'yyyy-MM-dd'), ld = {};
     try { ld = ptLogDone_(br, cs < lf ? lf : cs, ym + '-31'); } catch (e) {}
-    return { ok: true, canEdit: edit, ro: ptRole_(who.sub) === 'CS', imported: imported, br: br, ym: ym, staff: ptStaff_(br), course: ptCourse_(br, D.rows, ld), rounds: ptRounds_(br), list: list.map(function (x) { var o = ptObj_(x.r); if (!o.x && ld[o.id]) { o.x = 'ทำแล้ว'; o.lg = 1; } return o; }) };
+    return { ok: true, canEdit: edit, ro: ptRole_(who.sub) === 'CS', imported: imported, br: br, ym: ym, staff: ptStaff_(br), staffInfo: ptStaffInfo_(br), course: ptCourse_(br, D.rows, ld), rounds: ptRounds_(br), list: list.map(function (x) { var o = ptObj_(x.r); if (!o.x && ld[o.id]) { o.x = 'ทำแล้ว'; o.lg = 1; } return o; }) };
   }
   var lk = LockService.getScriptLock(); lk.waitLock(20000);
   try {
@@ -531,6 +544,23 @@ function pt_(b, who) {
       for (var q = 1; q < sr.length; q++) if (sr[q][0] === sn && sr[q][1] === sb) hit = q + 1;
       if (hit) st.getRange(hit, 3).setValue(sv); else st.appendRow([sn, sb, sv]);
       return { ok: true, staff: ptStaff_(sb) };
+    }
+    if (b.action === 'rosterPtStaffSave') { // เพิ่ม/แก้ข้อมูลนักกายภาพ · เปลี่ยนชื่อ = เปลี่ยนให้ทุกคิวของสาขานี้ (คอลัมน์ E)
+      var zb = rosBr_(b.br || 'พระราม 3'), old = String(b.old || '').trim(), nn = String(b.p || '').replace(/\s+/g, ' ').trim();
+      var dOk = function (x) { x = String(x || ''); return /^\d{4}-\d{2}-\d{2}$/.test(x) ? x : ''; };
+      if (!nn || nn.length > 30) throw new Error('ใส่ชื่อนักกายภาพ (ไม่เกิน 30 ตัว)');
+      var zt = ptStaffTab_(); ptStaffInfo_(zb);
+      var zr = zt.getDataRange().getDisplayValues(), zhit = 0, clash = 0;
+      for (var z = 1; z < zr.length; z++) { if (zr[z][1] !== zb) continue; if (old && zr[z][0] === old) zhit = z + 1; if (zr[z][0] === nn && nn !== old) clash = z + 1; }
+      if (clash) throw new Error('มีชื่อ "' + nn + '" ในสาขานี้แล้ว');
+      var off = (b.off || []).map(Number).filter(function (x) { return x >= 0 && x <= 6; }).sort().join(',');
+      var row = [nn, zb, b.t === 'p' ? 'p' : 'f', String(b.full || '').slice(0, 80), b.head ? 'หัวหน้า' : '', dOk(b.start), off, dOk(b.end)];
+      if (zhit) zt.getRange(zhit, 1, 1, row.length).setNumberFormat('@').setValues([row]); else { zt.appendRow(row); zt.getRange(zt.getLastRow(), 1, 1, row.length).setNumberFormat('@'); }
+      var moved = 0;
+      if (old && old !== nn) D2.rows.forEach(function (x) { if (x.r[2] === zb && x.r[4] === old) { D2.sh.getRange(x.row, 5).setValue(nn); x.r[4] = nn; moved++; } });
+      SpreadsheetApp.flush();
+      rosLog_(who, old ? 'แก้ข้อมูลนักกายภาพ' : 'เพิ่มนักกายภาพ', zb + ' ' + (old && old !== nn ? old + ' → ' : '') + nn + (moved ? ' (เปลี่ยนชื่อ ' + moved + ' คิว)' : ''));
+      return { ok: true, moved: moved, staff: ptStaff_(zb), staffInfo: ptStaffInfo_(zb) };
     }
     if (b.action === 'rosterPtCopy') { // คัดลอกตารางทั้งสัปดาห์ (คิว สำรอง กลุ่ม ไม่รวมวันลาและผล) ไปสัปดาห์ใหม่ ข้ามวันที่มีคิวอยู่แล้ว
       var cb = rosBr_(b.br || 'พระราม 3'), fr = String(b.from || ''), to = String(b.to || '');
