@@ -887,14 +887,14 @@ function drawSummary(V, note, fresh){
   const st = V.st, S = st ? st.staff : []; fresh = fresh || !note;
   const staffCard = !head2 ? '' : `<div class="card"><h2>แยกตามนักกายภาพ</h2>${!st?`<div class="meta">${fresh?'โหลดไม่สำเร็จ ลองเปิดใหม่':'กำลังโหลด…'}</div>`:S.length?`<table class="t"><tr><th>ชื่อ</th><th>ประเภท</th><th>ครั้ง</th><th>คิดเงินได้</th><th>กลุ่ม</th></tr>${S.map(x=>`<tr><td>${esc(x.name)}</td><td>${esc(x.type||'-')}</td><td>${x.logs}</td><td>${x.billable}</td><td>${x.groups}</td></tr>`).join('')}</table>`:'<div class="meta">ยังไม่มีรายการที่บันทึกผ่านเว็บในช่วงนี้</div>'}
     ${st?`<div class="meta" style="margin-top:6px">นับเฉพาะรายการที่บันทึกผ่านเว็บ${st.other?` · อีก ${st.other} ครั้งบันทึกจากแอปเดิม จึงไม่ทราบผู้บันทึก`:''}</div>`:''}
-    ${S.length&&fresh?'<button class="btn sec" style="margin-top:8px" onclick="dlStaff(this)">⬇ CSV แยกตามคน</button>':''}</div>`;
+    ${S.length&&fresh?'<div style="display:flex;gap:8px;margin-top:8px"><button class="btn sec" onclick="viewRows(staffRows(),\'แยกตามนักกายภาพ\')">👁 ดูตาราง</button><button class="btn sec" onclick="dlStaff()">⬇ CSV แยกตามคน</button></div>':''}</div>`;
   $('app').innerHTML = head('สรุปกายภาพ', `${thDate(R.from)} – ${thDate(R.to)} (${daysBetween(R.from, R.to)} วัน)`, "go('more')") + `<main id="sumv">${V.err||''}${note?`<div class="meta" style="margin:0 0 8px">${note}</div>`:''}
     <div class="seg"><button class="${last30?'on':''}" onclick="sumLast30()">30 วันล่าสุด</button><button class="${!last30||SUM.pick?'on':''}" onclick="sumPick()">📅 เลือกช่วงวันที่</button></div>
     <div id="sumpick">${SUM.pick?sumPickHtml(R):''}</div>
     ${ME.branches.length>1?`<div class="seg">${['ทุกสาขา',...ME.branches].map(b=>`<button class="${SUM.br===b?'on':''}" onclick="SUM.br='${esc(b)}';openSummary()">${esc(BR_TH[b]||b)}</button>`).join('')}</div>`:''}
     ${brs.map(b=>`<div class="card">${tbl(b)}</div>`).join('')}${brs.length>1?`<div class="card">${tbl('*')}</div>`:''}
     ${staffCard}<div class="meta">คิดเงินได้ = ไม่ใช่ "ไม่ได้ทำ" และมีรูปหรือวิดีโอ (เหมือนแอปเดิม)</div>
-    ${fresh?`<button class="btn sec" onclick="dlCsv(this)">⬇ ดาวน์โหลด CSV (${V.n} แถว)</button>`:''}</main>`;
+    ${fresh?`<div style="display:flex;gap:8px"><button class="btn sec" onclick="viewRows(logRows(),'รายการกายภาพ')">👁 ดูรายการ (${V.n})</button><button class="btn sec" onclick="dlCsv()">⬇ CSV</button></div>`:''}</main>`;
 }
 /* เก็บไว้ไม่เกิน 6 ชุดล่าสุด (ชุดละไม่กี่ KB) */
 function sumKeep(key, o){
@@ -924,33 +924,32 @@ async function openSummary(){
   const old = [r && r.cachedAt, st && st.cachedAt].filter(Boolean).map(Number), oldAt = old.length ? Math.min(...old) : 0;
   drawSummary(V, oldAt && Date.now() - oldAt > 120000 ? `ตัวเลขเมื่อ ${new Date(oldAt).toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'})} น. ระบบกำลังอัปเดตเบื้องหลัง เปิดใหม่อีกครั้งจะได้ตัวเลขล่าสุด` : '', true);
 }
-/* 18/12/69: LINE บน iPhone บันทึกไฟล์ที่หน้าเว็บสร้างเอง (blob) ไม่ได้ ("กดไม่ได้") → ส่งไฟล์ไปเก็บที่เว็บเราชั่วคราว 30 นาที
-   แล้วเปิดลิงก์จริงใน Safari ให้บันทึก/แชร์ได้ (เหมือนหน้าอาหาร) · นอก LINE ดาวน์โหลดตรงเหมือนเดิม */
-function csvBlob(rows){ const q = v => '"' + String(v??'').replace(/"/g,'""') + '"'; return new Blob(['\ufeff' + rows.map(r=>r.map(q).join(',')).join('\r\n')], {type:'text/csv;charset=utf-8'}); }
+/* 18/12/69: LINE บน iPhone บันทึกไฟล์ที่หน้าเว็บสร้างเอง (blob) ไม่ได้ ("กดไม่ได้") และลิงก์ไป Safari หาไฟล์ไม่เจอ ("ลิงก์หมดอายุ")
+   → ในหน้าเปิดดูเป็นตารางได้เลย (👁) · ปุ่ม CSV ใน LINE ใช้เมนูแชร์ของเครื่อง (บันทึกลงไฟล์/ส่งต่อ) · นอก LINE ดาวน์โหลดตรง */
+function csvRows(rows){ const q = v => '"' + String(v??'').replace(/"/g,'""') + '"'; return '\ufeff' + rows.map(r=>r.map(q).join(',')).join('\r\n'); }
+function csvBlob(rows){ return new Blob([csvRows(rows)], {type:'text/csv;charset=utf-8'}); }
 function saveBlob(blob, name){ const u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u), 60000); }
-async function getFile(blob, name, btn){
+async function getFile(rows, name){
   let inLine = false; try{ inLine = !!(window.liff && liff.isInClient()); }catch(e){}
-  if (!inLine || !C.PROXY) return saveBlob(blob, name);
-  const t = btn && btn.textContent; if (btn){ btn.disabled = true; btn.textContent = 'กำลังเตรียมไฟล์…'; }
+  const blob = csvBlob(rows);
+  if (!inLine) return saveBlob(blob, name);
   try{
-    await freshToken();
-    const r = await fetch('/physio/file', {method:'POST', headers:{'Content-Type':'text/csv', 'X-Uwc-Token': liff.getIDToken()||'', 'X-Uwc-Name': encodeURIComponent(name)}, body: blob});
-    const j = await r.json(); if (!j || !j.ok) throw new Error((j && j.error) || 'ส่งไฟล์ไม่สำเร็จ');
-    const u = location.origin + j.url + '?dl=1';
-    try{ liff.openWindow({url: u, external: true}); }catch(e){ location.href = u; }
-  }catch(e){ toast('เปิดไฟล์ไม่สำเร็จ: ' + e.message); }
-  if (btn){ btn.disabled = false; btn.textContent = t; }
+    const f = new File([blob], name, {type:'text/csv'});
+    if (navigator.canShare && navigator.canShare({files:[f]})) return await navigator.share({files:[f], title:name});
+  }catch(e){ if (e && e.name === 'AbortError') return; }
+  toast('เครื่องนี้แชร์ไฟล์จาก LINE ไม่ได้ กด 👁 ดูตาราง แทน');
 }
-function dlStaff(btn){
-  const st = window.__STAFF; if (!st) return; const R = sumRange();
-  const rows = [['ชื่อ','ประเภท','ครั้ง','คิดเงินได้','PT','OT','กิจกรรมกลุ่ม','ตั้งแต่','ถึง','สาขา']].concat(st.staff.map(x=>[x.name,x.type,x.logs,x.billable,x.pt,x.ot,x.groups,st.from,st.to,SUM.br]));
-  getFile(csvBlob(rows), `physio_staff_${SUM.br}_${R.from}_${R.to}.csv`, btn);
+function viewRows(rows, title){
+  const sh = document.createElement('div'); sh.className = 'sheet'; sh.onclick = e => { if (e.target === sh) sh.remove(); };
+  sh.innerHTML = `<div class="in" style="max-height:88vh;overflow:auto"><div style="display:flex;align-items:center;gap:8px"><h3 style="flex:1;margin:0">${esc(title)}</h3><button class="btn sec" style="width:auto;padding:6px 14px" id="vx">ปิด</button></div>
+    <div class="meta" style="margin:6px 0">${rows.length-1} แถว</div>
+    <div style="overflow-x:auto"><table class="t" style="font-size:13px;white-space:nowrap"><tr>${rows[0].map(h=>`<th>${esc(h)}</th>`).join('')}</tr>${rows.slice(1).map(r=>`<tr>${r.map(v=>`<td>${esc(v)}</td>`).join('')}</tr>`).join('')}</table></div></div>`;
+  document.body.appendChild(sh); sh.querySelector('#vx').onclick = () => sh.remove();
 }
-function dlCsv(btn){
-  const L = window.__SUM || [], R = sumRange();
-  const rows = [['ID','วันที่','ผู้ป่วย','สาขา','ชนิดกายภาพ','รูปแบบเวลา','คิดเงินได้','ส่งให้ญาติ']].concat(L.map(l=>[l.id,l.date,l.patient,l.branch,l.kind,l.fmt,l.billable?'TRUE':'FALSE',l.send?'TRUE':'FALSE']));
-  getFile(csvBlob(rows), `physio_${SUM.br}_${R.from}_${R.to}.csv`, btn);
-}
+function staffRows(){ const st = window.__STAFF; return [['ชื่อ','ประเภท','ครั้ง','คิดเงินได้','PT','OT','กิจกรรมกลุ่ม','ตั้งแต่','ถึง','สาขา']].concat(st.staff.map(x=>[x.name,x.type,x.logs,x.billable,x.pt,x.ot,x.groups,st.from,st.to,SUM.br])); }
+function logRows(){ return [['ID','วันที่','ผู้ป่วย','สาขา','ชนิดกายภาพ','รูปแบบเวลา','คิดเงินได้','ส่งให้ญาติ']].concat((window.__SUM||[]).map(l=>[l.id,l.date,l.patient,l.branch,l.kind,l.fmt,l.billable?'TRUE':'FALSE',l.send?'TRUE':'FALSE'])); }
+function dlStaff(){ if (!window.__STAFF) return; const R = sumRange(); getFile(staffRows(), `physio_staff_${SUM.br}_${R.from}_${R.to}.csv`); }
+function dlCsv(){ const R = sumRange(); getFile(logRows(), `physio_${SUM.br}_${R.from}_${R.to}.csv`); }
 async function openReports(){
   TAB = 'more'; nav(); loading();
   let r, err=''; try{ r = await api('reports', {}); await loadBoot(); }catch(e){ err = errHtml(e); }
