@@ -817,7 +817,7 @@ function renderMore(){
   const it = (ic, t, d, fn) => `<div class="row" onclick="${fn}"><div><div class="nm">${ic} ${t}</div><div class="mt">${d}</div></div><span>›</span></div>`;
   $('app').innerHTML = head('เพิ่มเติม', `${esc(ME.name)} · ${esc(ME.role)}`) + `<main>${brBar()}<div class="list">
     ${it('🎫','คอร์สใกล้หมด','แจ้งคอร์สใกล้หมด และติ๊กเมื่อต่อคอร์สแล้ว','openCourses()')}
-    ${it('📊','สรุปกายภาพ 90 วัน','นับครั้ง PT/OT ตามรูปแบบเวลา และดาวน์โหลด CSV','openSummary()')}
+    ${it('📊','สรุปกายภาพ','นับครั้ง PT/OT ตามรูปแบบเวลา และดาวน์โหลด CSV','openSummary()')}
     ${head2?it('🩺','รายงานฟื้นฟูกายภาพ (ส่งแพทย์)','ขอไฟล์ Excel รายงานแพทย์','openReports()'):''}
     ${canPrice()?it('💰','บิลกายภาพ','สรุปจ่ายทีมและคิดลูกค้าต่อผู้ป่วยตามรอบบิล','openBilling()'):''}
     ${canPrice()?it('🏷️','ราคากายภาพ','ราคาจ่ายทีมและราคาเก็บลูกค้า','openPrices()'):''}
@@ -851,42 +851,88 @@ async function saveCourse(){
   if (!b.patient) return $('cerr').innerHTML = errHtml('เลือกผู้ป่วย'); if (b.left==='') return $('cerr').innerHTML = errHtml('ใส่ครั้งที่เหลือ');
   $('csave').disabled = true; try{ await api('saveCourse', b); toast('บันทึกแล้ว'); if (DATA) DATA.at = 0; openCourses(); }catch(e){ $('cerr').innerHTML = errHtml(e); $('csave').disabled = false; }
 }
-let SUM = {days:90, br:''};
-async function openSummary(){
-  TAB = 'more'; nav();
-  if (!SUM.br) SUM.br = ME.role === 'นักกายภาพ' ? BRANCH : 'ทุกสาขา';
-  loading('กำลังรวมข้อมูล…');
-  let r, st = null, err=''; const to = DATA ? DATA.today : ymdLocal(new Date()), from = addDays(to, -(SUM.days-1));
-  const head2 = ME.role !== 'นักกายภาพ';
-  try{ [r, st] = await Promise.all([api('logs', {branch: SUM.br, from, to}), head2 ? api('staff', {branch: SUM.br, from, to}).catch(()=>null) : null]); }catch(e){ err = errHtml(e); }
-  const L = r ? r.logs : [];
+/* 18/12/69 สรุปกายภาพ (Note): ค่าเริ่มต้น 30 วันล่าสุด · ช่วงอื่นให้เลือกวันเริ่ม–สิ้นสุดเอง ไม่เกิน 60 วัน
+   เก็บผลนับล่าสุดไว้ในเครื่อง ขึ้นทันที แล้วโหลดข้อมูลใหม่เบื้องหลัง */
+const SUM_MAX = 60;
+let SUM = {from:'', to:'', pick:false, br:'', seq:0};
+const sumRange = () => { const today = DATA ? DATA.today : ymdLocal(new Date()); return SUM.from && SUM.to ? {from: SUM.from, to: SUM.to, today} : {from: addDays(today, -29), to: today, today}; };
+const daysBetween = (a, b) => Math.round((new Date(b+'T00:00:00') - new Date(a+'T00:00:00')) / 86400000) + 1;
+const sumKey = R => `${meKey().replace('_me_','_sum_')}_${R.from}_${R.to}_${SUM.br}`;
+function sumLast30(){ SUM.from = SUM.to = ''; SUM.pick = false; openSummary(); }
+function sumPick(){ SUM.pick = true; const R = sumRange(); drawSummaryPick(R); }
+function sumApply(){
+  const f = $('sumf').value, t = $('sumt').value, today = sumRange().today, e = $('sumerr');
+  if (!f || !t) return e.innerHTML = errHtml('เลือกวันเริ่มต้นและวันสิ้นสุด');
+  if (f > t) return e.innerHTML = errHtml('วันเริ่มต้นต้องไม่หลังวันสิ้นสุด');
+  if (t > today) return e.innerHTML = errHtml('วันสิ้นสุดต้องไม่เกินวันนี้');
+  if (daysBetween(f, t) > SUM_MAX) return e.innerHTML = errHtml(`เลือกได้ไม่เกิน ${SUM_MAX} วัน (ตอนนี้ ${daysBetween(f, t)} วัน)`);
+  SUM.from = f; SUM.to = t; SUM.pick = false; openSummary();
+}
+function sumPickHtml(R){
+  const f0 = $('sumf'), t0 = $('sumt'); if (f0 && t0) R = Object.assign({}, R, {from: f0.value || R.from, to: t0.value || R.to});
+  return `<div class="card" style="padding:12px"><div style="display:flex;gap:8px"><div style="flex:1"><label class="f">วันเริ่มต้น</label><input type="date" id="sumf" value="${R.from}" max="${R.today}"></div><div style="flex:1"><label class="f">วันสิ้นสุด</label><input type="date" id="sumt" value="${R.to}" max="${R.today}"></div></div>
+    <div class="meta" style="margin-top:6px">เลือกได้ไม่เกิน ${SUM_MAX} วัน</div><div id="sumerr" style="margin-top:6px"></div><button class="btn" style="margin-top:8px" onclick="sumApply()">ดูสรุป</button></div>`;
+}
+function drawSummaryPick(R){ const m = $('sumv'); if (!m) return openSummary(); const x = $('sumpick'); if (x) x.innerHTML = sumPickHtml(R); }
+function sumCount(L, st, brs){
+  const one = br => { const o = {}; KINDS.forEach(k => FMTS.forEach(f => o[k+'|'+f] = 0)); let bill = 0;
+    L.forEach(l => { if (br !== '*' && l.branch !== br) return; const k = l.kind+'|'+l.fmt; if (k in o) o[k]++; if (l.billable) bill++; }); o.bill = bill; return o; };
+  const t = {}; brs.concat(brs.length > 1 ? ['*'] : []).forEach(b => t[b] = one(b));
+  return {t, n: L.length, st: st ? {staff: st.staff, other: st.other, from: st.from, to: st.to} : null};
+}
+function drawSummary(V, note){
+  const R = sumRange(), head2 = ME.role !== 'นักกายภาพ', last30 = !(SUM.from && SUM.to);
   const brs = SUM.br === 'ทุกสาขา' ? ME.branches : [SUM.br];
-  const cell = (br, k, f) => L.filter(l=>(br==='*'||l.branch===br) && l.kind===k && l.fmt===f).length;
-  const bill = br => L.filter(l=>(br==='*'||l.branch===br) && l.billable).length;
-  const tbl = br => `<table class="t"><tr><th>${esc(br==='*'?'รวมทุกสาขา':(BR_TH[br]||br))}</th>${KINDS.map(k=>`<th>${k}</th>`).join('')}</tr>${FMTS.map(f=>`<tr><td>${esc(f)}</td>${KINDS.map(k=>`<td>${cell(br,k,f)}</td>`).join('')}</tr>`).join('')}<tr><td><b>คิดเงินได้</b></td><td colspan="2"><b>${bill(br)}</b> ครั้ง</td></tr></table>`;
-  window.__SUM = L; window.__STAFF = st;
-  const S = st ? st.staff : [];
-  const staffCard = !head2 ? '' : `<div class="card"><h2>แยกตามนักกายภาพ</h2>${!st?'<div class="meta">โหลดไม่สำเร็จ ลองเปิดใหม่</div>':S.length?`<table class="t"><tr><th>ชื่อ</th><th>ประเภท</th><th>ครั้ง</th><th>คิดเงินได้</th><th>กลุ่ม</th></tr>${S.map(x=>`<tr><td>${esc(x.name)}</td><td>${esc(x.type||'-')}</td><td>${x.logs}</td><td>${x.billable}</td><td>${x.groups}</td></tr>`).join('')}</table>`:'<div class="meta">ยังไม่มีรายการที่บันทึกผ่านเว็บในช่วงนี้</div>'}
+  const tbl = br => { const o = V.t[br] || {}; return `<table class="t"><tr><th>${esc(br==='*'?'รวมทุกสาขา':(BR_TH[br]||br))}</th>${KINDS.map(k=>`<th>${k}</th>`).join('')}</tr>${FMTS.map(f=>`<tr><td>${esc(f)}</td>${KINDS.map(k=>`<td>${o[k+'|'+f]||0}</td>`).join('')}</tr>`).join('')}<tr><td><b>คิดเงินได้</b></td><td colspan="2"><b>${o.bill||0}</b> ครั้ง</td></tr></table>`; };
+  const st = V.st, S = st ? st.staff : [], fresh = !note;
+  const staffCard = !head2 ? '' : `<div class="card"><h2>แยกตามนักกายภาพ</h2>${!st?`<div class="meta">${fresh?'โหลดไม่สำเร็จ ลองเปิดใหม่':'กำลังโหลด…'}</div>`:S.length?`<table class="t"><tr><th>ชื่อ</th><th>ประเภท</th><th>ครั้ง</th><th>คิดเงินได้</th><th>กลุ่ม</th></tr>${S.map(x=>`<tr><td>${esc(x.name)}</td><td>${esc(x.type||'-')}</td><td>${x.logs}</td><td>${x.billable}</td><td>${x.groups}</td></tr>`).join('')}</table>`:'<div class="meta">ยังไม่มีรายการที่บันทึกผ่านเว็บในช่วงนี้</div>'}
     ${st?`<div class="meta" style="margin-top:6px">นับเฉพาะรายการที่บันทึกผ่านเว็บ${st.other?` · อีก ${st.other} ครั้งบันทึกจากแอปเดิม จึงไม่ทราบผู้บันทึก`:''}</div>`:''}
-    ${S.length?'<button class="btn sec" style="margin-top:8px" onclick="dlStaff()">⬇ CSV แยกตามคน</button>':''}</div>`;
-  $('app').innerHTML = head('สรุปกายภาพ', `${thDate(from)} – ${thDate(to)}`, "go('more')") + `<main>${err}
-    <div class="seg">${[30,60,90].map(d=>`<button class="${SUM.days===d?'on':''}" onclick="SUM.days=${d};openSummary()">${d} วัน</button>`).join('')}</div>
+    ${S.length&&fresh?'<button class="btn sec" style="margin-top:8px" onclick="dlStaff()">⬇ CSV แยกตามคน</button>':''}</div>`;
+  $('app').innerHTML = head('สรุปกายภาพ', `${thDate(R.from)} – ${thDate(R.to)} (${daysBetween(R.from, R.to)} วัน)`, "go('more')") + `<main id="sumv">${V.err||''}${note?`<div class="meta" style="margin:0 0 8px">${note}</div>`:''}
+    <div class="seg"><button class="${last30?'on':''}" onclick="sumLast30()">30 วันล่าสุด</button><button class="${!last30||SUM.pick?'on':''}" onclick="sumPick()">📅 เลือกช่วงวันที่</button></div>
+    <div id="sumpick">${SUM.pick?sumPickHtml(R):''}</div>
     ${ME.branches.length>1?`<div class="seg">${['ทุกสาขา',...ME.branches].map(b=>`<button class="${SUM.br===b?'on':''}" onclick="SUM.br='${esc(b)}';openSummary()">${esc(BR_TH[b]||b)}</button>`).join('')}</div>`:''}
     ${brs.map(b=>`<div class="card">${tbl(b)}</div>`).join('')}${brs.length>1?`<div class="card">${tbl('*')}</div>`:''}
     ${staffCard}<div class="meta">คิดเงินได้ = ไม่ใช่ "ไม่ได้ทำ" และมีรูปหรือวิดีโอ (เหมือนแอปเดิม)</div>
-    <button class="btn sec" onclick="dlCsv()">⬇ ดาวน์โหลด CSV (${L.length} แถว)</button></main>`;
+    ${fresh?`<button class="btn sec" onclick="dlCsv()">⬇ ดาวน์โหลด CSV (${V.n} แถว)</button>`:''}</main>`;
+}
+/* เก็บไว้ไม่เกิน 6 ชุดล่าสุด (ชุดละไม่กี่ KB) */
+function sumKeep(key, o){
+  try{
+    const ks = [];
+    for (let i = 0; i < localStorage.length; i++){ const k = localStorage.key(i); if (k && k.indexOf('uwc_physio_sum_') === 0 && k !== key) ks.push(k); }
+    ks.map(k => { let t = 0; try{ t = JSON.parse(localStorage.getItem(k)).at || 0; }catch(e){} return [k, t]; }).sort((a,b)=>b[1]-a[1]).slice(5).forEach(x => localStorage.removeItem(x[0]));
+    localStorage.setItem(key, JSON.stringify(o));
+  }catch(e){}
+}
+async function openSummary(){
+  TAB = 'more'; nav();
+  if (!SUM.br) SUM.br = ME.role === 'นักกายภาพ' ? BRANCH : 'ทุกสาขา';
+  const R = sumRange(), from = R.from, to = R.to, seq = ++SUM.seq, key = sumKey(R), head2 = ME.role !== 'นักกายภาพ';
+  let kept = null; try{ kept = JSON.parse(lsGet(key) || 'null'); }catch(e){}
+  if (kept && kept.v && kept.today === R.today) drawSummary(kept.v, `⏳ ตัวเลขเมื่อ ${new Date(kept.at).toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'})} น. กำลังอัปเดต…`);
+  else { kept = null; loading('กำลังรวมข้อมูล…'); }
+  let r = null, st = null, err = '';
+  try{ [r, st] = await Promise.all([api('logs', {branch: SUM.br, from, to}), head2 ? api('staff', {branch: SUM.br, from, to}).catch(()=>null) : null]); }catch(e){ err = errHtml(e); }
+  if (seq !== SUM.seq || TAB !== 'more' || (kept && !$('sumv'))) return;   // เปลี่ยนหน้า/ช่วงไปแล้ว
+  if (!r && kept) return drawSummary(kept.v, `⚠ อัปเดตไม่สำเร็จ แสดงตัวเลขเมื่อ ${new Date(kept.at).toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'})} น.`);
+  const L = r ? r.logs : [], brs = SUM.br === 'ทุกสาขา' ? ME.branches : [SUM.br];
+  window.__SUM = L; window.__STAFF = st;
+  const V = sumCount(L, st, brs);
+  if (r){ try{ sumKeep(key, {at: Date.now(), today: R.today, v: V}); }catch(e){} }
+  V.err = err; drawSummary(V, '');
 }
 function dlStaff(){
   const st = window.__STAFF; if (!st) return; const q = v => '"' + String(v??'').replace(/"/g,'""') + '"';
   const rows = [['ชื่อ','ประเภท','ครั้ง','คิดเงินได้','PT','OT','กิจกรรมกลุ่ม','ตั้งแต่','ถึง','สาขา']].concat(st.staff.map(x=>[x.name,x.type,x.logs,x.billable,x.pt,x.ot,x.groups,st.from,st.to,SUM.br]));
   const blob = new Blob(['\ufeff' + rows.map(r=>r.map(q).join(',')).join('\r\n')], {type:'text/csv;charset=utf-8'});
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `physio_staff_${SUM.br}_${SUM.days}d.csv`; document.body.appendChild(a); a.click(); a.remove();
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `physio_staff_${SUM.br}_${sumRange().from}_${sumRange().to}.csv`; document.body.appendChild(a); a.click(); a.remove();
 }
 function dlCsv(){
   const L = window.__SUM || [], q = v => '"' + String(v??'').replace(/"/g,'""') + '"';
   const rows = [['ID','วันที่','ผู้ป่วย','สาขา','ชนิดกายภาพ','รูปแบบเวลา','คิดเงินได้','ส่งให้ญาติ']].concat(L.map(l=>[l.id,l.date,l.patient,l.branch,l.kind,l.fmt,l.billable?'TRUE':'FALSE',l.send?'TRUE':'FALSE']));
   const blob = new Blob(['﻿' + rows.map(r=>r.map(q).join(',')).join('\r\n')], {type:'text/csv;charset=utf-8'});
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `physio_${SUM.br}_${SUM.days}d.csv`; document.body.appendChild(a); a.click(); a.remove();
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `physio_${SUM.br}_${sumRange().from}_${sumRange().to}.csv`; document.body.appendChild(a); a.click(); a.remove();
 }
 async function openReports(){
   TAB = 'more'; nav(); loading();
