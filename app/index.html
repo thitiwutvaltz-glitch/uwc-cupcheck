@@ -88,6 +88,14 @@ header h1{margin:0;font-size:20px}header .sub{font-size:13px;opacity:.85;margin-
 .acts .ok{background:var(--pri);border-color:var(--pri);color:#fff}.acts button:disabled{opacity:.5}
 .bmsg{font-size:13.5px;text-align:center;color:var(--mut);min-height:18px;padding:2px 0}.bmsg.bad{color:var(--bad);font-weight:700}
 .meta{font-size:12.5px;color:var(--mut);padding:2px 0 6px;line-height:1.5}.meta a{color:var(--pri)}
+.fsl{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-top:1px solid #eef1f3;font-size:14px}.fsl small{display:block;color:var(--mut);font-size:12.5px}
+.fsl .a{text-align:right;white-space:nowrap}.fsl .a b{display:block}.fsl .a span{font-size:12px}.fsd{font-size:12.5px;color:var(--mut);background:#f4f6f5;margin:6px -12px 0;padding:3px 12px}
+.fok{color:#1f9d6b}.fdu{color:#c98500}.fnm{color:#c98500}.fnw{background:var(--bad);color:#fff;border-radius:8px;font-size:10.5px;padding:1px 6px;margin-left:4px;vertical-align:1px}
+.fk3{grid-template-columns:1fr 1fr 1fr;margin:4px 0 8px}.fk3 div{padding:7px 9px}.fk3 b{font-size:17px;display:block}.fk3 i{margin:0}
+.ftab{position:fixed;left:0;right:0;bottom:0;display:flex;background:#fff;border-top:1px solid #e3e8e6;padding:4px 0 calc(4px + env(safe-area-inset-bottom));z-index:20}
+.ftab button{flex:1;border:0;background:none;font:inherit;font-size:12px;color:var(--mut);padding:4px 0;cursor:pointer}.ftab button span{display:block;font-size:20px;line-height:24px}.ftab button.on{color:var(--pri);font-weight:700}
+.fbg{background:var(--bad);color:#fff;border-radius:9px;font-size:10.5px;font-style:normal;padding:0 5px;margin-left:2px;line-height:16px;display:inline-block}
+.facc{display:flex;flex-direction:column;gap:10px;align-items:center}.facc svg{width:170px;height:170px}.fal{width:100%;font-size:14px}.fal div{display:flex;align-items:center;gap:8px;padding:5px 0;border-top:1px solid #eef1ef}.fal div:first-child{border-top:0}.fal i{width:10px;height:10px;border-radius:50%;flex:none}.fal span{flex:1;min-width:0}.fal b{white-space:nowrap}.fal small{color:var(--mut);width:32px;text-align:right}
 </style>
 <script>window.LIFFP = new Promise(function(ok, no){ window.__lok = ok; window.__lno = no; });</script>
 <script src="https://static.line-scdn.net/liff/edge/2/sdk.js" async onload="__lok()" onerror="__lno(new Error('โหลดระบบ LINE ไม่สำเร็จ'))"></script>
@@ -227,8 +235,8 @@ function draw(){
   var last = Object.keys(AT).map(function(k){ return AT[k]; }).sort().pop();
   var np = nPats(), name = nm();
   var go = SYS.filter(function(x){ return t[x[0]]; });
-  var onlyBill = !SYS.some(function(x){ return x[0] !== 'bill' && t[x[0]]; });
-  var h = '<div class="wrap"><header>' + (go.length ? (go.length + 1 > 5 ? '<div class="uwcsys two"><b><i>🏠</i>หน้าแรก</b>' : '<div class="uwcsys"><b>🏠 หน้าแรก</b>') + go.map(function(x){ return '<a href="' + x[3] + '" onclick="ls(\'uwc_last_sys\',\'' + x[0] + '\')">' + (go.length + 1 > 5 ? '<i>' + x[1] + '</i>' : x[1] + ' ') + esc(x[2]) + '</a>'; }).join('') + '</div>' : '') + '<h1>' + (name ? 'สวัสดี ' + esc(name) : 'หน้าแรก') + '</h1><div class="sub">' + thDate(new Date()) + ' · ต้องทำวันนี้</div></header>'
+  var onlyBill = !SYS.some(function(x){ return x[0] !== 'bill' && x[0] !== 'fin' && t[x[0]]; });
+  var h = '<div class="wrap"><header>' + (go.length ? (go.length + 1 > 5 ? '<div class="uwcsys two"><b><i>🏠</i>หน้าแรก</b>' : '<div class="uwcsys"><b>🏠 หน้าแรก</b>') + go.map(function(x){ return '<a href="' + x[3] + '" onclick="ls(\'uwc_last_sys\',\'' + x[0] + '\')">' + (go.length + 1 > 5 ? '<i>' + x[1] + '</i>' : x[1] + ' ') + esc(x[2]) + (x[0] === 'fin' && FSN ? '<i class="fbg">' + FSN + '</i>' : '') + '</a>'; }).join('') + '</div>' : '') + '<h1>' + (name ? 'สวัสดี ' + esc(name) : 'หน้าแรก') + '</h1><div class="sub">' + thDate(new Date()) + ' · ต้องทำวันนี้</div></header>'
     + (W.admin ? '<div class="vsw">' + [['all','ทั้งหมด'],['rn','มุมพยาบาล'],['cs','มุม CS']].map(function(x){ return '<button class="' + (VIEW === x[0] ? 'on' : '') + '" onclick="setView(\'' + x[0] + '\')">' + x[1] + '</button>'; }).join('') + '</div>' : '')
     + (onlyBill ? '' : '<div class="brbar" onclick="pickBr()"><b>📍 ' + esc(BRS[BR].th) + '</b><span>เปลี่ยนสาขา ▾</span></div>'
     + '<div class="kp"><div class="k"><b>' + (np === '' ? '–' : np) + '</b><small>ผู้รับบริการ</small></div>'
@@ -295,6 +303,7 @@ function refresh(force){
   var g = GEN, b = BRS[BR], today = ymd(new Date());
   var on = function(sys){ return DEFS.concat(NRDEFS).some(function(d){ return d[1] === sys && shows(d); }); };
   var t = {med: on('med'), proc: on('proc'), supply: on('supply')};
+  if (TABS.fin && SUP && fsSeen()) slipsLoad().then(function(j){ var n = j ? fsNew(j.slips, fsSeen()) : 0; if (n !== FSN) { FSN = n; draw(); } }).catch(function(){});
   if (t.med && MED) {
     var mv = function(view){ return post(MED, {action:'webView', view: view, branch: b.med}); };
     mv('low').then(put(g, 'low', function(j){ var it = (j.items || []).filter(function(x){ return /^(หมดแล้ว|ต้องแจ้งญาติ|ศูนย์ต้องเติม)/.test(String(x.status)); });   /* ไม่นับ ต้องทวนยอด / ไม่อยู่ศูนย์ (ดูในหน้ายา) */
@@ -359,118 +368,6 @@ function start(tabs){
   if (location.hash === '#bill') openBill();
 }
 document.addEventListener('visibilitychange', function(){ if (!document.hidden && TABS) refresh(); });
-
-/* ---------- 💰 การเงินทุกสาขา (18/12/2569) ----------
-   Note คนเดียว (Supply API ADMINS): แจ้งหนี้ / รับชำระ / ค้างรับ / เกินกำหนด + กราฟรายเดือนแยกสาขา + ห้องว่าง
-   ข้อมูลจาก apartmentery: งานตั้งเวลาของ Claude ดึงแบบอ่านอย่างเดียว แล้วเขียนสรุปลงชีตเบิกของ แท็บ Web_การเงิน (tools/fin-snapshot.py)
-   หน้านี้อ่านผ่าน Supply API action finGet · ไม่แก้อะไรใน apartmentery */
-var FIN = {on: false, d: null, m: -1, br: 'all', all: false, open: {}, msg: '', loading: false};
-function money(n){ return Number(n || 0).toLocaleString('th-TH', {minimumFractionDigits: 0, maximumFractionDigits: 2}); }
-function thd(s){ var p = String(s || '').split('-').map(Number); return p.length === 3 && p[1] ? p[2] + ' ' + THM[p[1] - 1] : (s || '-'); }
-var FCOL = {VC: '#0f6b5c', SR: '#3b82c4', R3: '#7c4dbd'};
-function fKey(){ return 'uwc_fin_' + sub(); }
-function fKept(){ try{ var c = JSON.parse(ls(fKey()) || 'null'); if (c && c.d) FIN.d = c.d; }catch(e){} }
-function fM(n){ n = Number(n || 0); var a = Math.abs(n); return a >= 1e6 ? (n / 1e6).toFixed(2) + 'M' : a >= 1e4 ? Math.round(n / 1e3) + 'K' : money(Math.round(n)); }
-function fSum(a){ return (a || []).reduce(function(s, x){ return s + Number(x || 0); }, 0); }
-function fToday(){ return ymd(new Date()); }
-function fLate(due){ return Math.round((new Date(fToday()) - new Date(due)) / 864e5); }
-function openFin(){
-  if (!SUP) return;
-  if (location.hash !== '#fin') { try{ history.pushState(null, '', '#fin'); }catch(e){} }
-  FIN.on = true; window.scrollTo(0, 0); if (!FIN.d) fKept();
-  finDraw(); finLoad();
-}
-function closeFin(){
-  FIN.on = false; if (location.hash) { try{ history.replaceState(null, '', location.pathname + location.search); }catch(e){} }
-  if (TABS) { draw(); refresh(); } else none();
-}
-window.addEventListener('hashchange', function(){ if (location.hash === '#fin') { if (!FIN.on) openFin(); } else if (FIN.on) closeFin(); });
-function finLoad(){
-  FIN.loading = true; FIN.msg = '';
-  post(SUP, {action: 'finGet'}).then(function(j){
-    FIN.loading = false;
-    if (!j.allowed) { FIN.d = null; FIN.msg = 'บัญชีนี้ไม่มีสิทธิ์ดูการเงิน'; return finDraw(); }
-    FIN.d = j.data || null; if (!FIN.d) FIN.msg = 'ยังไม่มีข้อมูล รอรอบอัปเดตถัดไป';
-    try{ ls(fKey(), JSON.stringify({t: Date.now(), d: FIN.d})); }catch(e){}
-    finDraw();
-  }).catch(function(e){ FIN.loading = false; FIN.msg = 'โหลดไม่สำเร็จ: ' + e.message; finDraw(); });
-}
-function fChart(d, m){
-  var W = 340, H = 178, top = 8, base = 150, keys = d.br.map(function(b){ return b[0]; }), up = fUnpaidByMonth(d);
-  var tot = [], i, mx = 0;
-  for (i = 0; i < 12; i++) { tot[i] = keys.reduce(function(s, k){ return s + Number((d.rec[k] || [])[i] || 0); }, 0) + (up[i] || 0); mx = Math.max(mx, tot[i]); }
-  var stepM = mx > 8e6 ? 2e6 : mx > 4e6 ? 1e6 : 5e5, top2 = Math.max(stepM, Math.ceil(mx / stepM) * stepM), gap = (W - 30) / 12, bw = 17;
-  var y = function(v){ return base - v / top2 * (base - top); };
-  var h = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" style="display:block">';
-  for (var v = 0; v <= top2 + 1; v += stepM) h += '<line x1="28" x2="' + W + '" y1="' + y(v).toFixed(1) + '" y2="' + y(v).toFixed(1) + '" stroke="#e6ebe9"/><text x="24" y="' + (y(v) + 4).toFixed(1) + '" font-size="10" fill="#8a9691" text-anchor="end">' + (v / 1e6) + 'M</text>';
-  for (i = 0; i < 12; i++) {
-    var x = 30 + i * gap + (gap - bw) / 2, yy = base;
-    keys.forEach(function(k){ var hh = Number((d.rec[k] || [])[i] || 0) / top2 * (base - top); yy -= hh; h += '<rect x="' + x.toFixed(1) + '" y="' + yy.toFixed(1) + '" width="' + bw + '" height="' + hh.toFixed(1) + '" fill="' + FCOL[k] + '"/>'; });
-    if (up[i]) { var hu = Math.max(up[i] / top2 * (base - top), 2); yy -= hu; h += '<rect x="' + x.toFixed(1) + '" y="' + yy.toFixed(1) + '" width="' + bw + '" height="' + hu.toFixed(1) + '" fill="#f2c94c"/>'; }
-    h += '<rect x="' + (x - 3).toFixed(1) + '" y="0" width="' + (bw + 6) + '" height="' + H + '" fill="transparent" onclick="FIN.m=' + i + ';finDraw()"/>';
-    h += '<text x="' + (x + bw / 2).toFixed(1) + '" y="' + (base + 15) + '" font-size="10" text-anchor="middle"' + (i === m ? ' font-weight="700" fill="#0f6b5c"' : ' fill="#7a8781"') + '>' + THM[i] + '</text>';
-  }
-  return h + '</svg>';
-}
-/* บิล "จ่ายบางส่วน" ที่เกินกำหนดเกิน 60 วัน ส่วนใหญ่จ่ายครบแล้วแต่ยังไม่ได้ปิดบิลใน apartmentery (Note 18/12/2569: แยกไว้ ไม่นับในยอดค้าง) */
-function fStale(b){ return b[6] === 'p' && fLate(b[3]) > 60; }
-function fUnpaidByMonth(d){
-  var a = []; (d.bills || []).filter(function(b){ return !fStale(b); }).forEach(function(b){ if (Number(b[3].slice(0, 4)) === d.year) { var i = Number(b[3].slice(5, 7)) - 1; a[i] = (a[i] || 0) + Number(b[5] || 0); } }); return a;
-}
-function finDraw(){
-  if (!FIN.on) return;
-  var d = FIN.d, h = '<div class="wrap"><div class="bh"><div class="tt"><button class="bk" onclick="closeFin()">‹</button><h1>💰 การเงินทุกสาขา</h1></div>'
-    + '<div class="sub">ข้อมูลจาก apartmentery' + (d ? ' · อัปเดต ' + esc(thd(d.at.slice(0, 10))) + ' ' + esc(d.at.slice(11)) + ' น.' : '') + (FIN.loading ? ' · กำลังโหลด…' : '') + '</div></div>';
-  if (!d) { $('root').innerHTML = h + '<div class="card" style="margin-top:12px;padding:16px;text-align:center;color:var(--mut)">' + esc(FIN.msg || 'กำลังโหลด…') + '</div></div>'; return; }
-  var now = new Date(), cm = d.year === now.getFullYear() ? now.getMonth() : 11;
-  if (FIN.m < 0) FIN.m = cm;
-  var m = FIN.m, yr = FIN.m === 12, keys = d.br.map(function(b){ return b[0]; }), today = fToday();
-  var pick = function(o, k){ return yr ? fSum(o[k]) : Number((o[k] || [])[m] || 0); };
-  var stale = (d.bills || []).filter(fStale), bills = (d.bills || []).filter(function(b){ return !fStale(b); }), out = fSum(bills.map(function(b){ return b[5]; })), late = bills.filter(function(b){ return b[3] < today; });
-  var inv = keys.reduce(function(s, k){ return s + pick(d.inv, k); }, 0), rec = keys.reduce(function(s, k){ return s + pick(d.rec, k); }, 0);
-  var invN = keys.reduce(function(s, k){ return s + pick(d.invN, k); }, 0), recN = keys.reduce(function(s, k){ return s + pick(d.recN, k); }, 0);
-  var lbl = yr ? 'ทั้งปี ' + (d.year + 543 - 2500) : THM[m] + ' ' + (d.year + 543 - 2500);
-  h += '<div class="chips">' + THM.map(function(t, i){ return '<button class="' + (m === i ? 'on' : '') + '" onclick="FIN.m=' + i + ';finDraw()">' + t + '</button>'; }).join('') + '<button class="' + (yr ? 'on' : '') + '" onclick="FIN.m=12;finDraw()">ทั้งปี</button></div>';
-  h += '<div class="fk"><div><small>แจ้งหนี้ (ครบกำหนด ' + esc(lbl) + ')</small><b>' + money(Math.round(inv)) + '</b><i>' + invN + ' บิล</i></div>'
-    + '<div class="g"><small>รับชำระ (' + esc(lbl) + ')</small><b>' + money(Math.round(rec)) + '</b><i>' + recN + ' ใบเสร็จ</i></div>'
-    + '<div class="y"><small>ค้างรับตอนนี้</small><b>' + money(Math.round(out)) + '</b><i>' + bills.length + ' บิล</i></div>'
-    + '<div class="r"><small>เกินกำหนดแล้ว</small><b>' + money(Math.round(fSum(late.map(function(b){ return b[5]; })))) + '</b><i>' + late.length + ' บิล</i></div></div>';
-  h += '<div class="card"><div class="ct">รับชำระรายเดือน ปี ' + (d.year + 543) + ' <small>แตะแท่งเพื่อเลือกเดือน</small></div><div class="flg">'
-    + d.br.map(function(b){ return '<span><i style="background:' + FCOL[b[0]] + '"></i>' + esc(b[1]) + '</span>'; }).join('') + '<span><i style="background:#f2c94c"></i>ยังไม่ชำระ (ตามเดือนครบกำหนด)</span></div>' + fChart(d, m) + '</div>';
-  var row = function(n, a, b, c, e){ return '<tr><td>' + n + '</td><td>' + fM(a) + '</td><td class="fgr">' + fM(b) + '</td><td>' + fM(c) + '</td><td class="frd">' + fM(e) + '</td></tr>'; };
-  var outB = function(k, onlyLate){ return fSum(bills.filter(function(b){ return b[0] === k && (!onlyLate || b[3] < today); }).map(function(b){ return b[5]; })); };
-  h += '<div class="card"><div class="ct">แยกสาขา <small>' + esc(lbl) + ' · ค้าง = ตอนนี้</small></div><table class="ftb"><tr><th>สาขา</th><th>แจ้งหนี้</th><th>รับแล้ว</th><th>ค้าง</th><th>เกินกำหนด</th></tr>'
-    + d.br.map(function(b){ return row(esc(b[1]), pick(d.inv, b[0]), pick(d.rec, b[0]), outB(b[0]), outB(b[0], 1)); }).join('')
-    + '<tr class="sum"><td>รวม</td><td>' + fM(inv) + '</td><td class="fgr">' + fM(rec) + '</td><td>' + fM(out) + '</td><td class="frd">' + fM(fSum(late.map(function(b){ return b[5]; }))) + '</td></tr></table></div>';
-  var U = d.units || {};
-  if (Object.keys(U).length) {
-    h += '<div class="card"><div class="ct">🛏️ ห้องว่างวันนี้ <small>นับเป็นห้อง · แตะดูรายการ</small></div>' + d.br.map(function(b){
-      var u = U[b[0]]; if (!u) return '';
-      var g = {}; (u.vac || []).forEach(function(v){ var k = v[1] || 'อื่นๆ'; (g[k] = g[k] || {r: v[2], n: []}).n.push(v[0]); });
-      return '<div class="fbed" onclick="FIN.open[\'' + b[0] + '\']=!FIN.open[\'' + b[0] + '\'];finDraw()"><div class="h"><b>' + esc(b[1]) + '</b><span>มีคน ' + u.occ + '/' + u.n + ' · <b class="fgr">ว่าง ' + (u.n - u.occ) + '</b> ' + (FIN.open[b[0]] ? '▴' : '▾') + '</span></div><div class="fbar"><div style="width:' + Math.round(u.occ / Math.max(u.n, 1) * 100) + '%"></div></div>'
-        + (FIN.open[b[0]] ? Object.keys(g).sort(function(a, c){ return g[c].r - g[a].r; }).map(function(k){ return '<div class="fvr"><div>' + esc(k) + '<small> · ' + money(g[k].r) + '</small></div><span>' + g[k].n.map(function(x){ return '<span class="frm">' + esc(x) + '</span>'; }).join('') + '</span></div>'; }).join('') : '') + '</div>';
-    }).join('') + '</div>';
-  }
-  var L = bills.filter(function(b){ return FIN.br === 'all' || b[0] === FIN.br; }).slice().sort(function(a, b){ return a[3] < b[3] ? -1 : a[3] > b[3] ? 1 : b[5] - a[5]; });
-  var brName = {}; d.br.forEach(function(b){ brName[b[0]] = b[1]; });
-  var fRow = function(b){
-    var dl = fLate(b[3]);
-    return '<a class="fbl" href="' + esc(b[7]) + '" target="_blank" rel="noopener"><div>' + esc(brName[b[0]] || b[0]) + ' · ' + esc(b[1]) + (b[6] === 'p' ? ' <span class="tg pending">จ่ายบางส่วน</span>' : '') + '<small>' + esc(b[2]) + ' · ครบกำหนด ' + esc(thd(b[3])) + (dl > 0 ? ' · <span class="frd">เกิน ' + dl + ' วัน</span>' : dl === 0 ? ' · วันนี้' : '') + '</small></div><b class="' + (dl > 0 ? 'frd' : '') + '">' + money(b[5]) + '</b></a>';
-  };
-  h += '<div class="card"><div class="ct">ค้างชำระ <small>เรียงจากค้างนานสุด · แตะเปิดบิล</small></div>'
-    + '<div class="chips" style="padding:0 0 6px">' + [['all', 'ทุกสาขา']].concat(d.br.map(function(b){ return [b[0], b[1]]; })).map(function(x){ return '<button class="' + (FIN.br === x[0] ? 'on' : '') + '" onclick="FIN.br=\'' + x[0] + '\';FIN.all=false;finDraw()">' + esc(x[1]) + '</button>'; }).join('') + '</div>'
-    + (L.length ? '' : '<div style="padding:10px 0;color:var(--mut)">ไม่มีบิลค้าง</div>')
-    + L.slice(0, FIN.all ? L.length : 12).map(fRow).join('')
-    + (L.length > 12 && !FIN.all ? '<button class="addl" style="width:100%" onclick="FIN.all=true;finDraw()">ดูทั้ง ' + L.length + ' บิล</button>' : '') + '</div>';
-  var S = stale.filter(function(b){ return FIN.br === 'all' || b[0] === FIN.br; }).slice().sort(function(a, b){ return a[3] < b[3] ? -1 : 1; });
-  if (S.length) h += '<div class="card"><div class="fbed" onclick="FIN.stale=!FIN.stale;finDraw()"><div class="h"><b>🗂️ รอปิดบิล</b><span>' + S.length + ' บิล · ' + money(Math.round(fSum(S.map(function(b){ return b[5]; })))) + ' ' + (FIN.stale ? '▴' : '▾') + '</span></div></div>'
-    + '<div style="font-size:12.5px;color:var(--mut);padding:2px 0 4px">จ่ายบางส่วนและเกินกำหนดเกิน 60 วัน ส่วนใหญ่จ่ายแล้วแต่ยังไม่ได้ปิดบิลใน apartmentery (เช่น ลืมใส่ส่วนลด หรือบิลซ้ำ) · ไม่นับในยอดค้างด้านบน · ให้แอดมินสาขาปิดบิลแล้วจะหายไปเอง</div>'
-    + (FIN.stale ? S.map(fRow).join('') : '') + '</div>';
-  h += '<p class="foot">ตัวเลขดึงจาก apartmentery ทุก 2 ชม. (08:00–20:00) · แจ้งหนี้นับตามวันครบกำหนด รับชำระนับตามวันที่จ่าย · <a href="#" onclick="finLoad();return false" style="color:var(--pri)">↻ โหลดใหม่</a></p></div>';
-  $('root').innerHTML = h;
-  var mc = document.querySelector('#root .chips button.on'); if (mc && mc.scrollIntoView) mc.parentNode.scrollLeft = mc.offsetLeft - 60;
-}
-
 
 /* ---------- 🧾 ร่างบิล (17/12/2569) ----------
    หมิวกับ Note ตรวจ แก้ และอนุมัติร่างบิลที่ Claude ร่างจากบิลรอบก่อนใน apartmentery + แอปหัตถการ (แทนหน้า claude.ai "ตรวจร่างบิล UWC")
@@ -674,6 +571,184 @@ function bSave(status, reopen){
 }
 function bPutList(d){ if (!d) return; var L = BILL.list || (BILL.list = []), i = L.map(function(x){ return x.id; }).indexOf(d.id); if (i >= 0) L[i] = d; else L.push(d); }
 window.addEventListener('beforeunload', function(e){ if (BILL.dirty) { e.preventDefault(); e.returnValue = ''; } });
+
+/* ---------- 💰 การเงินทุกสาขา (18/12/2569) ----------
+   Note คนเดียว (Supply API ADMINS): แจ้งหนี้ / รับชำระ / ค้างรับ / เกินกำหนด + กราฟรายเดือนแยกสาขา + ห้องว่าง
+   ข้อมูลจาก apartmentery: งานตั้งเวลาของ Claude ดึงแบบอ่านอย่างเดียว แล้วเขียนสรุปลงชีตเบิกของ แท็บ Web_การเงิน (tools/fin-snapshot.py)
+   หน้านี้อ่านผ่าน Supply API action finGet · ไม่แก้อะไรใน apartmentery */
+var FIN = {on: false, d: null, m: -1, br: 'all', all: false, open: {}, msg: '', loading: false};
+var FCOL = {VC: '#0f6b5c', SR: '#3b82c4', R3: '#7c4dbd'};
+function fKey(){ return 'uwc_fin_' + sub(); }
+function fKept(){ try{ var c = JSON.parse(ls(fKey()) || 'null'); if (c && c.d) FIN.d = c.d; }catch(e){} }
+function fM(n){ n = Number(n || 0); var a = Math.abs(n); return a >= 1e6 ? (n / 1e6).toFixed(2) + 'M' : a >= 1e4 ? Math.round(n / 1e3) + 'K' : money(Math.round(n)); }
+function fSum(a){ return (a || []).reduce(function(s, x){ return s + Number(x || 0); }, 0); }
+function fToday(){ return ymd(new Date()); }
+function fLate(due){ return Math.round((new Date(fToday()) - new Date(due)) / 864e5); }
+function openFin(){
+  if (!SUP) return;
+  if (location.hash !== '#fin') { try{ history.pushState(null, '', '#fin'); }catch(e){} }
+  FIN.on = true; window.scrollTo(0, 0); if (!FIN.d) fKept();
+  if (!FIN.tab) FIN.tab = ls('uwc_fin_tab') || 'sum';
+  FIN.seen0 = fsSeen(); if (!FIN.sl) { try{ var c = JSON.parse(ls('uwc_fin_sl_' + sub()) || 'null'); if (c) { FIN.sl = c.s; FIN.slAt = c.at; } }catch(e){} }
+  finDraw(); finLoad();
+}
+function closeFin(){
+  FIN.on = false; if (location.hash) { try{ history.replaceState(null, '', location.pathname + location.search); }catch(e){} }
+  if (TABS) { draw(); refresh(); } else none();
+}
+window.addEventListener('hashchange', function(){ if (location.hash === '#fin') { if (!FIN.on) openFin(); } else if (FIN.on) closeFin(); });
+/* 🧾 สลิปเข้า 7 วัน (Note 18/12/2569): ชีต "สลิปญาติ - รวม 3 สาขา" ตัวเดียวกับ CEO report ผ่าน Supply API finSlips (แคช 60 วิ)
+   แถว = [เวลา dd/MM HH:mm, สาขา, ผู้ป่วย, ยอด, สถานะ, messageId, ms] · ป้าย "ใหม่" = เข้ามาหลังเปิดหน้านี้ครั้งก่อน · แจ้งเตือนใช้ LINE noti เดิม */
+var FSN = 0;
+function fsKey(){ return 'uwc_fin_seen_' + sub(); }
+function fsSeen(){ return Number(ls(fsKey()) || 0); }
+function fsNew(L, seen){ return seen ? (L || []).filter(function(x){ return x[6] > seen; }).length : 0; }
+function fsLook(x){ return x[4] !== 'ถูกต้อง' || /ยังไม่ได้แมป/.test(x[2]); }
+function slipsLoad(){
+  return post(SUP, {action: 'finSlips'}).then(function(j){
+    if (!j.allowed) return null;
+    try{ ls('uwc_fin_sl_' + sub(), JSON.stringify({at: j.at, s: j.slips})); }catch(e){}
+    return j;
+  });
+}
+function finSlips(){
+  FIN.slLoading = true;
+  slipsLoad().then(function(j){
+    FIN.slLoading = false; if (!j) return finDraw();
+    FIN.sl = j.slips || []; FIN.slAt = j.at;
+    var mx = FIN.sl.reduce(function(m, x){ return Math.max(m, x[6] || 0); }, 0); if (mx) ls(fsKey(), String(mx)); FSN = 0;
+    finDraw();
+  }).catch(function(e){ FIN.slLoading = false; FIN.slErr = e.message; finDraw(); });
+}
+function fsCard(){
+  var L = FIN.sl; if (!L) return '<div class="card"><div class="ct">🧾 สลิปเข้า 7 วัน</div><div style="padding:8px 0;color:var(--mut)">' + esc(FIN.slErr ? 'โหลดไม่สำเร็จ: ' + FIN.slErr : 'กำลังโหลด…') + '</div></div>';
+  var nd = new Date(), td = ('0' + nd.getDate()).slice(-2) + '/' + ('0' + (nd.getMonth() + 1)).slice(-2), seen = FIN.seen0;
+  var T = L.filter(function(x){ return x[0].slice(0, 5) === td; }), look = L.filter(fsLook);
+  var brs = []; L.forEach(function(x){ if (brs.indexOf(x[1]) < 0) brs.push(x[1]); }); brs.sort();
+  var f = FIN.slBr || 'all', V = L.filter(function(x){ return f === 'all' || (f === 'look' ? fsLook(x) : x[1] === f); });
+  var h = '<div class="card"><div class="ct">🧾 สลิปเข้า 7 วัน <small>' + (FIN.slAt ? 'อัปเดต ' + hm(FIN.slAt) + ' น.' : '') + (FIN.slLoading ? ' · กำลังโหลด…' : '') + '</small></div>'
+    + '<div class="fk fk3"><div class="g"><small>วันนี้</small><b>' + money(Math.round(fSum(T.map(function(x){ return x[3]; })))) + '</b><i>' + T.length + ' ใบ</i></div>'
+    + '<div><small>7 วัน</small><b>' + fM(fSum(L.map(function(x){ return x[3]; }))) + '</b><i>' + L.length + ' ใบ</i></div>'
+    + '<div class="r"><small>ต้องดู</small><b>' + look.length + '</b><i>ใบ</i></div></div>'
+    + '<div class="chips" style="padding:0 0 4px">' + [['all', 'ทุกสาขา']].concat(brs.map(function(b){ return [b, b]; })).concat([['look', '⚠️ ต้องดู']]).map(function(x){ return '<button class="' + (f === x[0] ? 'on' : '') + '" onclick="FIN.slBr=\'' + esc(x[0]) + '\';FIN.slAll=false;finDraw()">' + esc(x[1]) + '</button>'; }).join('') + '</div>';
+  if (!V.length) h += '<div style="padding:8px 0;color:var(--mut)">ไม่มีสลิป</div>';
+  var day = '';
+  V.slice(0, FIN.slAll ? V.length : 8).forEach(function(x){
+    var d = x[0].slice(0, 5); if (d !== day) { day = d; h += '<div class="fsd">' + (d === td ? 'วันนี้ ' : '') + esc(d) + '</div>'; }
+    var st = x[4] || 'รอตรวจ', cl = st === 'ถูกต้อง' ? 'fok' : /ซ้ำ|รอ/.test(st) ? 'fdu' : 'frd', nm = /ยังไม่ได้แมป/.test(x[2]);
+    h += '<div class="fsl"><div><span class="' + (nm ? 'fnm' : '') + '">' + esc(nm ? '(ยังไม่ได้จับคู่ผู้ป่วย)' : x[2]) + '</span>' + (seen && x[6] > seen ? '<span class="fnw">ใหม่</span>' : '') + '<small>' + esc(x[0].slice(6)) + ' · ' + esc(x[1]) + '</small></div>'
+      + '<div class="a"><b>' + money(x[3]) + '</b><span class="' + cl + '">' + (st === 'ถูกต้อง' ? '✓ ' : '⚠ ') + esc(st) + '</span></div></div>';
+  });
+  if (V.length > 8 && !FIN.slAll) h += '<button class="addl" style="width:100%" onclick="FIN.slAll=true;finDraw()">ดูทั้งหมด ' + V.length + ' ใบ</button>';
+  return h + '<div style="font-size:12px;color:var(--mut);padding-top:6px">สลิปที่ญาติส่งเข้า LINE OA ทั้ง 3 สาขา (ชุดเดียวกับ CEO report) · ขึ้นภายใน ~1 นาที</div></div>';
+}
+function finLoad(){
+  finSlips();
+  FIN.loading = true; FIN.msg = '';
+  post(SUP, {action: 'finGet'}).then(function(j){
+    FIN.loading = false;
+    if (!j.allowed) { FIN.d = null; FIN.msg = 'บัญชีนี้ไม่มีสิทธิ์ดูการเงิน'; return finDraw(); }
+    FIN.d = j.data || null; if (!FIN.d) FIN.msg = 'ยังไม่มีข้อมูล รอรอบอัปเดตถัดไป';
+    try{ ls(fKey(), JSON.stringify({t: Date.now(), d: FIN.d})); }catch(e){}
+    finDraw();
+  }).catch(function(e){ FIN.loading = false; FIN.msg = 'โหลดไม่สำเร็จ: ' + e.message; finDraw(); });
+}
+function fChart(d, m){
+  var W = 340, H = 178, top = 8, base = 150, keys = d.br.map(function(b){ return b[0]; }), up = fUnpaidByMonth(d);
+  var tot = [], i, mx = 0;
+  for (i = 0; i < 12; i++) { tot[i] = keys.reduce(function(s, k){ return s + Number((d.rec[k] || [])[i] || 0); }, 0) + (up[i] || 0); mx = Math.max(mx, tot[i]); }
+  var stepM = mx > 8e6 ? 2e6 : mx > 4e6 ? 1e6 : 5e5, top2 = Math.max(stepM, Math.ceil(mx / stepM) * stepM), gap = (W - 30) / 12, bw = 17;
+  var y = function(v){ return base - v / top2 * (base - top); };
+  var h = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" style="display:block">';
+  for (var v = 0; v <= top2 + 1; v += stepM) h += '<line x1="28" x2="' + W + '" y1="' + y(v).toFixed(1) + '" y2="' + y(v).toFixed(1) + '" stroke="#e6ebe9"/><text x="24" y="' + (y(v) + 4).toFixed(1) + '" font-size="10" fill="#8a9691" text-anchor="end">' + (v / 1e6) + 'M</text>';
+  for (i = 0; i < 12; i++) {
+    var x = 30 + i * gap + (gap - bw) / 2, yy = base;
+    keys.forEach(function(k){ var hh = Number((d.rec[k] || [])[i] || 0) / top2 * (base - top); yy -= hh; h += '<rect x="' + x.toFixed(1) + '" y="' + yy.toFixed(1) + '" width="' + bw + '" height="' + hh.toFixed(1) + '" fill="' + FCOL[k] + '"/>'; });
+    if (up[i]) { var hu = Math.max(up[i] / top2 * (base - top), 2); yy -= hu; h += '<rect x="' + x.toFixed(1) + '" y="' + yy.toFixed(1) + '" width="' + bw + '" height="' + hu.toFixed(1) + '" fill="#f2c94c"/>'; }
+    h += '<rect x="' + (x - 3).toFixed(1) + '" y="0" width="' + (bw + 6) + '" height="' + H + '" fill="transparent" onclick="FIN.m=' + i + ';finDraw()"/>';
+    h += '<text x="' + (x + bw / 2).toFixed(1) + '" y="' + (base + 15) + '" font-size="10" text-anchor="middle"' + (i === m ? ' font-weight="700" fill="#0f6b5c"' : ' fill="#7a8781"') + '>' + THM[i] + '</text>';
+  }
+  return h + '</svg>';
+}
+/* สัดส่วนรายรับแยกบัญชี (Note 18/12/2569 · เหมือน CEO report): ใบเสร็จตามวันที่ชำระ แยกตามบัญชีใน "ช่องทางการชำระเงิน" ของใบแจ้งหนี้ (tools/fin-acct.py) */
+var ACOL = ['#e8a90c', '#1fb6d4', '#9b7ff0', '#13a36f', '#e5484d', '#f2862b', '#8f9ba8', '#5b6672'];
+function fAcct(d, m){
+  var A = d.acct; if (!A || !A.m) return '';
+  var yr = m === 12, key = d.year + '-' + ('0' + (m + 1)).slice(-2), v = A.owners.map(function(){ return 0; });
+  Object.keys(A.m).forEach(function(k){ if (yr ? k.slice(0, 4) === String(d.year) : k === key) A.m[k].forEach(function(x, i){ v[i] += x; }); });
+  var tot = fSum(v), lbl = yr ? 'ปี ' + (d.year + 543) : THM[m] + ' ' + (d.year + 543 - 2500);
+  var h = '<div class="card"><div class="ct">สัดส่วนรายรับแยกบัญชี <small>' + esc(lbl) + ' · ทุกสาขา</small></div>';
+  if (!tot) return h + '<div style="padding:8px 0;color:var(--mut)">ยังไม่มีข้อมูลเดือนนี้</div></div>';
+  var R = 62, r = 38, cx = 70, cy = 70, a0 = -Math.PI / 2, svg = '<svg viewBox="0 0 140 140" width="140" height="140" style="flex:none">';
+  v.forEach(function(x, i){ if (x <= 0) return; var a1 = a0 + x / tot * Math.PI * 2, big = a1 - a0 > Math.PI ? 1 : 0;
+    var p = function(rr, a){ return (cx + rr * Math.cos(a)).toFixed(2) + ' ' + (cy + rr * Math.sin(a)).toFixed(2); };
+    svg += x / tot > 0.9999 ? '<circle cx="70" cy="70" r="50" fill="none" stroke="' + ACOL[i] + '" stroke-width="24"/>' : '<path d="M' + p(R, a0) + 'A' + R + ' ' + R + ' 0 ' + big + ' 1 ' + p(R, a1) + 'L' + p(r, a1) + 'A' + r + ' ' + r + ' 0 ' + big + ' 0 ' + p(r, a0) + 'Z" fill="' + ACOL[i] + '"/>'; a0 = a1; });
+  svg += '<text x="70" y="66" text-anchor="middle" font-size="10" fill="#7a8781">' + esc(lbl) + '</text><text x="70" y="82" text-anchor="middle" font-size="13" font-weight="700" fill="#1d2b26">' + fM(tot) + '</text></svg>';
+  h += '<div class="facc">' + svg + '<div class="fal">' + A.owners.map(function(o, i){ return v[i] ? '<div><i style="background:' + ACOL[i] + '"></i><span>' + esc(o) + '</span><b>' + money(Math.round(v[i])) + '</b><small>' + Math.round(v[i] / tot * 100) + '%</small></div>' : ''; }).join('') + '</div></div>';
+  return h + '<div style="font-size:12px;color:var(--mut);padding-top:4px">ตามวันที่ชำระ · โอนนับตามบัญชีใน "ช่องทางการชำระเงิน" ของบิล · Nursing Home นับเป็นบัญชีคุณวีณา</div></div>';
+}
+/* บิล "จ่ายบางส่วน" ที่เกินกำหนดเกิน 60 วัน ส่วนใหญ่จ่ายครบแล้วแต่ยังไม่ได้ปิดบิลใน apartmentery (Note 18/12/2569: แยกไว้ ไม่นับในยอดค้าง) */
+function fStale(b){ return b[6] === 'p' && fLate(b[3]) > 60; }
+function fUnpaidByMonth(d){
+  var a = []; (d.bills || []).filter(function(b){ return !fStale(b); }).forEach(function(b){ if (Number(b[3].slice(0, 4)) === d.year) { var i = Number(b[3].slice(5, 7)) - 1; a[i] = (a[i] || 0) + Number(b[5] || 0); } }); return a;
+}
+function finDraw(){
+  if (!FIN.on) return;
+  var d = FIN.d, h = '<div class="wrap"><div class="bh"><div class="tt"><button class="bk" onclick="closeFin()">‹</button><h1>💰 การเงินทุกสาขา</h1></div>'
+    + '<div class="sub">ข้อมูลจาก apartmentery' + (d ? ' · อัปเดต ' + esc(thd(d.at.slice(0, 10))) + ' ' + esc(d.at.slice(11)) + ' น.' : '') + (FIN.loading ? ' · กำลังโหลด…' : '') + '</div></div>';
+  if (!d) { $('root').innerHTML = h + (FIN.sl ? fsCard() : '') + '<div class="card" style="margin-top:12px;padding:16px;text-align:center;color:var(--mut)">' + esc(FIN.msg || 'กำลังโหลด…') + '</div></div>'; return; }
+  var P = {sum: '', slip: fsCard(), owe: '', room: ''}, TB = FIN.tab || 'sum';
+  var now = new Date(), cm = d.year === now.getFullYear() ? now.getMonth() : 11;
+  if (FIN.m < 0) FIN.m = cm;
+  var m = FIN.m, yr = FIN.m === 12, keys = d.br.map(function(b){ return b[0]; }), today = fToday();
+  var pick = function(o, k){ return yr ? fSum(o[k]) : Number((o[k] || [])[m] || 0); };
+  var stale = (d.bills || []).filter(fStale), bills = (d.bills || []).filter(function(b){ return !fStale(b); }), out = fSum(bills.map(function(b){ return b[5]; })), late = bills.filter(function(b){ return b[3] < today; });
+  var inv = keys.reduce(function(s, k){ return s + pick(d.inv, k); }, 0), rec = keys.reduce(function(s, k){ return s + pick(d.rec, k); }, 0);
+  var invN = keys.reduce(function(s, k){ return s + pick(d.invN, k); }, 0), recN = keys.reduce(function(s, k){ return s + pick(d.recN, k); }, 0);
+  var lbl = yr ? 'ทั้งปี ' + (d.year + 543 - 2500) : THM[m] + ' ' + (d.year + 543 - 2500);
+  P.sum += '<div class="chips">' + THM.map(function(t, i){ return '<button class="' + (m === i ? 'on' : '') + '" onclick="FIN.m=' + i + ';finDraw()">' + t + '</button>'; }).join('') + '<button class="' + (yr ? 'on' : '') + '" onclick="FIN.m=12;finDraw()">ทั้งปี</button></div>';
+  P.sum += '<div class="fk"><div><small>แจ้งหนี้ (ครบกำหนด ' + esc(lbl) + ')</small><b>' + money(Math.round(inv)) + '</b><i>' + invN + ' บิล</i></div>'
+    + '<div class="g"><small>รับชำระ (' + esc(lbl) + ')</small><b>' + money(Math.round(rec)) + '</b><i>' + recN + ' ใบเสร็จ</i></div>'
+    + '<div class="y"><small>ค้างรับตอนนี้</small><b>' + money(Math.round(out)) + '</b><i>' + bills.length + ' บิล</i></div>'
+    + '<div class="r"><small>เกินกำหนดแล้ว</small><b>' + money(Math.round(fSum(late.map(function(b){ return b[5]; })))) + '</b><i>' + late.length + ' บิล</i></div></div>';
+  P.sum += '<div class="card"><div class="ct">รับชำระรายเดือน ปี ' + (d.year + 543) + ' <small>แตะแท่งเพื่อเลือกเดือน</small></div><div class="flg">'
+    + d.br.map(function(b){ return '<span><i style="background:' + FCOL[b[0]] + '"></i>' + esc(b[1]) + '</span>'; }).join('') + '<span><i style="background:#f2c94c"></i>ยังไม่ชำระ (ตามเดือนครบกำหนด)</span></div>' + fChart(d, m) + '</div>';
+  P.sum += fAcct(d, m);
+  var row = function(n, a, b, c, e){ return '<tr><td>' + n + '</td><td>' + fM(a) + '</td><td class="fgr">' + fM(b) + '</td><td>' + fM(c) + '</td><td class="frd">' + fM(e) + '</td></tr>'; };
+  var outB = function(k, onlyLate){ return fSum(bills.filter(function(b){ return b[0] === k && (!onlyLate || b[3] < today); }).map(function(b){ return b[5]; })); };
+  P.sum += '<div class="card"><div class="ct">แยกสาขา <small>' + esc(lbl) + ' · ค้าง = ตอนนี้</small></div><table class="ftb"><tr><th>สาขา</th><th>แจ้งหนี้</th><th>รับแล้ว</th><th>ค้าง</th><th>เกินกำหนด</th></tr>'
+    + d.br.map(function(b){ return row(esc(b[1]), pick(d.inv, b[0]), pick(d.rec, b[0]), outB(b[0]), outB(b[0], 1)); }).join('')
+    + '<tr class="sum"><td>รวม</td><td>' + fM(inv) + '</td><td class="fgr">' + fM(rec) + '</td><td>' + fM(out) + '</td><td class="frd">' + fM(fSum(late.map(function(b){ return b[5]; }))) + '</td></tr></table></div>';
+  var U = d.units || {};
+  if (Object.keys(U).length) {
+    P.room += '<div class="card"><div class="ct">🛏️ ห้องว่างวันนี้ <small>นับเป็นห้อง · แตะดูรายการ</small></div>' + d.br.map(function(b){
+      var u = U[b[0]]; if (!u) return '';
+      var g = {}; (u.vac || []).forEach(function(v){ var k = v[1] || 'อื่นๆ'; (g[k] = g[k] || {r: v[2], n: []}).n.push(v[0]); });
+      return '<div class="fbed" onclick="FIN.open[\'' + b[0] + '\']=!FIN.open[\'' + b[0] + '\'];finDraw()"><div class="h"><b>' + esc(b[1]) + '</b><span>มีคน ' + u.occ + '/' + u.n + ' · <b class="fgr">ว่าง ' + (u.n - u.occ) + '</b> ' + (FIN.open[b[0]] ? '▴' : '▾') + '</span></div><div class="fbar"><div style="width:' + Math.round(u.occ / Math.max(u.n, 1) * 100) + '%"></div></div>'
+        + (FIN.open[b[0]] ? Object.keys(g).sort(function(a, c){ return g[c].r - g[a].r; }).map(function(k){ return '<div class="fvr"><div>' + esc(k) + '<small> · ' + money(g[k].r) + '</small></div><span>' + g[k].n.map(function(x){ return '<span class="frm">' + esc(x) + '</span>'; }).join('') + '</span></div>'; }).join('') : '') + '</div>';
+    }).join('') + '</div>';
+  }
+  var L = bills.filter(function(b){ return FIN.br === 'all' || b[0] === FIN.br; }).slice().sort(function(a, b){ return a[3] < b[3] ? -1 : a[3] > b[3] ? 1 : b[5] - a[5]; });
+  var brName = {}; d.br.forEach(function(b){ brName[b[0]] = b[1]; });
+  var fRow = function(b){
+    var dl = fLate(b[3]);
+    return '<a class="fbl" href="' + esc(b[7]) + '" target="_blank" rel="noopener"><div>' + esc(brName[b[0]] || b[0]) + ' · ' + esc(b[1]) + (b[6] === 'p' ? ' <span class="tg pending">จ่ายบางส่วน</span>' : '') + '<small>' + esc(b[2]) + ' · ครบกำหนด ' + esc(thd(b[3])) + (dl > 0 ? ' · <span class="frd">เกิน ' + dl + ' วัน</span>' : dl === 0 ? ' · วันนี้' : '') + '</small></div><b class="' + (dl > 0 ? 'frd' : '') + '">' + money(b[5]) + '</b></a>';
+  };
+  P.owe += '<div class="card"><div class="ct">ค้างชำระ <small>เรียงจากค้างนานสุด · แตะเปิดบิล</small></div>'
+    + '<div class="chips" style="padding:0 0 6px">' + [['all', 'ทุกสาขา']].concat(d.br.map(function(b){ return [b[0], b[1]]; })).map(function(x){ return '<button class="' + (FIN.br === x[0] ? 'on' : '') + '" onclick="FIN.br=\'' + x[0] + '\';FIN.all=false;finDraw()">' + esc(x[1]) + '</button>'; }).join('') + '</div>'
+    + (L.length ? '' : '<div style="padding:10px 0;color:var(--mut)">ไม่มีบิลค้าง</div>')
+    + L.slice(0, FIN.all ? L.length : 12).map(fRow).join('')
+    + (L.length > 12 && !FIN.all ? '<button class="addl" style="width:100%" onclick="FIN.all=true;finDraw()">ดูทั้ง ' + L.length + ' บิล</button>' : '') + '</div>';
+  var S = stale.filter(function(b){ return FIN.br === 'all' || b[0] === FIN.br; }).slice().sort(function(a, b){ return a[3] < b[3] ? -1 : 1; });
+  if (S.length) P.owe += '<div class="card"><div class="fbed" onclick="FIN.stale=!FIN.stale;finDraw()"><div class="h"><b>🗂️ รอปิดบิล</b><span>' + S.length + ' บิล · ' + money(Math.round(fSum(S.map(function(b){ return b[5]; })))) + ' ' + (FIN.stale ? '▴' : '▾') + '</span></div></div>'
+    + '<div style="font-size:12.5px;color:var(--mut);padding:2px 0 4px">จ่ายบางส่วนและเกินกำหนดเกิน 60 วัน ส่วนใหญ่จ่ายแล้วแต่ยังไม่ได้ปิดบิลใน apartmentery (เช่น ลืมใส่ส่วนลด หรือบิลซ้ำ) · ไม่นับในยอดค้างด้านบน · ให้แอดมินสาขาปิดบิลแล้วจะหายไปเอง</div>'
+    + (FIN.stale ? S.map(fRow).join('') : '') + '</div>';
+  h += P[TB] + '<p class="foot">ตัวเลขดึงจาก apartmentery ทุก 2 ชม. (08:00–20:00) · แจ้งหนี้นับตามวันครบกำหนด รับชำระนับตามวันที่จ่าย · <a href="#" onclick="finLoad();return false" style="color:var(--pri)">↻ โหลดใหม่</a></p></div>';
+  var nw = fsNew(FIN.sl, FIN.seen0);
+  h += '<div style="height:64px"></div><nav class="ftab">' + [['sum', '📊', 'ภาพรวม'], ['slip', '🧾', 'สลิป' + (nw ? '<i class="fbg">' + nw + '</i>' : '')], ['owe', '💸', 'ค้างรับ'], ['room', '🛏️', 'ห้องว่าง']].map(function(x){ return '<button class="' + (TB === x[0] ? 'on' : '') + '" onclick="FIN.tab=\'' + x[0] + '\';ls(\'uwc_fin_tab\',FIN.tab);window.scrollTo(0,0);finDraw()"><span>' + x[1] + '</span>' + x[2] + '</button>'; }).join('') + '</nav>';
+  $('root').innerHTML = h;
+  var mc = document.querySelector('#root .chips button.on'); if (mc && mc.scrollIntoView) mc.parentNode.scrollLeft = mc.offsetLeft - 60;
+}
 
 /* ---------- เข้าสู่ระบบ (เหมือนเดิม) ---------- */
 function ask(tok, n){ STAGE = 'ตรวจสิทธิ์ที่เซิร์ฟเวอร์';

@@ -67,6 +67,10 @@ def main(d):
         vac = [[u["name"].strip(), (u.get("unitType") or {}).get("name", ""), float((u.get("unitType") or {}).get("monthlyRent") or 0)]
                for u in it if u["status"] != "occupied"]
         out["units"][k] = {"n": len(it), "occ": len(it) - len(vac), "vac": vac}
+    # รายรับแยกบัญชี (tools/fin-acct.py → acct.json) ถ้ามี
+    ap = os.path.join(d, "acct.json")
+    if os.path.exists(ap):
+        out["acct"] = json.load(open(ap))
     return out
 
 
