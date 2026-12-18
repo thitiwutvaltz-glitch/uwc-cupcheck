@@ -78,7 +78,7 @@ table.t{width:100%;border-collapse:collapse;font-size:14px}table.t th,table.t td
 .pick{display:flex;align-items:center;gap:10px;padding:11px 4px;border-bottom:1px solid var(--line);font-size:15px;cursor:pointer}
 .icard{border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:10px;background:#fff}
 .icard .tt{display:flex;align-items:flex-start;gap:8px}.icard .tt b{flex:1;font-size:15.5px}
-.qty{display:flex;align-items:center;gap:8px}.qty button{width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:#fff;font-size:20px;cursor:pointer}.qty span{min-width:30px;text-align:center;font-weight:700;font-size:17px}
+.qty{display:flex;align-items:center;gap:8px}.qty button{width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:#fff;font-size:20px;cursor:pointer}.qty span{min-width:30px;text-align:center;font-weight:700;font-size:17px}.qty input.qn{width:90px;height:40px;padding:4px 6px;text-align:center;font-weight:700;font-size:18px;border:2px solid var(--pri)}.bigq{display:flex;gap:8px;margin-top:8px}.bigq button{height:42px;border-radius:12px;border:1px solid var(--pri);background:#fff;color:var(--pri);font:inherit;font-weight:700;padding:0 12px;cursor:pointer}.bigq button.p{flex:1;background:#f3edff}.qh{font-size:12px;color:var(--pri);margin-top:4px}
 .lvl-u{border-left:4px solid var(--bad)}.lvl-a{border-left:4px solid #7C3AED}.lvl-w{border-left:4px solid #F59E0B}
 .money{color:var(--teal);font-weight:600}
 .ph{min-height:90px;border-radius:12px;background:var(--pri-3);display:flex;align-items:center;justify-content:center;overflow:hidden;cursor:zoom-in}.ph img{width:100%;max-height:260px;object-fit:cover;display:block}
@@ -651,7 +651,7 @@ function drawWd(){
     ${multi ? multiHtml() : `
     <div class="sec-h">รายการของ <small>${f.lines.length} รายการ${price()&&tot?` · ฿${baht(tot)}`:''}</small></div>
     ${f.lines.map((l,i) => { const it = itemOf(l.item); return `<div class="icard"><div class="tt"><b>${esc(it.name)}</b><button class="chip" onclick="F.lines.splice(${i},1);saveDraft();drawWd()">ลบ</button></div>
-      <div class="qty"><button onclick="wdQty(${i},-1)">−</button><span>${fmtN(l.qty)}</span><button onclick="wdQty(${i},1)">＋</button><span class="meta" style="font-weight:400">${esc(it.unit)}${price()&&it.price?` · ฿${baht(it.price)}`:''}</span></div>
+      ${qtyHtml('l', i, l.qty, 0, it, esc(it.unit) + (price()&&it.price?` · ฿${baht(it.price)}`:''))}
       ${it.subN>0?`<div class="qty"><span class="meta" style="font-weight:400;min-width:auto">เพิ่มเป็น${esc(it.sub)}</span><input type="number" inputmode="decimal" min="0" value="${l.sub||''}" style="width:90px" oninput="F.lines[${i}].sub=+this.value||0;saveDraft()"><span class="meta" style="font-weight:400">${esc(it.sub)} (${it.subN} ${esc(it.sub)} = 1 ${esc(it.unit)})</span></div>`:''}</div>`; }).join('')}
     <button class="btn sec" onclick="pickItem(addWdLine)">＋ เพิ่มของ</button>
     ${oftenChips()}`}
@@ -668,12 +668,25 @@ function oftenChips(){
 }
 function addWdLine(x){ const l = F.lines.find(l => l.item === x.id); if (l) l.qty += 1; else F.lines.push({item: x.id, qty: 1, sub: 0}); saveDraft(); drawWd(); }
 function wdQty(i, d){ const l = F.lines[i]; l.qty = Math.max(0, (l.qty||0) + d); saveDraft(); drawWd(); }
+// จำนวน: พิมพ์ได้ + ปุ่ม ±1 หน่วยใหญ่ (เช่น ถุง = 400 ชิ้น) ใช้ในใบเบิก / เบิกหลายคน / ขอของจากพระราม 3
+function qGet(k, i){ return k === 'mq' ? (+F.mq||0) : (+F.lines[i].qty||0); }
+function qPut(k, i, v){ if (k === 'mq') F.mq = v; else F.lines[i].qty = v; }
+function qHint(k, i, it){ const n = it && +it.bigN, v = qGet(k, i); return n > 0 && v >= n ? `= ${fmtN(Math.floor(v / n))} ${esc(it.big)}${v % n ? ` + ${fmtN(+(v % n).toFixed(2))} ${esc(it.unit)}` : ''}` : ''; }
+function qRedraw(){ const y = window.scrollY; if (F.kind === 'tr') drawTrForm(); else drawWd(); window.scrollTo(0, y); }
+function qStep(k, i, d, min){ qPut(k, i, Math.max(min, +(qGet(k, i) + d).toFixed(2))); saveDraft(); qRedraw(); }
+function qIn(k, i, el){ if (el.value === '') return; qPut(k, i, Math.max(0, +el.value || 0)); saveDraft(); const h = $('qh_' + k + i), it = k === 'mq' ? itemOf(F.mitem) : itemOf(F.lines[i].item); if (h) h.textContent = qHint(k, i, it); }
+function qOut(k, i, el, min){ const v = Math.max(min, +el.value || 0); qPut(k, i, v); el.value = v; saveDraft(); }
+function qtyHtml(k, i, v, min, it, after){
+  const n = it && +it.bigN > 0 ? +it.bigN : 0;
+  return `<div class="qty"><button onclick="qStep('${k}',${i},-1,${min})">−</button><input type="number" class="qn" inputmode="decimal" min="${min}" value="${v}" onfocus="this.select()" oninput="qIn('${k}',${i},this)" onchange="qOut('${k}',${i},this,${min})"><button onclick="qStep('${k}',${i},1,${min})">＋</button>${after?`<span class="meta" style="font-weight:400">${after}</span>`:''}</div>`
+    + (n ? `<div class="bigq"><button onclick="qStep('${k}',${i},-${n},${min})">− 1 ${esc(it.big)}</button><button class="p" onclick="qStep('${k}',${i},${n},${min})">＋ 1 ${esc(it.big)} (${fmtN(n)} ${esc(it.unit)})</button></div><div class="qh" id="qh_${k}${i}">${qHint(k, i, it)}</div>` : '');
+}
 function multiHtml(){
   const f = F, it = f.mitem ? itemOf(f.mitem) : null, zones = [...new Set(pts().map(p => p.zone).filter(Boolean))];
   const list = pts().filter(p => !f.mzone || p.zone === f.mzone);
   return `<div class="note">เบิกของชนิดเดียวให้หลายคนพร้อมกัน ระบบจะสร้างใบเบิกให้เองภายในไม่กี่นาที</div>
     <div><label class="f">ของที่เบิก</label><button class="brbar" style="width:100%" onclick="pickItem(x=>{F.mitem=x.id;saveDraft();drawWd()})">${it?'📦 <b>'+esc(it.name)+'</b>':'<span style="margin:0;color:var(--muted)">แตะเพื่อเลือกของ</span>'}<span>เลือก ▾</span></button></div>
-    <div><label class="f">จำนวนต่อคน ${it?'('+esc(it.unit)+')':''}</label><div class="qty"><button onclick="F.mq=Math.max(1,F.mq-1);saveDraft();drawWd()">−</button><span>${f.mq}</span><button onclick="F.mq++;saveDraft();drawWd()">＋</button></div></div>
+    <div><label class="f">จำนวนต่อคน ${it?'('+esc(it.unit)+')':''}</label>${qtyHtml('mq', 0, f.mq, 1, it, '')}</div>
     <div><label class="f">คนไข้ (เลือกแล้ว ${f.mpts.length} คน)</label>
     <div class="chips" style="margin-bottom:6px"><button class="${!f.mzone?'on':''}" onclick="F.mzone='';drawWd()">ทุกโซน</button>${zones.map((z,i)=>`<button class="${f.mzone===z?'on':''}" onclick="F.mzone=${JSON.stringify(z).replace(/"/g,'&quot;')};drawWd()">${esc(z)}</button>`).join('')}</div>
     <div class="list">${list.length?`<div class="pick" style="padding:10px 14px" onclick="mAll()"><b style="color:var(--pri)">เลือกทั้งหมดที่แสดง</b></div>`:''}${list.map(p => { const on = f.mpts.includes(p.name); return `<div class="pick" style="padding:10px 14px" onclick="mTog(${pts().indexOf(p)})"><span class="cb ${on?'on':''}">${on?'✓':''}</span><div style="flex:1">${esc(p.name)}<div class="meta">${esc(p.zone||'-')}${p.room?' · '+esc(p.room):''}</div></div></div>`; }).join('')}</div></div>`;
@@ -971,7 +984,7 @@ function drawTrForm(){
   const f = F;
   if (!SK.all && !SK.allP && !SK.allAt) { loadStockAll().then(d => { if (d && F && F.kind === 'tr' && document.activeElement.tagName !== 'INPUT') drawTrForm(); }); }
   $('app').innerHTML = head('ขอของจากพระราม 3', BR_TH[STORE]||STORE, "openTr()") + `<main>
-    ${f.lines.map((l,i) => { const it = itemOf(l.item); return `<div class="icard"><div class="tt"><div><b>${esc(it.name)}</b>${centralLeft(l.item)}</div><button class="chip" onclick="F.lines.splice(${i},1);saveDraft();drawTrForm()">ลบ</button></div><div class="qty"><button onclick="F.lines[${i}].qty=Math.max(1,F.lines[${i}].qty-1);saveDraft();drawTrForm()">−</button><span>${l.qty}</span><button onclick="F.lines[${i}].qty++;saveDraft();drawTrForm()">＋</button><span class="meta" style="font-weight:400">${esc(it.unit)}</span></div></div>`; }).join('')}
+    ${f.lines.map((l,i) => { const it = itemOf(l.item); return `<div class="icard"><div class="tt"><div><b>${esc(it.name)}</b>${centralLeft(l.item)}</div><button class="chip" onclick="F.lines.splice(${i},1);saveDraft();drawTrForm()">ลบ</button></div>${qtyHtml('l', i, l.qty, 1, it, esc(it.unit))}</div>`; }).join('')}
     <button class="btn sec" onclick="pickItem(x=>{const l=F.lines.find(l=>l.item===x.id);if(l)l.qty++;else F.lines.push({item:x.id,qty:1});saveDraft();drawTrForm()})">＋ เพิ่มของ</button>
     <div><label class="f">หมายเหตุ</label><input type="text" value="${esc(f.note)}" oninput="F.note=this.value;saveDraft()"></div>
     <button class="btn" onclick="saveTr(this)">ส่งใบขอของ</button></main>`;
