@@ -1550,12 +1550,23 @@ const SR_TONE = s => /^✅/.test(s) ? 'ok' : /^⚪/.test(s) ? '' : /^📤/.test(
 const srOpen = x => !/^(✅|⚪)/.test(x.st);
 const srC = () => SRC[BRANCH] || (SRC[BRANCH] = {});
 function srReset(){ Object.assign(SR, {sel:{}, size:'', batt:'', patient:'', pq:'', other:'', otherQty:1, note:'', q:'', step:1}); }
+/* 18/12/69 Note: iPhone หมุนค้าง "กำลังโหลดรายการเบิกของ…" นาน → จำรายการของ/รายชื่อไว้ในเครื่อง เปิดแล้วโชว์ทันที โหลดใหม่เบื้องหลัง
+   + จำกัดเวลารอ 20 วิ (ช้าลองซ้ำอีกครั้ง) เกินแล้วขึ้นข้อความ + ปุ่มลองใหม่ ไม่หมุนค้าง */
 async function srHome(tab, force){ WCUR = ''; if (tab) SR.tab = tab; const c = srC(), ng = NAVGEN;
-  if (!c.defs || !c.list || force) loading('กำลังโหลดรายการเบิกของ…');
-  try{ const [d, l] = await Promise.all([c.defs && !force ? c.defs : srApi('defs'), c.list && !force && Date.now() - c.t < 60000 ? c.list : srApi('list', {days:30})]);
-    if (ng!==NAVGEN) return; c.defs = d; if (c.list !== l){ c.list = l; c.t = Date.now(); } lastErr = ''; }
-  catch(e){ if (ng!==NAVGEN) return; lastErr = e.message; }
-  srRender(); window.scrollTo(0,0); }
+  if (!c.defs){ try{ const s = JSON.parse(lsGet('uwc_srd_' + BRANCH) || 'null'); if (s && s.v === 1 && Date.now() - s.t < 7*864e5) c.defs = s.d; }catch(e){} }
+  const needList = force || !c.list || Date.now() - c.t >= 60000, needDefs = force || !c.fresh;
+  const showNow = !!c.defs && (SR.tab === 'new' || !!c.list);
+  if (showNow){ lastErr = ''; srRender(); window.scrollTo(0,0); } else loading('กำลังโหลดรายการเบิกของ…');
+  if (!needList && !needDefs) return;
+  const get = (sub, data) => srApi(sub, data, 20000).catch(e => e.message === 'TIMEOUT' ? srApi(sub, data, 25000) : Promise.reject(e));
+  let err = '';
+  try{ const [d, l] = await Promise.all([needDefs ? get('defs') : c.defs, needList ? get('list', {days:30}) : c.list]);
+    if (ng!==NAVGEN) return; c.defs = d; c.fresh = 1; lsSet('uwc_srd_' + BRANCH, JSON.stringify({v:1, t:Date.now(), d})); if (c.list !== l){ c.list = l; c.t = Date.now(); } }
+  catch(e){ if (ng!==NAVGEN) return; err = e.message === 'TIMEOUT' ? 'โหลดช้าเกินไป (เน็ตหรือระบบช้า) กด ↻ ลองใหม่' : e.message; }
+  if (!document.getElementById('srMark') && !/กำลังโหลดรายการเบิกของ/.test($('app').textContent)) return;   // ไปหน้าอื่นแล้ว
+  if (showNow){ if (SR.rcv || SR.step === 2) return;
+    if (SR.tab === 'new'){ const el = document.querySelector('.rxf'); if (el) el.outerHTML = srTabs(); return; } }
+  lastErr = err; srRender(); if (!showNow) window.scrollTo(0,0); }
 function srStaffDefault(){ const d = srC().defs; if (!d) return ''; const sv = lsGet('uwc_srby_' + BRANCH) || ''; if (sv && d.staff.some(s=>s.name===sv)) return sv;
   const m = d.staff.find(s=>s.name===ME) || d.staff.find(s=>ME && (s.name.indexOf(ME) >= 0 || ME.indexOf(s.name) >= 0)); return m ? m.name : (ME || ''); }
 function srTabs(){ const L = (srC().list||{}).items || [], nOpen = L.filter(srOpen).length;
@@ -1565,10 +1576,10 @@ function srRender(){ const d = srC().defs;
   if (SR.tab === 'new' && SR.step === 2 && d) return srStep2();
   if (SR.rcv) return srRecvForm();
   let body = '';
-  if (!d) body = '';
+  if (!d) body = lastErr ? `<div class="sec"><button class="btn main" style="width:100%" onclick="srHome(null,1)">↻ ลองใหม่</button></div>` : '';
   else if (SR.tab === 'new') body = srStep1();
   else body = srListView(SR.tab === 'hist');
-  $('app').innerHTML = vHead('📦 ขอเบิกของ', BTH() + ' · ส่งถึง CS สาขา', 'nurseHome()') + (SR.tab==='new' && srCount() ? '' : navMark('nurse')) + nfBr('srHome') + errBox() + srTabs() + body; }
+  $('app').innerHTML = vHead('📦 ขอเบิกของ', BTH() + ' · ส่งถึง CS สาขา', 'nurseHome()') + (SR.tab==='new' && srCount() ? '' : navMark('nurse')) + nfBr('srHome') + errBox() + srTabs() + body + '<span id="srMark" hidden></span>'; }
 /* ----- ➕ ขอใหม่: เลือก ขอให้ + ติ๊กของ + จำนวน ----- */
 function srCat(){ const d = srC().defs; return d ? (d.cats.find(c=>c.k===SR.from) || d.cats[0]) : {k:'', items:[]}; }
 function srCount(){ return Object.keys(SR.sel).filter(k=>SR.sel[k]>0).length; }
@@ -1643,7 +1654,7 @@ function srListView(hist){ const L = ((srC().list||{}).items || []).filter(x => 
     + (G.length ? G.slice(0, hist ? 60 : 200).map(grp).join('') : `<p class="meta" style="text-align:center;padding:24px">${hist ? 'ยังไม่มีประวัติ' : '✅ ไม่มีของค้าง'}</p>`); }
 async function srCloseAsk(i){ const x = srC().list.items[i]; if (!x || busy) return;
   if (!confirm('ปิดรายการ "' + x.item + '" ไม่ต้องรอแล้ว?')) return;
-  busy = true; try{ await srApi('close', {id:x.id}); busy = false; x.closed = true; x.st = '⚪ ปิด ไม่ต้องรอ'; lastErr = ''; }catch(e){ busy = false; lastErr = e.message; } srRender(); }
+  busy = true; try{ await srApi('close', {id:x.id}, 30000); busy = false; x.closed = true; x.st = '⚪ ปิด ไม่ต้องรอ'; lastErr = ''; }catch(e){ busy = false; lastErr = e.message; } srRender(); }
 /* ----- ✅ รับของ (1 รายการ หรือหลายรายการ) + รูป ----- */
 function srRcv(idx){ const xs = idx.map(i=>srC().list.items[i]).filter(Boolean); if (!xs.length) return; SR.rcv = {xs, qty:xs[0].qty, photo:'', data:'', by:srStaffDefault()}; lastErr = ''; srRender(); window.scrollTo(0,0); }
 function srRecvForm(){ const r = SR.rcv, one = r.xs.length === 1, d = srC().defs || {staff:[]}; const staff = d.staff.slice(); if (r.by && !staff.some(s=>s.name===r.by)) staff.unshift({name:r.by, pos:''});
