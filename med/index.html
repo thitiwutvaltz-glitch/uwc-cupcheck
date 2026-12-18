@@ -1686,8 +1686,8 @@ function srStep1(){ const d = srC().defs, cat = srCat(), q = SR.q.trim().toLower
   return `<div class="sec"><h2>ขอให้</h2><div class="chips">${d.cats.map(fromBtn).join('')}</div></div>`
     + (SR.from==='ญาติ' ? srPatientPick() : '')
     + `<div class="rxs"><input placeholder="🔎 ค้นหาของ (${cat.items.length} รายการ)" value="${esc(SR.q)}" oninput="SR.q=this.value;srRedrawList()"></div><div id="srlist">${rows || '<p class="meta" style="text-align:center;padding:16px">ไม่พบของที่ค้นหา · ใส่เป็น "ของอื่นๆ" ในหน้าถัดไปได้</p>'}</div>`
-    + extra + `<div style="height:120px"></div>`
-    + `<div class="bottom"><div class="hint" style="color:var(--muted);text-align:left">${n ? 'เลือก ' + n + ' รายการ · ' + chips : 'ติ๊กของที่ต้องการ หรือกดถัดไปเพื่อพิมพ์ของอื่นๆ'}</div><button class="btn main" onclick="srNext()">ถัดไป ›</button></div>`; }
+    + extra + `<button class="btn ghost" style="width:calc(100% - 24px);margin:10px 12px;font-size:15px" onclick="srNext()">📝 ของไม่มีในรายการ? พิมพ์เอง ›</button>`
+    + (n ? `<div style="height:120px"></div><div class="bottom"><div class="hint" style="color:var(--muted);text-align:left">เลือก ${n} รายการ · ${chips}</div><button class="btn main" onclick="srNext()">ถัดไป ›</button></div>` : ''); }
 function srRedrawList(){ const el = document.getElementById('srlist'); if (!el) return; const tmp = document.createElement('div'); tmp.innerHTML = srStep1(); const nl = tmp.querySelector('#srlist'); if (nl) el.innerHTML = nl.innerHTML; }
 function srPatientPick(){ const d = srC().defs, q = SR.pq.trim();
   if (SR.patient) return `<div class="sec"><h2>ผู้รับบริการ <b style="color:var(--bad)">*</b></h2><div style="display:flex;align-items:center;gap:8px"><b style="flex:1">${esc(SR.patient)}</b><button class="lnk" onclick="SR.patient='';srRender()">เปลี่ยน</button></div>${srDupWarn()}</div>`;
