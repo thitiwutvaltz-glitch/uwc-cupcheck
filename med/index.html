@@ -1787,8 +1787,10 @@ function apRender(){ if (!AP) return; const q = APQ.trim().toLowerCase(), t = AP
     + (past.length ? `<div class="wvg">เมื่อวาน (${past.length})</div>` + past.map(apCard).join('') : '')
     + `<p class="meta" style="margin:12px 16px 20px">นัดชุดเดียวกับแอปสาขา (Schedul_Patient) · รายการ 🤖 มาจากแชท LINE ญาติ ตรวจเวลาให้ถูกก่อนจัดรถ <button class="lnk" onclick="apList(true)">↻ โหลดใหม่</button></p>`;
   if (ae){ const e = $('apq'); e.focus(); e.setSelectionRange(e.value.length, e.value.length); window.scrollTo(0, y); } }
-async function apPeople(){ const k = 'APP:' + BRANCH; if (APP && APP.br===BRANCH) return APP.list; const c = cGet(k); if (c){ APP = {br:BRANCH, list:c}; apApi('people').then(r=>{ APP = {br:BRANCH, list:r.people}; cSet(k, r.people); }).catch(()=>{}); return c; }
-  const r = await apApi('people'); APP = {br:BRANCH, list:r.people}; cSet(k, r.people); return r.people; }
+async function apPeople(){ const k = 'APP:' + BRANCH; if (APP && APP.br===BRANCH) return APP.list; const c = cGet(k); if (c){ APP = {br:BRANCH, list:c}; apApi('people').then(r=>{ APP = {br:BRANCH, list:dvNoCenter(r.people)}; cSet(k, APP.list); }).catch(()=>{}); return dvNoCenter(c); }
+  const r = await apApi('people'); APP = {br:BRANCH, list:dvNoCenter(r.people)}; cSet(k, APP.list); return APP.list; }
+/* แถว "ส่วนกลาง (Center)" ในชีตสาขาไม่ใช่คนไข้ · 18/12/2569 */
+function dvNoCenter(l){ return (l || []).filter(p => !/center|ส่วนกลาง/i.test(String(p && p.name || ''))); }
 let apw = null;
 async function apEdit(i){ if (busy) return; const x = i>=0 ? AP.items[i] : null; let people = [];
   if (!x){ loading('กำลังโหลดรายชื่อ…'); try{ people = await apPeople(); lastErr = ''; }catch(e){ lastErr = e.message; return apRender(); } }
