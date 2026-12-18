@@ -392,7 +392,7 @@ let NAVGEN = 0;
 function navGo(k){ if (busy) return; NAVGEN++; work = null; lastErr = ''; if (k!=='home') view.screen = 'away';
   if (k==='home'){ RX = false; pickMode(); } else if (k==='rx') setMode('rx', 1); else if (k==='nurse') nurseHome(); else moreHome(); window.scrollTo(0,0); }
 const listBottom = js => WEB ? `<div class="bottom"><button class="btn ghost" style="width:100%" onclick="${js}">↻ โหลดใหม่</button></div>` : navMark(RX ? 'rx' : 'home');
-function nurseHome(){ WCUR = ''; $('app').innerHTML = head('🩺 งานพยาบาล', BTH()) + `<div class="brbar" onclick="nhBranch()">📍 <b>${esc(BTH())}</b> <span>เปลี่ยนสาขา ▾</span></div><div class="sec"><button class="btn main" style="background:#0f7b6c;margin-bottom:10px" onclick="nfList()">📋 แฟ้มผู้รับบริการ / ADL <small style="font-weight:400">· เซ็นยินยอม</small></button><button class="btn main" style="background:#0f7b6c;margin-bottom:10px" onclick="nfRecon()">🏥 กลับจาก รพ. <small style="font-weight:400">· รอตรวจยืนยัน</small></button><button class="btn main" style="background:#0f7b6c;margin-bottom:10px" onclick="nfMis()">⚖️ ยอดนับไม่ตรง <small style="font-weight:400">· นับซ้ำ / ปิดรายการ</small></button><button class="btn main" style="background:#2457c5" onclick="apList()">📅 นัดพบแพทย์ <small style="font-weight:400">· ใบสรุปไปหาหมอ</small></button></div>` + navMark('nurse'); }
+function nurseHome(){ WCUR = ''; $('app').innerHTML = head('🩺 งานพยาบาล', BTH()) + `<div class="brbar" onclick="nhBranch()">📍 <b>${esc(BTH())}</b> <span>เปลี่ยนสาขา ▾</span></div><div class="sec"><button class="btn main" style="background:#0f7b6c;margin-bottom:10px" onclick="nfList()">📋 แฟ้มผู้รับบริการ / ADL <small style="font-weight:400">· เซ็นยินยอม</small></button><button class="btn main" style="background:#0f7b6c;margin-bottom:10px" onclick="nfRecon()">🏥 กลับจาก รพ. <small style="font-weight:400">· รอตรวจยืนยัน</small></button><button class="btn main" style="background:#0f7b6c;margin-bottom:10px" onclick="nfMis()">⚖️ ยอดนับไม่ตรง <small style="font-weight:400">· นับซ้ำ / ปิดรายการ</small></button><button class="btn main" style="background:#2457c5" onclick="apList()">📅 นัดพบแพทย์ <small style="font-weight:400">· ใบสรุปไปหาหมอ</small></button><button class="btn main" style="background:#b45309;margin-top:10px" onclick="srHome('new')">📦 ขอเบิกของ <small style="font-weight:400">· ส่งถึง CS สาขา · รับของ</small></button></div>` + navMark('nurse'); }
 async function nhBranch(){ if (busy) return; const nb = await pickBranch(); if (!nb) return; BRANCH = nb; lsSet('uwc_branch', nb); cups = []; RXR = []; lastErr = ''; nurseHome(); }
 async function moBranch(){ if (busy) return; const nb = await pickBranch(); if (!nb) return; BRANCH = nb; lsSet('uwc_branch', nb); cups = []; RXR = []; lastErr = ''; moreHome(); }
 function moreHome(){ WCUR = ''; if (!WVM) WVM = cGet('WVM'); const adm = (WVM||{}).admin;
@@ -897,7 +897,7 @@ async function start(){
     if (sub && cm && cm.status === 'approved' && cm.name){ me = cm;
       meP.then(m => { if (m.status === 'approved'){ lsSet(mk, JSON.stringify({status:'approved', name:m.name})); if (m.name !== cm.name){ NURSE = m.name; if (ME === cm.name) ME = m.name; } } else { lsSet(mk, ''); location.reload(); } }).catch(()=>{}); }
     else { me = await meP; if (sub && me.status === 'approved') lsSet(mk, JSON.stringify({status:'approved', name:me.name})); }
-    if (me.status === 'approved'){ ME = NURSE = me.name; if (!QS.get('m')) return QS.get('go')==='appt' ? (NAVL = 'nurse', apList()) : QS.get('go')==='vit' ? (NAVL = 'nurse', apVit()) : pickMode(); view = {screen:'list', tab: PREP?'รอจัด':RECV?'ตรวจแล้ว':'รอตรวจ'}; if (RECV){ NA = lsGet('uwc_na_' + BRANCH); ME = NA || 'เลือกชื่อ'; } await loadList(); if (RECV && !NA) pickNA(); }
+    if (me.status === 'approved'){ ME = NURSE = me.name; if (!QS.get('m')) return QS.get('go')==='appt' ? (NAVL = 'nurse', apList()) : QS.get('go')==='vit' ? (NAVL = 'nurse', apVit()) : QS.get('go')==='supply' ? (NAVL = 'nurse', srHome('new')) : pickMode(); view = {screen:'list', tab: PREP?'รอจัด':RECV?'ตรวจแล้ว':'รอตรวจ'}; if (RECV){ NA = lsGet('uwc_na_' + BRANCH); ME = NA || 'เลือกชื่อ'; } await loadList(); if (RECV && !NA) pickNA(); }
     else if (me.status === 'pending') showPending(me.name);
     else if (me.status === 'new' && Array.isArray(me.nurses)) showRegister(me);
     else throw new Error('สถานะบัญชี LINE ไม่ถูกต้อง (' + JSON.stringify(me).slice(0,160) + ') กรุณาแคปหน้านี้ส่งแอดมิน');
@@ -1540,6 +1540,127 @@ async function nfAdlSave(){ const w = nfw, f = w.adl; if (busy) return; let st; 
   busy = true; loading('กำลังบันทึก ADL…');
   try{ const r = await nfApi('adlSave', {residentId:w.res.id, items:f.items, reason:f.reason, date:f.date, note:f.note, staffId:st}); busy = false; delete NFL[BRANCH]; nfDone(`ADL ${r.total} คะแนน · ${r.group}`, ()=>nfOpen(w.res.id)); }
   catch(e){ nfErr(nfRenderAdl)(e); } }
+
+/* ---------- 📦 ขอเบิกของ (สาขา) · 18/12/2569 ลอกเมนู "9️⃣ ขอเบิกของ" ในแอปสาขา · เขียนลง Supply_Order / Supply_Request ของชีตสาขาเดิม
+   CS ยังจัดของในแอปได้เหมือนเดิม · backend: doctor op 'supreq' (SupplyReq.gs) ---------- */
+const srApi = (sub, data, ms) => api('doctor', Object.assign({op:'supreq', sub}, data||{}), ms);
+const SRC = {};   // ต่อสาขา: {defs, list, t}
+let SR = {tab:'new', from:'ห้องพยาบาล (RN)', sel:{}, size:'', batt:'', patient:'', pq:'', other:'', otherQty:1, note:'', q:'', step:1, seg:'c', rcv:null, up:0};
+const SR_TONE = s => /^✅/.test(s) ? 'ok' : /^⚪/.test(s) ? '' : /^📤/.test(s) ? 'ok' : /^🟠/.test(s) ? 'warn' : 'warn';
+const srOpen = x => !/^(✅|⚪)/.test(x.st);
+const srC = () => SRC[BRANCH] || (SRC[BRANCH] = {});
+function srReset(){ Object.assign(SR, {sel:{}, size:'', batt:'', patient:'', pq:'', other:'', otherQty:1, note:'', q:'', step:1}); }
+async function srHome(tab, force){ WCUR = ''; if (tab) SR.tab = tab; const c = srC(), ng = NAVGEN;
+  if (!c.defs || !c.list || force) loading('กำลังโหลดรายการเบิกของ…');
+  try{ const [d, l] = await Promise.all([c.defs && !force ? c.defs : srApi('defs'), c.list && !force && Date.now() - c.t < 60000 ? c.list : srApi('list', {days:30})]);
+    if (ng!==NAVGEN) return; c.defs = d; if (c.list !== l){ c.list = l; c.t = Date.now(); } lastErr = ''; }
+  catch(e){ if (ng!==NAVGEN) return; lastErr = e.message; }
+  srRender(); window.scrollTo(0,0); }
+function srStaffDefault(){ const d = srC().defs; if (!d) return ''; const sv = lsGet('uwc_srby_' + BRANCH) || ''; if (sv && d.staff.some(s=>s.name===sv)) return sv;
+  const m = d.staff.find(s=>s.name===ME) || d.staff.find(s=>ME && (s.name.indexOf(ME) >= 0 || ME.indexOf(s.name) >= 0)); return m ? m.name : (ME || ''); }
+function srTabs(){ const L = (srC().list||{}).items || [], nOpen = L.filter(srOpen).length;
+  const b = (k, t) => `<button class="${SR.tab===k?'on':''}" onclick="SR.tab='${k}';SR.step=1;srRender();window.scrollTo(0,0)">${t}</button>`;
+  return `<div class="rxf">${b('new','➕ ขอใหม่')}${b('open','📋 ของค้าง' + (nOpen ? ' ('+nOpen+')' : ''))}${b('hist','🕘 ประวัติ')}</div>`; }
+function srRender(){ const d = srC().defs;
+  if (SR.tab === 'new' && SR.step === 2 && d) return srStep2();
+  if (SR.rcv) return srRecvForm();
+  let body = '';
+  if (!d) body = '';
+  else if (SR.tab === 'new') body = srStep1();
+  else body = srListView(SR.tab === 'hist');
+  $('app').innerHTML = vHead('📦 ขอเบิกของ', BTH() + ' · ส่งถึง CS สาขา', 'nurseHome()') + (SR.tab==='new' && srCount() ? '' : navMark('nurse')) + nfBr('srHome') + errBox() + srTabs() + body; }
+/* ----- ➕ ขอใหม่: เลือก ขอให้ + ติ๊กของ + จำนวน ----- */
+function srCat(){ const d = srC().defs; return d ? (d.cats.find(c=>c.k===SR.from) || d.cats[0]) : {k:'', items:[]}; }
+function srCount(){ return Object.keys(SR.sel).filter(k=>SR.sel[k]>0).length; }
+function srStep1(){ const d = srC().defs, cat = srCat(), q = SR.q.trim().toLowerCase();
+  const fromBtn = c => `<button class="chip${SR.from===c.k?' on':''}" onclick="srFrom('${esc(c.k)}')">${{'ห้องพยาบาล (RN)':'🩺 ','ของใช้ประจำโซน (NA)':'🧺 ','ญาติ':'👪 ','แม่บ้าน/ครัว':'🧹 '}[c.k]||''}${esc(c.k==='ญาติ'?'ญาติ (ของคนไข้)':c.k)}</button>`;
+  const rows = cat.items.map((it, i) => ({it, i})).filter(o => !q || o.it.toLowerCase().indexOf(q) >= 0 || SR.sel[o.it] > 0).map(({it, i}) => { const n = SR.sel[it] || 0;
+    return `<div class="rxm${n?' on':''}" style="display:flex;align-items:center;gap:10px;padding:10px 12px;margin:6px 12px" onclick="srTog(${i})"><span style="font-size:20px">${n?'☑️':'⬜'}</span><div style="flex:1;min-width:0;font-size:15px${n?';font-weight:700':''}">${esc(it)}</div>${n?`<div class="rxq" style="margin:0" onclick="event.stopPropagation()"><button onclick="srQ(${i},-1)">−</button><b style="min-width:30px;text-align:center;font-size:18px">${n}</b><button onclick="srQ(${i},1)">+</button></div>`:''}</div>`; }).join('');
+  const pick = (lbl, arr, cur, fn) => `<div class="sec"><h2>${lbl} <b style="color:var(--bad)">*</b></h2><div class="chips">${arr.map(v=>nmChip(cur===v, esc(v), `${fn}('${esc(v)}')`)).join('')}</div></div>`;
+  const has = l => SR.sel[l] > 0, n = srCount();
+  let extra = '';
+  if (has('🧷 แพมเพิสแบบเทป (Tape diaper)')) extra += pick('ไซซ์แพมเพิสเทป', d.sizes, SR.size, 'srSize');
+  if (has('🔋 ถ่าน (Batteries)')) extra += pick('ชนิดถ่าน', d.batt, SR.batt, 'srBatt');
+  const chips = Object.keys(SR.sel).filter(k=>SR.sel[k]>0).map(k=>`<span class="pill ok" style="margin:2px 3px 0 0">${esc(k.replace(/\s*\(.*\)\s*$/, ''))} ×${SR.sel[k]}</span>`).join('');
+  return `<div class="sec"><h2>ขอให้</h2><div class="chips">${d.cats.map(fromBtn).join('')}</div></div>`
+    + (SR.from==='ญาติ' ? srPatientPick() : '')
+    + `<div class="rxs"><input placeholder="🔎 ค้นหาของ (${cat.items.length} รายการ)" value="${esc(SR.q)}" oninput="SR.q=this.value;srRedrawList()"></div><div id="srlist">${rows || '<p class="meta" style="text-align:center;padding:16px">ไม่พบของที่ค้นหา · ใส่เป็น "ของอื่นๆ" ในหน้าถัดไปได้</p>'}</div>`
+    + extra + `<button class="btn ghost" style="width:calc(100% - 24px);margin:10px 12px;font-size:15px" onclick="srNext()">📝 ของไม่มีในรายการ? พิมพ์เอง ›</button>`
+    + (n ? `<div style="height:120px"></div><div class="bottom"><div class="hint" style="color:var(--muted);text-align:left">เลือก ${n} รายการ · ${chips}</div><button class="btn main" onclick="srNext()">ถัดไป ›</button></div>` : ''); }
+function srRedrawList(){ const el = document.getElementById('srlist'); if (!el) return; const tmp = document.createElement('div'); tmp.innerHTML = srStep1(); const nl = tmp.querySelector('#srlist'); if (nl) el.innerHTML = nl.innerHTML; }
+function srPatientPick(){ const d = srC().defs, q = SR.pq.trim();
+  if (SR.patient) return `<div class="sec"><h2>ผู้รับบริการ <b style="color:var(--bad)">*</b></h2><div style="display:flex;align-items:center;gap:8px"><b style="flex:1">${esc(SR.patient)}</b><button class="lnk" onclick="SR.patient='';srRender()">เปลี่ยน</button></div>${srDupWarn()}</div>`;
+  const L = d.people.filter(p => !q || p.name.indexOf(q) >= 0 || String(p.room).indexOf(q) >= 0).slice(0, 40);
+  return `<div class="sec"><h2>ผู้รับบริการ (ของจากญาติ) <b style="color:var(--bad)">*</b></h2><input class="rxn" placeholder="พิมพ์ชื่อหรือห้อง" value="${esc(q)}" oninput="SR.pq=this.value;srRender();setTimeout(()=>{const i=document.querySelector('.sec .rxn');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}},0)">
+    <div style="max-height:260px;overflow:auto;margin-top:6px">${L.map(p=>`<div class="rxr" style="margin:6px 0;padding:9px 12px" onclick="srPat('${esc(p.name).replace(/'/g,'&#39;')}')"><div class="rm"><small>ห้อง</small>${esc(p.room||'-')}</div><div style="flex:1;min-width:0"><div class="nm" style="font-size:15px">${esc(p.name)}</div><div class="mt">${esc(p.zone||'')}</div></div></div>`).join('')}</div></div>`; }
+function srDupWarn(){ if (SR.from!=='ญาติ' || !SR.patient) return ''; const L = (srC().list||{}).items || [], cut = Date.now() - 7*864e5;
+  const pick = Object.keys(SR.sel).filter(k=>SR.sel[k]>0).map(k=>k.replace(/^🧷 แพมเพิสแบบเทป.*/, '🧷 แพมเพิสเทป'));
+  const hit = L.filter(x => x.from==='ญาติ' && x.name===SR.patient && new Date(x.at.replace(' ', 'T')).getTime() >= cut && pick.some(p=>x.item.indexOf(p)===0));
+  return hit.length ? `<div class="err" style="background:var(--warn-bg);color:var(--warn);margin:8px 0 0">⚠️ 7 วันนี้ขอให้คนนี้ไปแล้ว: ${hit.slice(0,5).map(x=>esc(x.item.replace(/\s*\(.*\)\s*$/, '')) + ' (' + vDay(x.at.slice(0,10)) + ')').join(', ')}</div>` : ''; }
+function srFrom(k){ if (SR.from === k) return; SR.from = k; SR.sel = {}; SR.size = SR.batt = ''; SR.q = ''; srRender(); }
+function srTog(i){ const it = srCat().items[i]; SR.sel[it] = SR.sel[it] > 0 ? 0 : 1; srRender(); }
+function srQ(i, d){ const it = srCat().items[i]; SR.sel[it] = Math.max(0, Math.min(999, (SR.sel[it]||0) + d)); srRender(); }
+function srSize(v){ SR.size = v; srRender(); } function srBatt(v){ SR.batt = v; srRender(); }
+function srPat(n){ SR.patient = n; SR.pq = ''; srRender(); }
+function srNext(){ lastErr = '';
+  if (SR.from==='ญาติ' && !SR.patient) lastErr = 'เลือกชื่อผู้รับบริการก่อน';
+  else if (SR.sel['🧷 แพมเพิสแบบเทป (Tape diaper)'] > 0 && !SR.size) lastErr = 'เลือกไซซ์แพมเพิสเทป';
+  else if (SR.sel['🔋 ถ่าน (Batteries)'] > 0 && !SR.batt) lastErr = 'เลือกชนิดถ่าน';
+  if (lastErr){ srRender(); window.scrollTo(0,0); return; }
+  SR.step = 2; if (!SR.by) SR.by = srStaffDefault(); srRender(); window.scrollTo(0,0); }
+/* ----- ② ตรวจแล้วส่ง ----- */
+function srStep2(){ const d = srC().defs, L = Object.keys(SR.sel).filter(k=>SR.sel[k]>0), n = L.length + (SR.other.trim() ? 1 : 0);
+  const lab = k => k==='🧷 แพมเพิสแบบเทป (Tape diaper)' ? '🧷 แพมเพิสเทป ' + SR.size : k==='🔋 ถ่าน (Batteries)' ? '🔋 ถ่าน ' + SR.batt : k;
+  const staff = d.staff.slice(); if (SR.by && !staff.some(s=>s.name===SR.by)) staff.unshift({name:SR.by, pos:''});
+  $('app').innerHTML = vHead('📦 ตรวจใบขอ', BTH() + ' · ' + esc(SR.from), "SR.step=1;srRender()") + errBox()
+    + `<div class="sec"><h2>รายการ (${L.length})</h2>${L.length ? L.map(k=>`<div class="drug" style="display:flex;gap:8px"><span style="flex:1">${esc(lab(k))}</span><b>${SR.sel[k]}</b></div>`).join('') : '<p class="meta">ยังไม่ได้ติ๊กของ</p>'}${SR.patient ? `<p class="meta" style="margin:8px 0 0">ของของ: <b>${esc(SR.patient)}</b></p>` + srDupWarn() : ''}</div>`
+    + `<div class="sec"><h2>📝 ของอื่นๆ (ไม่มีในรายการ)</h2><div style="display:flex;gap:8px"><input class="rxn" style="flex:1" placeholder="ชื่อของ เช่น Tegaderm" value="${esc(SR.other)}" oninput="SR.other=this.value"><input class="rxn" style="width:80px;text-align:center" inputmode="numeric" value="${SR.otherQty}" oninput="SR.otherQty=this.value"></div></div>`
+    + `<div class="sec"><h2>หมายเหตุถึง CS</h2><textarea class="rxn" rows="2" placeholder="เช่น ด่วน / ยี่ห้อ / ขนาด" oninput="SR.note=this.value">${esc(SR.note)}</textarea></div>`
+    + `<div class="sec"><h2>ผู้ขอ <b style="color:var(--bad)">*</b></h2><select class="rxn" onchange="SR.by=this.value;lsSet('uwc_srby_'+BRANCH,this.value)"><option value="">— เลือกชื่อ —</option>${staff.map(s=>`<option value="${esc(s.name)}"${s.name===SR.by?' selected':''}>${esc(s.name)}${s.pos?' · '+esc(s.pos):''}</option>`).join('')}</select><p class="meta" style="margin:6px 0 0">ชื่อจากรายชื่อพนักงานในแอปสาขา</p></div>`
+    + `<div style="height:110px"></div><div class="bottom"><button class="btn main" id="srgo" onclick="srSend()">📤 ส่งใบขอ${n ? ' (' + n + ' รายการ)' : ''}</button></div>`; }
+async function srSend(){ if (busy) return; lastErr = '';
+  const items = Object.keys(SR.sel).filter(k=>SR.sel[k]>0).map(k=>({label:k, qty:SR.sel[k]})), other = SR.other.trim();
+  if (!items.length && !other) lastErr = 'เลือกของอย่างน้อย 1 รายการ หรือพิมพ์ของอื่นๆ'; else if (!SR.by) lastErr = 'เลือกชื่อผู้ขอ';
+  if (lastErr){ srRender(); window.scrollTo(0,0); return; }
+  busy = true; const b = $('srgo'); if (b){ b.disabled = true; b.textContent = '⏳ กำลังส่งใบขอ…'; }
+  try{ const r = await srApi('save', {from:SR.from, items, size:SR.size, batt:SR.batt, patient:SR.patient, other, otherQty:Number(SR.otherQty)||1, note:SR.note, by:SR.by}, 45000);
+    busy = false; lsSet('uwc_srby_' + BRANCH, SR.by); srC().list = null; const n = r.n; srReset();
+    nfDone('ส่งใบขอ ' + n + ' รายการแล้ว · CS เห็นในแอปสาขาทันที', () => srHome('open', 0)); }
+  catch(e){ busy = false; lastErr = e.message === 'TIMEOUT' ? 'ระบบตอบช้า ตรวจที่ "ของค้าง" ก่อนส่งซ้ำ' : e.message; srRender(); window.scrollTo(0,0); } }
+/* ----- 📋 ของค้าง / 🕘 ประวัติ (จัดกลุ่มตามใบขอ) ----- */
+function srListView(hist){ const L = ((srC().list||{}).items || []).filter(x => hist ? !srOpen(x) : srOpen(x)), rel = SR.seg === 'r';
+  const S = hist ? L : L.filter(x => rel ? x.from==='ญาติ' : x.from!=='ญาติ'), nR = L.filter(x=>x.from==='ญาติ').length;
+  const seg = hist ? '' : `<div class="rxf"><button class="${!rel?'on':''}" onclick="SR.seg='c';srRender()">📦 ส่วนกลาง ${L.length - nR}</button><button class="${rel?'on':''}" onclick="SR.seg='r';srRender()">👪 ญาติ ${nR}</button></div>`;
+  const G = []; S.forEach(x => { const k = x.order || x.id; let g = G.find(y=>y.k===k); if (!g){ g = {k, at:x.at, by:x.by, from:x.from, name:x.name, xs:[]}; G.push(g); } g.xs.push(x); });
+  const it = x => { const i = (srC().list.items).indexOf(x), done = !srOpen(x);
+    return `<div class="drug"><div style="display:flex;gap:8px;align-items:center"><span style="flex:1">${esc(x.item)} ×${x.qty}${x.got!=null && x.got!==x.qty ? ` <small class="meta">(ได้ ${x.got})</small>` : ''}</span><span class="pill ${SR_TONE(x.st)}">${esc(x.st)}</span></div>`
+      + (x.packAt && !done ? `<div class="meta">จัดแล้ว ${esc(x.packAt.slice(5).replace('-','/'))}${x.packer?' · '+esc(x.packer):''}</div>` : '')
+      + (done && x.gotAt ? `<div class="meta">รับ ${esc(x.gotAt.slice(5).replace('-','/'))}${x.gotBy?' · '+esc(x.gotBy):''}${x.photo?' · 📷':''}</div>` : '')
+      + (!done ? `<div style="display:flex;gap:6px;margin-top:6px"><button class="chip on" style="padding:6px 12px" onclick="srRcv([${i}])">✅ รับของ</button><button class="chip" style="padding:6px 12px" onclick="srCloseAsk(${i})">⚪ ไม่ต้องรอแล้ว</button></div>` : '') + `</div>`; };
+  const grp = g => { const idx = g.xs.filter(srOpen).map(x=>srC().list.items.indexOf(x));
+    return `<div class="sec"><h2 style="display:flex;gap:6px;color:var(--ink)"><span style="flex:1">${esc(vDay(g.at.slice(0,10)))} ${esc(g.at.slice(11))} · ${esc(g.by||'-')}</span><small class="meta">${esc(g.from==='ญาติ' ? '👪 ' + g.name : g.from)}</small></h2>${g.xs.map(it).join('')}${!hist && idx.length > 1 ? `<button class="btn ghost" style="width:100%;margin-top:8px;font-size:15px;padding:9px" onclick="srRcv([${idx.join(',')}])">📦 รับหลายรายการพร้อมกัน (${idx.length})</button>` : ''}</div>`; };
+  return seg + `<p class="meta" style="margin:8px 16px">${hist ? 'รับครบ/ปิดแล้ว 30 วันล่าสุด' : 'ยังไม่ได้รับ · 30 วันล่าสุด'} · <a href="#" onclick="srHome('',1);return false">↻ โหลดใหม่</a></p>`
+    + (G.length ? G.slice(0, hist ? 60 : 200).map(grp).join('') : `<p class="meta" style="text-align:center;padding:24px">${hist ? 'ยังไม่มีประวัติ' : '✅ ไม่มีของค้าง'}</p>`); }
+async function srCloseAsk(i){ const x = srC().list.items[i]; if (!x || busy) return;
+  if (!confirm('ปิดรายการ "' + x.item + '" ไม่ต้องรอแล้ว?')) return;
+  busy = true; try{ await srApi('close', {id:x.id}); busy = false; x.closed = true; x.st = '⚪ ปิด ไม่ต้องรอ'; lastErr = ''; }catch(e){ busy = false; lastErr = e.message; } srRender(); }
+/* ----- ✅ รับของ (1 รายการ หรือหลายรายการ) + รูป ----- */
+function srRcv(idx){ const xs = idx.map(i=>srC().list.items[i]).filter(Boolean); if (!xs.length) return; SR.rcv = {xs, qty:xs[0].qty, photo:'', data:'', by:srStaffDefault()}; lastErr = ''; srRender(); window.scrollTo(0,0); }
+function srRecvForm(){ const r = SR.rcv, one = r.xs.length === 1, d = srC().defs || {staff:[]}; const staff = d.staff.slice(); if (r.by && !staff.some(s=>s.name===r.by)) staff.unshift({name:r.by, pos:''});
+  $('app').innerHTML = vHead('✅ รับของ', BTH() + ' · ' + r.xs.length + ' รายการ', "SR.rcv=null;srRender()") + errBox()
+    + `<div class="sec"><h2>รายการที่รับ</h2>${r.xs.map(x=>`<div class="drug" style="display:flex;gap:8px"><span style="flex:1">${esc(x.item)}</span><b>${one ? '' : '×' + x.qty}</b></div>`).join('')}
+      ${one ? `<div class="rxq"><span style="flex:1">จำนวนที่รับ (ขอ ${r.xs[0].qty})</span><button onclick="SR.rcv.qty=Math.max(0,SR.rcv.qty-1);srRender()">−</button><b style="min-width:36px;text-align:center;font-size:20px">${r.qty}</b><button onclick="SR.rcv.qty++;srRender()">+</button></div>` : '<p class="meta" style="margin:6px 0 0">รับครบตามจำนวนที่ขอทุกรายการ</p>'}</div>`
+    + `<div class="sec"><h2>📷 รูปของที่ได้รับ</h2>${r.data ? `<img class="photo" src="${r.data}">` : ''}${nfCam('srRcvPhoto', !!r.photo, SR.up)}</div>`
+    + `<div class="sec"><h2>ผู้รับ</h2><select class="rxn" onchange="SR.rcv.by=this.value;lsSet('uwc_srby_'+BRANCH,this.value)"><option value="">— เลือกชื่อ —</option>${staff.map(s=>`<option value="${esc(s.name)}"${s.name===r.by?' selected':''}>${esc(s.name)}</option>`).join('')}</select></div>`
+    + `<div style="height:110px"></div><div class="bottom"><button class="btn main" id="srrc" onclick="srRecvSave()"${SR.up?' disabled':''}>บันทึกรับของ</button></div>`; }
+function srRcvPhoto(inp){ nfImg(inp, async data => { const r = SR.rcv; if (!r) return; r.data = data; SR.up = 1; srRender();
+  try{ r.photo = (await srApi('photo', {photo:data, id:r.xs[0].id}, 60000)).file; lastErr = ''; }catch(e){ r.photo = ''; lastErr = 'ส่งรูปไม่สำเร็จ: ' + e.message; } SR.up = 0; if (SR.rcv) srRender(); }); }
+async function srRecvSave(){ const r = SR.rcv; if (!r || busy || SR.up) return; if (!r.by){ lastErr = 'เลือกชื่อผู้รับ'; srRender(); return; }
+  busy = true; const b = $('srrc'); if (b){ b.disabled = true; b.textContent = '⏳ กำลังบันทึก…'; }
+  try{ await srApi('recv', Object.assign({ids:r.xs.map(x=>x.id), photo:r.photo, by:r.by}, r.xs.length === 1 ? {qty:r.qty} : {}), 45000); busy = false;
+    r.xs.forEach(x => { x.got = r.xs.length === 1 ? r.qty : x.qty; x.gotBy = r.by; x.photo = r.photo; x.st = x.got >= x.qty ? '✅ ครบแล้ว' : x.got > 0 ? '🟠 ได้บางส่วน' : x.st; });
+    SR.rcv = null; lastErr = ''; srRender(); }
+  catch(e){ busy = false; lastErr = e.message; srRender(); window.scrollTo(0,0); } }
 
 /* ----- ✏️ แฟ้ม A–D ----- */
 function nfSec(k){ const w = nfw, spec = w.d.sec[k], v = {};
