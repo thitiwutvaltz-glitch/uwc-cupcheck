@@ -224,15 +224,15 @@ function ptStaff_(br) {
   return o;
 }
 /* 👥 นักกายภาพ (18/12/2569, Note "ทำเลย" mockup physio-staff-v1): แท็บ กายภาพ_คน ขยายคอลัมน์
-   ชื่อ|สาขา|ประเภท f/p|ชื่อจริง|ตำแหน่ง (หัวหน้า/ว่าง)|เริ่มงาน yyyy-MM-dd|หยุดประจำ (เลขวัน 0=อา..6=ส คั่น ,)|สิ้นสุด yyyy-MM-dd
-   ลงคิวในวันหยุดประจำ = OT (Note: "ot คือทำเสริมในวันหยุด") คิดที่หน้าเว็บ · live เดิมอ่านแค่ A-C จึงใช้ชีทเดียวกันได้ */
-var PT_STAFF_H = ['ชื่อ', 'สาขา', 'ประเภท', 'ชื่อจริง', 'ตำแหน่ง', 'เริ่มงาน', 'หยุดประจำ', 'สิ้นสุด'];
+   ชื่อ|สาขา|ประเภท f/p|ชื่อจริง|ตำแหน่ง (หัวหน้า/ว่าง)|เริ่มงาน yyyy-MM-dd|หยุดประจำ (เลิกใช้)|สิ้นสุด yyyy-MM-dd|หยุดต่อสัปดาห์ (คอลัมน์ I: 1/2/ว่าง · Mukan: วันหยุดไม่ตายตัว หัวหน้าลง 🛌 วันหยุด รายวัน)
+   ลงคิวในวันที่หัวหน้าลง 🛌 วันหยุด = OT (Note: "ot คือทำเสริมในวันหยุด") คิดที่หน้าเว็บ · live เดิมอ่านแค่ A-C จึงใช้ชีทเดียวกันได้ */
+var PT_STAFF_H = ['ชื่อ', 'สาขา', 'ประเภท', 'ชื่อจริง', 'ตำแหน่ง', 'เริ่มงาน', 'หยุดประจำ', 'สิ้นสุด', 'หยุดต่อสัปดาห์'];
 function ptStaffInfo_(br) {
   var sh = ptStaffTab_(), v = sh.getDataRange().getDisplayValues(), out = [];
-  if (v[0].length < PT_STAFF_H.length || v[0][3] !== PT_STAFF_H[3]) { sh.getRange(1, 1, 1, PT_STAFF_H.length).setValues([PT_STAFF_H]); sh.getRange('A:H').setNumberFormat('@'); }
+  if (v[0].length < PT_STAFF_H.length || v[0][3] !== PT_STAFF_H[3] || v[0][8] !== PT_STAFF_H[8]) { sh.getRange(1, 1, 1, PT_STAFF_H.length).setValues([PT_STAFF_H]); sh.getRange('A:I').setNumberFormat('@'); }
   v.slice(1).forEach(function (r) {
     if (!r[0] || (br && r[1] !== br)) return;
-    out.push({ p: String(r[0]).trim(), br: r[1], t: String(r[2]).trim().toLowerCase() === 'p' ? 'p' : 'f', full: r[3] || '', head: /หัวหน้า/.test(r[4] || ''), start: r[5] || '', off: String(r[6] || '').split(',').filter(function (x) { return /^[0-6]$/.test(x.trim()); }).map(function (x) { return +x; }), end: r[7] || '' });
+    out.push({ p: String(r[0]).trim(), br: r[1], t: String(r[2]).trim().toLowerCase() === 'p' ? 'p' : 'f', full: r[3] || '', head: /หัวหน้า/.test(r[4] || ''), start: r[5] || '', offN: /^[1-6]$/.test(String(r[8] || '').trim()) ? +String(r[8]).trim() : 0, end: r[7] || '' });
   });
   return out;
 }
@@ -553,8 +553,8 @@ function pt_(b, who) {
       var zr = zt.getDataRange().getDisplayValues(), zhit = 0, clash = 0;
       for (var z = 1; z < zr.length; z++) { if (zr[z][1] !== zb) continue; if (old && zr[z][0] === old) zhit = z + 1; if (zr[z][0] === nn && nn !== old) clash = z + 1; }
       if (clash) throw new Error('มีชื่อ "' + nn + '" ในสาขานี้แล้ว');
-      var off = (b.off || []).map(Number).filter(function (x) { return x >= 0 && x <= 6; }).sort().join(',');
-      var row = [nn, zb, b.t === 'p' ? 'p' : 'f', String(b.full || '').slice(0, 80), b.head ? 'หัวหน้า' : '', dOk(b.start), off, dOk(b.end)];
+      var off = +b.offN >= 1 && +b.offN <= 6 ? String(+b.offN) : '';
+      var row = [nn, zb, b.t === 'p' ? 'p' : 'f', String(b.full || '').slice(0, 80), b.head ? 'หัวหน้า' : '', dOk(b.start), '', dOk(b.end), off];
       if (zhit) zt.getRange(zhit, 1, 1, row.length).setNumberFormat('@').setValues([row]); else { zt.appendRow(row); zt.getRange(zt.getLastRow(), 1, 1, row.length).setNumberFormat('@'); }
       var moved = 0;
       if (old && old !== nn) D2.rows.forEach(function (x) { if (x.r[2] === zb && x.r[4] === old) { D2.sh.getRange(x.row, 5).setValue(nn); x.r[4] = nn; moved++; } });
@@ -562,7 +562,7 @@ function pt_(b, who) {
       rosLog_(who, old ? 'แก้ข้อมูลนักกายภาพ' : 'เพิ่มนักกายภาพ', zb + ' ' + (old && old !== nn ? old + ' → ' : '') + nn + (moved ? ' (เปลี่ยนชื่อ ' + moved + ' คิว)' : ''));
       return { ok: true, moved: moved, staff: ptStaff_(zb), staffInfo: ptStaffInfo_(zb) };
     }
-    if (b.action === 'rosterPtCopy') { // คัดลอกตารางทั้งสัปดาห์ (คิว สำรอง กลุ่ม ไม่รวมวันลาและผล) ไปสัปดาห์ใหม่ ข้ามวันที่มีคิวอยู่แล้ว
+    if (b.action === 'rosterPtCopy') { // คัดลอกตารางทั้งสัปดาห์ (คิว สำรอง กลุ่ม ไม่รวมวันลาและผล · 18/12 Note: คัดลอก 🛌 วันหยุด ด้วย) ไปสัปดาห์ใหม่ ข้ามวันที่มีคิวอยู่แล้ว
       var cb = rosBr_(b.br || 'พระราม 3'), fr = String(b.from || ''), to = String(b.to || '');
       if (!/^\d{4}-\d{2}-\d{2}$/.test(fr) || !/^\d{4}-\d{2}-\d{2}$/.test(to)) throw new Error('วันที่ไม่ถูกต้อง');
       var day = function (s0, k) { var d0 = new Date(s0 + 'T00:00:00Z'); d0.setUTCDate(d0.getUTCDate() + k); return d0.toISOString().slice(0, 10); };
@@ -570,7 +570,7 @@ function pt_(b, who) {
       for (var k2 = 0; k2 < 7; k2++) { src[day(fr, k2)] = day(to, k2); }
       D2.rows.forEach(function (x) { if (x.r[2] === cb && x.r[8] === 'คิว') have[x.r[1]] = 1; });
       D2.rows.forEach(function (x) {
-        var nd = src[x.r[1]]; if (!nd || x.r[2] !== cb || ['คิว', 'สำรอง', 'กลุ่ม'].indexOf(x.r[8]) < 0) return;
+        var nd = src[x.r[1]]; if (!nd || x.r[2] !== cb || !(['คิว', 'สำรอง', 'กลุ่ม'].indexOf(x.r[8]) >= 0 || (x.r[8] === 'ลา' && x.r[5] === 'วันหยุด'))) return;
         if (have[nd]) { if (skip.indexOf(nd) < 0) skip.push(nd); return; }
         add2.push([Utilities.getUuid().slice(0, 8), nd, cb, x.r[3], x.r[4], x.r[5], x.r[6], x.r[7], x.r[8], '', 'คัดลอกจาก ' + x.r[1], who.name || who.sub, Utilities.formatDate(new Date(), 'Asia/Bangkok', 'yyyy-MM-dd HH:mm')]);
       });
@@ -603,7 +603,7 @@ function pt_(b, who) {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || !n || !p) throw new Error('ข้อมูลไม่ครบ (วัน นักกายภาพ คนไข้)');
       var tt = String(f.t || '').trim(); if (tt && !/^\d{2}\.\d{2}$/.test(tt)) throw new Error('เวลาไม่ถูกต้อง');
       var s = ['สำรอง', 'กลุ่ม', 'ลา'].indexOf(f.s) >= 0 ? f.s : 'คิว';
-      if (s === 'ลา' && ['ลาป่วย', 'ลากิจ', 'ลาพักร้อน', 'ลานักขัตร'].indexOf(n) < 0) throw new Error('ประเภทลาไม่ถูกต้อง');
+      if (s === 'ลา' && ['ลาป่วย', 'ลากิจ', 'ลาพักร้อน', 'ลานักขัตร', 'วันหยุด'].indexOf(n) < 0) throw new Error('ประเภทลาไม่ถูกต้อง');
       var row = [d, rosBr_(f.br || 'พระราม 3'), s === 'สำรอง' ? '' : tt, p, n, (f.k === 'OT' ? 'OT' : 'PT') + (f.e ? ' Extra' : ''), String([20, 30, 60].indexOf(+f.m) >= 0 ? +f.m : 20), s, f.x === 'ทำแล้ว' || f.x === 'งด' ? f.x : ''];
       var z = f.id ? find(f.id) : null, idv;
       if (z) { D2.sh.getRange(z.row, 2, 1, 9).setValues([row]); stamp(z.row); idv = z.r[0]; }
