@@ -233,7 +233,7 @@ function draw(){
     + (onlyBill ? '' : '<div class="brbar" onclick="pickBr()"><b>📍 ' + esc(BRS[BR].th) + '</b><span>เปลี่ยนสาขา ▾</span></div>'
     + '<div class="kp"><div class="k"><b>' + (np === '' ? '–' : np) + '</b><small>ผู้รับบริการ</small></div>'
     + '<div class="k"><b style="color:' + (total ? 'var(--bad)' : 'var(--pri)') + '">' + (done ? total : '–') + '</b><small>เรื่องเร่งด่วน</small></div>'
-    + '<div class="k"><b style="font-size:17px;padding-top:3px">' + (last ? hm(last) : '–') + '</b><small>อัปเดตล่าสุด</small></div></div>);
+    + '<div class="k"><b style="font-size:17px;padding-top:3px">' + (last ? hm(last) : '–') + '</b><small>อัปเดตล่าสุด</small></div></div>');
   if (t.bill) h += billCard();
   var nrd = NR_ON ? NRDEFS.filter(shows) : [];
   if (nrd.length) h += '<div class="card"><div class="ct">⏰ ยังไม่ได้บันทึก <small>' + (NRAT ? 'ข้อมูล ' + esc(NRAT.slice(11)) + ' น.' : 'แตะเพื่อดูรายชื่อ') + '</small></div>' + nrd.map(rowHtml).join('') + '</div>';
