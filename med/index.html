@@ -1551,14 +1551,14 @@ const srOpen = x => !/^(✅|⚪)/.test(x.st);
 const srC = () => SRC[BRANCH] || (SRC[BRANCH] = {});
 function srReset(){ Object.assign(SR, {sel:{}, size:'', batt:'', patient:'', pq:'', other:'', otherQty:1, note:'', q:'', step:1}); }
 /* 18/12/69 Note: iPhone หมุนค้าง "กำลังโหลดรายการเบิกของ…" นาน → จำรายการของ/รายชื่อไว้ในเครื่อง เปิดแล้วโชว์ทันที โหลดใหม่เบื้องหลัง
-   + จำกัดเวลารอ 20 วิ (ช้าลองซ้ำอีกครั้ง) เกินแล้วขึ้นข้อความ + ปุ่มลองใหม่ ไม่หมุนค้าง */
+   + จำกัดเวลารอ 15 วิ (ช้าลองซ้ำอีกครั้ง) เกินแล้วขึ้นข้อความ + ปุ่มลองใหม่ ไม่หมุนค้าง */
 async function srHome(tab, force){ WCUR = ''; if (tab) SR.tab = tab; const c = srC(), ng = NAVGEN;
   if (!c.defs){ try{ const s = JSON.parse(lsGet('uwc_srd_' + BRANCH) || 'null'); if (s && s.v === 1 && Date.now() - s.t < 7*864e5) c.defs = s.d; }catch(e){} }
   const needList = force || !c.list || Date.now() - c.t >= 60000, needDefs = force || !c.fresh;
   const showNow = !!c.defs && (SR.tab === 'new' || !!c.list);
   if (showNow){ lastErr = ''; srRender(); window.scrollTo(0,0); } else loading('กำลังโหลดรายการเบิกของ…');
   if (!needList && !needDefs) return;
-  const get = (sub, data) => srApi(sub, data, 20000).catch(e => e.message === 'TIMEOUT' ? srApi(sub, data, 25000) : Promise.reject(e));
+  const get = (sub, data) => srApi(sub, data, 15000).catch(e => e.message === 'TIMEOUT' ? srApi(sub, data, 20000) : Promise.reject(e));
   let err = '';
   try{ const [d, l] = await Promise.all([needDefs ? get('defs') : c.defs, needList ? get('list', {days:30}) : c.list]);
     if (ng!==NAVGEN) return; c.defs = d; c.fresh = 1; lsSet('uwc_srd_' + BRANCH, JSON.stringify({v:1, t:Date.now(), d})); if (c.list !== l){ c.list = l; c.t = Date.now(); } }
