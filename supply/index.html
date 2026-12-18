@@ -78,7 +78,7 @@ table.t{width:100%;border-collapse:collapse;font-size:14px}table.t th,table.t td
 .pick{display:flex;align-items:center;gap:10px;padding:11px 4px;border-bottom:1px solid var(--line);font-size:15px;cursor:pointer}
 .icard{border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:10px;background:#fff}
 .icard .tt{display:flex;align-items:flex-start;gap:8px}.icard .tt b{flex:1;font-size:15.5px}
-.qty{display:flex;align-items:center;gap:8px}.qty button{width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:#fff;font-size:20px;cursor:pointer}.qty span{min-width:30px;text-align:center;font-weight:700;font-size:17px}.qty input.qn{width:90px;height:40px;padding:4px 6px;text-align:center;font-weight:700;font-size:18px;border:2px solid var(--pri)}.bigq{display:flex;gap:8px;margin-top:8px}.bigq button{height:42px;border-radius:12px;border:1px solid var(--pri);background:#fff;color:var(--pri);font:inherit;font-weight:700;padding:0 12px;cursor:pointer}.bigq button.p{flex:1;background:#f3edff}.qh{font-size:12px;color:var(--pri);margin-top:4px}
+.qty{display:flex;align-items:center;gap:8px}.qty button{width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:#fff;font-size:20px;cursor:pointer}.qty span{min-width:30px;text-align:center;font-weight:700;font-size:17px}.qty input.qn{width:90px;height:40px;padding:4px 6px;text-align:center;font-weight:700;font-size:18px;border:2px solid var(--pri)}.bigq{display:flex;gap:8px;margin-top:8px}.bigq button{flex:1;height:40px;border-radius:12px;border:1px solid var(--pri);background:#fff;color:var(--pri);font:inherit;font-weight:700;padding:0 12px;cursor:pointer}.bigq button.p{background:#f3edff}.qh{font-size:12px;color:var(--pri);margin-top:4px}
 .lvl-u{border-left:4px solid var(--bad)}.lvl-a{border-left:4px solid #7C3AED}.lvl-w{border-left:4px solid #F59E0B}
 .money{color:var(--teal);font-weight:600}
 .ph{min-height:90px;border-radius:12px;background:var(--pri-3);display:flex;align-items:center;justify-content:center;overflow:hidden;cursor:zoom-in}.ph img{width:100%;max-height:260px;object-fit:cover;display:block}
@@ -668,18 +668,16 @@ function oftenChips(){
 }
 function addWdLine(x){ const l = F.lines.find(l => l.item === x.id); if (l) l.qty += 1; else F.lines.push({item: x.id, qty: 1, sub: 0}); saveDraft(); drawWd(); }
 function wdQty(i, d){ const l = F.lines[i]; l.qty = Math.max(0, (l.qty||0) + d); saveDraft(); drawWd(); }
-// จำนวน: พิมพ์ได้ + ปุ่ม ±1 หน่วยใหญ่ (เช่น ถุง = 400 ชิ้น) ใช้ในใบเบิก / เบิกหลายคน / ขอของจากพระราม 3
+// จำนวน: พิมพ์ได้ + ปุ่ม ±10 / ±100 ใช้ในใบเบิก / เบิกหลายคน / ขอของจากพระราม 3
 function qGet(k, i){ return k === 'mq' ? (+F.mq||0) : (+F.lines[i].qty||0); }
 function qPut(k, i, v){ if (k === 'mq') F.mq = v; else F.lines[i].qty = v; }
-function qHint(k, i, it){ const n = it && +it.bigN, v = qGet(k, i); return n > 0 && v >= n ? `= ${fmtN(Math.floor(v / n))} ${esc(it.big)}${v % n ? ` + ${fmtN(+(v % n).toFixed(2))} ${esc(it.unit)}` : ''}` : ''; }
 function qRedraw(){ const y = window.scrollY; if (F.kind === 'tr') drawTrForm(); else drawWd(); window.scrollTo(0, y); }
 function qStep(k, i, d, min){ qPut(k, i, Math.max(min, +(qGet(k, i) + d).toFixed(2))); saveDraft(); qRedraw(); }
-function qIn(k, i, el){ if (el.value === '') return; qPut(k, i, Math.max(0, +el.value || 0)); saveDraft(); const h = $('qh_' + k + i), it = k === 'mq' ? itemOf(F.mitem) : itemOf(F.lines[i].item); if (h) h.textContent = qHint(k, i, it); }
+function qIn(k, i, el){ if (el.value === '') return; qPut(k, i, Math.max(0, +el.value || 0)); saveDraft(); }
 function qOut(k, i, el, min){ const v = Math.max(min, +el.value || 0); qPut(k, i, v); el.value = v; saveDraft(); }
 function qtyHtml(k, i, v, min, it, after){
-  const n = it && +it.bigN > 0 ? +it.bigN : 0;
   return `<div class="qty"><button onclick="qStep('${k}',${i},-1,${min})">−</button><input type="number" class="qn" inputmode="decimal" min="${min}" value="${v}" onfocus="this.select()" oninput="qIn('${k}',${i},this)" onchange="qOut('${k}',${i},this,${min})"><button onclick="qStep('${k}',${i},1,${min})">＋</button>${after?`<span class="meta" style="font-weight:400">${after}</span>`:''}</div>`
-    + (n ? `<div class="bigq"><button onclick="qStep('${k}',${i},-${n},${min})">− 1 ${esc(it.big)}</button><button class="p" onclick="qStep('${k}',${i},${n},${min})">＋ 1 ${esc(it.big)} (${fmtN(n)} ${esc(it.unit)})</button></div><div class="qh" id="qh_${k}${i}">${qHint(k, i, it)}</div>` : '');
+    + `<div class="bigq">${[-100,-10,10,100].map(d => `<button class="${d>0?'p':''}" onclick="qStep('${k}',${i},${d},${min})">${d>0?'＋':'−'}${Math.abs(d)}</button>`).join('')}</div>`;
 }
 function multiHtml(){
   const f = F, it = f.mitem ? itemOf(f.mitem) : null, zones = [...new Set(pts().map(p => p.zone).filter(Boolean))];
