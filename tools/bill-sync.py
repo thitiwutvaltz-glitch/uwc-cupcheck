@@ -159,5 +159,61 @@ def main():
         print('!', c)
 
 
+
+
+# ---------- แคชแถวชีต: ไม่ต้องอ่านคอลัมน์ json ทั้งแท็บทุกชั่วโมง ----------
+# python3 -I bill-sync.py cache-build <state.json> <colA.json> <colJ.json> <sheet.json>
+#   colA/colJ = ผล get_values 'Web_ร่างบิล'!A1:A400 และ J1:J400 · state.json = แถวทั้งแท็บจากรอบก่อน
+#   เขียน sheet.json จากแคชเฉพาะแถวที่ id และ ver ตรงกัน แล้วพิมพ์เลขแถวที่ต้องอ่านเต็มแถว (A{r}:K{r}) ถ้าไม่มีพิมพ์ NONE
+# python3 -I bill-sync.py cache-fill <sheet.json> <row> <rowvalues.json>   ใส่แถวที่อ่านมาใหม่ลง sheet.json
+# python3 -I bill-sync.py cache-save <sheet.json> <plan.json> <state.json> [--skip id,id]   บันทึกสภาพชีตหลังเขียนตาม plan
+def _vals(path):
+    raw = json.load(open(path, encoding='utf-8'))
+    if isinstance(raw, dict) and isinstance(raw.get('content'), dict):
+        raw = raw['content']
+    return raw if isinstance(raw, list) else (raw.get('values') or [])
+
+
+def cache_main(cmd, a):
+    if cmd == 'cache-build':
+        state, ca, cj, out = a
+        try:
+            st = _vals(state)
+        except (OSError, ValueError):
+            st = []
+        A, J = _vals(ca), _vals(cj)
+        rows, need = [HEAD], []
+        for i in range(1, len(A)):
+            id_ = (A[i] + [''])[0]
+            ver = (J[i] + [''])[0] if i < len(J) else ''
+            old = st[i] if i < len(st) else None
+            if old and str(old[0]) == str(id_) and str(old[9]) == str(ver):
+                rows.append(old)
+            else:
+                rows.append([id_] + [''] * 10); need.append(i + 1)
+        json.dump({'values': rows}, open(out, 'w', encoding='utf-8'), ensure_ascii=False)
+        print(' '.join(map(str, need)) or 'NONE')
+    elif cmd == 'cache-fill':
+        sheet, row, rv = a
+        s = json.load(open(sheet, encoding='utf-8')); v = _vals(rv)
+        s['values'][int(row) - 1] = v[0]
+        json.dump(s, open(sheet, 'w', encoding='utf-8'), ensure_ascii=False)
+    elif cmd == 'cache-save':
+        skip = set()
+        if '--skip' in a:
+            i = a.index('--skip'); skip = set(x for x in a[i + 1].split(',') if x); del a[i:i + 2]
+        sheet, plan, state = a
+        v = _vals(sheet); p = json.load(open(plan, encoding='utf-8'))
+        for u in p['sheet_updates']:
+            if u['id'] not in skip:
+                v[u['row'] - 1] = u['values']
+        v += p['sheet_appends']
+        json.dump({'values': v}, open(state, 'w', encoding='utf-8'), ensure_ascii=False)
+        print('saved', len(v) - 1, 'rows')
+
+
 if __name__ == '__main__':
-    main()
+    if len(sys.argv) > 1 and sys.argv[1].startswith('cache-'):
+        cache_main(sys.argv[1], sys.argv[2:])
+    else:
+        main()
