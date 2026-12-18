@@ -227,12 +227,42 @@ function ptStaff_(br) {
    ชื่อ|สาขา|ประเภท f/p|ชื่อจริง|ตำแหน่ง (หัวหน้า/ว่าง)|เริ่มงาน yyyy-MM-dd|หยุดประจำ (เลิกใช้)|สิ้นสุด yyyy-MM-dd|หยุดต่อสัปดาห์ (คอลัมน์ I: 1/2/ว่าง · Mukan: วันหยุดไม่ตายตัว หัวหน้าลง 🛌 วันหยุด รายวัน)
    ลงคิวในวันที่หัวหน้าลง 🛌 วันหยุด = OT (Note: "ot คือทำเสริมในวันหยุด") คิดที่หน้าเว็บ · live เดิมอ่านแค่ A-C จึงใช้ชีทเดียวกันได้ */
 var PT_STAFF_H = ['ชื่อ', 'สาขา', 'ประเภท', 'ชื่อจริง', 'ตำแหน่ง', 'เริ่มงาน', 'หยุดประจำ', 'สิ้นสุด', 'หยุดต่อสัปดาห์'];
+/* ชื่อจริง + วันเริ่มงาน จากทะเบียนพนักงาน (HR_ID แท็บ ฟอร์มข้อมูลพนักงาน, Note 18/12 "ชื่อจริงดึงจากตารางเงินเดือนได้")
+   อ่านเฉพาะ คำนำหน้า/ชื่อ/นามสกุล/ชื่อเล่น (D:G) และ ตำแหน่ง/สาขา/วันเริ่มงาน (U:W) · ไม่แตะเงินเดือน/บัญชี/เลขบัตร */
+function ptNick_(x) { return String(x || '').replace(/ร(?=์)/g, '').replace(/[\u0e47-\u0e4e\s]/g, '').toLowerCase(); }
+function ptHrPhys_() {
+  var c = CacheService.getScriptCache(), h = c.get('pthr1'); if (h) return JSON.parse(h);
+  var out = [];
+  try {
+    var sh = SpreadsheetApp.openById(HR_ID).getSheetByName('ฟอร์มข้อมูลพนักงาน'), n = sh.getLastRow();
+    if (n >= 2) {
+      var A = sh.getRange(2, 4, n - 1, 4).getDisplayValues(), B = sh.getRange(2, 21, n - 1, 3).getDisplayValues();
+      for (var i = 0; i < A.length; i++) {
+        if (!/กายภาพ/.test(B[i][0]) || !A[i][3]) continue;
+        var m = String(B[i][2]).match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/), y = m ? +m[3] : 0; if (y > 2400) y -= 543;
+        var first = String(A[i][1]).trim(), last = String(A[i][2]).trim(); if (last && first.indexOf(last) > 0) first = first.replace(last, '').trim();
+        var o = { nick: String(A[i][3]).trim(), full: (first + ' ' + last).trim(), br: String(B[i][1]).trim(), start: m ? y + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2) : '' };
+        out = out.filter(function (z) { return !(ptNick_(z.nick) === ptNick_(o.nick) && z.br === o.br); }); out.push(o); // แถวใหม่สุดชนะ
+      }
+    }
+  } catch (e) {}
+  try { c.put('pthr1', JSON.stringify(out), 600); } catch (e) {}
+  return out;
+}
+function ptHrMatch_(nick, br, L) {
+  var k = ptNick_(nick), sb = function (x) { return String(x || '').slice(0, 4) === String(br || '').slice(0, 4); }, best = null;
+  L.forEach(function (h) { if (!sb(h.br) || best) return; var hk = ptNick_(h.nick); if (hk === k) best = h; });
+  if (!best) L.forEach(function (h) { if (!sb(h.br) || best) return; var hk = ptNick_(h.nick); if (k.length >= 2 && (hk.indexOf(k) === 0 || k.indexOf(hk) === 0)) best = h; });
+  return best;
+}
+function ptHrNew_(br, info) { var L = ptHrPhys_(); return L.filter(function (h) { return String(h.br).slice(0, 4) === String(br).slice(0, 4) && !info.some(function (s) { return ptHrMatch_(s.p, br, [h]); }); }); }
 function ptStaffInfo_(br) {
-  var sh = ptStaffTab_(), v = sh.getDataRange().getDisplayValues(), out = [];
+  var sh = ptStaffTab_(), v = sh.getDataRange().getDisplayValues(), out = [], HRL = ptHrPhys_();
   if (v[0].length < PT_STAFF_H.length || v[0][3] !== PT_STAFF_H[3] || v[0][8] !== PT_STAFF_H[8]) { sh.getRange(1, 1, 1, PT_STAFF_H.length).setValues([PT_STAFF_H]); sh.getRange('A:I').setNumberFormat('@'); }
   v.slice(1).forEach(function (r) {
     if (!r[0] || (br && r[1] !== br)) return;
-    out.push({ p: String(r[0]).trim(), br: r[1], t: String(r[2]).trim().toLowerCase() === 'p' ? 'p' : 'f', full: r[3] || '', head: /หัวหน้า/.test(r[4] || ''), start: r[5] || '', offN: /^[1-6]$/.test(String(r[8] || '').trim()) ? +String(r[8]).trim() : 0, end: r[7] || '' });
+    var hm = ptHrMatch_(r[0], r[1], HRL);
+    out.push({ hrFull: hm ? hm.full : '', hrStart: hm ? hm.start : '', p: String(r[0]).trim(), br: r[1], t: String(r[2]).trim().toLowerCase() === 'p' ? 'p' : 'f', full: r[3] || '', head: /หัวหน้า/.test(r[4] || ''), start: r[5] || '', offN: /^[1-6]$/.test(String(r[8] || '').trim()) ? +String(r[8]).trim() : 0, end: r[7] || '' });
   });
   return out;
 }
@@ -525,7 +555,7 @@ function pt_(b, who) {
     var cs = ptCourseTab_().getDataRange().getDisplayValues().slice(1).reduce(function (a, r) { return r[1] === br && r[3] && r[3] < a ? r[3] : a; }, ym + '-01');
     var lf = Utilities.formatDate(new Date(new Date(ym + '-01T00:00:00Z').getTime() - 92 * 864e5), 'UTC', 'yyyy-MM-dd'), ld = {};
     try { ld = ptLogDone_(br, cs < lf ? lf : cs, ym + '-31'); } catch (e) {}
-    return { ok: true, canEdit: edit, ro: ptRole_(who.sub) === 'CS', imported: imported, br: br, ym: ym, staff: ptStaff_(br), staffInfo: ptStaffInfo_(br), course: ptCourse_(br, D.rows, ld), rounds: ptRounds_(br), list: list.map(function (x) { var o = ptObj_(x.r); if (!o.x && ld[o.id]) { o.x = 'ทำแล้ว'; o.lg = 1; } return o; }) };
+    return { ok: true, canEdit: edit, ro: ptRole_(who.sub) === 'CS', imported: imported, br: br, ym: ym, staff: ptStaff_(br), staffInfo: ptStaffInfo_(br), hrNew: ptHrNew_(br, ptStaffInfo_(br)), course: ptCourse_(br, D.rows, ld), rounds: ptRounds_(br), list: list.map(function (x) { var o = ptObj_(x.r); if (!o.x && ld[o.id]) { o.x = 'ทำแล้ว'; o.lg = 1; } return o; }) };
   }
   var lk = LockService.getScriptLock(); lk.waitLock(20000);
   try {
@@ -560,7 +590,7 @@ function pt_(b, who) {
       if (old && old !== nn) D2.rows.forEach(function (x) { if (x.r[2] === zb && x.r[4] === old) { D2.sh.getRange(x.row, 5).setValue(nn); x.r[4] = nn; moved++; } });
       SpreadsheetApp.flush();
       rosLog_(who, old ? 'แก้ข้อมูลนักกายภาพ' : 'เพิ่มนักกายภาพ', zb + ' ' + (old && old !== nn ? old + ' → ' : '') + nn + (moved ? ' (เปลี่ยนชื่อ ' + moved + ' คิว)' : ''));
-      return { ok: true, moved: moved, staff: ptStaff_(zb), staffInfo: ptStaffInfo_(zb) };
+      var zi = ptStaffInfo_(zb); return { ok: true, moved: moved, staff: ptStaff_(zb), staffInfo: zi, hrNew: ptHrNew_(zb, zi) };
     }
     if (b.action === 'rosterPtCopy') { // คัดลอกตารางทั้งสัปดาห์ (คิว สำรอง กลุ่ม ไม่รวมวันลาและผล · 18/12 Note: คัดลอก 🛌 วันหยุด ด้วย) ไปสัปดาห์ใหม่ ข้ามวันที่มีคิวอยู่แล้ว
       var cb = rosBr_(b.br || 'พระราม 3'), fr = String(b.from || ''), to = String(b.to || '');
