@@ -175,6 +175,7 @@ body.sum .view,body.sum .brush,body.sum #seg{display:none!important}
 
 .ptshare{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:20;display:flex;flex-direction:column;align-items:center;overflow:auto;padding:14px}
 .ptcard{background:#fff;border-radius:14px;width:100%;max-width:420px;padding:16px;font-size:14px}
+.ptsend{background:#fff;border-radius:14px;width:100%;max-width:420px;padding:12px 14px;margin-top:8px;font-size:13.5px}.ptsend button{width:100%;padding:11px;border-radius:10px;font-size:15px}.ptsend button:disabled{opacity:.5}.ptsend label{display:flex;gap:8px;align-items:flex-start;margin-top:10px;line-height:1.35}.ptsend input{width:20px;height:20px;flex:none}.ptsend .s{color:#5f716d;font-size:12px;margin-top:6px}
 .ptcard h2{margin:0;font-size:18px}.ptcard .s{color:#5f716d;font-size:12.5px;margin:2px 0 10px}
 .ptcard table{width:100%;border-collapse:collapse}.ptcard td{border-top:1px solid #e5ebe9;padding:7px 4px;vertical-align:top}
 .ptcard td:first-child{width:78px;font-weight:600}.ptcard .off{color:#94a3b8}
@@ -767,7 +768,7 @@ start();
 <script>
 /* 🦵 ตารางกายภาพ (17/12/2569) · ข้อมูลอยู่แท็บ "กายภาพ" ในชีตตารางเวร (เดือนแรกดึงจากชีตเดิมของสาขาให้อัตโนมัติ)
    ดูได้: นักกายภาพ (approved ในระบบกายภาพ) · แก้: หัวหน้ากายภาพ/แอดมิน · ติ๊ก ✓ ทำแล้ว: ทุกคนที่ดูได้ */
-var PT={}, PTS={}, ptBr=localStorage.getItem("pt_br")||"พระราม 3", ptDate=null, ptWho=localStorage.getItem("pt_who")||"*", ptQ="", ptSum=false, ptEd=null, PTC={}, ptSumMode=localStorage.getItem("pt_summ")||"pat", PTR={}, PTI={}, PTH={}, ptView=localStorage.getItem("pt_view")||"d";
+var PT={}, PTS={}, ptBr=localStorage.getItem("pt_br")||"พระราม 3", ptDate=null, ptWho=localStorage.getItem("pt_who")||"*", ptQ="", ptSum=false, ptEd=null, PTC={}, ptSumMode=localStorage.getItem("pt_summ")||"pat", PTR={}, PTI={}, PTH={}, PTA={}, ptView=localStorage.getItem("pt_view")||"d";
 /* 18/12/69 Note: 09.00–17.00 = 14 ช่อง/คน/วัน (พักเที่ยง 12.00–13.00) · ลงเกินได้ (บางวัน 18) แค่โชว์ตัวนับสีส้ม */
 const PT_CAP=14;
 const PT_SLOTS=["09.00","09.30","10.00","10.30","11.00","11.30","13.00","13.30","14.00","14.30","15.00","15.30","16.00","16.30"];
@@ -784,10 +785,10 @@ document.getElementById("tabs").addEventListener("click",e=>{const b=e.target.cl
   if(b.dataset.g==="pt"){e.stopPropagation();ptOpen();return}
   if(document.body.classList.contains("ptmode")){ptClose();render()}},true);
 /* เปิดเร็ว (17/12/2569 Note): จำข้อมูลล่าสุดในเครื่อง แสดงทันที แล้วโหลดใหม่เบื้องหลัง · โหลดหลายเดือนพร้อมกัน */
-function ptCacheSave(){try{const br=ptBr,o={t:Date.now(),M:{},S:PTS[br],I:PTI[br],H:PTH[br],C:PTC[br],R:PTR[br],e:!!ME.ptEdit};Object.keys(PT).forEach(k=>{if(k.indexOf(br+"|")===0)o.M[k]=PT[k]});
+function ptCacheSave(){try{const br=ptBr,o={t:Date.now(),M:{},S:PTS[br],I:PTI[br],H:PTH[br],A:PTA[br],C:PTC[br],R:PTR[br],e:!!ME.ptEdit};Object.keys(PT).forEach(k=>{if(k.indexOf(br+"|")===0)o.M[k]=PT[k]});
   const ks=Object.keys(o.M).sort().reverse();ks.slice(3).forEach(k=>delete o.M[k]);localStorage.setItem("pt_c_"+br,JSON.stringify(o))}catch(e){try{localStorage.removeItem("pt_c_"+ptBr)}catch(e2){}}}
 function ptCacheLoad(br){try{const o=JSON.parse(localStorage.getItem("pt_c_"+br)||"null");if(!o||Date.now()-o.t>3*864e5)return false;let n=0;
-  Object.keys(o.M).forEach(k=>{if(!PT[k]){PT[k]=o.M[k];n++}});if(o.S&&!PTS[br])PTS[br]=o.S;if(o.I&&!PTI[br])PTI[br]=o.I;if(o.H&&!PTH[br])PTH[br]=o.H;if(o.C&&!PTC[br])PTC[br]=o.C;if(o.R&&!PTR[br]){PTR[br]=o.R;PTR["_m"+br]=null}if(!("ptEdit" in ME))ME.ptEdit=o.e;return n>0}catch(e){return false}}
+  Object.keys(o.M).forEach(k=>{if(!PT[k]){PT[k]=o.M[k];n++}});if(o.S&&!PTS[br])PTS[br]=o.S;if(o.I&&!PTI[br])PTI[br]=o.I;if(o.H&&!PTH[br])PTH[br]=o.H;if(o.A&&!PTA[br])PTA[br]=o.A;if(o.C&&!PTC[br])PTC[br]=o.C;if(o.R&&!PTR[br]){PTR[br]=o.R;PTR["_m"+br]=null}if(!("ptEdit" in ME))ME.ptEdit=o.e;return n>0}catch(e){return false}}
 function ptBusy(){return !!(document.querySelector(".ptw td.ed")||document.querySelector(".ptshare")||$("ptSheet").classList.contains("open"))}
 let ptLoading=0;
 async function ptLoad(force){
@@ -798,7 +799,7 @@ async function ptLoad(force){
   if(!fresh.length)return ptRender();
   const my=++ptLoading,br=ptBr;
   try{const R=await Promise.all(fresh.map(m=>api("rosterPt",{ym:m,br})));if(my!==ptLoading||br!==ptBr)return;
-    R.forEach((j,i)=>{PT[br+"|"+fresh[i]]=j.list||[];if(j.staff)PTS[br]=j.staff;if(j.staffInfo)PTI[br]=j.staffInfo;if(j.hrNew)PTH[br]=j.hrNew;if(j.course)PTC[br]=j.course;if(j.rounds){PTR[br]=j.rounds;PTR["_m"+br]=null}ME.ptEdit=!!j.canEdit;ME.ptRo=!!j.ro;if(j.imported)toast("ดึงจากชีตเดิมแล้ว "+j.imported+" รายการ")});
+    R.forEach((j,i)=>{PT[br+"|"+fresh[i]]=j.list||[];if(j.staff)PTS[br]=j.staff;if(j.staffInfo)PTI[br]=j.staffInfo;if(j.hrNew)PTH[br]=j.hrNew;if(j.auto)PTA[br]=j.auto;if(j.course)PTC[br]=j.course;if(j.rounds){PTR[br]=j.rounds;PTR["_m"+br]=null}ME.ptEdit=!!j.canEdit;ME.ptRo=!!j.ro;if(j.imported)toast("ดึงจากชีตเดิมแล้ว "+j.imported+" รายการ")});
     ptCacheSave()}
   catch(e){if(my!==ptLoading)return;if(!need.length){ptNote("⚠️ อัปเดตไม่สำเร็จ แสดงข้อมูลล่าสุดในเครื่อง",1);return}
     $("ptv").innerHTML='<div class="ptempty">⚠️ '+esc(e.message||e)+'<br><button onclick="ptLoad(true)" style="margin-top:10px">ลองใหม่</button></div>';return}
@@ -1246,12 +1247,14 @@ function ptWeekOf(n){const wk=ptWeek(ptDate),key=uwcNm(n),all=ptAll().filter(x=>
   return wk.map(d=>({d,items:all.filter(x=>x.d===d).sort((a,b)=>a.t.localeCompare(b.t))}))}
 function ptLen(x){return x.m==60?"1 ชั่วโมง":x.m+" นาที"}
 function ptKind(x){return x.k==="OT"?"กิจกรรมบำบัด (OT)":"กายภาพบำบัด (PT)"}
+/* ข้อความถึงญาติ (Note 19/12/2569): คิวปกติ = "Standard" ไม่บอกนาที · Extra บอกนาที */
+function ptFam(x){return (x.m>20||/Extra/i.test(x.k||""))?"Extra "+x.m+" นาที":"Standard"}
 function ptWeekTitle(){const wk=ptWeek(ptDate),a=ptD(wk[0]),b=ptD(wk[6]);return a.getUTCDate()+" "+TH[a.getUTCMonth()]+" – "+b.getUTCDate()+" "+TH[b.getUTCMonth()]+" "+(b.getUTCFullYear()+543)}
 function ptMonthOf(n){const ym=ptDate.slice(0,7),[y,m]=ym.split("-").map(Number),nd=new Date(Date.UTC(y,m,0)).getUTCDate(),key=uwcNm(n),all=ptAll().filter(x=>uwcNm(x.n)===key&&x.s==="คิว"&&x.d.slice(0,7)===ym),o=[];
   for(let i=1;i<=nd;i++){const d=ym+"-"+String(i).padStart(2,"0");o.push({d,items:all.filter(x=>x.d===d).sort((a,b)=>a.t.localeCompare(b.t))})}return o}
 function ptMonTitle(){const y=+ptDate.slice(0,4),m=+ptDate.slice(5,7);return TH[m-1]+" "+(y+543)}
 function ptShareText(n,mode){const M=mode==="m",W=M?ptMonthOf(n):ptWeekOf(n);let t="ตารางกายภาพบำบัด คุณ"+n+"\nU Well Care "+ptBr+"\n"+(M?"เดือน "+ptMonTitle():"สัปดาห์ "+ptWeekTitle())+"\n";
-  W.forEach(w=>{if(M&&!w.items.length)return;t+="\n"+ptDow(w.d)+": "+(w.items.length?w.items.map(x=>x.t+" น. "+ptKind(x)+" "+ptLen(x)+(x.x==="งด"?" (งด)":"")).join(", "):"-")});
+  W.forEach(w=>{if(M&&!w.items.length)return;t+="\n"+ptDow(w.d)+": "+(w.items.length?w.items.map(x=>x.t+" น. "+ptFam(x)+(x.x==="งด"?" (งด)":"")).join(", "):"-")});
   const c=W.reduce((a,w)=>a+w.items.filter(x=>x.x!=="งด").length,0);return t+"\n\nรวม "+c+" ครั้ง"}
 function ptCalHtml(W){const f=ptD(W[0].d).getUTCDay(),pad=(f+6)%7;let h='<table class="ptcal"><tr>'+["จ","อ","พ","พฤ","ศ","ส","อา"].map(x=>'<th>'+x+'</th>').join("")+'</tr><tr>';
   for(let i=0;i<pad;i++)h+='<td style="border:0"></td>';
@@ -1263,20 +1266,43 @@ function ptShare(n,mode){mode=mode||"w";const M=mode==="m",W=M?ptMonthOf(n):ptWe
   el.innerHTML='<div class="ptsw"><button data-a="w" class="'+(M?"":"on")+'">สัปดาห์นี้</button><button data-a="m" class="'+(M?"on":"")+'">เดือนนี้</button></div>'+
     '<div class="ptcard" id="ptCard"><div style="color:#0e6b62;font-weight:700;font-size:13px">U Well Care · '+esc(ptBr)+'</div><h2>ตารางกายภาพบำบัด คุณ'+esc(n)+'</h2><div class="s">'+(M?'เดือน '+esc(ptMonTitle()):'สัปดาห์ '+esc(ptWeekTitle()))+' · รวม '+c+' ครั้ง</div>'+
     (M?ptCalHtml(W)+'<div class="s" style="margin-top:8px">เวลาในช่อง = เวลานัด'+(W.some(w=>w.items.some(x=>x.m>20))?' · 30′/1ชม. = Extra':'')+'</div>':'<table>'+
-    W.map(w=>'<tr><td>'+esc(ptDow(w.d))+'</td><td>'+(w.items.length?w.items.map(x=>'<div'+(x.x==="งด"?' class="off"':'')+'>'+esc(x.t)+' น. · '+esc(ptKind(x))+' · '+esc(ptLen(x))+(x.x==="งด"?" (งด)":"")+'</div>').join(""):'<span class="off">-</span>')+'</td></tr>').join("")+'</table>')+'</div>'+
+    W.map(w=>'<tr><td>'+esc(ptDow(w.d))+'</td><td>'+(w.items.length?w.items.map(x=>'<div'+(x.x==="งด"?' class="off"':'')+'>'+esc(x.t)+' น. · '+esc(ptFam(x))+(x.x==="งด"?" (งด)":"")+'</div>').join(""):'<span class="off">-</span>')+'</td></tr>').join("")+'</table>')+'</div>'+ptSendBox(n,M)+
     '<div class="ptsbtn"><button class="pri" data-a="txt">📋 คัดลอกข้อความ ไปวางในแชท LINE OA</button><button data-a="img">🖼️ บันทึกเป็นรูป</button><button data-a="print">🖨️ พิมพ์</button><button data-a="x">ปิด</button></div>';
-  document.body.appendChild(el);
+  document.body.appendChild(el);if(!M&&(ME.ptEdit||ME.ptRo))ptSendCheck(n);
   el.onclick=e=>{const a=e.target.dataset&&e.target.dataset.a;if(e.target===el||a==="x")el.remove();
     if(a==="w"||a==="m")ptShare(n,a);
     if(a==="txt")copyAny(ptShareText(n,mode),"คัดลอกแล้ว ไปวางในแชท LINE OA ของญาติได้เลย");
+    if(a==="send")ptSendGo(n);
+    if(a==="auto")ptAutoGo(n,e.target);
     if(a==="print")window.print();
     if(a==="img")(M?ptImgM(n,W,c):ptImg(n,W,c))}}
+/* 📨 ส่งเข้า LINE OA ของญาติโดยตรง (19/12/2569 Note "ทำเลย"): ผู้รับ = ญาติที่ลงทะเบียน OA สาขาแล้ว (ชุดเดียวกับรายงานประจำวัน) · ไม่มีราคา */
+function ptAutoOn(n){const k=uwcNm(n);return (PTA[ptBr]||[]).some(x=>uwcNm(x)===k)}
+function ptWkLabel(){const a=ptWeek(ptDate)[0],t=ptWeek(ptToday())[0];if(a===t)return "สัปดาห์นี้";const d=(ptD(a)-ptD(t))/864e5;return d===7?"สัปดาห์หน้า":" "+ptWeekTitle()}
+function ptSendBox(n,M){if(M||!(ME.ptEdit||ME.ptRo))return "";
+  return '<div class="ptsend"><button class="pri" data-a="send" id="ptSendB" disabled>📨 ส่งเข้า LINE ญาติ · กำลังเช็กผู้รับ…</button><div class="s" id="ptSendS">ญาติจะได้ปฏิทินสัปดาห์นี้ในแชท LINE OA สาขา (คิวปกติขึ้น Standard · Extra ขึ้นนาที · ไม่มีราคา)</div>'+
+    '<label><input type="checkbox" data-a="auto"'+(ptAutoOn(n)?' checked':'')+'><span>🔁 ส่งอัตโนมัติทุกวันอาทิตย์ 18:00 <small style="color:#5f716d">(ตารางสัปดาห์ถัดไป · ข้ามสัปดาห์ที่ไม่มีคิว)</small></span></label></div>'}
+async function ptSendCheck(n){const B=$("ptSendB"),S=$("ptSendS");if(!B)return;
+  try{const j=await api("rosterPtSend",{br:ptBr,n,wk:ptWeek(ptDate)[0],dry:1});if(!$("ptSendB"))return;
+    if(!j.ok){B.textContent="📨 ส่งเข้า LINE ญาติ";S.textContent="⚠️ "+(j.error||"ยังส่งไม่ได้");return}
+    B.dataset.n=j.n;if(!j.n){B.textContent="📨 ยังไม่มีญาติลงทะเบียน LINE";S.textContent="ให้ญาติพิมพ์ \"ลงทะเบียน "+n+"\" ในแชท LINE OA สาขา แล้วรอเจ้าหน้าที่ยืนยัน · ระหว่างนี้ใช้ปุ่มคัดลอก/รูปด้านล่างแทน";return}
+    if(!j.items){B.textContent="📨 สัปดาห์นี้ยังไม่มีคิว";S.textContent="ญาติที่ลงทะเบียนแล้ว "+j.n+" คน";return}
+    B.disabled=false;B.textContent="📨 ส่งเข้า LINE ญาติเลย ("+j.n+" คน)"}
+  catch(e){if($("ptSendB")){B.textContent="📨 ส่งเข้า LINE ญาติ";S.textContent="⚠️ "+(e.message||e)}}}
+async function ptSendGo(n){const B=$("ptSendB");if(!B||B.disabled)return;if(!confirm("ส่งตารางกายภาพ"+ptWkLabel()+" ของคุณ"+n+" เข้า LINE ญาติ "+B.dataset.n+" คน?"))return;
+  B.disabled=true;B.textContent="กำลังส่ง…";
+  try{const j=await api("rosterPtSend",{br:ptBr,n,wk:ptWeek(ptDate)[0],label:ptWkLabel()});
+    if(j.ok&&j.sent){B.textContent="✅ ส่งแล้ว "+j.sent+"/"+j.n+" คน";toast("ส่งเข้า LINE ญาติแล้ว")}else{B.disabled=false;B.textContent="📨 ลองส่งอีกครั้ง";$("ptSendS").textContent="⚠️ "+(j.error||j.skipped||"ส่งไม่สำเร็จ")}}
+  catch(e){B.disabled=false;B.textContent="📨 ลองส่งอีกครั้ง";$("ptSendS").textContent="⚠️ "+(e.message||e)}}
+async function ptAutoGo(n,cb){const on=cb.checked;cb.disabled=true;
+  try{const j=await api("rosterPtAuto",{br:ptBr,n,on:on?1:0});PTA[ptBr]=j.auto||[];ptCacheSave();toast(on?"เปิดส่งอัตโนมัติทุกวันอาทิตย์ 18:00 แล้ว":"ปิดส่งอัตโนมัติแล้ว")}
+  catch(e){cb.checked=!on;toast("⚠️ "+(e.message||e))}cb.disabled=false}
 function ptImgOut(cv,n){cv.toBlob(async b=>{const f=new File([b],"ตารางกายภาพ-"+n+".png",{type:"image/png"});
     try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:"ตารางกายภาพ "+n});return}}catch(e){if(e&&e.name==="AbortError")return}
     const u=URL.createObjectURL(b),o=document.createElement("div");o.className="ptshare";o.style.zIndex=21;
     o.innerHTML='<img src="'+u+'" style="width:100%;max-width:420px;border-radius:10px"><div class="ptsbtn"><button data-a="x">ปิด</button></div><div style="color:#fff;font-size:13px;margin-top:8px;text-align:center">กดค้างที่รูปเพื่อบันทึก แล้วส่งในแชท LINE OA</div>';
     o.onclick=e=>{if(e.target.dataset.a==="x"||e.target===o)o.remove()};document.body.appendChild(o)},"image/png")}
-function ptImg(n,W,c){const lines=[];W.forEach(w=>{if(!w.items.length)lines.push([ptDow(w.d),"-",1]);else w.items.forEach((x,i)=>lines.push([i?"":ptDow(w.d),x.t+" น. · "+ptKind(x)+" · "+ptLen(x)+(x.x==="งด"?" (งด)":""),x.x==="งด"]))});
+function ptImg(n,W,c){const lines=[];W.forEach(w=>{if(!w.items.length)lines.push([ptDow(w.d),"-",1]);else w.items.forEach((x,i)=>lines.push([i?"":ptDow(w.d),x.t+" น. · "+ptFam(x)+(x.x==="งด"?" (งด)":""),x.x==="งด"]))});
   const S=2,Wd=720,H=170+lines.length*46+40,cv=document.createElement("canvas");cv.width=Wd*S;cv.height=H*S;const g=cv.getContext("2d");g.scale(S,S);
   g.fillStyle="#fff";g.fillRect(0,0,Wd,H);g.fillStyle="#0e6b62";g.fillRect(0,0,Wd,8);
   const F='system-ui,-apple-system,"Sukhumvit Set","Noto Sans Thai",sans-serif';
