@@ -2,7 +2,7 @@
   try{ var _ps = location.pathname.replace(/^\/app\//, '/').split('/')[1]; if (/^(med|proc|physio|feed|supply|roster|hr)$/.test(_ps)) { document.documentElement.classList.add('prem'); document.documentElement.setAttribute('data-sys', _ps); } }catch(e){}
   /* รอบ 2 (Note): ปุ่ม ‹ หน้าแรก อยู่ในหัว (header) ทุกหน้าย่อย ใส่ใหม่ทุกครั้งที่หน้าวาดหัว · หัวที่ขึ้นต้นด้วยอีโมจิไม่ใส่ไอคอนระบบซ้ำ */
   try{ if (document.documentElement.classList.contains('prem') && location.pathname.indexOf('/app/') === 0) {
-    var _hq = 0, _hp = function(){ _hq = 0; var hs = document.getElementsByTagName('header'); for (var i = 0; i < hs.length; i++){ var h = hs[i];
+    var _hq = 0, _hp = function(){ _hq = 0; var hs = document.getElementsByTagName('header'); for (var i = 0; i < hs.length; i++){ var h = hs[i]; if (h.closest && h.closest('.sheet,.pane,.modal,dialog')) continue;
       if (!h.querySelector('.uwchrow')) { var d = document.createElement('div'); d.className = 'uwchrow'; d.innerHTML = '<a class="uwchome" href="/app/"><i>\u2039</i>หน้าแรก</a>'; h.insertBefore(d, h.firstChild); }
       if (!h.classList.contains('uwchd')) h.classList.add('uwchd');
       var t = h.querySelector('h1'), ic = !!(t && /^[\u2190-\u2bff\u2460-\u24ff\ud83c-\ud83e]/.test((t.textContent || '').trim()));
