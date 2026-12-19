@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>U Well Care · หน้าแรก</title>
 <style>
-:root{--pri:#0f6b5c;--pri-2:#e8f4f1;--ink:#1c2230;--mut:#667085;--line:#e3e7ee;--bg:#f3f5f8;--bad:#c0362c;--bad-bg:#fdecea;--warn:#a15c00;--warn-bg:#fff4e0;--info:#2457c5;--info-bg:#e3edff}
+:root{--pri:#2f5480;--pri-2:#e9eef6;--ink:#1c2230;--mut:#667085;--line:#e3e7ee;--bg:#f3f5f8;--bad:#c0362c;--bad-bg:#fdecea;--warn:#a15c00;--warn-bg:#fff4e0;--info:#2457c5;--info-bg:#e3edff}
 *{box-sizing:border-box}
 body{margin:0;font-family:-apple-system,'Noto Sans Thai','Sarabun',system-ui,sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;-webkit-tap-highlight-color:transparent}
 .center{min-height:100vh;display:flex;align-items:center;justify-content:center}
@@ -18,6 +18,17 @@ header{background:var(--pri);color:#fff;padding:14px 16px 14px}
 /* 16/12/2569: แถบไปหน้าอื่นอยู่บนสุด แบบเดียวกับหน้า ยา/หัตถการ (เดิมเป็นปุ่มใหญ่ "ไปที่หน้า" ล่างสุด) */
 .uwcsys{display:flex;gap:2px;background:rgba(255,255,255,.16);border-radius:999px;padding:3px;margin:0 0 10px;overflow-x:auto;scrollbar-width:none}.uwcsys::-webkit-scrollbar{display:none}.uwcsys a,.uwcsys b{flex:1 0 auto;text-align:center;padding:6px 9px;border-radius:999px;font-size:13.5px;color:#fff;text-decoration:none;font-weight:500;white-space:nowrap}.uwcsys b{background:#fff;color:var(--pri);font-weight:700}.uwcsys.two{display:grid;grid-template-columns:repeat(5,1fr);border-radius:14px;gap:3px;overflow:visible}.uwcsys.two a,.uwcsys.two b{padding:5px 2px 4px;border-radius:10px;font-size:11.5px;line-height:1.25;overflow:hidden;text-overflow:ellipsis}.uwcsys.two i{display:block;font-style:normal;font-size:18px;line-height:1.2}
 header h1{margin:0;font-size:20px}header .sub{font-size:13px;opacity:.85;margin-top:2px}
+/* 19/12/69 (Note เลือกธีม B): สีจากโลโก้ U well care · หัวไล่ม่วง→คราม→ฟ้า · ไอคอนแต่ละระบบไล่สีของตัวเอง */
+header.hm{background:linear-gradient(120deg,#8a6296,#6575b0 55%,#7fb6e3);padding:16px 18px 46px}
+header.hm .lg{display:flex;align-items:center;gap:10px}header.hm .lgi{background:#fff;border-radius:14px;padding:5px;display:inline-flex;box-shadow:0 4px 14px rgba(0,0,0,.18);flex:none}
+.card.ft{margin-top:-34px;position:relative;border-radius:22px;box-shadow:0 10px 30px rgba(31,42,68,.10);padding:14px 10px}
+.ft .fth b{background:none;color:var(--ink);padding:0 4px;font-size:15.5px}.ft .fts{color:#8a93a8;letter-spacing:.3px;margin:8px 4px 4px}
+.ft .ftg{gap:2px 4px}
+.ft .fti{border:0;background:none;min-height:0;padding:4px 0 6px;font-size:11.5px;color:#2a3550}.ft .fti:active{background:#f1f3f8}
+.ft .fti .ic{width:50px;height:50px;border-radius:16px;display:flex;align-items:center;justify-content:center;margin-bottom:6px;box-shadow:0 6px 14px var(--sh),inset 0 1px 0 rgba(255,255,255,.45)}
+.ft .fti .ic svg{width:24px;height:24px;stroke:#fff;margin:0;stroke-width:2}
+.ft .fti.alt{border:0;background:none}.ft .fti.alt .ic{outline:2px dashed #e0a030;outline-offset:2px}
+.ft .fti .bg{top:0;right:calc(50% - 34px);background:#e0475a;border:2px solid #fff;min-width:20px;line-height:15px}
 .ft{padding:8px 12px 12px}.card.ft{margin-top:10px}.fth{display:flex;justify-content:space-between;align-items:center;padding:2px 0 8px}.fth b{background:var(--pri);color:#fff;border-radius:9px;padding:3px 12px;font-size:14.5px}.fth span{font-size:13px;color:var(--mut)}.fth span em{font-style:normal;font-weight:800;color:var(--pri);font-size:18px}
 .fts{font-size:12.5px;color:var(--mut);font-weight:600;margin:6px 2px}
 .ftg{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
@@ -277,6 +288,13 @@ var FI = {
   gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"/>',
   pay:'<path d="M12 2v20M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>'
 };
+/* สีไล่ของไอคอน (จากโลโก้): pu ม่วง · in คราม · sk ฟ้า · go เหลืองทอง · co ส้ม · nv น้ำเงิน · te เขียวฟ้า */
+var FC = {pu:['#a77bb8','#7a4f8c','rgba(122,79,140,.35)'], in:['#8796d6','#4f5fa3','rgba(79,95,163,.35)'], sk:['#9fd0f2','#4b93cf','rgba(75,147,207,.35)'], go:['#f3d77a','#d2a53a','rgba(210,165,58,.40)'], co:['#f0a283','#c9684a','rgba(201,104,74,.35)'], nv:['#5a7fae','#2f5480','rgba(47,84,128,.35)'], te:['#7fd3c6','#2f9d8f','rgba(47,157,143,.35)']};
+var FCL = {'ยา':'pu','นัดพบแพทย์':'sk','แบบประเมิน':'in','สัญญาณชีพ':'co','หัตถการ':'nv','กายภาพ':'sk','อาหาร':'go','แฟ้มรายคน':'te','ส่งเวร':'pu','งานในเวร':'in','ยังไม่ได้บันทึก':'co',
+  'เบิกของ':'in','ค่าใช้จ่ายคนไข้':'co','ตารางเวร':'sk','สมัครงาน':'pu','การเงินทุกสาขา':'go','ตรวจร่างบิล':'te','ประวัติการแก้ไข':'in','เงินเดือน':'go','ตั้งค่า':'nv',
+  'บันทึกวันนี้':'sk','ตรวจสอบ':'te','กิจกรรมกลุ่ม':'pu','ตารางกายภาพ':'in','สรุปกายภาพ':'go','รายงานส่งแพทย์':'co','วันหยุด':'sk','รายชื่อนักกายภาพ':'te','คอร์สใกล้หมด':'co','ผู้ใช้ระบบ':'nv','วิธีใช้':'in'};
+var FCK = {med:'pu', cal:'sk', clip:'in', heart:'co', steth:'nv', walk:'sk', food:'go', folder:'te', alarm:'co', box:'in', receipt:'co', roster:'sk', users:'pu', money:'go', check:'te', hist:'in', gear:'nv', pay:'go'};
+var LOGO = '<svg width="28" height="28" viewBox="0 0 40 40"><rect x="15" y="2" width="10" height="20" rx="5" fill="#e8c861"/><rect x="18" y="15" width="20" height="10" rx="5" fill="#9ec6e9"/><rect x="2" y="15" width="20" height="10" rx="5" fill="#8a6296"/><rect x="15" y="18" width="10" height="20" rx="5" fill="#6575b0"/><circle cx="20" cy="20" r="1.6" fill="#fff"/></svg>';
 function fN(ids){ return ids.reduce(function(a, k){ var r = ROWS[k]; return a + (r && r.n ? +r.n : 0); }, 0); }
 function fBill(){ return (typeof BILL === 'object' && BILL.list || []).filter(function(d){ return d.status === 'pending'; }).length; }
 function fGo(k, href){ ls('uwc_last_sys', k); location.href = href; }
@@ -317,7 +335,8 @@ function featHtml(t, W){
     return '<div class="card ft"><div class="fth"><b>ฟีเจอร์หลัก</b><span>กายภาพ' + (hd ? ' · หัวหน้า' : '') + '</span></div>' + gp('งานวันนี้', care) + gp(hd ? 'หัวหน้า' : 'อื่นๆ', mgr) + '</div>';
   }
   var n = care.length + mgr.length; if (!n) return '';
-  function tile(x){ return '<a class="fti' + (x[4] ? ' alt' : '') + '" href="#" onclick="' + x[2] + ';return false">' + (x[3] ? '<span class="bg">' + x[3] + '</span>' : '') + '<svg viewBox="0 0 24 24">' + FI[x[1]] + '</svg>' + x[0] + '</a>'; }
+  function tile(x){ var c = FC[FCL[x[0].replace(/<br>/g, '')] || FCK[x[1]] || 'nv'];
+    return '<a class="fti' + (x[4] ? ' alt' : '') + '" href="#" onclick="' + x[2] + ';return false">' + (x[3] ? '<span class="bg">' + x[3] + '</span>' : '') + '<span class="ic" style="background:linear-gradient(145deg,' + c[0] + ',' + c[1] + ');--sh:' + c[2] + '"><svg viewBox="0 0 24 24">' + FI[x[1]] + '</svg></span>' + x[0] + '</a>'; }
   function grp(title, a){ return a.length ? '<div class="fts">' + title + '</div><div class="ftg">' + a.map(tile).join('') + '</div>' : ''; }
   return '<div class="card ft"><div class="fth"><b>ฟีเจอร์หลัก</b><span>ใช้ได้ <em>' + n + '</em> ระบบ</span></div>'
     + (care.length && mgr.length ? grp('ดูแลผู้สูงอายุ', care) + grp('บริหารศูนย์', mgr) : '<div class="ftg">' + care.concat(mgr).map(tile).join('') + '</div>') + '</div>';
@@ -336,7 +355,7 @@ function draw(){
   var go = SYS.filter(function(x){ return t[x[0]]; });
   var onlyBill = !SYS.some(function(x){ return x[0] !== 'bill' && x[0] !== 'fin' && t[x[0]]; });
   /* 19/12/69 (Note เลือกแบบ B): หน้าแรกไม่มีแถบระบบด้านบนแล้ว ใช้ช่องฟีเจอร์หลักใต้ชื่อแทน (หน้าอื่นยังมีแถบไว้สลับระบบ) */
-  var h = '<div class="wrap"><header><h1>' + (name ? 'สวัสดี ' + esc(name) : 'หน้าแรก') + '</h1><div class="sub">' + thDate(new Date()) + ' · ต้องทำวันนี้</div></header>' + featHtml(t, W)
+  var h = '<div class="wrap"><header class="hm"><div class="lg"><span class="lgi">' + LOGO + '</span><div><h1>' + (name ? 'สวัสดี ' + esc(name) : 'หน้าแรก') + '</h1><div class="sub">' + thDate(new Date()) + ' · U well care</div></div></div></header>' + featHtml(t, W)
     + (W.admin ? '<div class="vsw">' + [['all','ทั้งหมด'],['rn','มุมพยาบาล'],['cs','มุม CS']].map(function(x){ return '<button class="' + (VIEW === x[0] ? 'on' : '') + '" onclick="setView(\'' + x[0] + '\')">' + x[1] + '</button>'; }).join('') + '</div>' : '')
     + (onlyBill ? '' : '<div class="brbar" onclick="pickBr()"><b>📍 ' + esc(BRS[BR].th) + '</b><span>เปลี่ยนสาขา ▾</span></div>'
     + (W.rn && t.med ? '<div class="srch"><input id="q" type="search" placeholder="🔎 ค้นชื่อหรือเลขห้อง เพื่อเปิดแฟ้มรายคน" oninput="qFind(this.value)" autocomplete="off"><div id="qr"></div></div><div class="allb" onclick="openAll()">👤<div>ดูรายชื่อทุกคน<small>' + (np === '' ? '' : np + ' คน · ') + 'แยกตามชั้น/โซน</small></div><span>›</span></div>' : '')
