@@ -181,7 +181,7 @@ body.ro .rw{display:none!important}
 (function(){
   var SYS = [['fin','💰','การเงิน','/app/#fin'],['med','💊','ยา','/med/'],['physio','🦵','กายภาพ','/physio/'],['proc','🩺','หัตถการ','/proc/'],['supply','📦','เบิกของ','/supply/'],['feed','🍼','อาหาร','/feed/'],['roster','🗓️','ตารางเวร','/roster/'],['hr','👥','สมัครงาน','/hr/']];
   /* หน้าใหม่อยู่ใต้ /app/ (ทางเข้าเดียว LINE login เดียว) ลิงก์แถบระบบจึงต้องอยู่ใต้ /app/ ด้วย · 13/12/2569 */
-  var UB = location.pathname.indexOf('/app/') === 0 ? '/app' : ''; SYS.forEach(function(x){ x[3] = UB + x[3]; });
+  var UB = location.pathname.indexOf('/app/') === 0 ? '/app' : ''; SYS.forEach(function(x){ if (x[3].indexOf('/app/') !== 0) x[3] = UB + x[3]; });  /* 💰 /app/#fin อยู่ใต้ /app/ แล้ว ไม่เติมซ้ำ (เคยเป็น /app/app/#fin · 19/12/2569) */
   /* เปิดนอกแอป LINE บนมือถือ (เช่นพิมพ์ลิงก์เองใน Safari): ให้เปิดในแอป LINE เท่านั้น (ปุ่มเข้าสู่ระบบในเบราว์เซอร์มือถือพาไปหน้าอีเมล/รหัสผ่าน จึงเอาออก) · 13/12/2569 */
   /* 16/12/69 สาขาเดียวกันทุกหน้า: เลือกสาขาหน้าไหนก็จำใน uwc_branch (Victory/Srinakarin/Rama3) หน้าอื่นเปิดมาใช้สาขานั้น */
   var BRCODE = function(s){ s = String(s || ''); return /victory|อนุสาวรีย์|^vic$/i.test(s) ? 'Victory' : /srinakarin|ศรีนครินทร์|^sri$/i.test(s) ? 'Srinakarin' : /rama ?3|พระราม ?3|^rm3$/i.test(s) ? 'Rama3' : ''; };
