@@ -68,6 +68,7 @@ function dcCare_(req){
   var people = [];
   for (var i = 1; i < pv.length; i++){
     var n = String(pv[i][iN] || '').trim(); if (!n || String(pv[i][iA]) !== 'Active') continue;
+    if (/^(center|ส่วนกลาง)/i.test(n) || (iZ >= 0 && n === String(pv[i][iZ] || '').trim())) continue;   // แถวโซน/ส่วนกลาง ไม่ใช่ผู้รับบริการ
     people.push({name:n, zone: iZ >= 0 ? String(pv[i][iZ] || '').trim() : '', room: iR >= 0 ? String(pv[i][iR] || '').trim() : '', grp: iG >= 0 ? String(pv[i][iG] || '').trim() : '',
       away: iO >= 0 && /true/i.test(String(pv[i][iO])) ? 1 : 0, iss:[]});
   }
