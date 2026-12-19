@@ -346,13 +346,16 @@ function busy(btn, on, t){ if (!btn) return; if (on){ btn.dataset.t = btn.innerH
 /* ---------------- start ---------------- */
 /* เปิดเร็ว (14/12/2569): เครื่องนี้เคยเข้าด้วยบัญชีที่อนุมัติแล้ว + มีคลัง + มีรายการของที่เก็บไว้ → วาดหน้าใบเบิกทันทีไม่รอ LINE
    คำขอข้อมูลสดรอให้ LINE พร้อมก่อน (api) · บัญชีเปลี่ยน = โหลดหน้าใหม่ · มีฟอร์มที่กรอกค้าง = ไม่วาดก่อน (ให้ start ทำตามเดิม) */
+/* 19/12/69 ลิงก์จากช่อง "ฟีเจอร์หลัก" หน้าแรก: ?go=chg เปิดค่าใช้จ่ายคนไข้ตรงๆ (เฉพาะคนที่ดูราคาได้) */
+const GOQ = (()=>{ const q = new URLSearchParams(location.search); let g = q.get('go'); const st = q.get('liff.state'); if (!g && st){ try{ g = new URLSearchParams(decodeURIComponent(st).replace(/^[^?]*\?/,'')).get('go'); }catch(e){} } return g || ''; })();
+function goStart(){ if (GOQ === 'chg' && price()){ go('more'); openChg(); } else go('slips'); }
 function earlyDraw(){
   try{
     if (!lsGet(LSP+'lastsub') || lsGet(LSP+'draft')) return false;
     const cm = JSON.parse(lsGet(meKey()) || 'null'); if (!cm || cm.status !== 'approved' || !Array.isArray(cm.stores)) return false;
     const st = uwcBrGet(cm.stores) || lsGet(LSP+'store'); if (!cm.stores.includes(st)) return false;
     ME = cm; STORE = st; if (!bootLocal()) return false;
-    go('slips'); return true;
+    goStart(); return true;
   }catch(e){ return false; }
 }
 async function start(){
@@ -388,7 +391,7 @@ async function start(){
     bootLocal(); ensureBoot().catch(()=>{});
     if (early) return;   // วาดไปแล้วตอนเปิด (หน้านั้นขอข้อมูลสดเองหลัง LINE พร้อม)
     if (restoreDraft()) return;
-    go('slips');
+    goStart();
   }catch(e){ $('app').innerHTML = head('เบิกของ U Well Care', '', '', true) + `<main>${errHtml(e)}<button class="btn ghost" onclick="location.reload()">ลองใหม่</button></main>`; }
 }
 function showOpenInLine(mobile){
