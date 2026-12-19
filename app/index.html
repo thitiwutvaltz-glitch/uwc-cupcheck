@@ -73,6 +73,7 @@ header.ph{display:flex;align-items:center;gap:8px;position:sticky;top:0;z-index:
 .ln textarea{resize:none;min-height:40px}.ln input{text-align:right;font-weight:700}
 .ln .src{grid-column:1/-1;font-size:12px;color:var(--mut);margin-top:-3px}.ln.chk .src{color:var(--warn);font-weight:700}
 .ln .x{border:0;background:none;font-size:20px;color:#a6b2ad;padding:6px 0}
+.ln .sg{border:1px solid #e3e8e6;background:#fff;border-radius:7px;font:inherit;font-size:12px;color:var(--ink);padding:2px 7px;margin-left:6px}
 .addl{border:1px dashed #b9c6c1;background:none;color:var(--pri);border-radius:9px;padding:7px 12px;font:inherit;font-size:14px;margin:8px 0}
 .tot{display:flex;justify-content:space-between;align-items:baseline;border-top:2px solid var(--ink);padding:9px 0 4px;font-size:14px}.tot b{font-size:19px}
 .fl{background:var(--warn-bg);color:#7a4a00;border-radius:10px;padding:8px 10px;font-size:13.5px;margin:6px 0}.fl div{padding:2px 0}
@@ -461,10 +462,35 @@ function drawP(){
   $('root').innerHTML = h;
 }
 /* ---------- ดึงข้อมูล ---------- */
-function post(url, body){
-  return fetch(url, {method:'POST', body: JSON.stringify(Object.assign({idToken: liff.getIDToken()}, body))})
-    .then(function(r){ return r.json(); }).then(function(j){ if (!j || j.ok === false) throw new Error((j && j.error) || 'ระบบไม่ตอบ'); return j; });
+/* LINE token มีอายุ 1 ชั่วโมง และ LINE จำ token เก่าไว้แม้ปิดแล้วเปิดใหม่ → บันทึกร่างบิลขึ้น "ยืนยันตัวตน LINE ไม่ผ่าน" (ดวงกมล 19/12/2569)
+   ก่อนส่ง: token เหลือไม่ถึง 90 วิ หรือเซิร์ฟเวอร์ตอบว่า token ไม่ผ่าน → เก็บคำขอบันทึกร่างบิลไว้ในเครื่อง ล้าง token เก่า (liff.logout) โหลดหน้าใหม่ แล้วส่งให้เองหลังเข้าใหม่
+   แบบเดียวกับหน้ายา (med freshToken) */
+function tokLeft(){ var exp = 0; try{ exp = (liff.getDecodedIDToken() || {}).exp || 0; }catch(e){} return exp ? exp * 1000 - Date.now() : Infinity; }
+function relogin(body){
+  if (BILL.dirty && !(body && body.action === 'bdSave')) return Promise.reject(new Error('LINE token หมดอายุ'));
+  if (Date.now() - (+(ls('uwc_app_relogin') || 0)) < 60000) return Promise.reject(new Error('เข้าสู่ระบบ LINE ใหม่ไม่สำเร็จ กรุณาปิดหน้านี้แล้วเปิดลิงก์ใหม่ในแอป LINE'));
+  ls('uwc_app_relogin', String(Date.now()));
+  if (body && body.action === 'bdSave') ls('uwc_bill_resend', JSON.stringify({t: Date.now(), sub: sub(), body: body}));
+  BILL.dirty = false;
+  try{ if (BILL.on && BILL.ed) { BILL.msg = 'กำลังเข้าสู่ระบบ LINE ใหม่ แล้วจะบันทึกให้เอง…'; BILL.bad = false; billDetail(); } }catch(e){}
+  try{ liff.logout(); }catch(e){}
+  location.reload();
+  return new Promise(function(){});
 }
+function post(url, body){
+  return (tokLeft() > 90000 ? Promise.resolve() : relogin(body)).then(function(){
+    return fetch(url, {method:'POST', body: JSON.stringify(Object.assign({idToken: liff.getIDToken()}, body))});
+  }).then(function(r){ return r.json(); }).then(function(j){
+    if (!j || j.ok === false) { var m = (j && j.error) || 'ระบบไม่ตอบ'; if (/ยืนยันตัวตน LINE/.test(m)) return relogin(body); throw new Error(m); }
+    return j;
+  });
+}
+/* กลับมาที่หน้านี้หลังวางไว้นาน (token เหลือไม่ถึง 5 นาที) เข้าสู่ระบบใหม่ทันที ถ้าไม่ได้แก้ร่างบิลค้างอยู่ */
+document.addEventListener('visibilitychange', function(){
+  if (document.hidden || BILL.dirty || BILL.busy) return;
+  try{ if (!liff.isLoggedIn()) return; }catch(e){ return; }
+  if (tokLeft() < 300000) relogin(null).catch(function(){});
+});
 function put(gen, id, fn){
   return function(j){ if (gen !== GEN) return; var r = fn(j); ROWS[id] = r; AT[id] = Date.now(); keep(); draw(); };
 }
@@ -579,6 +605,7 @@ function start(tabs){
   if (tabs.bill) billPeek();
   if (location.hash === '#bill') openBill();
   if (location.hash === '#fin' && tabs.fin) openFin();
+  if (tabs.bill) bResend();
 }
 document.addEventListener('visibilitychange', function(){ if (!document.hidden && TABS) refresh(); });
 
@@ -699,7 +726,9 @@ function billDetail(){
     return '<div class="ln' + (l.check ? ' chk' : '') + '"><textarea rows="1" oninput="bGrow(this);bSet(' + i + ',\'text\',this.value)"' + ro + '>' + esc(l.text) + '</textarea>'
       + '<input inputmode="decimal" value="' + esc(l.amount) + '" oninput="bSet(' + i + ',\'amount\',this.value)"' + ro + '>'
       + (lock ? '<span></span>' : '<button class="x" onclick="bDel(' + i + ')" aria-label="ลบรายการ">×</button>')
-      + (l.src ? '<div class="src">' + (l.check ? 'ตรวจราคา · ' : '') + esc(l.src) + '</div>' : '') + '</div>';
+      + '<div class="src">' + (l.check ? 'ตรวจราคา · ' : '') + esc(l.src || '')
+      + (lock ? '' : '<button class="sg" onclick="bSign(' + i + ')">' + (bNum(l.amount) < 0 ? 'เปลี่ยนเป็นบวก' : '± ทำเป็นติดลบ') + '</button>')
+      + (bNum(l.amount) > 0 && /^\s*(คืน|ส่วนลด|หัก)/.test(l.text || '') ? '<b style="color:var(--bad)"> ⚠️ คืนเงิน/ส่วนลดควรเป็นยอดติดลบ</b>' : '') + '</div></div>';
   }).join('');
   if (!lock) h += '<button class="addl" onclick="bAdd()">+ เพิ่มรายการ</button>';
   h += '<div class="tot"><span id="btv">' + (d.vat ? 'ก่อน VAT ' + money(bTot(d)) + ' + VAT ' + money(bVat(d)) : 'รวม') + '</span><b id="btg">' + money(bGrand(d)) + ' บาท</b></div>';
@@ -782,6 +811,25 @@ function bSave(status, reopen){
     billDetail();
   }).catch(function(e){ BILL.busy = false; BILL.msg = 'บันทึกไม่สำเร็จ: ' + e.message + ' ลองอีกครั้ง'; BILL.bad = true; billDetail(); });
 }
+/* ส่งคำขอบันทึกร่างบิลที่ค้างไว้ตอนเข้าสู่ระบบ LINE ใหม่ (ภายใน 15 นาที คนเดิม) แล้วเปิดใบนั้นให้เห็นผล */
+function bResend(){
+  var q = null; try{ q = JSON.parse(ls('uwc_bill_resend') || 'null'); }catch(e){}
+  if (!q || !q.body || bResend.on) return;
+  if (Date.now() - q.t > 900000 || (q.sub && q.sub !== sub())) { try{ localStorage.removeItem('uwc_bill_resend'); }catch(e){} return; }
+  bResend.on = 1; if (!BILL.on) openBill();
+  BILL.id = q.body.id; BILL.busy = true; BILL.msg = 'กำลังบันทึกที่ค้างไว้…'; BILL.bad = false; if (BILL.ed && BILL.ed.id === q.body.id) billDetail();
+  post(SUP, q.body).then(function(j){
+    try{ localStorage.removeItem('uwc_bill_resend'); }catch(e){}
+    BILL.busy = false; bPutList(j.draft); bKeep(); BILL.id = j.draft.id; BILL.ed = JSON.parse(JSON.stringify(j.draft)); BILL.dirty = false;
+    var st = q.body.patch && q.body.patch.status;
+    BILL.msg = j.stale ? j.error : q.body.reopen ? 'กลับไปรอตรวจแล้ว' : st === 'approved' ? '✓ อนุมัติแล้ว Claude จะออกบิลรอบถัดไป' : st === 'skipped' ? 'ข้ามใบนี้แล้ว' : 'บันทึกแล้ว';
+    BILL.bad = !!j.stale; billDetail();
+  }).catch(function(e){
+    try{ localStorage.removeItem('uwc_bill_resend'); }catch(x){}
+    BILL.busy = false; BILL.msg = 'บันทึกที่ค้างไว้ไม่สำเร็จ: ' + e.message + ' กรุณาแก้แล้วบันทึกอีกครั้ง'; BILL.bad = true; billDraw();
+  });
+}
+function bSign(i){ var l = BILL.ed.lines[i]; if (!l) return; var n = bNum(l.amount); if (!n) return; bSet(i, 'amount', String(-n)); billDetail(); }
 function bPutList(d){ if (!d) return; var L = BILL.list || (BILL.list = []), i = L.map(function(x){ return x.id; }).indexOf(d.id); if (i >= 0) L[i] = d; else L.push(d); }
 window.addEventListener('beforeunload', function(e){ if (BILL.dirty) { e.preventDefault(); e.returnValue = ''; } });
 
@@ -1042,6 +1090,8 @@ LIFFP.then(function(){ STAGE = 'ระบบ LINE เริ่มทำงาน
   if (ST) { setTimeout(goState, 1500); return; }
   if (!liff.isLoggedIn()) { if (!liff.isInClient() && phoneOutside()) return lineCard(); say('กำลังพาไปหน้าเข้าสู่ระบบ LINE…'); return liff.login({redirectUri: location.origin + '/app/'}); }
   var tok = liff.getIDToken(); if (!tok) return fail('ไม่พบข้อมูลยืนยันตัวตน LINE กรุณาปิดแล้วเปิดใหม่');
+  /* เปิดมาแล้วได้ token เก่าที่หมดอายุ (LINE จำไว้) → ล้างแล้วเข้าใหม่ครั้งเดียว */
+  if (tokLeft() < 90000 && Date.now() - (+(ls('uwc_app_relogin') || 0)) >= 60000) return relogin(null);
   var s = sub(), t = null; try{ t = JSON.parse(ls('uwc_tabs_' + s) || 'null'); }catch(e){}
   /* เคยเข้าแล้ว: แสดงหน้าแรกทันทีจากสิทธิ์ที่จำไว้ แล้วถามสิทธิ์/รายชื่อใหม่เบื้องหลัง */
   if (t && SYS.some(function(x){ return t[x[0]]; })) start(t); else say('กำลังตรวจสิทธิ์…');
