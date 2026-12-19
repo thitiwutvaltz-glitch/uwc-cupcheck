@@ -1,6 +1,6 @@
 --- Code.orig.gs	2026-12-19 06:25:24.590326266 +0000
-+++ Code.gs	2026-12-19 06:25:24.608582656 +0000
-@@ -401,19 +401,51 @@
++++ Code.gs	2026-12-19 06:32:46.022407659 +0000
+@@ -401,19 +401,52 @@
    var res = tableC_('Residents').rows.filter(function(r){ return r.ResidentID===req.residentId; })[0];
    if (!res || res.Branch!==BRANCH) throw new Error('ไม่พบคนไข้ในสาขานี้');
    var stock = rxStock_(), R = [['Morning','เช้า'],['Noon','กลางวัน'],['Evening','เย็น'],['Bedtime','ก่อนนอน']], todayY = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
@@ -31,6 +31,7 @@
 +   ยาที่รวมยอด (StockPool 🔗) ได้ยอดรับของทั้งกลุ่ม · last = รับล่าสุดภายใน 12 ชม. ให้หน้าเว็บเตือนก่อนรับซ้ำ */
 +function rxTs_(v){
 +  if (v instanceof Date) return v.getTime(); var s = String(v||'').trim(), m; if (!s) return NaN;
++  if (/T\d{2}:\d{2}(:\d{2}(\.\d+)?)?([zZ]|[+-]\d{2}:?\d{2})$/.test(s)) return new Date(s).getTime();   // วันที่จากแคช tableC_ (JSON) = ISO มีโซนเวลาแล้ว
 +  var z = function(n){ return ('0' + n).slice(-2); };
 +  if ((m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})[ T](\d{1,2}):(\d{2})(?::(\d{2}))?/))) return new Date(m[1]+'-'+z(m[2])+'-'+z(m[3])+'T'+z(m[4])+':'+m[5]+':'+(m[6]||'00')+'+07:00').getTime();
 +  if ((m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})[ T](\d{1,2}):(\d{2})(?::(\d{2}))?/))) return new Date(m[3]+'-'+z(m[1])+'-'+z(m[2])+'T'+z(m[4])+':'+m[5]+':'+(m[6]||'00')+'+07:00').getTime();
