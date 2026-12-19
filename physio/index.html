@@ -11,6 +11,8 @@
 /* แถบสลับระบบ U Well Care (ยา / กายภาพ / หัตถการ / เบิกของ / อาหาร): แสดงเฉพาะระบบที่บัญชี LINE นี้มีสิทธิ์
    จำสิทธิ์ไว้ในเครื่อง เปิดหน้าแล้วแสดงทันที แล้วถามระบบเบิกของ (UWC_TABS_API) เบื้องหลัง · 12/12/2569 */
 (function(){
+  /* ธีมพรีเมียมหน้าข้างใน 19/12/2569: ใส่ class prem + สีประจำระบบตามที่อยู่หน้า (หน้าแรก /app/ ไม่ใส่) */
+  try{ var _ps = location.pathname.replace(/^\/app\//, '/').split('/')[1]; if (/^(med|proc|physio|feed|supply|roster|hr)$/.test(_ps)) { document.documentElement.classList.add('prem'); document.documentElement.setAttribute('data-sys', _ps); } }catch(e){}
   var SYS = [['fin','💰','การเงิน','/app/#fin'],['med','💊','ยา','/med/'],['physio','🦵','กายภาพ','/physio/'],['proc','🩺','หัตถการ','/proc/'],['supply','📦','เบิกของ','/supply/'],['feed','🍼','อาหาร','/feed/'],['roster','🗓️','ตารางเวร','/roster/'],['hr','👥','สมัครงาน','/hr/']];
   /* หน้าใหม่อยู่ใต้ /app/ (ทางเข้าเดียว LINE login เดียว) ลิงก์แถบระบบจึงต้องอยู่ใต้ /app/ ด้วย · 13/12/2569 */
   var UB = location.pathname.indexOf('/app/') === 0 ? '/app' : ''; SYS.forEach(function(x){ if (x[3].indexOf('/app/') !== 0) x[3] = UB + x[3]; });  /* 💰 /app/#fin อยู่ใต้ /app/ แล้ว ไม่เติมซ้ำ (เคยเป็น /app/app/#fin · 19/12/2569) */
@@ -45,6 +47,8 @@
     /* 15/12/2569: ใต้ /app/ มีปุ่ม 🏠 กลับหน้าแรก "ต้องทำวันนี้" */
     /* 18/12/2569: ปุ่มเกิน 5 (แอดมิน) เป็นสองแถว แถวละ 5 ไอคอนบน ชื่อล่าง ไม่ต้องเลื่อน (แถวเดียวเลื่อนแล้วเด้งกลับเมื่อแถบถูกวาดใหม่) */
     var two = list.length + (UB ? 1 : 0) > 5, lab = function(x){ return two ? '<i>' + x[1] + '</i>' + x[2] : x[1] + ' ' + x[2]; };
+    /* 19/12/2569 ธีมพรีเมียม (Note): ใต้ /app/ แสดงปุ่ม ‹ หน้าแรก ปุ่มเดียว เปลี่ยนระบบจากช่องฟีเจอร์หน้าแรก */
+    if (UB && document.documentElement.classList.contains('prem')) return '<div class="uwcsys-slot" data-cur="' + esc(cur) + '" data-cls="' + esc(cls||'') + '"><a class="uwchome" href="/app/"><i>\u2039</i>หน้าแรก</a></div>';
     var inner = list.length < 2 && !UB ? '' : '<div class="uwcsys ' + (cls||'') + (two ? ' two' : '') + '">' + (UB ? (two ? '<a href="/app/"><i>🏠</i>หน้าแรก</a>' : '<a href="/app/" style="flex:0 0 auto">🏠</a>') : '') + list.map(function(x){ return x[0] === cur ? '<b>' + lab(x) + '</b>' : '<a href="' + x[3] + '">' + lab(x) + '</a>'; }).join('') + '</div>';
     return '<div class="uwcsys-slot" data-cur="' + esc(cur) + '" data-cls="' + esc(cls||'') + '">' + inner + '</div>';
   };
@@ -180,6 +184,67 @@ table.t{width:100%;border-collapse:collapse;font-size:14px}table.t th,table.t td
 
 /* 19/12/69 ธีมโลโก้ U well care: แถบหัวไล่สีเดียวกับหน้าแรก (สีปุ่มของแต่ละระบบคงเดิม) */
 header{background:linear-gradient(120deg,#8a6296,#6575b0 55%,#7fb6e3) !important}
+</style>
+<style id="uwcprem">
+/* ธีมพรีเมียมหน้าข้างใน (Note อนุมัติ mockup v4 19/12/2569): พื้นไล่สีโลโก้จาง หัวโปร่ง การ์ดกระจก ปุ่มสีทึบไล่สีประจำระบบ แถบล่างลอย
+   สีสถานะ (แดง/ส้ม/เขียว) ไม่แตะ · แก้ที่ tools/prem-theme.css แล้วรัน tools/prem-apply.py ให้ทุกหน้าเหมือนกัน */
+html.prem{--s1:#6575b0;--s2:#7fb6e3;--sb:rgba(101,117,176,.12);--sl:rgba(101,117,176,.26);--ss:rgba(79,95,163,.28)}
+html.prem[data-sys=med]{--s1:#7a4f8c;--s2:#6f86c9;--sb:rgba(138,98,150,.12);--sl:rgba(138,98,150,.26);--ss:rgba(122,79,140,.28)}
+html.prem[data-sys=proc]{--s1:#2f5480;--s2:#6575b0;--sb:rgba(47,84,128,.10);--sl:rgba(47,84,128,.24);--ss:rgba(47,84,128,.28)}
+html.prem[data-sys=physio]{--s1:#2f74b5;--s2:#7fb6e3;--sb:rgba(110,165,215,.16);--sl:rgba(110,165,215,.34);--ss:rgba(63,134,196,.28)}
+html.prem[data-sys=feed]{--s1:#c0643f;--s2:#e0a85a;--sb:rgba(210,122,92,.12);--sl:rgba(210,122,92,.28);--ss:rgba(192,100,63,.26)}
+html.prem[data-sys=supply]{--s1:#4f5fa3;--s2:#7fb6e3;--sb:rgba(101,117,176,.12);--sl:rgba(101,117,176,.26);--ss:rgba(79,95,163,.28)}
+html.prem[data-sys=roster]{--s1:#2f7f9a;--s2:#7fb6e3;--sb:rgba(63,134,170,.12);--sl:rgba(63,134,170,.26);--ss:rgba(47,127,154,.26)}
+html.prem[data-sys=hr]{--s1:#7a4f8c;--s2:#a184c9;--sb:rgba(138,98,150,.12);--sl:rgba(138,98,150,.26);--ss:rgba(122,79,140,.26)}
+html.prem{--pri:var(--s1);--pri-2:var(--sb);--pri-3:rgba(255,255,255,.6)}
+html.prem body{background:radial-gradient(120% 50% at 0% 0%,rgba(138,98,150,.16),transparent 60%),radial-gradient(110% 45% at 100% 6%,rgba(158,198,233,.30),transparent 60%),radial-gradient(90% 40% at 50% 100%,rgba(232,200,97,.12),transparent 60%),#f7f8fc fixed !important}
+/* หัว: กระจกโปร่ง ตัวหนังสือเข้ม */
+html.prem header{background:rgba(247,248,252,.78) !important;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);color:#1f2a44 !important;border-bottom:1px solid rgba(255,255,255,.9) !important;box-shadow:0 6px 18px rgba(47,84,128,.06) !important}
+html.prem header h1{font-weight:600 !important;letter-spacing:.2px}
+html.prem header h1:after{content:"";display:block;width:34px;height:2px;margin-top:5px;border-radius:2px;background:linear-gradient(90deg,#d8b75a,#f1dc95)}
+html.prem header .sub{color:#8a93a8 !important;opacity:1 !important}
+html.prem header .back,html.prem header>button,html.prem header .top>button{color:var(--s1) !important}
+html.prem header .chip,html.prem header .who,html.prem header .role,html.prem header .me{background:rgba(255,255,255,.75) !important;color:#5b6680 !important;border:1px solid rgba(255,255,255,.95) !important}
+/* ปุ่มกลับหน้าแรก (แทนแถบปุ่มระบบ) */
+.uwchome{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:600;color:var(--s1,#2f5480) !important;background:rgba(255,255,255,.8);border:1px solid rgba(255,255,255,.95);border-radius:20px;padding:5px 13px 5px 9px;box-shadow:0 4px 12px rgba(47,84,128,.10);text-decoration:none;margin:0 0 8px}
+.uwchome i{font-style:normal;font-size:17px;line-height:1}
+html.prem .uwcbar,html.prem .sysbar,html.prem .uwcfeed{background:transparent !important;padding:8px 14px 0 !important}
+/* การ์ดกระจก */
+html.prem .card{background:rgba(255,255,255,.74) !important;border:1px solid rgba(255,255,255,.95) !important;border-radius:20px !important;box-shadow:0 10px 26px rgba(47,84,128,.08) !important}
+/* ปุ่มหลัก: สีทึบไล่สีประจำระบบ ตัวขาว */
+html.prem .btn:not(.ghost):not(.sec):not(.sec2):not(.line):not(.cam):not(.d):not([disabled]){background:linear-gradient(120deg,var(--s1),var(--s2)) !important;color:#fff !important;border:0 !important;box-shadow:0 8px 18px var(--ss) !important}
+html.prem .btn.ghost,html.prem .btn.sec,html.prem .btn.sec2,html.prem .btn.line{background:rgba(255,255,255,.85) !important;border:1px solid var(--sl) !important;color:var(--s1) !important}
+/* แถบล่างลอยแบบกระจก */
+html.prem .tabbar,html.prem .bottom:has(.in>button b){left:10px !important;right:10px !important;bottom:10px !important;width:auto !important;border-radius:24px !important;border:1px solid rgba(255,255,255,.95) !important;background:rgba(255,255,255,.80) !important;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);box-shadow:0 12px 30px rgba(47,84,128,.16) !important;padding-bottom:0 !important;margin-bottom:env(safe-area-inset-bottom)}
+html.prem .tabbar button.on,html.prem .tabbar button[aria-selected=true],html.prem .bottom button.on,html.prem .bottom button[aria-selected=true]{color:var(--s1) !important}
+html.prem .tabbar button.on b,html.prem .bottom button.on b{background:var(--sb) !important}
+html.prem .tabbar,html.prem .bottom:has(.in>button b){max-width:500px;margin-left:auto !important;margin-right:auto !important}
+/* ช่องค้นหา แถบสาขา รายการ ปุ่มแบ่งกลุ่ม */
+html.prem .list{background:rgba(255,255,255,.74) !important;border:1px solid rgba(255,255,255,.95) !important;border-radius:20px !important;box-shadow:0 10px 26px rgba(47,84,128,.08) !important;overflow:hidden}
+html.prem .brbar{background:rgba(255,255,255,.7) !important;border:1px solid rgba(255,255,255,.95) !important;border-radius:16px !important;box-shadow:0 6px 16px rgba(47,84,128,.06)}
+html.prem input.search,html.prem .rxs input{background:rgba(255,255,255,.8) !important;border:1px solid rgba(255,255,255,.95) !important;border-radius:16px !important;box-shadow:0 6px 16px rgba(47,84,128,.06)}
+html.prem .seg button{background:rgba(255,255,255,.75) !important;border:1px solid rgba(255,255,255,.95) !important;border-radius:16px !important;box-shadow:0 6px 14px rgba(47,84,128,.07)}
+html.prem .seg button.on{background:linear-gradient(120deg,var(--s1),var(--s2)) !important;color:#fff !important;box-shadow:0 8px 18px var(--ss) !important}
+html.prem .seg button.on *{color:#fff !important}
+/* ตารางเวร: แถบหัวไล่สี (ตัวขาว) */
+html.prem{--brand:var(--s1)}
+html.prem .liffbar,html.prem[data-sys=roster] .tabs{background:linear-gradient(120deg,var(--s1),var(--s2)) !important}
+html.prem .seg button[aria-pressed=true]{background:linear-gradient(120deg,var(--s1),var(--s2)) !important;color:#fff !important}
+html.prem[data-sys=roster] .seg{border:0 !important;gap:6px;overflow:visible !important}
+/* สมัครงาน: แถบบนเป็นกระจก */
+html.prem[data-sys=hr] .top{background:rgba(247,248,252,.78) !important;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-bottom:1px solid rgba(255,255,255,.9);box-shadow:0 6px 18px rgba(47,84,128,.06)}
+html.prem[data-sys=hr] .top h1{color:#1f2a44 !important;font-weight:600}
+html.prem[data-sys=hr] .top *{color:inherit}
+/* ไอคอนวงกลมสีประจำระบบหน้าชื่อหน้า */
+html.prem header h1:before{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;font-size:17px;vertical-align:middle;margin:-4px 8px 0 0;background:var(--sb);border:1px solid var(--sl);box-shadow:0 4px 12px var(--ss)}
+html.prem[data-sys=med] header h1:before{content:"💊"}
+html.prem[data-sys=proc] header h1:before{content:"🩺"}
+html.prem[data-sys=physio] header h1:before{content:"🦵"}
+html.prem[data-sys=supply] header h1:before{content:"📦"}
+html.prem header h1:after{margin-left:42px}
+/* แถวตัวเลขสรุป: การ์ดไล่สีประจำระบบ ตัวเลขบนพื้นขาว (สีสถานะเดิมยังอยู่) */
+html.prem .stats{background:radial-gradient(80% 120% at 100% 0%,rgba(255,255,255,.28),transparent 55%),linear-gradient(125deg,var(--s1),var(--s2));border-radius:22px;padding:10px;box-shadow:0 14px 30px var(--ss)}
+html.prem .stats .stat{background:rgba(255,255,255,.96) !important;border:0 !important;border-radius:15px !important;box-shadow:0 6px 14px rgba(20,30,60,.12) !important}
 </style>
 </head>
 <body>
