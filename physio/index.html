@@ -385,9 +385,17 @@ function pickBranch(first){
   $('app').innerHTML = head('เลือกสาขา', '', first?'':`go('${TAB}')`) + `<main>${bs.map(b=>`<button class="btn ${b===BRANCH?'':'ghost'}" onclick="setBranch('${esc(b)}')">📍 ${esc(BR_TH[b]||b)}</button>`).join('')}</main>`;
   $('nav').innerHTML = '';
 }
-/* 19/12/69 ลิงก์จากหน้าแรก ⚙️ ตั้งค่า: ?go=users เปิดผู้ใช้ระบบ (หัวหน้า/แอดมิน) */
+/* 19/12/69 ลิงก์จากหน้าแรก ⚙️ ตั้งค่า: ?go=users|check|group|courses|sum|rep|guide เปิดหน้านั้นตรงๆ */
 const GOQ = (()=>{ const q = new URLSearchParams(location.search); let g = q.get('go'); const st = q.get('liff.state'); if (!g && st){ try{ g = new URLSearchParams(decodeURIComponent(st).replace(/^[^?]*\?/,'')).get('go'); }catch(e){} } return g || ''; })();
-function goFirst(){ if (GOQ === 'users' && ME.role !== 'นักกายภาพ' && !isCS()){ go('more'); openUsers(); } else go('home'); }
+function goFirst(){
+  const head2 = ME.role !== 'นักกายภาพ' && !isCS();
+  if (GOQ === 'users' && head2){ go('more'); openUsers(); }
+  else if (GOQ === 'check' || GOQ === 'group') go(GOQ);
+  else if (GOQ === 'courses'){ go('more'); openCourses(); }
+  else if (GOQ === 'sum'){ go('more'); openSummary(); }
+  else if (GOQ === 'rep' && head2){ go('more'); openReports(); }
+  else if (GOQ === 'guide'){ go('more'); openGuide(); }
+  else go('home'); }
 function setBranch(b){ BRANCH = b; lsSet('uwc_physio_branch', b); uwcBrSet(b); DATA = null; go('home'); }
 function brBar(){ return ME.branches.length > 1 ? `<div class="brbar" onclick="pickBranch()">📍 <b>${esc(BR_TH[BRANCH]||BRANCH)}</b><span>เปลี่ยนสาขา ▾</span></div>` : ''; }
 

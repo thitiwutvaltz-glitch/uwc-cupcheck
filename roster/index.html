@@ -767,6 +767,8 @@ async function start(){
 start();
 </script>
 <script>
+/* 19/12/69 ลิงก์จากหน้าแรก: ?pt=1&ptv=d|w|m|o|s เปิดตารางกายภาพที่มุมมองนั้น */
+try{var _pv=/[?&]ptv=([dwmos])\b/.exec(location.search);if(_pv)localStorage.setItem("pt_view",_pv[1])}catch(e){}
 /* 🦵 ตารางกายภาพ (17/12/2569) · ข้อมูลอยู่แท็บ "กายภาพ" ในชีตตารางเวร (เดือนแรกดึงจากชีตเดิมของสาขาให้อัตโนมัติ)
    ดูได้: นักกายภาพ (approved ในระบบกายภาพ) · แก้: หัวหน้ากายภาพ/แอดมิน · ติ๊ก ✓ ทำแล้ว: ทุกคนที่ดูได้ */
 var PT={}, PTS={}, ptBr=localStorage.getItem("pt_br")||"พระราม 3", ptDate=null, ptWho=localStorage.getItem("pt_who")||"*", ptQ="", ptSum=false, ptEd=null, PTC={}, ptSumMode=localStorage.getItem("pt_summ")||"pat", PTR={}, PTI={}, PTH={}, PTA={}, ptView=localStorage.getItem("pt_view")||"d";
