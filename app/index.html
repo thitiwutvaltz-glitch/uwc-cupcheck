@@ -18,7 +18,7 @@ header{background:var(--pri);color:#fff;padding:14px 16px 14px}
 /* 16/12/2569: แถบไปหน้าอื่นอยู่บนสุด แบบเดียวกับหน้า ยา/หัตถการ (เดิมเป็นปุ่มใหญ่ "ไปที่หน้า" ล่างสุด) */
 .uwcsys{display:flex;gap:2px;background:rgba(255,255,255,.16);border-radius:999px;padding:3px;margin:0 0 10px;overflow-x:auto;scrollbar-width:none}.uwcsys::-webkit-scrollbar{display:none}.uwcsys a,.uwcsys b{flex:1 0 auto;text-align:center;padding:6px 9px;border-radius:999px;font-size:13.5px;color:#fff;text-decoration:none;font-weight:500;white-space:nowrap}.uwcsys b{background:#fff;color:var(--pri);font-weight:700}.uwcsys.two{display:grid;grid-template-columns:repeat(5,1fr);border-radius:14px;gap:3px;overflow:visible}.uwcsys.two a,.uwcsys.two b{padding:5px 2px 4px;border-radius:10px;font-size:11.5px;line-height:1.25;overflow:hidden;text-overflow:ellipsis}.uwcsys.two i{display:block;font-style:normal;font-size:18px;line-height:1.2}
 header h1{margin:0;font-size:20px}header .sub{font-size:13px;opacity:.85;margin-top:2px}
-.ft{padding:8px 12px 12px}.fth{display:flex;justify-content:space-between;align-items:center;padding:2px 0 8px}.fth b{background:var(--pri);color:#fff;border-radius:9px;padding:3px 12px;font-size:14.5px}.fth span{font-size:13px;color:var(--mut)}.fth span em{font-style:normal;font-weight:800;color:var(--pri);font-size:18px}
+.ft{padding:8px 12px 12px}.card.ft{margin-top:10px}.fth{display:flex;justify-content:space-between;align-items:center;padding:2px 0 8px}.fth b{background:var(--pri);color:#fff;border-radius:9px;padding:3px 12px;font-size:14.5px}.fth span{font-size:13px;color:var(--mut)}.fth span em{font-style:normal;font-weight:800;color:var(--pri);font-size:18px}
 .fts{font-size:12.5px;color:var(--mut);font-weight:600;margin:6px 2px}
 .ftg{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
 .fti{background:#fff;border:1px solid #e1e8e5;border-radius:11px;min-height:76px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-size:12px;line-height:1.2;color:#22312b;position:relative;padding:6px 3px;text-decoration:none;cursor:pointer;-webkit-tap-highlight-color:rgba(0,0,0,.08)}
@@ -305,6 +305,18 @@ function featHtml(t, W){
   if (boss && t.med) mgr.push(['ประวัติ<br>การแก้ไข', 'hist', "fGo('med','/app/med/?go=log')", 0]);
   if (t.fin) mgr.push(['เงินเดือน', 'pay', 'fPay()', 0, 1]);
   if (boss) mgr.push(['ตั้งค่า', 'gear', 'openSet()', 0]);
+  /* นักกายภาพ (มีแค่ระบบกายภาพ/ตารางเวร): แตกเป็นเมนูย่อยของกายภาพ · หัวหน้า = Supply API ส่งแถวบันทึกไม่ตรงตาราง (ptmiss) ให้เฉพาะหัวหน้า/แอดมิน */
+  if (t.physio && !t.med && !t.proc && !t.supply && !t.fin && !t.hr && !t.bill) {
+    var hd = !!ROWS.ptmiss, P = "fGo('physio','/app/physio/", R = "fGo('roster','/app/roster/?pt=1&ptv=";
+    care = [['บันทึก<br>วันนี้', 'walk', P + "')", 0], ['ตรวจสอบ', 'check', P + "?go=check')", 0], ['กิจกรรม<br>กลุ่ม', 'users', P + "?go=group')", 0]];
+    if (t.roster) care.push(['ตาราง<br>กายภาพ', 'roster', R + "d')", 0]);
+    mgr = hd ? [['สรุป<br>กายภาพ', 'clip', P + "?go=sum')", 0], ['รายงาน<br>ส่งแพทย์', 'receipt', P + "?go=rep')", 0]]
+             .concat(t.roster ? [['วันหยุด', 'cal', R + "o')", 0], ['รายชื่อ<br>นักกายภาพ', 'folder', R + "s')", 0]] : [])
+             .concat([['คอร์ส<br>ใกล้หมด', 'alarm', P + "?go=courses')", 0], ['ผู้ใช้ระบบ', 'gear', P + "?go=users')", 0], ['วิธีใช้', 'hist', P + "?go=guide')", 0]])
+           : [['คอร์ส<br>ใกล้หมด', 'alarm', P + "?go=courses')", 0], ['วิธีใช้', 'hist', P + "?go=guide')", 0]];
+    var gp = function(title, a){ return '<div class="fts">' + title + '</div><div class="ftg">' + a.map(tile).join('') + '</div>'; };
+    return '<div class="card ft"><div class="fth"><b>ฟีเจอร์หลัก</b><span>กายภาพ' + (hd ? ' · หัวหน้า' : '') + '</span></div>' + gp('งานวันนี้', care) + gp(hd ? 'หัวหน้า' : 'อื่นๆ', mgr) + '</div>';
+  }
   var n = care.length + mgr.length; if (!n) return '';
   function tile(x){ return '<a class="fti' + (x[4] ? ' alt' : '') + '" href="#" onclick="' + x[2] + ';return false">' + (x[3] ? '<span class="bg">' + x[3] + '</span>' : '') + '<svg viewBox="0 0 24 24">' + FI[x[1]] + '</svg>' + x[0] + '</a>'; }
   function grp(title, a){ return a.length ? '<div class="fts">' + title + '</div><div class="ftg">' + a.map(tile).join('') + '</div>' : ''; }
@@ -323,7 +335,8 @@ function draw(){
   var np = nPats(), name = nm();
   var go = SYS.filter(function(x){ return t[x[0]]; });
   var onlyBill = !SYS.some(function(x){ return x[0] !== 'bill' && x[0] !== 'fin' && t[x[0]]; });
-  var h = '<div class="wrap"><header>' + (go.length ? (go.length + 1 > 5 ? '<div class="uwcsys two"><b><i>🏠</i>หน้าแรก</b>' : '<div class="uwcsys"><b>🏠 หน้าแรก</b>') + go.map(function(x){ return '<a href="' + x[3] + '" onclick="ls(\'uwc_last_sys\',\'' + x[0] + '\')">' + (go.length + 1 > 5 ? '<i>' + x[1] + '</i>' : x[1] + ' ') + esc(x[2]) + (x[0] === 'fin' && FSN ? '<i class="fbg">' + FSN + '</i>' : '') + '</a>'; }).join('') + '</div>' : '') + '<h1>' + (name ? 'สวัสดี ' + esc(name) : 'หน้าแรก') + '</h1><div class="sub">' + thDate(new Date()) + ' · ต้องทำวันนี้</div></header>'
+  /* 19/12/69 (Note เลือกแบบ B): หน้าแรกไม่มีแถบระบบด้านบนแล้ว ใช้ช่องฟีเจอร์หลักใต้ชื่อแทน (หน้าอื่นยังมีแถบไว้สลับระบบ) */
+  var h = '<div class="wrap"><header><h1>' + (name ? 'สวัสดี ' + esc(name) : 'หน้าแรก') + '</h1><div class="sub">' + thDate(new Date()) + ' · ต้องทำวันนี้</div></header>' + featHtml(t, W)
     + (W.admin ? '<div class="vsw">' + [['all','ทั้งหมด'],['rn','มุมพยาบาล'],['cs','มุม CS']].map(function(x){ return '<button class="' + (VIEW === x[0] ? 'on' : '') + '" onclick="setView(\'' + x[0] + '\')">' + x[1] + '</button>'; }).join('') + '</div>' : '')
     + (onlyBill ? '' : '<div class="brbar" onclick="pickBr()"><b>📍 ' + esc(BRS[BR].th) + '</b><span>เปลี่ยนสาขา ▾</span></div>'
     + (W.rn && t.med ? '<div class="srch"><input id="q" type="search" placeholder="🔎 ค้นชื่อหรือเลขห้อง เพื่อเปิดแฟ้มรายคน" oninput="qFind(this.value)" autocomplete="off"><div id="qr"></div></div><div class="allb" onclick="openAll()">👤<div>ดูรายชื่อทุกคน<small>' + (np === '' ? '' : np + ' คน · ') + 'แยกตามชั้น/โซน</small></div><span>›</span></div>' : '')
@@ -336,7 +349,6 @@ function draw(){
   if (ROWS.ptmiss && (t.physio || t.roster)) { var pz = ROWS._pt || {}; h += '<div class="card"><div class="ct">🦵 กายภาพ: บันทึกไม่ตรงตาราง <small>' + (pz.from ? 'ตั้งแต่ ' + esc(ptD(pz.from)) + ' · ' : '') + (pz.at ? 'ข้อมูล ' + esc(String(pz.at).slice(11)) + ' น.' : 'แตะเพื่อดูรายชื่อ') + '</small></div>' + PTDEFS.map(rowHtml).join('') + '</div>'; }
   if (defs.length) h += '<div class="card"><div class="ct">ต้องทำวันนี้ <small>แตะเพื่อดูรายชื่อ</small></div>' + defs.map(rowHtml).join('')
     + (W.rn ? SOON : []).map(function(s){ return '<div class="it off"><span class="dot c-off"></span><div class="tx">' + esc(s[0]) + '<small>' + esc(s[1]) + '</small></div><span class="n n-0">เร็วๆ นี้</span></div>'; }).join('') + '</div>';
-  h += featHtml(t, W);
   h += '<p class="foot"><a href="#" onclick="refresh(\'btn\');return false" style="color:var(--pri)">↻ โหลดใหม่</a> · ตัวเลขมาจากระบบยา หัตถการ และเบิกของ ชุดเดียวกับแอปเดิม</p></div>';
   $('root').innerHTML = h;
 }
