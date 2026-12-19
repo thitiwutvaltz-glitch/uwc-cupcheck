@@ -54,3 +54,6 @@ html.prem[data-sys=proc] header h1:before{content:"🩺"}
 html.prem[data-sys=physio] header h1:before{content:"🦵"}
 html.prem[data-sys=supply] header h1:before{content:"📦"}
 html.prem header h1:after{margin-left:42px}
+/* แถวตัวเลขสรุป: การ์ดไล่สีประจำระบบ ตัวเลขบนพื้นขาว (สีสถานะเดิมยังอยู่) */
+html.prem .stats{background:radial-gradient(80% 120% at 100% 0%,rgba(255,255,255,.28),transparent 55%),linear-gradient(125deg,var(--s1),var(--s2));border-radius:22px;padding:10px;box-shadow:0 14px 30px var(--ss)}
+html.prem .stats .stat{background:rgba(255,255,255,.96) !important;border:0 !important;border-radius:15px !important;box-shadow:0 6px 14px rgba(20,30,60,.12) !important}
