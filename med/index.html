@@ -458,7 +458,7 @@ function obDrop(id){ const x = OB.items.find(i=>i.id===id); if (!x) return; OB.i
 obLoad().then(() => { obBadge(); if (OB.items.length) obKick(1500); });
 window.addEventListener('online', () => obKick(0));
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && obPend().length) obKick(500); });
-function loading(t){ $('app').innerHTML = `<div class="center"><div class="spin"></div>${t||'กำลังโหลด…'}</div>` + (NAVT ? navMark(NAVT) : ''); }
+function loading(t){ $('app').innerHTML = (document.documentElement.classList.contains('prem') ? `<header><h1>ระบบยา<div class="sub">${t||'กำลังโหลด…'}</div></h1></header>` : '') + `<div class="center"><div class="spin"></div>${t||'กำลังโหลด…'}</div>` + (NAVT ? navMark(NAVT) : ''); }
 function head(title, sub, back){ return `${back?'':'<div class="uwcbar">'+uwcSysBar('med')+'</div>'}<header>${back?'<button class="back" onclick="goList()" aria-label="กลับ">‹</button>':''}<h1>${title}<div class="sub">${sub||''}</div></h1>${ME?`<span class="me" ${RECV?'onclick="pickNA()" style="cursor:pointer"':''}>👤 ${esc(ME)}${RECV?' ▾':''}</span>`:''}</header>`; }
 function modeBar(){ if (WEB) return ''; const T = (on, m, n, t, c) => `<button class="${c||''} ${on?'on':''}" onclick="setMode('${m}')"><b>${n}</b>${t}</button>`;
   return `<div class="brrow"><div class="brbar" onclick="changeBranch()">📍 <b>${esc(BTH())}</b> <span>เปลี่ยนสาขา ▾</span></div><button class="rlb" onclick="loadList()">↻ โหลดใหม่</button></div>` + (RX ? '' : `<div class="mtabs">${T(PREP,'prep','①','จัดยา')}${T(!PREP&&!RECV,'check','②','ตรวจนับ')}${T(RECV,'recv','③','รับถ้วย')}</div>`); }
