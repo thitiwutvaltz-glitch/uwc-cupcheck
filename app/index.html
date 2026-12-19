@@ -132,6 +132,31 @@ header.ph{display:flex;align-items:center;gap:8px;position:sticky;top:0;z-index:
 .arm{min-width:44px;height:40px;padding:0 4px;border-radius:10px;background:#e8f4f1;display:flex;align-items:center;justify-content:center;font-weight:800;color:var(--pri);font-size:14px}
 .anm{flex:1;min-width:0;font-size:15px}.anm small{display:block;color:var(--mut);font-size:12px}
 .atg{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;max-width:140px}.atg span{font-size:11px;border-radius:7px;padding:1px 6px}
+
+/* 19/12/69 (Note เลือกแบบพรีเมียม mockup v3): พื้นไล่สีโลโก้จางๆ · ชื่อใหญ่ตัวบาง + เส้นทอง · การ์ดกระจกฝ้า · ไอคอนวงกลมเส้นบาง · ปุ่มมีแค่จุดแดง */
+body{background:radial-gradient(120% 50% at 0% 0%,rgba(138,98,150,.16),transparent 60%),radial-gradient(110% 45% at 100% 6%,rgba(158,198,233,.30),transparent 60%),radial-gradient(90% 40% at 50% 100%,rgba(232,200,97,.12),transparent 60%),#f7f8fc;background-attachment:fixed}
+.prem header.hm{background:none;color:var(--ink);padding:22px 20px 4px}
+.prem header.hm .lgi{background:rgba(255,255,255,.75);border:1px solid #fff;border-radius:16px;padding:7px;box-shadow:0 6px 20px rgba(47,84,128,.12)}
+.prem header.hm .brand{display:block;font-size:11.5px;letter-spacing:1.8px;color:#8a93a8;text-transform:uppercase}
+.prem header.hm h1{font-size:24px;font-weight:400;letter-spacing:.2px}.prem header.hm h1 b{font-weight:700}
+.prem header.hm .sub{opacity:1;color:#8a93a8;font-size:12.5px;margin:6px 0 0 62px}
+.prem header.hm .gd{height:2px;width:46px;background:linear-gradient(90deg,#d8b75a,#f1dc95);margin:12px 0 0 62px;border-radius:2px}
+.prem .card,.prem .k{background:rgba(255,255,255,.66);border:1px solid rgba(255,255,255,.95);box-shadow:0 14px 34px rgba(47,84,128,.09);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.prem .card{border-radius:24px;margin:0 14px 14px;padding:8px 14px}.prem .k{border-radius:20px;padding:11px 4px}.prem .kp{gap:10px;margin:0 14px 14px}
+.prem .k small{font-size:11px;letter-spacing:.6px;color:#9aa2b5}.prem .k b{font-weight:600}
+.prem .card.ft{margin:14px 14px 14px;padding:16px 12px 14px;border-radius:26px}
+.prem .ft .fth{display:none}.prem .ft .fts{font-size:10.5px;color:#9aa2b5;letter-spacing:2px;margin:4px 6px 10px}
+.prem .ft .ftg{gap:12px 4px;margin-bottom:10px}
+.prem .ft .fti{background:none;border:0;min-height:0;padding:0 0 2px;font-size:11.5px;color:#3a4560;backdrop-filter:none}
+.prem .ft .fti .ic{width:52px;height:52px;border-radius:50%;margin-bottom:7px;background:var(--tb);border:1px solid var(--tl);box-shadow:0 6px 16px var(--tl);transition:transform .12s}
+.prem .ft .fti:active .ic{transform:scale(.92)}
+.prem .ft .fti .ic svg{width:23px;height:23px;stroke-width:1.6}
+.prem .ft .fti.alt{border:0}.prem .ft .fti.alt .ic{outline:1.5px dashed #d8b75a;outline-offset:3px}
+.prem .ft .fti .bg{font-size:0;width:11px;height:11px;min-width:0;padding:0;top:1px;right:calc(50% - 27px);border:2px solid #fff}
+.prem .brbar{margin:0 14px 12px;background:none;border:0;padding:4px 6px;align-items:center}.prem .brbar span{font-size:12.5px;border:1px solid rgba(47,84,128,.25);border-radius:20px;padding:3px 12px;background:rgba(255,255,255,.6)}
+.prem .vsw{margin:0 14px 12px}.prem .vsw button{border-radius:20px;background:rgba(255,255,255,.6);border-color:rgba(255,255,255,.95)}.prem .vsw button.on{background:var(--pri)}
+.prem .srch{margin:0 14px 12px}.prem .srch input{border:1px solid rgba(47,84,128,.18);border-radius:18px;background:rgba(255,255,255,.75)}
+.prem .allb{margin:0 14px 12px;border:1px solid rgba(255,255,255,.95);border-radius:20px;background:rgba(255,255,255,.66);box-shadow:0 10px 24px rgba(47,84,128,.07)}
 </style>
 <script>window.LIFFP = new Promise(function(ok, no){ window.__lok = ok; window.__lno = no; });</script>
 <script src="https://static.line-scdn.net/liff/edge/2/sdk.js" async onload="__lok()" onerror="__lno(new Error('โหลดระบบ LINE ไม่สำเร็จ'))"></script>
@@ -354,7 +379,7 @@ function draw(){
   var go = SYS.filter(function(x){ return t[x[0]]; });
   var onlyBill = !SYS.some(function(x){ return x[0] !== 'bill' && x[0] !== 'fin' && t[x[0]]; });
   /* 19/12/69 (Note เลือกแบบ B): หน้าแรกไม่มีแถบระบบด้านบนแล้ว ใช้ช่องฟีเจอร์หลักใต้ชื่อแทน (หน้าอื่นยังมีแถบไว้สลับระบบ) */
-  var h = '<div class="wrap"><header class="hm"><div class="lg"><span class="lgi">' + LOGO + '</span><div><h1>' + (name ? 'สวัสดี ' + esc(name) : 'หน้าแรก') + '</h1><div class="sub">' + thDate(new Date()) + ' · U well care</div></div></div></header>' + featHtml(t, W)
+  var h = '<div class="wrap prem"><header class="hm"><div class="lg"><span class="lgi">' + LOGO + '</span><div><small class="brand">U well care</small><h1>' + (name ? 'สวัสดี <b>' + esc(name) + '</b>' : 'หน้าแรก') + '</h1></div></div><div class="sub">' + thDate(new Date()) + (onlyBill ? '' : ' · ' + esc(BRS[BR].th)) + '</div><div class="gd"></div></header>' + featHtml(t, W)
     + (W.admin ? '<div class="vsw">' + [['all','ทั้งหมด'],['rn','มุมพยาบาล'],['cs','มุม CS']].map(function(x){ return '<button class="' + (VIEW === x[0] ? 'on' : '') + '" onclick="setView(\'' + x[0] + '\')">' + x[1] + '</button>'; }).join('') + '</div>' : '')
     + (onlyBill ? '' : '<div class="brbar" onclick="pickBr()"><b>📍 ' + esc(BRS[BR].th) + '</b><span>เปลี่ยนสาขา ▾</span></div>'
     + (W.rn && t.med ? '<div class="srch"><input id="q" type="search" placeholder="🔎 ค้นชื่อหรือเลขห้อง เพื่อเปิดแฟ้มรายคน" oninput="qFind(this.value)" autocomplete="off"><div id="qr"></div></div><div class="allb" onclick="openAll()">👤<div>ดูรายชื่อทุกคน<small>' + (np === '' ? '' : np + ' คน · ') + 'แยกตามชั้น/โซน</small></div><span>›</span></div>' : '')
