@@ -348,7 +348,7 @@ function busy(btn, on, t){ if (!btn) return; if (on){ btn.dataset.t = btn.innerH
    คำขอข้อมูลสดรอให้ LINE พร้อมก่อน (api) · บัญชีเปลี่ยน = โหลดหน้าใหม่ · มีฟอร์มที่กรอกค้าง = ไม่วาดก่อน (ให้ start ทำตามเดิม) */
 /* 19/12/69 ลิงก์จากช่อง "ฟีเจอร์หลัก" หน้าแรก: ?go=chg เปิดค่าใช้จ่ายคนไข้ตรงๆ (เฉพาะคนที่ดูราคาได้) */
 const GOQ = (()=>{ const q = new URLSearchParams(location.search); let g = q.get('go'); const st = q.get('liff.state'); if (!g && st){ try{ g = new URLSearchParams(decodeURIComponent(st).replace(/^[^?]*\?/,'')).get('go'); }catch(e){} } return g || ''; })();
-function goStart(){ if (GOQ === 'chg' && price()){ go('more'); openChg(); } else go('slips'); }
+function goStart(){ if (GOQ === 'chg' && price()){ go('more'); openChg(); } else if (GOQ === 'users' && isAdmin()){ go('more'); openUsers(); } else go('slips'); }
 function earlyDraw(){
   try{
     if (!lsGet(LSP+'lastsub') || lsGet(LSP+'draft')) return false;
