@@ -471,10 +471,13 @@ async function start(){
     if (!ME.branches.includes(BRANCH)) BRANCH = ME.branches.length === 1 ? ME.branches[0] : '';
     if (!BRANCH) return pickBranch(true);
     if (restoreDraft()) return;
-    go(isCS() ? 'bill' : 'home');
+    goFirst();
   }catch(e){ $('app').innerHTML = head('หัตถการ U Well Care') + `<main>${errHtml(e)}<button class="btn ghost" onclick="location.reload()">ลองใหม่</button></main>`; }
 }
 /* เปิดหน้าซ้ำ: ถ้าเครื่องนี้เคยเข้าระบบแล้ว วาดหน้าแรกจากข้อมูลที่เก็บไว้เลย ไม่ต้องรอโหลด LINE */
+/* 19/12/69 ลิงก์จากหน้าแรก ⚙️ ตั้งค่า: ?go=users เปิดหน้าผู้ใช้ (แอดมิน) */
+const GOQ = (()=>{ const q = new URLSearchParams(location.search); let g = q.get('go'); const st = q.get('liff.state'); if (!g && st){ try{ g = new URLSearchParams(decodeURIComponent(st).replace(/^[^?]*\?/,'')).get('go'); }catch(e){} } return g || ''; })();
+function goFirst(){ if (GOQ === 'users' && isAdmin()){ go('more'); openUsers(); } else go(isCS() ? 'bill' : 'home'); }
 function earlyDraw(){
   try{
     const sub = lsGet(LSP+'lastsub'); if (!sub) return false;
@@ -482,7 +485,7 @@ function earlyDraw(){
     if (!cm || cm.status !== 'approved' || !Array.isArray(cm.branches)) return false;
     const b = uwcBrGet(cm.branches) || lsGet(LSP+'branch'); if (!b || !cm.branches.includes(b)) return false;
     if (lsGet(LSP+'draft')) return false;
-    ME = cm; BRANCH = b; go(isCS() ? 'bill' : 'home'); return true;
+    ME = cm; BRANCH = b; goFirst(); return true;
   }catch(e){ return false; }
 }
 function showOpenInLine(mobile){

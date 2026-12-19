@@ -343,7 +343,7 @@ function busy(btn, on, t){ if (!btn) return; if (on){ btn.dataset.t = btn.innerH
 /* ---------------- start ---------------- */
 /* 19/12/69 ลิงก์จากช่อง "ฟีเจอร์หลัก" หน้าแรก: ?go=chg เปิดค่าใช้จ่ายคนไข้ตรงๆ (เฉพาะคนที่ดูราคาได้) */
 const GOQ = (()=>{ const q = new URLSearchParams(location.search); let g = q.get('go'); const st = q.get('liff.state'); if (!g && st){ try{ g = new URLSearchParams(decodeURIComponent(st).replace(/^[^?]*\?/,'')).get('go'); }catch(e){} } return g || ''; })();
-function goStart(){ if (GOQ === 'chg' && price()){ go('more'); openChg(); } else go('slips'); }
+function goStart(){ if (GOQ === 'chg' && price()){ go('more'); openChg(); } else if (GOQ === 'users' && isAdmin()){ go('more'); openUsers(); } else go('slips'); }
 async function start(){
   try{
     if (!C.LIFF_ID || !C.API_URL) throw new Error('ยังไม่ได้ตั้งค่า LIFF_ID / API_URL');

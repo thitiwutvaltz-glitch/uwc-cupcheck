@@ -275,6 +275,7 @@ var FI = {
   money:'<rect x="2" y="6" width="20" height="13" rx="2"/><circle cx="12" cy="12.5" r="3"/><path d="M6 10v5M18 10v5"/>',
   check:'<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>',
   hist:'<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/>',
+  gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"/>',
   pay:'<path d="M12 2v20M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>'
 };
 function fN(ids){ return ids.reduce(function(a, k){ var r = ROWS[k]; return a + (r && r.n ? +r.n : 0); }, 0); }
@@ -303,6 +304,7 @@ function featHtml(t, W){
   if (t.bill) mgr.push(['ตรวจร่างบิล', 'check', 'openBill()', fBill()]);
   if (boss && t.med) mgr.push(['ประวัติ<br>การแก้ไข', 'hist', "fGo('med','/app/med/?go=log')", 0]);
   if (t.fin) mgr.push(['เงินเดือน', 'pay', 'fPay()', 0, 1]);
+  if (boss) mgr.push(['ตั้งค่า', 'gear', 'openSet()', 0]);
   var n = care.length + mgr.length; if (!n) return '';
   function tile(x){ return '<a class="fti' + (x[4] ? ' alt' : '') + '" href="#" onclick="' + x[2] + ';return false">' + (x[3] ? '<span class="bg">' + x[3] + '</span>' : '') + '<svg viewBox="0 0 24 24">' + FI[x[1]] + '</svg>' + x[0] + '</a>'; }
   function grp(title, a){ return a.length ? '<div class="fts">' + title + '</div><div class="ftg">' + a.map(tile).join('') + '</div>' : ''; }
@@ -312,6 +314,7 @@ function featHtml(t, W){
 function draw(){
   if (PCUR) return drawP();
   if (PALL) return drawAll();
+  if (PSET) return drawSet();
   if (typeof FIN === "object" && FIN.on) return;
   if (typeof BILL === "object" && BILL.on) return;   // หน้าร่างบิลเปิดอยู่: ข้อมูลหน้าแรกที่โหลดเสร็จทีหลังห้ามวาดทับ
   var t = TABS || {}, defs = DEFS.filter(shows), W = who();
@@ -373,9 +376,27 @@ function openP(name, back){
   window.scrollTo(0, 0); drawP(); loadP(p);
 }
 function closeP(){ if (history.state && history.state.p) history.back(); else { PCUR = null; try{ history.replaceState(null, '', location.pathname); }catch(e){} draw(); } }
-window.addEventListener('popstate', function(e){ var st = e.state; if (st && st.p && TABS) { openP(st.p, true); } else { PCUR = null; PALL = !!(st && st.all && TABS); draw(); if (PALL) window.scrollTo(0, 0); } });
+window.addEventListener('popstate', function(e){ var st = e.state; if (st && st.p && TABS) { openP(st.p, true); } else { PCUR = null; PALL = !!(st && st.all && TABS); PSET = !!(st && st.set && TABS); draw(); if (PALL) window.scrollTo(0, 0); } });
 /* 👤 ดูรายชื่อทุกคน: รายชื่อทั้งสาขาจากทะเบียนกลาง แยกโซน + ป้ายเรื่องค้างจากแถว "ต้องทำวันนี้" · แตะชื่อ → แฟ้มรายคน */
 var PALL = false, PALLF = 'all', PALLQ = '';
+/* 19/12/69 (Note) ⚙️ ตั้งค่า: รวมทางลัดหน้าตั้งค่าที่ซ่อนอยู่ในแท็บ "เพิ่มเติม" ของแต่ละระบบ · ผู้บริหารเท่านั้น · แต่ละหน้ายังตรวจสิทธิ์เองอีกชั้น */
+var PSET = false;
+function openSet(back){ PSET = true; if (!back) try{ history.pushState({set: 1, br: BR}, '', '?set=1'); }catch(e){} window.scrollTo(0, 0); draw(); }
+function closeSet(){ if (history.state && history.state.set) history.back(); else { PSET = false; try{ history.replaceState(null, '', location.pathname); }catch(e){} draw(); } }
+function drawSet(){
+  var t = TABS || {};
+  function it(ic, nm, sm, href, k){ return '<a class="it" href="#" onclick="' + (href ? "fGo('" + k + "','" + href + "')" : k) + ';return false" style="text-decoration:none;color:inherit"><div class="tx">' + ic + ' ' + nm + '<small>' + sm + '</small></div><span class="chev">›</span></a>'; }
+  function box(title, rows){ rows = rows.filter(Boolean); return rows.length ? '<div class="card"><div class="ct">' + title + '</div>' + rows.join('') + '</div>' : ''; }
+  $('root').innerHTML = '<div class="wrap"><header class="ph"><button class="bk" onclick="closeSet()" aria-label="กลับ">‹</button><div style="flex:1;min-width:0"><h1>⚙️ ตั้งค่า</h1><div class="sub">รวมทุกระบบ · ผู้บริหาร</div></div></header><div style="height:10px"></div>'
+    + box('ทั่วไป', [it('📍', 'สาขาที่ใช้', 'ตอนนี้: ' + esc(BRS[BR].th) + ' · ใช้ร่วมทุกหน้า', '', 'pickBr()')])
+    + box('ผู้ใช้และสิทธิ์ <small>อนุมัติบัญชี LINE · กำหนดบทบาท</small>', [
+        t.supply ? it('📦', 'ผู้ใช้ระบบเบิกของ', 'CS / แอดมิน · ดูราคา', '/app/supply/?go=users', 'supply') : '',
+        t.proc ? it('🩺', 'ผู้ใช้ระบบหัตถการ', 'พยาบาล / CS / แอดมิน', '/app/proc/?go=users', 'proc') : '',
+        t.physio ? it('🦵', 'ผู้ใช้ระบบกายภาพ', 'นักกายภาพ / หัวหน้า / สาขา', '/app/physio/?go=users', 'physio') : ''])
+    + (t.med ? box('ระบบยา', [it('💊', 'รายชื่อยา', 'DrugCatalog · ใช้ร่วมทุกสาขา', '/app/med/?go=as&t=drugs', 'med'), it('👪', 'ข้อมูลญาติ', 'Relatives', '/app/med/?go=as&t=relatives', 'med'),
+        it('🧑‍⚕️', 'รายชื่อพนักงาน', 'Staff', '/app/med/?go=as&t=staff', 'med'), it('🔧', 'ค่าตั้งระบบยา', 'Settings', '/app/med/?go=as&t=settings', 'med')]) : '')
+    + '<p class="foot">ทุกเมนูเปิดหน้าตั้งค่าเดิมของแต่ละระบบ · ระบบยา อาหาร ตารางเวร สมัครงาน ยังจัดการผู้ใช้ในชีต</p></div>';
+}
 function openAll(back){ PALL = true; PALLQ = ''; if (!back) try{ history.pushState({all: 1, br: BR}, '', '?all=1'); }catch(e){} window.scrollTo(0, 0); draw(); }
 function closeAll(){ if (history.state && history.state.all) history.back(); else { PALL = false; try{ history.replaceState(null, '', location.pathname); }catch(e){} draw(); } }
 function allTags(){
