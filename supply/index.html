@@ -1013,30 +1013,38 @@ async function saveTr(btn){
 }
 
 /* ----- ค่าใช้จ่ายคนไข้ ----- */
-let CHG = null, CSEL = {};
-function openChg(){
-  F = null; TAB = 'more'; CSEL = {}; SUB = 'chg';
+let CHG = null, CSEL = {}, CHQ = '';
+function openChg(keepQ){
+  F = null; TAB = 'more'; CSEL = {}; SUB = 'chg'; if (!keepQ) CHQ = '';
   const st = STORE; loading('กำลังโหลดค่าใช้จ่ายคนไข้…');
-  swr('chg_' + st, () => api('charges', {store: st, days: 31}).then(r => r.list), d => { CHG = d; drawChg(); }, () => SUB === 'chg' && !F && STORE === st, failBox('ค่าใช้จ่ายคนไข้', 'openChg()'));
+  swr('chg_' + st, () => api('charges', {store: st, days: 31}).then(r => r.list), d => { CHG = d; $('chgBody') ? drawChgBody() : drawChg(); }, () => SUB === 'chg' && !F && STORE === st, failBox('ค่าใช้จ่ายคนไข้', 'openChg()'));
 }
+const chgNorm = t => String(t || '').toLowerCase().replace(/^\s*(คุณ|นาย|นางสาว|นาง)\s*/, '').replace(/\s+/g, '');
 function drawChg(){
-  const open = CHG.filter(c => c.status !== 'คิดแล้ว'), done = CHG.filter(c => c.status === 'คิดแล้ว');
-  const by = {}; open.forEach(c => { (by[c.patient] = by[c.patient] || []).push(c); });
-  const row = c => { const i = CHG.indexOf(c); return `<div class="row" style="cursor:default">${c.status!=='คิดแล้ว'?`<span class="cb ${CSEL[c.id]?'on':''}" onclick="CSEL['${c.id}']=!CSEL['${c.id}'];drawChg()">${CSEL[c.id]?'✓':''}</span>`:''}<div style="flex:1;min-width:0" onclick="openChgOne(${i})"><div class="nm">${esc(c.type)}${c.photo?' 🧾':''}</div><div class="mt">${thDate(c.day)}${c.lab?' · '+esc(c.lab)+' '+esc(c.tests.split(' , ').map(t=>t.split(' · ').pop()).join(', ')):''}${c.detail?' · '+esc(c.detail):''}${c.hosp?' · '+esc(c.hosp):''}${c.shift?' · '+esc(c.shift):''}</div></div><span class="money">${baht(c.total)}</span></div>`; };
-  const nsel = Object.keys(CSEL).filter(k => CSEL[k]).length;
   $('app').innerHTML = head('ค่าใช้จ่ายคนไข้', 'เก็บเงินกับญาติ', "go('more')") + `<main>${brBar()}
     <button class="btn" onclick="newChg()">＋ เพิ่มค่าใช้จ่าย</button>
-    <div class="sec-h">ยังไม่คิดเงิน <small>${open.length} รายการ · ฿${baht(open.reduce((s,c)=>s+c.total,0))}</small></div>
-    ${Object.keys(by).length ? Object.keys(by).map(p => `<div class="card" style="padding:4px 0"><div style="display:flex;padding:8px 14px"><b style="flex:1">${esc(p)}</b><span class="money">฿${baht(by[p].reduce((s,c)=>s+c.total,0))}</span></div><div class="list">${by[p].map(row).join('')}</div></div>`).join('') : '<div class="card meta">ไม่มีรายการค้าง</div>'}
+    <input class="search" id="chq" style="margin-top:10px" placeholder="🔍 ค้นหาชื่อคนไข้" value="${esc(CHQ)}" oninput="CHQ=this.value;clearTimeout(window._cq);window._cq=setTimeout(drawChgBody,200)" autocomplete="off">
+    <div id="chgBody"></div>
+  </main>`;
+  drawChgBody();
+}
+function drawChgBody(){
+  const box = $('chgBody'); if (!box) return;
+  const q = chgNorm(CHQ), hit = c => !q || chgNorm(c.patient).includes(q);
+  const open = CHG.filter(c => c.status !== 'คิดแล้ว' && hit(c)), done = CHG.filter(c => c.status === 'คิดแล้ว' && hit(c));
+  const by = {}; open.forEach(c => { (by[c.patient] = by[c.patient] || []).push(c); });
+  const row = c => { const i = CHG.indexOf(c); return `<div class="row" style="cursor:default">${c.status!=='คิดแล้ว'?`<span class="cb ${CSEL[c.id]?'on':''}" onclick="CSEL['${c.id}']=!CSEL['${c.id}'];drawChgBody()">${CSEL[c.id]?'✓':''}</span>`:''}<div style="flex:1;min-width:0" onclick="openChgOne(${i})"><div class="nm">${esc(c.type)}${c.photo?' 🧾':''}</div><div class="mt">${thDate(c.day)}${c.lab?' · '+esc(c.lab)+' '+esc(c.tests.split(' , ').map(t=>t.split(' · ').pop()).join(', ')):''}${c.detail?' · '+esc(c.detail):''}${c.hosp?' · '+esc(c.hosp):''}${c.shift?' · '+esc(c.shift):''}</div></div><span class="money">${baht(c.total)}</span></div>`; };
+  const nsel = Object.keys(CSEL).filter(k => CSEL[k]).length;
+  box.innerHTML = `<div class="sec-h">ยังไม่คิดเงิน <small>${open.length} รายการ · ฿${baht(open.reduce((s,c)=>s+c.total,0))}</small></div>
+    ${Object.keys(by).length ? Object.keys(by).map(p => `<div class="card" style="padding:4px 0"><div style="display:flex;padding:8px 14px"><b style="flex:1">${esc(p)}</b><span class="money">฿${baht(by[p].reduce((s,c)=>s+c.total,0))}</span></div><div class="list">${by[p].map(row).join('')}</div></div>`).join('') : `<div class="card meta">${q ? 'ไม่พบชื่อนี้ในรายการค้าง' : 'ไม่มีรายการค้าง'}</div>`}
     ${nsel ? `<button class="btn sec" onclick="chgBill(this)">ทำเครื่องหมายคิดเงินแล้ว (${nsel})</button>` : ''}
     <div class="sec-h">คิดเงินแล้ว 31 วัน</div>
-    ${done.length ? `<div class="list">${done.slice(0,40).map(c => row(c).replace('<div class="nm">', `<div class="nm">${esc(c.patient)} · `)).join('')}</div>` : '<div class="card meta">ไม่มี</div>'}
-  </main>`;
+    ${done.length ? `<div class="list">${done.slice(0,40).map(c => row(c).replace('<div class="nm">', `<div class="nm">${esc(c.patient)} · `)).join('')}</div>` : '<div class="card meta">ไม่มี</div>'}`;
 }
 async function chgBill(btn){
   const ids = Object.keys(CSEL).filter(k => CSEL[k]);
   busy(btn, true);
-  try{ const r = await api('chgBill', {ids}); toast(`บันทึกคิดเงินแล้ว ${r.n} รายการ`); openChg(); } catch(e){ busy(btn, false); toast(e.message); }
+  try{ const r = await api('chgBill', {ids}); toast(`บันทึกคิดเงินแล้ว ${r.n} รายการ`); openChg(true); } catch(e){ busy(btn, false); toast(e.message); }
 }
 function openChgOne(i){
   const c = CHG[i];
