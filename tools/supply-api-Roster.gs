@@ -536,6 +536,7 @@ function pt_(b, who) {
   var t = {}; try { t = tabsOf_(who.sub) || {}; } catch (e) {}
   if (!ptCanView_(who.sub)) return { ok: false, error: 'ตารางกายภาพดูได้เฉพาะนักกายภาพ', code: 'denied' };
   var edit = ptCanEdit_(who.sub);
+  if (b.action === 'rosterPtSend' || b.action === 'rosterPtAuto') { if (!edit && ptRole_(who.sub) !== 'CS') return { ok: false, error: 'ส่งตารางให้ญาติได้เฉพาะหัวหน้า/CS/แอดมิน' }; return ptSendApi_(b, who); }
   if (ptRole_(who.sub) === 'CS' && b.action !== 'rosterPt' && b.action !== 'rosterPtCheck') return { ok: false, error: 'CS ดูตารางกายภาพได้อย่างเดียว', code: 'readonly' };
   if (b.action === 'rosterPtCheck') return edit ? ptCheck_(b) : { ok: true, show: false };
   if (b.action === 'rosterPt') {
@@ -555,7 +556,7 @@ function pt_(b, who) {
     var cs = ptCourseTab_().getDataRange().getDisplayValues().slice(1).reduce(function (a, r) { return r[1] === br && r[3] && r[3] < a ? r[3] : a; }, ym + '-01');
     var lf = Utilities.formatDate(new Date(new Date(ym + '-01T00:00:00Z').getTime() - 92 * 864e5), 'UTC', 'yyyy-MM-dd'), ld = {};
     try { ld = ptLogDone_(br, cs < lf ? lf : cs, ym + '-31'); } catch (e) {}
-    return { ok: true, canEdit: edit, ro: ptRole_(who.sub) === 'CS', imported: imported, br: br, ym: ym, staff: ptStaff_(br), staffInfo: ptStaffInfo_(br), hrNew: ptHrNew_(br, ptStaffInfo_(br)), course: ptCourse_(br, D.rows, ld), rounds: ptRounds_(br), list: list.map(function (x) { var o = ptObj_(x.r); if (!o.x && ld[o.id]) { o.x = 'ทำแล้ว'; o.lg = 1; } return o; }) };
+    return { ok: true, canEdit: edit, ro: ptRole_(who.sub) === 'CS', imported: imported, br: br, ym: ym, auto: ptAutoList_(br), staff: ptStaff_(br), staffInfo: ptStaffInfo_(br), hrNew: ptHrNew_(br, ptStaffInfo_(br)), course: ptCourse_(br, D.rows, ld), rounds: ptRounds_(br), list: list.map(function (x) { var o = ptObj_(x.r); if (!o.x && ld[o.id]) { o.x = 'ทำแล้ว'; o.lg = 1; } return o; }) };
   }
   var lk = LockService.getScriptLock(); lk.waitLock(20000);
   try {
@@ -643,4 +644,86 @@ function pt_(b, who) {
     }
     return { ok: false, error: 'ไม่รู้จักคำสั่ง' };
   } finally { lk.releaseLock(); }
+}
+
+
+/* 📨 ส่งตารางกายภาพรายสัปดาห์ให้ญาติผ่าน LINE OA ของสาขา (19/12/2569 Note: "ทำเลย")
+   - ข้อความ = Flex ปฏิทิน 7 วัน + รายการคิว · คิวปกติขึ้น "Standard" ไม่ใส่นาที · Extra ใส่นาที (Note) · ไม่มีราคา
+   - ส่งผ่าน relay 'ptsched' ใน Apps Script LINE OA ของสาขา (PtRelay.gs) ผู้รับ = ญาติที่ยืนยันแล้วชุดเดียวกับรายงานประจำวัน
+   - PT_RELAY_SECRET / PT_RELAY_URLS อยู่ในไฟล์ PtSecret.js ของโปรเจกต์ Supply API เท่านั้น (ไม่อยู่ใน repo)
+   - ส่งอัตโนมัติ: แท็บ "กายภาพ_ส่งญาติ" (สาขา|คนไข้|เปิด|แก้โดย|แก้เมื่อ|ส่งล่าสุด) · trigger ptWeeklySend ทุกวันอาทิตย์ 18:00 ส่งตารางสัปดาห์ถัดไป */
+var PT_AUTO = 'กายภาพ_ส่งญาติ', PT_AUTO_H = ['สาขา', 'คนไข้', 'เปิด', 'แก้โดย', 'แก้เมื่อ', 'ส่งล่าสุด'];
+var PT_DOW = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'], PT_THM = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+function ptAutoTab_() {
+  var ss = rosSs_(), sh = ss.getSheetByName(PT_AUTO);
+  if (!sh) { sh = ss.insertSheet(PT_AUTO); sh.getRange('A:F').setNumberFormat('@'); sh.getRange(1, 1, 1, PT_AUTO_H.length).setValues([PT_AUTO_H]); sh.setFrozenRows(1); }
+  return sh;
+}
+function ptNk_(s) { return String(s || '').replace(/\s+/g, '').replace(/^(คุณ|นาย|นางสาว|นาง)/, ''); }
+function ptAutoList_(br) { try { return ptAutoTab_().getDataRange().getDisplayValues().slice(1).filter(function (r) { return r[0] === br && r[2] === 'เปิด'; }).map(function (r) { return r[1]; }); } catch (e) { return []; } }
+function ptMonday_(d) { var t = new Date(String(d).slice(0, 10) + 'T00:00:00Z'); if (isNaN(t)) t = new Date(Utilities.formatDate(new Date(), 'Asia/Bangkok', 'yyyy-MM-dd') + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() - (t.getUTCDay() + 6) % 7); return t; }
+function ptIsoU_(t) { return Utilities.formatDate(t, 'UTC', 'yyyy-MM-dd'); }
+function ptWeekItems_(br, n, mon) {
+  var days = []; for (var i = 0; i < 7; i++) { var t = new Date(mon.getTime() + i * 864e5); days.push(ptIsoU_(t)); }
+  var k = ptNk_(n), items = ptRows_().rows.map(function (x) { return x.r; }).filter(function (r) { return r[2] === br && ptNk_(r[5]) === k && days.indexOf(r[1]) >= 0 && (r[8] || 'คิว') === 'คิว' && r[9] !== 'งด'; })
+    .map(function (r) { var m = +r[7] || 20, ex = m > 20 || /Extra/i.test(r[6]); return { d: r[1], t: String(r[3] || '').replace('.', ':'), lb: ex ? 'Extra ' + m + ' นาที' : 'Standard', ex: ex }; })
+    .sort(function (a, b) { return (a.d + a.t).localeCompare(b.d + b.t); });
+  return { days: days, items: items };
+}
+function ptFlex_(br, n, W, label) {
+  var nm = /^คุณ/.test(n) ? n : 'คุณ' + n, d0 = new Date(W.days[0] + 'T00:00:00Z'), d6 = new Date(W.days[6] + 'T00:00:00Z');
+  var rng = d0.getUTCDate() + (d0.getUTCMonth() !== d6.getUTCMonth() ? ' ' + PT_THM[d0.getUTCMonth()] : '') + '–' + d6.getUTCDate() + ' ' + PT_THM[d6.getUTCMonth()] + ' ' + (d6.getUTCFullYear() + 543);
+  var cols = W.days.map(function (d) {
+    var t = new Date(d + 'T00:00:00Z'), L = W.items.filter(function (x) { return x.d === d; }), ex = L.some(function (x) { return x.ex; });
+    return { type: 'box', layout: 'vertical', flex: 1, cornerRadius: '8px', paddingTop: '4px', paddingBottom: '4px', backgroundColor: L.length ? (ex ? '#FEF3C7' : '#DCFCE7') : '#F1F5F9', borderWidth: L.length ? '2px' : '0px', borderColor: ex ? '#F59E0B' : '#16A34A',
+      contents: [{ type: 'text', text: PT_DOW[t.getUTCDay()], size: 'xxs', align: 'center', color: L.length ? '#065F46' : '#94A3B8' }, { type: 'text', text: String(t.getUTCDate()), size: 'md', weight: 'bold', align: 'center', color: L.length ? '#065F46' : '#94A3B8' }] };
+  });
+  var rows = W.items.map(function (x) {
+    var t = new Date(x.d + 'T00:00:00Z');
+    return { type: 'box', layout: 'horizontal', spacing: 'sm', contents: [{ type: 'text', text: PT_DOW[t.getUTCDay()] + ' ' + t.getUTCDate(), size: 'sm', flex: 2, color: '#334155' }, { type: 'text', text: x.t || '-', size: 'sm', flex: 2, weight: 'bold', color: '#0E6B62' }, { type: 'text', text: x.lb, size: 'sm', flex: 4, wrap: true, color: x.ex ? '#B45309' : '#334155' }] };
+  });
+  return { type: 'bubble', size: 'mega',
+    header: { type: 'box', layout: 'vertical', backgroundColor: '#0E6B62', paddingAll: '14px', contents: [{ type: 'text', text: '🦵 ตารางกายภาพ' + label, color: '#FFFFFF', weight: 'bold', size: 'md' }, { type: 'text', text: nm + ' · ' + rng, color: '#D1FAE5', size: 'xs', wrap: true }] },
+    body: { type: 'box', layout: 'vertical', spacing: 'md', paddingAll: '12px', contents: [{ type: 'box', layout: 'horizontal', spacing: 'xs', contents: cols }, { type: 'separator' }].concat(rows.length ? rows : [{ type: 'text', text: 'สัปดาห์นี้ยังไม่มีคิวกายภาพ', size: 'sm', color: '#64748B' }]).concat([{ type: 'text', text: 'รวม ' + W.items.length + ' ครั้ง · เวลาอาจเปลี่ยนตามอาการและคิวของวัน · สอบถามได้ที่แชทนี้', size: 'xxs', color: '#64748B', wrap: true }]) } };
+}
+function ptRelayCall_(br, body) {
+  if (typeof PT_RELAY_SECRET === 'undefined' || typeof PT_RELAY_URLS === 'undefined' || !PT_RELAY_URLS[br]) return { ok: false, error: 'สาขานี้ยังไม่ได้เชื่อม LINE OA สำหรับส่งตารางกายภาพ' };
+  body.relay = 'ptsched'; body.secret = PT_RELAY_SECRET;
+  var res = UrlFetchApp.fetch(PT_RELAY_URLS[br], { method: 'post', contentType: 'application/json', payload: JSON.stringify(body), muteHttpExceptions: true, followRedirects: true });
+  try { return JSON.parse(res.getContentText()); } catch (e) { return { ok: false, error: 'LINE OA สาขาไม่ตอบ (' + res.getResponseCode() + ')' }; }
+}
+function ptSendOne_(br, n, mon, by, label) {
+  var W = ptWeekItems_(br, n, mon);
+  if (!W.items.length) return { ok: true, n: 0, sent: 0, items: 0, skipped: 'ไม่มีคิว' };
+  var r = ptRelayCall_(br, { patient: n, alt: 'ตารางกายภาพ' + label + ' ' + n + ' (' + W.items.length + ' ครั้ง)', flex: ptFlex_(br, n, W, label), by: by || '' });
+  r.items = W.items.length; return r;
+}
+function ptSendApi_(b, who) {
+  var br = rosBr_(b.br || 'พระราม 3'), n = String(b.n || '').replace(/\s+/g, ' ').trim();
+  if (!n) throw new Error('ยังไม่ได้เลือกคนไข้');
+  if (b.action === 'rosterPtAuto') {
+    var sh = ptAutoTab_(), v = sh.getDataRange().getDisplayValues(), k = ptNk_(n), row = 0, now = Utilities.formatDate(new Date(), 'Asia/Bangkok', 'yyyy-MM-dd HH:mm');
+    for (var i = 1; i < v.length; i++) if (v[i][0] === br && ptNk_(v[i][1]) === k) { row = i + 1; break; }
+    var val = b.on ? 'เปิด' : 'ปิด';
+    if (row) sh.getRange(row, 3, 1, 3).setValues([[val, who.name || who.sub, now]]); else { sh.appendRow([br, n, val, who.name || who.sub, now, '']); sh.getRange(sh.getLastRow(), 1, 1, PT_AUTO_H.length).setNumberFormat('@'); }
+    if (b.on) ptEnsureWeekly_();
+    rosLog_(who, 'ส่งตารางกายภาพอัตโนมัติ', br + ' ' + n + ' ' + val);
+    return { ok: true, auto: ptAutoList_(br) };
+  }
+  if (b.dry) { var W0 = ptWeekItems_(br, n, ptMonday_(b.wk)), r0 = ptRelayCall_(br, { patient: n, dry: true }); r0.items = W0.items.length; return r0; }
+  var r = ptSendOne_(br, n, ptMonday_(b.wk), who.name || '', b.label || 'สัปดาห์นี้');
+  rosLog_(who, 'ส่งตารางกายภาพให้ญาติ', br + ' ' + n + ' ' + ptIsoU_(ptMonday_(b.wk)) + ' → ' + (r.sent || 0) + '/' + (r.n || 0) + (r.error ? ' ' + r.error : ''));
+  return r;
+}
+function ptEnsureWeekly_() {
+  if (ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'ptWeeklySend'; })) return;
+  ScriptApp.newTrigger('ptWeeklySend').timeBased().onWeekDay(ScriptApp.WeekDay.SUNDAY).atHour(18).nearMinute(0).inTimezone('Asia/Bangkok').create();
+}
+function ptWeeklySend() {
+  var sh = ptAutoTab_(), v = sh.getDataRange().getDisplayValues(), mon = ptMonday_(Utilities.formatDate(new Date(), 'Asia/Bangkok', 'yyyy-MM-dd')); mon = new Date(mon.getTime() + 7 * 864e5);
+  for (var i = 1; i < v.length; i++) {
+    if (v[i][2] !== 'เปิด') continue;
+    var r = {}; try { r = ptSendOne_(v[i][0], v[i][1], mon, 'อัตโนมัติ', 'สัปดาห์หน้า'); } catch (e) { r = { ok: false, error: String(e) }; }
+    sh.getRange(i + 1, 6).setValue(Utilities.formatDate(new Date(), 'Asia/Bangkok', 'yyyy-MM-dd HH:mm') + ' ' + (r.skipped ? r.skipped : r.ok ? 'ส่ง ' + (r.sent || 0) + '/' + (r.n || 0) : '⚠️ ' + (r.error || '')));
+  }
 }
