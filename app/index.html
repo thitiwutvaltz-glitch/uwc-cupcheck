@@ -672,7 +672,7 @@ function dlyCards(o){
   var src = V.length ? V : dv;
   h += '<div class="card" id="pgraph"><div class="ct">📈 กราฟรายคน <small>' + D.days + ' วัน · ' + (V.length ? 'สัญญาณชีพ' : 'บันทึกประจำวัน') + '</small></div>'
     + (lineSvg(src, 'pr', '#3b82f6', 60, 100, '💓 ชีพจร') + lineSvg(src, 'o2', '#1f9d6b', 95, 100, '🩸 ออกซิเจน %') + lineSvg(src, 't', '#e08a00', 35.5, 37.4, '🌡️ อุณหภูมิ') || '<p class="pm">ยังไม่มีค่าสัญญาณชีพในช่วงนี้</p>');
-  var days = {}; rows.forEach(function(r){ var d = days[r.d] = days[r.d] || {}; ['food', 'sleep', 'mood'].forEach(function(k){ if (r[k]) d[k] = r[k]; }); if (r.bowel && r.bowel.slice(0, 10) === r.d) d.bw = 1; });
+  var days = {}; rows.forEach(function(r){ var d = days[r.d] = days[r.d] || {}; ['food', 'sleep', 'mood'].forEach(function(k){ if (r[k]) d[k] = r[k]; }); }); rows.forEach(function(r){ var bd = String(r.bowel || '').slice(0, 10); if (days[bd]) days[bd].bw = 1; });
   var ds = Object.keys(days).sort().slice(-14);
   if (ds.length) h += '<div class="sh">อาหาร · การนอน · อารมณ์ · ถ่าย (' + ds.length + ' วันล่าสุด)</div><div class="dgr" style="grid-template-columns:52px repeat(' + ds.length + ',1fr)"><div></div>' + ds.map(function(d){ return '<div>' + (+d.slice(8)) + '</div>'; }).join('')
     + [['อาหาร', 'food'], ['นอน', 'sleep'], ['อารมณ์', 'mood']].map(function(x){ return '<div class="l">' + x[0] + '</div>' + ds.map(function(d){ return '<div>' + dlyDot(days[d][x[1]], x[1]) + '</div>'; }).join(''); }).join('')
