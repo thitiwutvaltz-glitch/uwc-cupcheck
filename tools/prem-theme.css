@@ -8,7 +8,7 @@ html.prem[data-sys=feed]{--s1:#c0643f;--s2:#e0a85a;--sb:rgba(210,122,92,.12);--s
 html.prem[data-sys=supply]{--s1:#4f5fa3;--s2:#7fb6e3;--sb:rgba(101,117,176,.12);--sl:rgba(101,117,176,.26);--ss:rgba(79,95,163,.28)}
 html.prem[data-sys=roster]{--s1:#2f7f9a;--s2:#7fb6e3;--sb:rgba(63,134,170,.12);--sl:rgba(63,134,170,.26);--ss:rgba(47,127,154,.26)}
 html.prem[data-sys=hr]{--s1:#7a4f8c;--s2:#a184c9;--sb:rgba(138,98,150,.12);--sl:rgba(138,98,150,.26);--ss:rgba(122,79,140,.26)}
-html.prem{--pri:var(--s1)}
+html.prem{--pri:var(--s1);--pri-2:var(--sb);--pri-3:rgba(255,255,255,.6)}
 html.prem body{background:radial-gradient(120% 50% at 0% 0%,rgba(138,98,150,.16),transparent 60%),radial-gradient(110% 45% at 100% 6%,rgba(158,198,233,.30),transparent 60%),radial-gradient(90% 40% at 50% 100%,rgba(232,200,97,.12),transparent 60%),#f7f8fc fixed !important}
 /* หัว: กระจกโปร่ง ตัวหนังสือเข้ม */
 html.prem header{background:rgba(247,248,252,.78) !important;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);color:#1f2a44 !important;border-bottom:1px solid rgba(255,255,255,.9) !important;box-shadow:0 6px 18px rgba(47,84,128,.06) !important}
