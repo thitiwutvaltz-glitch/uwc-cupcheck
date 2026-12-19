@@ -30,3 +30,13 @@ html.prem .btn.ghost,html.prem .btn.sec,html.prem .btn.sec2,html.prem .btn.line{
 html.prem .tabbar,html.prem .bottom:has(.in>button b){left:10px !important;right:10px !important;bottom:10px !important;width:auto !important;border-radius:24px !important;border:1px solid rgba(255,255,255,.95) !important;background:rgba(255,255,255,.80) !important;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);box-shadow:0 12px 30px rgba(47,84,128,.16) !important;padding-bottom:0 !important;margin-bottom:env(safe-area-inset-bottom)}
 html.prem .tabbar button.on,html.prem .tabbar button[aria-selected=true],html.prem .bottom button.on,html.prem .bottom button[aria-selected=true]{color:var(--s1) !important}
 html.prem .tabbar button.on b,html.prem .bottom button.on b{background:var(--sb) !important}
+html.prem .tabbar,html.prem .bottom:has(.in>button b){max-width:500px;margin-left:auto !important;margin-right:auto !important}
+/* ช่องค้นหา แถบสาขา รายการ ปุ่มแบ่งกลุ่ม */
+html.prem .list{background:rgba(255,255,255,.74) !important;border:1px solid rgba(255,255,255,.95) !important;border-radius:20px !important;box-shadow:0 10px 26px rgba(47,84,128,.08) !important;overflow:hidden}
+html.prem .brbar{background:rgba(255,255,255,.7) !important;border:1px solid rgba(255,255,255,.95) !important;border-radius:16px !important;box-shadow:0 6px 16px rgba(47,84,128,.06)}
+html.prem input.search,html.prem .rxs input{background:rgba(255,255,255,.8) !important;border:1px solid rgba(255,255,255,.95) !important;border-radius:16px !important;box-shadow:0 6px 16px rgba(47,84,128,.06)}
+html.prem .seg button{background:rgba(255,255,255,.75) !important;border:1px solid rgba(255,255,255,.95) !important;border-radius:16px !important;box-shadow:0 6px 14px rgba(47,84,128,.07)}
+html.prem .seg button.on{background:linear-gradient(120deg,var(--s1),var(--s2)) !important;color:#fff !important;box-shadow:0 8px 18px var(--ss) !important}
+html.prem .seg button.on *{color:#fff !important}
+/* ไอคอนวงกลมประจำระบบหน้าชื่อหน้า */
+.uwcic{width:42px;height:42px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:21px;flex:none;background:var(--sb);border:1px solid var(--sl);box-shadow:0 6px 14px var(--ss);margin-right:2px}
