@@ -157,6 +157,18 @@ body{background:radial-gradient(120% 50% at 0% 0%,rgba(138,98,150,.16),transpare
 .prem .vsw{margin:0 14px 12px}.prem .vsw button{border-radius:20px;background:rgba(255,255,255,.6);border-color:rgba(255,255,255,.95)}.prem .vsw button.on{background:var(--pri)}
 .prem .srch{margin:0 14px 12px}.prem .srch input{border:1px solid rgba(47,84,128,.18);border-radius:18px;background:rgba(255,255,255,.75)}
 .prem .allb{margin:0 14px 12px;border:1px solid rgba(255,255,255,.95);border-radius:20px;background:rgba(255,255,255,.66);box-shadow:0 10px 24px rgba(47,84,128,.07)}
+
+/* 19/12/69 (Note: หน้าย่อยในหน้าแรก "หน้าแรกมุมซ้ายหาย + ไม่เข้ากับธีม"): หัวกระจกฝ้า + ปุ่ม ‹ หน้าแรก แบบเดียวกับหน้าระบบอื่น */
+.psub header.ph,.psub .bh{background:rgba(255,255,255,.72);color:var(--ink);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-bottom:1px solid rgba(255,255,255,.95);box-shadow:0 8px 24px rgba(47,84,128,.08);flex-wrap:wrap;padding:12px 16px 12px}
+.psub header.ph h1,.psub .bh h1{color:var(--ink)}.psub header.ph .sub,.psub .bh .sub{color:var(--mut);opacity:1}
+.psub .hrow{flex:0 0 100%;width:100%}
+.hmp{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:600;color:#2f5480;background:rgba(255,255,255,.85);border:1px solid rgba(47,84,128,.18);border-radius:20px;padding:5px 13px 5px 9px;box-shadow:0 4px 12px rgba(47,84,128,.10);text-decoration:none;margin:0 0 6px}
+.hmp i{font-style:normal;font-size:17px;line-height:1}
+.psub header.ph .bk{color:#2f5480}.psub .bh .bk{background:linear-gradient(120deg,#8a6296,#6575b0);color:#fff}
+.psub .bh .me2,.psub header.ph .me2{background:linear-gradient(120deg,#8a6296,#6575b0);color:#fff}
+.psub .apr,.psub .chips a{background:rgba(255,255,255,.78);border:1px solid rgba(255,255,255,.95);box-shadow:0 6px 16px rgba(47,84,128,.07)}
+.psub .aseg button{background:rgba(255,255,255,.78);border-color:rgba(255,255,255,.95)}.psub .aseg button.on{background:linear-gradient(120deg,#2f5480,#6575b0);border-color:transparent;color:#fff}
+.psub .srch input{border:1px solid rgba(47,84,128,.25);background:rgba(255,255,255,.85)}
 </style>
 <script>window.LIFFP = new Promise(function(ok, no){ window.__lok = ok; window.__lno = no; });</script>
 <script src="https://static.line-scdn.net/liff/edge/2/sdk.js" async onload="__lok()" onerror="__lno(new Error('โหลดระบบ LINE ไม่สำเร็จ'))"></script>
@@ -406,6 +418,16 @@ function pickBr(){
 /* ---------- แฟ้มรายคน (16/12/2569) ----------
    เข้าจากช่องค้นหาบนหน้าแรก หรือแตะชื่อในแถว "ต้องทำวันนี้" · ข้อมูลชุดเดียวกับใบสรุปไปพบแพทย์ (ระบบยา action doctor op sum:
    ประวัติ สัญญาณชีพ ยา ADL นัดหมาย) + หัตถการ (patient) · หน้านี้ดูอย่างเดียว การบันทึกยังทำในหน้าระบบนั้น */
+var HOMEP = '<div class="hrow"><a class="hmp" href="/app/" onclick="goHome();return false"><i>\u2039</i>หน้าแรก</a></div>';
+function goHome(){
+  if (typeof BILL !== 'undefined' && BILL.dirty && !confirm('ยังไม่ได้บันทึกที่แก้ ออกจากหน้านี้เลยไหม')) return;
+  PCUR = null; PALL = false; PSET = false; if (typeof CAREV !== 'undefined') CAREV = '';
+  if (typeof BILL !== 'undefined') { BILL.on = false; BILL.id = ''; BILL.ed = null; BILL.dirty = false; }
+  if (typeof FIN !== 'undefined') FIN.on = false;
+  try{ history.replaceState(null, '', location.pathname); }catch(e){}
+  window.scrollTo(0, 0);
+  if (TABS) { draw(); if (typeof refresh === 'function') refresh(); } else none();
+}
 var PCUR = null, PD = {}, PDAYS = 7;
 function nn(s){ return String(s || '').replace(/\s+/g, '').replace(/^(คุณ|นาย|นางสาว|นาง|น\.ส\.|ด\.ช\.|ด\.ญ\.)/, ''); }
 function brPats(){
@@ -443,7 +465,7 @@ function drawSet(){
   var t = TABS || {};
   function it(ic, nm, sm, href, k){ return '<a class="it" href="#" onclick="' + (href ? "fGo('" + k + "','" + href + "')" : k) + ';return false" style="text-decoration:none;color:inherit"><div class="tx">' + ic + ' ' + nm + '<small>' + sm + '</small></div><span class="chev">›</span></a>'; }
   function box(title, rows){ rows = rows.filter(Boolean); return rows.length ? '<div class="card"><div class="ct">' + title + '</div>' + rows.join('') + '</div>' : ''; }
-  $('root').innerHTML = '<div class="wrap"><header class="ph"><button class="bk" onclick="closeSet()" aria-label="กลับ">‹</button><div style="flex:1;min-width:0"><h1>⚙️ ตั้งค่า</h1><div class="sub">รวมทุกระบบ · ผู้บริหาร</div></div></header><div style="height:10px"></div>'
+  $('root').innerHTML = '<div class="wrap psub"><header class="ph">' + HOMEP + '<div style="flex:1;min-width:0"><h1>⚙️ ตั้งค่า</h1><div class="sub">รวมทุกระบบ · ผู้บริหาร</div></div></header><div style="height:10px"></div>'
     + box('ทั่วไป', [it('📍', 'สาขาที่ใช้', 'ตอนนี้: ' + esc(BRS[BR].th) + ' · ใช้ร่วมทุกหน้า', '', 'pickBr()')])
     + box('ผู้ใช้และสิทธิ์ <small>อนุมัติบัญชี LINE · กำหนดบทบาท</small>', [
         t.supply ? it('📦', 'ผู้ใช้ระบบเบิกของ', 'CS / แอดมิน · ดูราคา', '/app/supply/?go=users', 'supply') : '',
@@ -484,7 +506,7 @@ function drawAll(){
   ps.forEach(function(p){ zs[zoneOf(p)] = 1; });
   var seg = [['all', 'ทั้งหมด'], ['iss', 'มีเรื่อง ' + nIss]].concat(Object.keys(zs).sort(function(a, b){ return a.localeCompare(b, 'th', {numeric: true}); }).map(function(z){ return ['z:' + z, z]; }));
   var fo = document.activeElement && document.activeElement.id === 'aq';
-  $('root').innerHTML = '<div class="wrap"><header class="ph"><button class="bk" onclick="closeAll()" aria-label="กลับ">‹</button><div style="flex:1;min-width:0"><h1>รายชื่อทุกคน</h1><div class="sub">' + esc(BRS[BR].th) + ' · ' + ps.length + ' คน</div></div></header>'
+  $('root').innerHTML = '<div class="wrap psub"><header class="ph">' + HOMEP + '<div style="flex:1;min-width:0"><h1>รายชื่อทุกคน</h1><div class="sub">' + esc(BRS[BR].th) + ' · ' + ps.length + ' คน</div></div></header>'
     + '<div class="srch" style="margin-top:12px"><input id="aq" type="search" placeholder="🔎 ค้นชื่อหรือเลขห้อง" value="' + esc(PALLQ) + '" oninput="allQ(this.value)" autocomplete="off"></div>'
     + '<div class="aseg">' + seg.map(function(x){ return '<button class="' + (PALLF === x[0] ? 'on' : '') + '" onclick="allF(\'' + esc(x[0]) + '\')">' + esc(x[1]) + '</button>'; }).join('') + '</div>'
     + '<div id="al" style="padding:0 12px">' + allList() + '</div><p class="pm" style="text-align:center;margin:14px 0 30px">แตะชื่อเพื่อเปิดแฟ้มรายคน</p></div>';
@@ -536,7 +558,7 @@ function lastOf(rows, k){ for (var i = rows.length - 1; i >= 0; i--) if (rows[i]
 function drawP(){
   var p = PCUR, o = PD[pKey(p)] || {}, S = o.sum, b = BRS[BR], t = TABS || {};
   var pr = (S && S.person) || {}, room = (S && S.resident && S.resident.room) || pr.room || p.room || '';
-  var h = '<div class="wrap"><header class="ph"><button class="bk" onclick="closeP()" aria-label="กลับ">‹</button><div style="flex:1;min-width:0"><h1>' + esc(p.app) + '</h1><div class="sub">ห้อง ' + esc(room || '-') + ' · ' + esc(b.th) + (pr.age && pr.age !== '0' ? ' · ' + esc(pr.age) + ' ปี' : '') + (p.zone ? ' · Zone ' + esc(p.zone) : '') + '</div></div>'
+  var h = '<div class="wrap psub"><header class="ph">' + HOMEP + '<button class="bk" onclick="closeP()" aria-label="กลับ">‹</button><div style="flex:1;min-width:0"><h1>' + esc(p.app) + '</h1><div class="sub">ห้อง ' + esc(room || '-') + ' · ' + esc(b.th) + (pr.age && pr.age !== '0' ? ' · ' + esc(pr.age) + ' ปี' : '') + (p.zone ? ' · Zone ' + esc(p.zone) : '') + '</div></div>'
     + (t.med ? '<a class="me2" href="/app/med/?go=sum&b=' + b.med + '&n=' + encodeURIComponent(p.app) + '">📄 ใบสรุป</a>' : '') + '</header>'
     + '<div class="chips">' + [['pv','ภาพรวม'],['pvit','สัญญาณชีพ']].concat(careOn() ? [['pdaily','ประจำวัน'],['pgraph','กราฟ']] : []).concat([['pmed','ยา'],['pproc','หัตถการ'],['pappt','นัดแพทย์'],['padl','ADL']]).map(function(c){ return '<a href="#' + c[0] + '" onclick="document.getElementById(\'' + c[0] + '\').scrollIntoView({behavior:\'smooth\'});return false">' + c[1] + '</a>'; }).join('') + '</div>';
   // ต้องทำสำหรับคนนี้ = รายการในแถวหน้าแรกที่เป็นชื่อนี้
@@ -636,7 +658,7 @@ function careCard(){
   return h + '</div>';
 }
 function careHead(title, sub){
-  return '<div class="wrap"><header class="ph"><button class="bk" onclick="closeCare()" aria-label="กลับ">‹</button><div style="flex:1;min-width:0"><h1>' + title + '</h1><div class="sub">' + esc(BRS[BR].th) + (sub ? ' · ' + sub : '') + '</div></div>'
+  return '<div class="wrap psub"><header class="ph">' + HOMEP + '<div style="flex:1;min-width:0"><h1>' + title + '</h1><div class="sub">' + esc(BRS[BR].th) + (sub ? ' · ' + sub : '') + '</div></div>'
     + '<a class="me2" href="#" onclick="careLoad(\'btn\');return false">↻</a></header>';
 }
 function drawCare(){
@@ -922,7 +944,7 @@ function bFiltered(){
 function billDraw(){
   if (!BILL.on) return;
   if (BILL.id && BILL.ed) return billDetail();
-  var L = BILL.list, h = '<div class="wrap"><div class="bh"><div class="tt"><button class="bk" onclick="closeBill()">‹</button><h1>🧾 ร่างบิล</h1></div>';
+  var L = BILL.list, h = '<div class="wrap psub"><div class="bh">' + HOMEP + '<div class="tt"><button class="bk" onclick="closeBill()">‹</button><h1>🧾 ร่างบิล</h1></div>';
   if (BILL.who && BILL.who !== 'approved') {
     $('root').innerHTML = h + '</div><div class="card" style="margin-top:12px;padding:16px"><b>ยังไม่มีสิทธิ์ตรวจร่างบิล</b><p style="color:var(--mut);font-size:14px">ส่งคำขอให้แล้ว (' + esc(nm()) + ') รอ Note อนุมัติ แล้วเปิดหน้านี้ใหม่</p></div></div>';
     return;
@@ -966,7 +988,7 @@ function bAcctFor(p){
 function billDetail(){
   var d = BILL.ed, lock = d.status === 'issued';
   var ro = lock ? ' readonly' : '';
-  var h = '<div class="wrap"><div class="bh"><div class="tt"><button class="bk" onclick="closeBill()">‹</button><h1>' + esc(d.room) + ' · ' + esc(d.name) + '</h1></div>'
+  var h = '<div class="wrap psub"><div class="bh">' + HOMEP + '<div class="tt"><button class="bk" onclick="closeBill()">‹</button><h1>' + esc(d.room) + ' · ' + esc(d.name) + '</h1></div>'
     + '<div class="sub">' + esc(bBrN(bBr(d))) + ' · <span class="tg ' + esc(d.status) + '" style="margin:0">' + esc(BST[d.status] || d.status) + '</span>' + (BILL.dirty ? ' · ✏️ ยังไม่บันทึก' : '') + '</div></div>';
   h += '<div class="card" style="margin-top:10px"><div class="meta">รอบใหม่เริ่ม ' + thd(d.start) + ' · ควรออกบิลภายใน ' + thd(d.issueBy) + '<br>บิลรอบก่อน ' + esc(d.prevNo || '-')
     + (d.path ? ' · <a href="https://apartmentery.com/user/branch/' + (BBID[bBr(d)] || '4095') + '/' + esc(d.path) + '" target="_blank" rel="noopener">เปิดใน apartmentery</a>' : '')
@@ -1215,7 +1237,7 @@ function fUnpaidByMonth(d){
 }
 function finDraw(){
   if (!FIN.on) return;
-  var d = FIN.d, h = '<div class="wrap"><div class="bh"><div class="tt"><button class="bk" onclick="closeFin()">‹</button><h1>💰 การเงินทุกสาขา</h1></div>'
+  var d = FIN.d, h = '<div class="wrap psub"><div class="bh">' + HOMEP + '<div class="tt"><h1>💰 การเงินทุกสาขา</h1></div>'
     + '<div class="sub">ข้อมูลจาก apartmentery' + (d ? ' · อัปเดต ' + esc(thd(d.at.slice(0, 10))) + ' ' + esc(d.at.slice(11)) + ' น.' : '') + (FIN.loading ? ' · กำลังโหลด…' : '') + (d && FIN.msg ? ' · <b style="color:#ffd6d6">' + esc(FIN.msg) + '</b>' : '') + '</div></div>';
   if (!d) { $('root').innerHTML = h + (FIN.sl ? fsCard() : '') + '<div class="card" style="margin-top:12px;padding:16px;text-align:center;color:var(--mut)">' + esc(FIN.msg || 'กำลังโหลด…') + '</div></div>'; return; }
   var P = {sum: '', slip: fsCard(), owe: '', room: ''}, TB = FIN.tab || 'sum';
