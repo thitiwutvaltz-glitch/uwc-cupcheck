@@ -57,3 +57,13 @@ html.prem header h1:after{margin-left:42px}
 /* แถวตัวเลขสรุป: การ์ดไล่สีประจำระบบ ตัวเลขบนพื้นขาว (สีสถานะเดิมยังอยู่) */
 html.prem .stats{background:radial-gradient(80% 120% at 100% 0%,rgba(255,255,255,.28),transparent 55%),linear-gradient(125deg,var(--s1),var(--s2));border-radius:22px;padding:10px;box-shadow:0 14px 30px var(--ss)}
 html.prem .stats .stat{background:rgba(255,255,255,.96) !important;border:0 !important;border-radius:15px !important;box-shadow:0 6px 14px rgba(20,30,60,.12) !important}
+/* 19/12 รอบ 2 (Note): ปุ่ม ‹ หน้าแรก อยู่ในหัวทุกหน้าย่อย · ลิงก์ขีดเส้นใต้เป็นปุ่มเม็ดยาสีอ่อน · หัวที่มีอีโมจิอยู่แล้วไม่ใส่ไอคอนซ้ำ · ป้ายลิงก์ทดสอบย้ายขึ้นมุมขวาบน */
+html.prem header{flex-wrap:wrap}
+html.prem header .uwchrow{flex:0 0 100%;width:100%;order:-1;margin:0 0 2px}
+html.prem header .uwchrow .uwchome{margin:0 0 4px}
+html.prem header.uwchd~* .uwcsys-slot,html.prem body:has(header.uwchd) .uwcsys-slot{display:none !important}
+html.prem header.noic h1:before{display:none !important}
+html.prem header.noic h1:after{margin-left:0}
+html.prem .lnk{text-decoration:none !important;display:inline-flex;align-items:center;gap:4px;background:var(--sb) !important;border:1px solid var(--sl) !important;color:var(--s1) !important;border-radius:999px !important;padding:6px 14px !important;margin:4px 6px 0 0;font-weight:600}
+html.prem div[style*="F59E0B"][style*="position:fixed"]{bottom:auto !important;top:calc(4px + env(safe-area-inset-top));left:auto !important;right:6px;opacity:.7 !important}
+html.prem .tabbar button.on b,html.prem .bottom button.on b{box-shadow:inset 0 0 0 1.5px var(--sl) !important}
