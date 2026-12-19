@@ -23,12 +23,11 @@ header.hm{background:linear-gradient(120deg,#8a6296,#6575b0 55%,#7fb6e3);padding
 header.hm .lg{display:flex;align-items:center;gap:10px}header.hm .lgi{background:#fff;border-radius:14px;padding:5px;display:inline-flex;box-shadow:0 4px 14px rgba(0,0,0,.18);flex:none}
 .card.ft{margin-top:-34px;position:relative;border-radius:22px;box-shadow:0 10px 30px rgba(31,42,68,.10);padding:14px 10px}
 .ft .fth b{background:none;color:var(--ink);padding:0 4px;font-size:15.5px}.ft .fts{color:#8a93a8;letter-spacing:.3px;margin:8px 4px 4px}
-.ft .ftg{gap:2px 4px}
-.ft .fti{border:0;background:none;min-height:0;padding:4px 0 6px;font-size:11.5px;color:#2a3550}.ft .fti:active{background:#f1f3f8}
-.ft .fti .ic{width:50px;height:50px;border-radius:16px;display:flex;align-items:center;justify-content:center;margin-bottom:6px;box-shadow:0 6px 14px var(--sh),inset 0 1px 0 rgba(255,255,255,.45)}
-.ft .fti .ic svg{width:24px;height:24px;stroke:#fff;margin:0;stroke-width:2}
-.ft .fti.alt{border:0;background:none}.ft .fti.alt .ic{outline:2px dashed #e0a030;outline-offset:2px}
-.ft .fti .bg{top:0;right:calc(50% - 34px);background:#e0475a;border:2px solid #fff;min-width:20px;line-height:15px}
+.ft .ftg{gap:7px}.ft .fti{min-height:72px;padding:6px 3px;font-size:11.5px;color:#2a3550;border-radius:14px;background:var(--tb);border:1px solid var(--tl);backdrop-filter:blur(6px)}.ft .fti:active{filter:brightness(.96)}
+.ft .fti .ic{display:flex;align-items:center;justify-content:center;margin-bottom:5px}
+.ft .fti .ic svg{width:25px;height:25px;stroke:var(--ti);margin:0;stroke-width:1.9}
+.ft .fti.alt{border:1.5px dashed #e0a030}
+.ft .fti .bg{top:3px;right:4px;background:#e0475a;border:2px solid #fff;min-width:20px;line-height:14px}
 .ft{padding:8px 12px 12px}.card.ft{margin-top:10px}.fth{display:flex;justify-content:space-between;align-items:center;padding:2px 0 8px}.fth b{background:var(--pri);color:#fff;border-radius:9px;padding:3px 12px;font-size:14.5px}.fth span{font-size:13px;color:var(--mut)}.fth span em{font-style:normal;font-weight:800;color:var(--pri);font-size:18px}
 .fts{font-size:12.5px;color:var(--mut);font-weight:600;margin:6px 2px}
 .ftg{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
@@ -289,7 +288,7 @@ var FI = {
   pay:'<path d="M12 2v20M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>'
 };
 /* สีไล่ของไอคอน (จากโลโก้): pu ม่วง · in คราม · sk ฟ้า · go เหลืองทอง · co ส้ม · nv น้ำเงิน · te เขียวฟ้า */
-var FC = {pu:['#a77bb8','#7a4f8c','rgba(122,79,140,.35)'], in:['#8796d6','#4f5fa3','rgba(79,95,163,.35)'], sk:['#9fd0f2','#4b93cf','rgba(75,147,207,.35)'], go:['#f3d77a','#d2a53a','rgba(210,165,58,.40)'], co:['#f0a283','#c9684a','rgba(201,104,74,.35)'], nv:['#5a7fae','#2f5480','rgba(47,84,128,.35)'], te:['#7fd3c6','#2f9d8f','rgba(47,157,143,.35)']};
+var FC = {pu:['rgba(138,98,150,.10)','rgba(138,98,150,.30)','#7a4f8c'], in:['rgba(101,117,176,.11)','rgba(101,117,176,.32)','#4f5fa3'], sk:['rgba(158,198,233,.20)','rgba(110,165,215,.45)','#3f86c4'], go:['rgba(232,200,97,.17)','rgba(214,174,64,.45)','#b8902a'], co:['rgba(210,122,92,.10)','rgba(210,122,92,.32)','#c0613f'], nv:['rgba(47,84,128,.08)','rgba(47,84,128,.25)','#2f5480'], te:['rgba(47,157,143,.09)','rgba(47,157,143,.30)','#2a8a7d']};
 var FCL = {'ยา':'pu','นัดพบแพทย์':'sk','แบบประเมิน':'in','สัญญาณชีพ':'co','หัตถการ':'nv','กายภาพ':'sk','อาหาร':'go','แฟ้มรายคน':'te','ส่งเวร':'pu','งานในเวร':'in','ยังไม่ได้บันทึก':'co',
   'เบิกของ':'in','ค่าใช้จ่ายคนไข้':'co','ตารางเวร':'sk','สมัครงาน':'pu','การเงินทุกสาขา':'go','ตรวจร่างบิล':'te','ประวัติการแก้ไข':'in','เงินเดือน':'go','ตั้งค่า':'nv',
   'บันทึกวันนี้':'sk','ตรวจสอบ':'te','กิจกรรมกลุ่ม':'pu','ตารางกายภาพ':'in','สรุปกายภาพ':'go','รายงานส่งแพทย์':'co','วันหยุด':'sk','รายชื่อนักกายภาพ':'te','คอร์สใกล้หมด':'co','ผู้ใช้ระบบ':'nv','วิธีใช้':'in'};
@@ -336,7 +335,7 @@ function featHtml(t, W){
   }
   var n = care.length + mgr.length; if (!n) return '';
   function tile(x){ var c = FC[FCL[x[0].replace(/<br>/g, '')] || FCK[x[1]] || 'nv'];
-    return '<a class="fti' + (x[4] ? ' alt' : '') + '" href="#" onclick="' + x[2] + ';return false">' + (x[3] ? '<span class="bg">' + x[3] + '</span>' : '') + '<span class="ic" style="background:linear-gradient(145deg,' + c[0] + ',' + c[1] + ');--sh:' + c[2] + '"><svg viewBox="0 0 24 24">' + FI[x[1]] + '</svg></span>' + x[0] + '</a>'; }
+    return '<a class="fti' + (x[4] ? ' alt' : '') + '" href="#" style="--tb:' + c[0] + ';--tl:' + c[1] + ';--ti:' + c[2] + '" onclick="' + x[2] + ';return false">' + (x[3] ? '<span class="bg">' + x[3] + '</span>' : '') + '<span class="ic"><svg viewBox="0 0 24 24">' + FI[x[1]] + '</svg></span>' + x[0] + '</a>'; }
   function grp(title, a){ return a.length ? '<div class="fts">' + title + '</div><div class="ftg">' + a.map(tile).join('') + '</div>' : ''; }
   return '<div class="card ft"><div class="fth"><b>ฟีเจอร์หลัก</b><span>ใช้ได้ <em>' + n + '</em> ระบบ</span></div>'
     + (care.length && mgr.length ? grp('ดูแลผู้สูงอายุ', care) + grp('บริหารศูนย์', mgr) : '<div class="ftg">' + care.concat(mgr).map(tile).join('') + '</div>') + '</div>';
