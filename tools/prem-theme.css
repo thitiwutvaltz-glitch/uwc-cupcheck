@@ -20,7 +20,7 @@ html.prem header .chip,html.prem header .who,html.prem header .role,html.prem he
 /* ปุ่มกลับหน้าแรก (แทนแถบปุ่มระบบ) */
 .uwchome{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:600;color:var(--s1,#2f5480) !important;background:rgba(255,255,255,.8);border:1px solid rgba(255,255,255,.95);border-radius:20px;padding:5px 13px 5px 9px;box-shadow:0 4px 12px rgba(47,84,128,.10);text-decoration:none;margin:0 0 8px}
 .uwchome i{font-style:normal;font-size:17px;line-height:1}
-html.prem .uwcbar{background:transparent !important;padding:8px 14px 0 !important}
+html.prem .uwcbar,html.prem .sysbar,html.prem .uwcfeed{background:transparent !important;padding:8px 14px 0 !important}
 /* การ์ดกระจก */
 html.prem .card{background:rgba(255,255,255,.74) !important;border:1px solid rgba(255,255,255,.95) !important;border-radius:20px !important;box-shadow:0 10px 26px rgba(47,84,128,.08) !important}
 /* ปุ่มหลัก: สีทึบไล่สีประจำระบบ ตัวขาว */
@@ -38,10 +38,19 @@ html.prem input.search,html.prem .rxs input{background:rgba(255,255,255,.8) !imp
 html.prem .seg button{background:rgba(255,255,255,.75) !important;border:1px solid rgba(255,255,255,.95) !important;border-radius:16px !important;box-shadow:0 6px 14px rgba(47,84,128,.07)}
 html.prem .seg button.on{background:linear-gradient(120deg,var(--s1),var(--s2)) !important;color:#fff !important;box-shadow:0 8px 18px var(--ss) !important}
 html.prem .seg button.on *{color:#fff !important}
-/* ไอคอนวงกลมประจำระบบหน้าชื่อหน้า */
-.uwcic{width:42px;height:42px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:21px;flex:none;background:var(--sb);border:1px solid var(--sl);box-shadow:0 6px 14px var(--ss);margin-right:2px}
 /* ตารางเวร: แถบหัวไล่สี (ตัวขาว) */
 html.prem{--brand:var(--s1)}
 html.prem .liffbar,html.prem[data-sys=roster] .tabs{background:linear-gradient(120deg,var(--s1),var(--s2)) !important}
 html.prem .seg button[aria-pressed=true]{background:linear-gradient(120deg,var(--s1),var(--s2)) !important;color:#fff !important}
 html.prem[data-sys=roster] .seg{border:0 !important;gap:6px;overflow:visible !important}
+/* สมัครงาน: แถบบนเป็นกระจก */
+html.prem[data-sys=hr] .top{background:rgba(247,248,252,.78) !important;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-bottom:1px solid rgba(255,255,255,.9);box-shadow:0 6px 18px rgba(47,84,128,.06)}
+html.prem[data-sys=hr] .top h1{color:#1f2a44 !important;font-weight:600}
+html.prem[data-sys=hr] .top *{color:inherit}
+/* ไอคอนวงกลมสีประจำระบบหน้าชื่อหน้า */
+html.prem header h1:before{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;font-size:17px;vertical-align:middle;margin:-4px 8px 0 0;background:var(--sb);border:1px solid var(--sl);box-shadow:0 4px 12px var(--ss)}
+html.prem[data-sys=med] header h1:before{content:"💊"}
+html.prem[data-sys=proc] header h1:before{content:"🩺"}
+html.prem[data-sys=physio] header h1:before{content:"🦵"}
+html.prem[data-sys=supply] header h1:before{content:"📦"}
+html.prem header h1:after{margin-left:42px}
