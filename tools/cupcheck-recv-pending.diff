@@ -1,0 +1,59 @@
+--- Code.orig.gs	2026-12-19 06:25:24.590326266 +0000
++++ Code.gs	2026-12-19 06:32:46.022407659 +0000
+@@ -401,19 +401,52 @@
+   var res = tableC_('Residents').rows.filter(function(r){ return r.ResidentID===req.residentId; })[0];
+   if (!res || res.Branch!==BRANCH) throw new Error('ไม่พบคนไข้ในสาขานี้');
+   var stock = rxStock_(), R = [['Morning','เช้า'],['Noon','กลางวัน'],['Evening','เย็น'],['Bedtime','ก่อนนอน']], todayY = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
+-  var meds = tableC_('Medications').rows.filter(function(m){ return m.ResidentID===req.residentId && String(m.Active).toUpperCase()==='TRUE'; }).map(function(m){
+-    var st = stock[m.MedID] || {};
++  var act = tableC_('Medications').rows.filter(function(m){ return m.ResidentID===req.residentId && String(m.Active).toUpperCase()==='TRUE'; }), pend = rxPending_(req.residentId, act, stock);
++  var meds = act.map(function(m){
++    var st = stock[m.MedID] || {}, pa = pend.add[m.MedID] || 0;
+     var dose = R.filter(function(x){ return Number(m[x[0]])>0; }).map(function(x){ return x[1]+' '+Number(m[x[0]]); }).join(' · ');
+     return {id:m.MedID, raw:{n:String(m.DrugName||''), s:String(m.Strength||''), f:String(m.Frequency||''), q:Number(m.DoseQty)||0, ft:String(m.FreqTime||''), ins:String(m.Instruction||''), code:String(m.DrugCode||''), dw:rxDaysList_(m.DaysOfWeek), mi:Number(m.MinIntervalHours)||0, mx:Number(m.MaxPerDay)||0}, name:String(m.DrugName||'')+(m.Strength?' '+m.Strength:''), unit:m.Unit||'เม็ด', type:m.Type||'', storage:m.Storage||'',
+-      dose: (dose || (m.Frequency ? (Number(m.DoseQty)||1)+' '+String(m.Unit||'')+' · '+String(m.Frequency) : '') || (m.Type==='PRN' ? 'PRN (เมื่อมีอาการ)' : String(m.Instruction||''))) + rxSchedTxt_(m), bal: st.Balance===''||st.Balance===undefined ? null : Number(st.Balance),
+-      daily: Number(st.DailyDose)||0, days: st.DaysLeft===''||st.DaysLeft===undefined ? null : Number(st.DaysLeft), low: !!rxLow_(st), status: st.Status||'', start: (function(y){ return y > todayY ? y : ''; })(rxYmd_(m.StartDate))};
++      dose: (dose || (m.Frequency ? (Number(m.DoseQty)||1)+' '+String(m.Unit||'')+' · '+String(m.Frequency) : '') || (m.Type==='PRN' ? 'PRN (เมื่อมีอาการ)' : String(m.Instruction||''))) + rxSchedTxt_(m), bal: st.Balance===''||st.Balance===undefined ? (pa ? pa : null) : Number(st.Balance) + pa,
++      daily: Number(st.DailyDose)||0, days: st.DaysLeft===''||st.DaysLeft===undefined ? null : Number(st.DaysLeft), low: !!rxLow_(st), status: st.Status||'', start: (function(y){ return y > todayY ? y : ''; })(rxYmd_(m.StartDate)),
++      pend: pa, last: pend.last[m.MedID] || null};
+   });
++  meds.forEach(function(x){ if (!x.pend || x.bal===null) return;   // ยอดเปลี่ยนเพราะรับยาที่ยังไม่เข้ารอบคำนวณ → คิดวันคงเหลือ/ใกล้หมดใหม่
++    if (x.daily > 0) x.days = Math.max(0, Math.floor(x.bal / x.daily));
++    if (x.low && x.bal > 0 && x.days !== null && x.days > (pend.alert[x.id] || 7)){ x.low = false; x.status = 'ปกติ'; } });
+   meds.sort(function(a,b){ return (b.low-a.low) || String(a.name).localeCompare(String(b.name)); });
+   var out = {ok:true, resident:{id:res.ResidentID, name:res.Name, room:String(res.Room||'')}, meds:meds};
+   if (req.withRecent){ var rr = rxRecent_(req); out.recent = rr.items; out.newMeds = rr.newMeds; out.stopped = rr.stopped; }
+   return out;
+ }
+ 
++/* 19/12/69 รับยาแล้วยอดไม่ขึ้น: calc_Stock คำนวณใหม่ทุก ~15 นาที (ช้ากว่านั้นถ้าชีตยุ่ง) พยาบาลเลยกดรับซ้ำ (R0038 Neumantine ซ้ำ 6 ครั้ง)
++   → บวกยอด "รับเข้า" ที่บันทึกหลังรอบคำนวณล่าสุด (UpdatedAt ของแถวนั้น) และหักรายการที่ถูกยกเลิกหลังรอบนั้น
++   ยาที่รวมยอด (StockPool 🔗) ได้ยอดรับของทั้งกลุ่ม · last = รับล่าสุดภายใน 12 ชม. ให้หน้าเว็บเตือนก่อนรับซ้ำ */
++function rxTs_(v){
++  if (v instanceof Date) return v.getTime(); var s = String(v||'').trim(), m; if (!s) return NaN;
++  if (/T\d{2}:\d{2}(:\d{2}(\.\d+)?)?([zZ]|[+-]\d{2}:?\d{2})$/.test(s)) return new Date(s).getTime();   // วันที่จากแคช tableC_ (JSON) = ISO มีโซนเวลาแล้ว
++  var z = function(n){ return ('0' + n).slice(-2); };
++  if ((m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})[ T](\d{1,2}):(\d{2})(?::(\d{2}))?/))) return new Date(m[1]+'-'+z(m[2])+'-'+z(m[3])+'T'+z(m[4])+':'+m[5]+':'+(m[6]||'00')+'+07:00').getTime();
++  if ((m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})[ T](\d{1,2}):(\d{2})(?::(\d{2}))?/))) return new Date(m[3]+'-'+z(m[1])+'-'+z(m[2])+'T'+z(m[4])+':'+m[5]+':'+(m[6]||'00')+'+07:00').getTime();
++  return new Date(s).getTime();
++}
++function rxPending_(rid, meds, stock){
++  var own = {}, alert = {}; meds.forEach(function(m){ own[m.MedID] = 1; alert[m.MedID] = Number(m.AlertDays) || 7; });
++  var add = {}, last = {}, since = Date.now() - 12*3600000;
++  tableC_('Transactions').rows.forEach(function(t){
++    if (t.ResidentID!==rid || !own[t.MedID]) return; var isIn = t.Type==='รับเข้า', isCx = t.Type===RX_CANCEL_TYPE; if (!isIn && !isCx) return;
++    var ts = rxTs_(t.DateTime); if (isNaN(ts)) return;
++    var st = stock[t.MedID], up = st ? rxTs_(st.UpdatedAt) : 0, q = Number(t.Qty) || 0; if (isNaN(up)) return;
++    if (isIn){ if (ts > up) add[t.MedID] = (add[t.MedID]||0) + q;
++      if (ts >= since && (!last[t.MedID] || ts > last[t.MedID].ts)) last[t.MedID] = {ts:ts, at:Utilities.formatDate(new Date(ts), TZ, 'HH:mm'), qty:q, by:String(t.StaffName||'')}; }
++    else if (ts <= up){ var cm = String(t.Note||'').match(/ยกเลิกโดย .*? (\d{1,2}\/\d{1,2}\/\d{4} \d{1,2}:\d{2}(?::\d{2})?)/); if (cm && rxTs_(cm[1]) > up) add[t.MedID] = (add[t.MedID]||0) - q; }
++  });
++  var key = function(m){ return (String(m.DrugName||'') + '|' + String(m.Strength||'')).toLowerCase().replace(/\s+/g, ''); }, grp = {};
++  meds.forEach(function(m){ var st = stock[m.MedID]; if (st && /^🔗/.test(String(st.EventsSincePrep||''))) (grp[key(m)] = grp[key(m)] || []).push(m.MedID); });
++  Object.keys(grp).forEach(function(k){ var ids = grp[k], sum = 0; ids.forEach(function(i){ sum += add[i] || 0; }); ids.forEach(function(i){ add[i] = sum; }); });
++  return {add:add, last:last, alert:alert};
++}
++
+ function rxPhoto_(req){
+   if (!req.photo) throw new Error('ไม่มีรูป');
+   var first = req.kind === 'batch', id = rxId_();

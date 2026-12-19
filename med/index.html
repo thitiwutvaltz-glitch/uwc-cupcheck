@@ -456,7 +456,7 @@ function showGuide(){
     'กด 💊 ยาจากญาติ → ค้นชื่อหรือห้อง เลือกคนไข้ (ป้ายเหลือง = มียาใกล้หมด)',
     'ระบบถาม <b>วันนี้จะทำอะไร</b> เลือก 1 ใน 4 ปุ่ม: 📦 ญาตินำยามาเติม · ➕ ยาใหม่ · ✏️ หมอเปลี่ยนวิธีกิน/ขนาด · ↩️ แก้รายการที่บันทึกผิด',
     'ดูยาทั้งหมด + ยอดคงเหลือ กด <b>💊 ดูยาทั้งหมด</b> ล่างสุด'],
-    'ยอดคงเหลือในแอประบบยาอัปเดตภายใน 15 นาที') +
+    'ยอดคงเหลือในหน้านี้รวมยาที่รับแล้วทันที (ในแอประบบยา AppSheet อัปเดตภายใน 15 นาที) · ถ้ารับยาตัวเดิมซ้ำภายใน 12 ชม. ระบบจะถามก่อน') +
   g('📦','ญาตินำยามาเติม (ยาเดิม)','',[
     'ใส่จำนวน<b>เฉพาะยาที่ญาตินำมา</b> ตัวอื่นเว้นว่าง (ปุ่ม + − / +10 / +14 / +30)',
     'ใส่วันหมดอายุ (ถ้ามี)',
@@ -515,12 +515,12 @@ function renderRxList(){
 window.addEventListener('uwc-core', ()=>{ try{ if ($('rxrows')) rxRows(); if ($('nfrows')) nfRows(); }catch(e){} });
 function rxRows(){ const el = $('rxrows'); if (!el) return; el.innerHTML = rxFilter().map(rxRowHtml).join('') || '<p class="meta" style="text-align:center;padding:20px">ไม่พบคนไข้</p>'; }
 async function openRx(id, view){ const key = 'M:' + BRANCH + ':' + id, c = cGet(key);
-  const mk = d => ({rx:true, view:view||'menu', res:d.resident, meds:d.meds, qty:{}, exp:{}, dose:{}, photos:[], up:0, note:'', recent:d.recent||null, newMeds:d.newMeds||[], stopped:d.stopped||[]});
+  const mk = d => ({rx:true, view:view||'menu', res:d.resident, meds:rxObAdj(d.meds, id), qty:{}, exp:{}, dose:{}, photos:[], up:0, note:'', recent:d.recent||null, newMeds:d.newMeds||[], stopped:d.stopped||[]});
   if (c){ work = mk(c); lastErr=''; renderRx(); window.scrollTo(0,0); upd(true); } else loading();
   try{ const r = await api('rxMeds',{residentId:id, withRecent:true}); cSet(key, {resident:r.resident, meds:r.meds, recent:r.recent, newMeds:r.newMeds, stopped:r.stopped});
     if (!c){ work = mk(r); lastErr=''; renderRx(); window.scrollTo(0,0); }
     if (r.recent===undefined && work && work.res.id===id) rxLoadRecent();
-    else if (work && work.rx && work.res.id===id){ work.meds = r.meds; work.recent = r.recent||[]; work.newMeds = r.newMeds||[]; work.stopped = r.stopped||[]; if (!busy && (work.view!=='recv' || !Object.keys(work.qty).length)) renderRx(); }
+    else if (work && work.rx && work.res.id===id){ work.meds = rxObAdj(r.meds, id); work.recent = r.recent||[]; work.newMeds = r.newMeds||[]; work.stopped = r.stopped||[]; if (!busy && (work.view!=='recv' || !Object.keys(work.qty).length)) renderRx(); }
   }catch(e){ if (!c){ lastErr = e.message; renderRxList(); } }
   upd(false); }
 function rxSet(id, v){ v = Math.max(0, Math.min(5000, Math.round(Number(v)||0))); if (v) work.qty[id] = v; else delete work.qty[id]; renderRx(); }
@@ -530,8 +530,18 @@ function rxBalBox(m){
   if (m.bal===null) return `<div class="bal na"><b>–</b><small>ยังไม่มียอด</small></div>`;
   if (m.bal < 0) return `<div class="bal bad"><small>ยอดติดลบ</small><b>${fmt(m.bal)}</b><small>นับยืนยันในแอป</small></div>`;
   if (m.bal === 0) return `<div class="bal bad"><small>คงเหลือ</small><b>0</b><small>หมดแล้ว</small></div>`;
-  return `<div class="bal ${m.low?'warn':'ok'}"><small>คงเหลือ</small><b>${fmt(m.bal)}</b><small>${esc(m.unit)}${m.days!==null && m.daily>0?' · ~'+m.days+' วัน':''}</small></div>`;
+  return `<div class="bal ${m.low?'warn':'ok'}"><small>คงเหลือ</small><b>${fmt(m.bal)}</b><small>${esc(m.unit)}${m.days!==null && m.daily>0?' · ~'+m.days+' วัน':''}</small>${m.pend>0?`<small style="color:var(--ok);font-weight:600">รวมที่เพิ่งรับ +${fmt(m.pend)}</small>`:''}</div>`;
 }
+/* 19/12/69 รับยาแล้วยอดไม่ขึ้น → พยาบาลกดรับซ้ำ: ยอดจากระบบรวมที่รับหลังรอบคำนวณแล้ว (m.pend) + งานรับยาที่เครื่องนี้ยังส่งไม่ถึง (outbox) บวกให้ทันที */
+function rxObAdj(meds, rid){ const out = (meds||[]).map(m=>Object.assign({}, m)), by = {}; out.forEach(m=>{ by[m.id] = m; });
+  obPend().filter(x=>x.action==='rxSave' && x.data && x.data.residentId===rid).forEach(x=>{ (x.data.items||[]).forEach(i=>{ const m = by[i.medId]; if (!m) return; const q = Number(i.qty)||0;
+    const g = rxGroups(out).find(gg=>gg.lines.indexOf(m)>=0), pooled = g && rxPooled(g) ? g.lines : [m];
+    pooled.forEach(l=>{ l.bal = (l.bal===null ? 0 : l.bal) + q; l.pend = (l.pend||0) + q; if (l.daily > 0) l.days = Math.floor(l.bal/l.daily); });
+    m.last = {ts:x.at, at:new Date(x.at).toTimeString().slice(0,5), qty:q, by:'เครื่องนี้ (กำลังส่ง)'}; }); });
+  return out; }
+/* รับซ้ำ: ยาที่จะรับ มีรายการรับไปแล้วภายใน 12 ชม. */
+function rxDupList(items){ const w = work, nm = {}; w.meds.forEach(m=>{ nm[m.id] = m; }); const seen = {};
+  return items.map(i=>nm[i.medId]).filter(m=>m && m.last && !seen[rxKey(m)] && (seen[rxKey(m)] = 1)); }
 function rxMedHtml(m){ const w = work, q = w.qty[m.id]||0;
   const after = m.bal===null ? null : m.bal + q, days = after!==null && after>0 && m.daily>0 ? Math.floor(after/m.daily) : null;
   return `<div class="rxm ${q?'on':m.low?'low':''}"><div class="rxh"><div style="flex:1;min-width:0"><div class="nm">${esc(m.name)}</div><div class="mt">${m.start?`<span class="pill warn">เริ่มกิน ${esc(startShort(m.start))}</span> `:''}${esc(m.dose||'')}${m.storage==='หัวเตียง'?' · <b>หัวเตียง</b>':''}</div></div>${rxBalBox(m)}</div>
@@ -702,18 +712,22 @@ async function rxDoCancel(id){ const reason = ($('rxreason').value||'').trim(); 
   if (!reason){ er.textContent = 'กรุณาใส่เหตุผล'; er.style.display='block'; return; }
   try{ await api('rxCancel',{txnId:id, reason}); cDelRes(work.res.id); closeModal(); const t = work.recent.find(x=>x.id===id); if (t) t.cancelled = true; renderRx(); rxLoadRecent(); }
   catch(e){ er.textContent = e.message; er.style.display='block'; } }
-async function rxSave(){
+async function rxSave(force){
   /* 15/12/69 รูปส่งล่วงหน้าตั้งแต่ถ่ายแล้ว · กดบันทึกแล้วขึ้นผลทันที ส่งเข้าระบบเบื้องหลัง (กันบันทึกซ้ำด้วยการเช็ครายการรับล่าสุดก่อนส่งซ้ำ) */
   if (busy) return; const w = work;
   const items = rxItems(); if (!items.length){ lastErr = 'ยังไม่ได้ใส่จำนวนยาที่รับ'; renderRx(); return; }
   const photos = w.photos.map(p=>p.file).filter(Boolean); if (!photos.length || w.up > 0){ lastErr = w.up > 0 ? 'รอส่งรูปให้เสร็จก่อน' : 'ยังไม่ได้ถ่ายรูปยา'; renderRx(); return; }
   const nm = {}; w.meds.forEach(m=>{ nm[m.id] = m; });
+  const dup = force ? [] : rxDupList(items);
+  if (dup.length){ openModal(`<h3>⚠️ ยานี้รับไปแล้ววันนี้</h3>${dup.map(m=>`<div class="drug"><b>${esc(m.name)}</b><div class="meta">รับ ${fmt(m.last.qty)} ${esc(m.unit)} เมื่อ ${esc(m.last.at)} น.${m.last.by?' · '+esc(m.last.by):''} · ยอดตอนนี้ ${m.bal===null?'–':fmt(m.bal)}</div></div>`).join('')}<p style="margin:8px 0 0;line-height:1.5">ยอดคงเหลือ<b>รวมยาที่รับไปแล้ว</b> ถ้าญาตินำมาเพิ่มอีกชุดจริง กด "รับเพิ่มอีกชุด"</p><div class="acts"><button class="btn ghost" onclick="closeModal()">ไม่รับซ้ำ</button><button class="btn main" style="width:auto" onclick="closeModal();rxSave(true)">รับเพิ่มอีกชุด</button></div>`); return; }
   obAdd({action:'rxSave', kind:'rx', res:w.res.id, data:{residentId:w.res.id, items, photos, note:w.note}, label:`รับยา ${w.res.name} · ${items.length} รายการ`});
   lastErr = ''; cDelRes(w.res.id); const rr = RXR.find(x=>x.id===w.res.id); if (rr) rr.low = Math.max(0, rr.low - items.length);
   $('app').innerHTML = rxHead(esc(w.res.name), `ห้อง ${esc(w.res.room||'-')}`) +
     `<div class="sec"><div class="res ok"><div class="big">✅</div><h2>รับยาแล้ว ${items.length} รายการ</h2></div>` +
-    items.map(i=>{ const m = nm[i.medId] || {}; return `<div class="drug"><b>${esc((m.name||m.n||'')+(m.strength?' '+m.strength:''))}</b><div class="meta">รับ ${fmt(i.qty)}</div></div>`; }).join('') +
-    `<p class="meta">⏳ เครื่องกำลังส่งเข้าระบบเบื้องหลัง ไปรับยาคนถัดไปได้เลย · ยอดในแอประบบยาจะอัปเดตภายใน 15 นาที</p></div><div class="sec"><button class="btn main" onclick="goList()">รับยาคนไข้คนถัดไป</button><button class="btn ghost" style="width:100%;margin-top:8px" onclick="openRx('${esc(w.res.id)}')">กลับเมนูคนไข้นี้</button></div>`;
+    items.map(i=>{ const m = nm[i.medId] || {}, g = rxGroups(w.meds).find(x=>x.lines.indexOf(m)>=0), pl = g && rxPooled(g);   // ยอดรวม 🔗: ก่อน/หลัง ของทั้งกลุ่ม
+      const add = pl ? items.filter(j=>g.lines.some(l=>l.id===j.medId)).reduce((a,j)=>a+j.qty,0) : i.qty, ba = m.bal!==null && m.bal!==undefined ? ` · คงเหลือ${pl?'รวม':''} ${fmt(m.bal)} → <b>${fmt(m.bal + add)}</b>` : '';
+      return `<div class="drug"><b>${esc((m.name||m.n||'')+(m.strength?' '+m.strength:''))}</b><div class="meta">รับ ${fmt(i.qty)}${ba}</div></div>`; }).join('') +
+    `<p class="meta">⏳ เครื่องกำลังส่งเข้าระบบเบื้องหลัง ไปรับยาคนถัดไปได้เลย · ยอดคงเหลือในหน้านี้รวมยาที่รับแล้วทันที ไม่ต้องกดรับซ้ำ</p></div><div class="sec"><button class="btn main" onclick="goList()">รับยาคนไข้คนถัดไป</button><button class="btn ghost" style="width:100%;margin-top:8px" onclick="openRx('${esc(w.res.id)}')">กลับเมนูคนไข้นี้</button></div>`;
   window.scrollTo(0,0);
 }
 /* ---------- ➕ เพิ่มยาใหม่ (ยาที่ยังไม่มีในรายการ) + หยุดยาที่เพิ่มผิด ---------- */
