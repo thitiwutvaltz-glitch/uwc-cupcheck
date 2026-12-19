@@ -176,6 +176,7 @@ body.sum .view,body.sum .brush,body.sum #seg{display:none!important}
 .ptshare{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:20;display:flex;flex-direction:column;align-items:center;overflow:auto;padding:14px}
 .ptcard{background:#fff;border-radius:14px;width:100%;max-width:420px;padding:16px;font-size:14px}
 .ptsend{background:#fff;border-radius:14px;width:100%;max-width:420px;padding:12px 14px;margin-top:8px;font-size:13.5px}.ptsend button{width:100%;padding:11px;border-radius:10px;font-size:15px}.ptsend button:disabled{opacity:.5}.ptsend label{display:flex;gap:8px;align-items:flex-start;margin-top:10px;line-height:1.35}.ptsend input{width:20px;height:20px;flex:none}.ptsend .s{color:#5f716d;font-size:12px;margin-top:6px}
+.pcar td.nm{color:#64748b}
 .ptcard h2{margin:0;font-size:18px}.ptcard .s{color:#5f716d;font-size:12.5px;margin:2px 0 10px}
 .ptcard table{width:100%;border-collapse:collapse}.ptcard td{border-top:1px solid #e5ebe9;padding:7px 4px;vertical-align:top}
 .ptcard td:first-child{width:78px;font-weight:600}.ptcard .off{color:#94a3b8}
@@ -1018,6 +1019,8 @@ function ptWeekView(all){const wk=ptWeek(ptDate),td=ptToday(),ed=ME.ptEdit,W=all
 function ptMonthView(all){const ym=ptDate.slice(0,7),[y,mo]=ym.split("-").map(Number),nd=new Date(Date.UTC(y,mo,0)).getUTCDate(),td=ptToday(),ed=ME.ptEdit;
   const M=all.filter(x=>x.d.slice(0,7)===ym),ds=[];for(let i=1;i<=nd;i++)ds.push(ym+"-"+String(i).padStart(2,"0"));
   const pk={};M.filter(x=>x.s==="คิว"||x.s==="สำรอง").forEach(x=>{const k=uwcNm(x.n);if(!pk[k])pk[k]=x.n});
+  /* 19/12/2569 Note: หัวหน้าจัดตารางเดือนหน้าไม่ได้ เพราะเดือนที่ยังว่างไม่มีแถวคนไข้ให้แตะ → ดึงคนไข้ของเดือนก่อนมาเป็นแถวด้วย (สีจาง) */
+  const pv=ptPrevYm(ptDate),carry={};if(ed)all.filter(x=>x.d.slice(0,7)===pv&&(x.s==="คิว"||x.s==="สำรอง")).forEach(x=>{const k=uwcNm(x.n);if(!pk[k]){pk[k]=x.n;carry[k]=1}});
   const pats=Object.keys(pk).sort((a,b)=>pk[a].localeCompare(pk[b],"th"));
   const ref=td.slice(0,7)===ym?td:ds[nd-1],S=ptStdCnt(ref);
   let h='<div class="ptnav"><button id="ptMP">‹</button><b>'+TH[mo-1]+' '+(y+543)+'</b><button id="ptMN">›</button></div>';
@@ -1026,7 +1029,7 @@ function ptMonthView(all){const ym=ptDate.slice(0,7),[y,mo]=ym.split("-").map(Nu
   h+='<tr class="lvr"><td class="nm" style="background:#fdf2f2">🏖 ลา</td><td class="sm"></td><td class="sm"></td>'+ds.map(d=>'<td>'+lv.filter(x=>x.d===d).map(x=>'<div data-wi="'+x.id+'">'+esc(x.p)+'</div>').join("")+'</td>').join("")+'</tr>';
   const G=M.filter(x=>x.s==="กลุ่ม");if(G.length)h+='<tr><td class="nm">👥 กิจกรรมกลุ่ม</td><td class="sm"></td><td class="sm"></td>'+ds.map(d=>{const L=G.filter(x=>x.d===d);return '<td class="wc">'+(L.length?'<span class="wg">'+L.length+'</span>':'')+'</td>'}).join("")+'</tr>';
   pats.forEach(k=>{const n=pk[k],c=ptCourseOf(n),sc=S[k]||0,L=M.filter(x=>(x.s==="คิว"||x.s==="สำรอง")&&uwcNm(x.n)===k);
-    h+='<tr><td class="nm" data-pq="'+esc(n)+'">'+esc(n)+'</td><td class="sm">'+(sc>=12?'<b class="pt12">'+sc+'/12</b>':sc)+'</td><td class="sm">'+(c?(c.left<=PT_LOW?'⚠️ ':'')+ptHM(c.left):'')+'</td>'+
+    h+='<tr'+(carry[k]?' class="pcar"':'')+'><td class="nm" data-pq="'+esc(n)+'"'+(carry[k]?' title="มีคิวเดือนก่อน"':'')+'>'+esc(n)+(carry[k]?' <small style="color:#94a3b8;font-weight:400">เดือนก่อน</small>':'')+'</td><td class="sm">'+(sc>=12?'<b class="pt12">'+sc+'/12</b>':sc)+'</td><td class="sm">'+(c?(c.left<=PT_LOW?'⚠️ ':'')+ptHM(c.left):'')+'</td>'+
     ds.map(d=>{const D=L.filter(x=>x.d===d).sort((a,b)=>(a.t||"99").localeCompare(b.t||"99"));return '<td class="wc'+(D.length?'':' we')+'" data-mc="'+d+'|'+esc(n)+'">'+D.map(x=>ptSp(x,1)).join("")+'</td>'}).join("")+'</tr>'});
   if(!pats.length)h+='<tr><td class="nm">-</td><td colspan="'+(nd+2)+'" style="color:var(--muted)">ยังไม่มีคิวเดือนนี้'+(ed?' · กด ＋ ด้านบนเพื่อเพิ่ม':'')+'</td></tr>';
   h+='</tbody></table></div><div class="ptleg" style="padding:6px 12px;font-size:12px;display:flex;gap:10px;flex-wrap:wrap">'+ptPhyAll().map(p=>'<span><em style="display:inline-block;width:11px;height:11px;border-radius:3px;background:'+ptPC(p)+';vertical-align:-1px"></em> '+esc(p)+'</span>').join("")+
