@@ -291,9 +291,25 @@ function srSave_(u, req){
     if (other) add('📝 ' + other, otherQty);
     rs.getRange(rs.getLastRow() + 1, 1, rows.length, rh.length).setValues(rows);
     SpreadsheetApp.flush();
-    console.log('supreq save ' + BRANCH + ' ' + oid + ' ' + from + ' x' + rows.length + ' by ' + by);
-    return {ok:true, id:oid, n:rows.length, ids:ids};
+    /* ส่งเข้าคลังกลาง (ชีตเบิกของ แท็บ ใบขอสาขา) แบบเดียวกับที่แอปสาขาส่ง → CS เห็นในแอปเบิกของ กดเตรียม/ยืนยันจ่าย แล้วสคริปต์ตัดสต็อกตาม "จับคู่ของสาขา" */
+    var labels = rows.map(function(r){ return r[c['ของ']] + ' x' + r[c['จำนวนขอ']]; });
+    var wh = srWhSlip_({id:oid, branch:BRANCHES[BRANCH].th, patient:from === 'ญาติ' ? name : 'Center(' + from + ')', zone:from === 'ญาติ' ? zone : 'ส่วนกลาง',
+      text:['ผู้ขอ: ' + by + ' (' + from + ')'].concat(labels).concat(note ? ['หมายเหตุ: ' + note] : []).join(' • '), at:at});
+    console.log('supreq save ' + BRANCH + ' ' + oid + ' ' + from + ' x' + rows.length + ' by ' + by + ' wh ' + wh);
+    return {ok:true, id:oid, n:rows.length, ids:ids, wh:wh};
   } finally { lock.releaseLock(); }
+}
+
+/* ---------- ใบขอสาขา (คลังกลาง) · แอปสาขาเขียนผ่าน AppSheet ตอนกดบันทึก แต่ถ้าบันทึกจากเว็บ AppSheet ไม่รู้ → เว็บเขียนเอง ---------- */
+var SR_WH_ID = '1XdgallcOA_lAlMei3UJ_DOza8yjYMmwI2hbs-WIIFg4', SR_WH_TAB = 'ใบขอสาขา';
+function srWhSlip_(o){
+  try{
+    var sh = SpreadsheetApp.openById(SR_WH_ID).getSheetByName(SR_WH_TAB); if (!sh) return 'no-tab';
+    var h = dvHead_(sh), r = h.map(function(){ return ''; }), s = function(n, v){ var i = h.indexOf(n); if (i >= 0) r[i] = v; };
+    s('ID', o.id); s('สาขา', o.branch); s('ผู้ป่วย', o.patient); s('Zone', o.zone); s('รายการขอ', o.text); s('เวลาขอ', o.at); s('สถานะ', 'รอเตรียม');
+    sh.getRange(sh.getLastRow() + 1, 1, 1, r.length).setValues([r]);
+    return 'ok';
+  } catch(e){ console.error('supreq wh slip ' + o.id + ': ' + e); return 'err'; }
 }
 
 /* ---------- รูปรับของ: เก็บในโฟลเดอร์ Supply_Request_Images ของแอปสาขา ---------- */
