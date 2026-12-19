@@ -367,7 +367,7 @@ async function start(){
     if (!ME.branches.includes(BRANCH)) BRANCH = ME.branches.length === 1 ? ME.branches[0] : '';
     if (!BRANCH) return pickBranch(true);
     if (restoreDraft()) return;
-    go('home');
+    goFirst();
   }catch(e){ $('app').innerHTML = head('กายภาพ U Well Care') + `<main>${errHtml(e)}<button class="btn ghost" onclick="location.reload()">ลองใหม่</button></main>`; }
 }
 function showOpenInLine(mobile){
@@ -385,6 +385,9 @@ function pickBranch(first){
   $('app').innerHTML = head('เลือกสาขา', '', first?'':`go('${TAB}')`) + `<main>${bs.map(b=>`<button class="btn ${b===BRANCH?'':'ghost'}" onclick="setBranch('${esc(b)}')">📍 ${esc(BR_TH[b]||b)}</button>`).join('')}</main>`;
   $('nav').innerHTML = '';
 }
+/* 19/12/69 ลิงก์จากหน้าแรก ⚙️ ตั้งค่า: ?go=users เปิดผู้ใช้ระบบ (หัวหน้า/แอดมิน) */
+const GOQ = (()=>{ const q = new URLSearchParams(location.search); let g = q.get('go'); const st = q.get('liff.state'); if (!g && st){ try{ g = new URLSearchParams(decodeURIComponent(st).replace(/^[^?]*\?/,'')).get('go'); }catch(e){} } return g || ''; })();
+function goFirst(){ if (GOQ === 'users' && ME.role !== 'นักกายภาพ' && !isCS()){ go('more'); openUsers(); } else go('home'); }
 function setBranch(b){ BRANCH = b; lsSet('uwc_physio_branch', b); uwcBrSet(b); DATA = null; go('home'); }
 function brBar(){ return ME.branches.length > 1 ? `<div class="brbar" onclick="pickBranch()">📍 <b>${esc(BR_TH[BRANCH]||BRANCH)}</b><span>เปลี่ยนสาขา ▾</span></div>` : ''; }
 
