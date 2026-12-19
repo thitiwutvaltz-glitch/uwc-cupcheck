@@ -159,9 +159,14 @@ function dcCare_(req){
       (nr.vit.items || []).forEach(function(x){ if (x.state === 'late') add(x.name, 'info', 'สัญญาณชีพ' + x.round + ' ยังไม่วัด', 'vit'); });
     }
     // ออกนอกศูนย์
-    rowsOf('Patient_Out', {at:['เวลาออก'], name:['ชื่อคนไข้'], back:['เวลากลับ'], where:['ไปที่'], kind:['ประเภท']}, dayStart - 30 * 86400e3).forEach(function(o){
-      if (o.at > nowS) return; var b = o.back ? dvDate_(o.back) : null; if (b && Utilities.formatDate(b, DVTZ, 'yyyy-MM-dd HH:mm') <= nowS) return;
-      add(o.name, 'info', (String(o.kind || '').replace(/^\W+\s*/, '') || 'ออกนอกศูนย์') + (o.where ? ' · ' + o.where : '') + ' ตั้งแต่ ' + o.at.slice(5), 'out'); });
+    // เอาเฉพาะรายการล่าสุดของแต่ละคน ภายใน 3 วัน (แถวเก่าที่ไม่ได้ลงเวลากลับไม่นับ)
+    var lastOut = {}, d3 = Utilities.formatDate(new Date(now.getTime() - 3 * 86400e3), TZ, 'yyyy-MM-dd HH:mm');
+    rowsOf('Patient_Out', {at:['เวลาออก'], name:['ชื่อคนไข้'], back:['เวลากลับ'], where:['ไปที่'], kind:['ประเภท']}, dayStart - 4 * 86400e3).forEach(function(o){
+      if (o.at > nowS || !o.name) return; if (!lastOut[o.name] || o.at > lastOut[o.name].at) lastOut[o.name] = o; });
+    Object.keys(lastOut).forEach(function(nm){ var o = lastOut[nm]; if (o.at < d3) return;
+      var b = o.back ? dvDate_(o.back) : null; if (b && Utilities.formatDate(b, DVTZ, 'yyyy-MM-dd HH:mm') <= nowS) return;
+      var p = who(nm); if (p) { p.out = 1; p.iss = p.iss.filter(function(x){ return x.s !== 'med' && x.s !== 'turn' && x.s !== 'vit' || x.t.indexOf('ยังไม่') < 0 && x.t.indexOf('พลิกตัวล่าสุด') < 0; }); }
+      add(nm, 'info', (String(o.kind || '').replace(/^\W+\s*/, '') || 'ออกนอกศูนย์') + (o.where ? ' · ' + o.where : '') + ' ตั้งแต่ ' + o.at.slice(5), 'out'); });
   }catch(e){ ms.issErr = String(e && e.message || e); }
   ms.iss = Date.now() - T0;
 
