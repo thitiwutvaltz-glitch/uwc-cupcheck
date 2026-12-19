@@ -151,6 +151,8 @@ body{background:radial-gradient(120% 50% at 0% 0%,rgba(138,98,150,.16),transpare
 .prem .ft .fti .ic{width:52px;height:52px;border-radius:50%;margin-bottom:7px;background:var(--tb);border:1px solid var(--tl);box-shadow:0 6px 16px var(--tl);transition:transform .12s}
 .prem .ft .fti:active .ic{transform:scale(.92)}
 .prem .ft .fti .ic svg{width:23px;height:23px;stroke-width:1.6}
+.prem .ft .fti.more .ic{background:linear-gradient(145deg,rgba(255,255,255,.85),rgba(232,200,97,.18));border:1.5px solid rgba(214,174,64,.6);box-shadow:0 6px 16px rgba(214,174,64,.25)}
+.prem .ft .fti.more .ic svg{stroke:#b8902a}.prem .ft .fti.more{color:#8a6a1c;font-weight:600}
 .prem .ft .fti.alt{border:0}.prem .ft .fti.alt .ic{outline:1.5px dashed #d8b75a;outline-offset:3px}
 .prem .ft .fti .bg{font-size:0;width:11px;height:11px;min-width:0;padding:0;top:1px;right:calc(50% - 27px);border:2px solid #fff}
 .prem .brbar{margin:0 14px 12px;background:none;border:0;padding:4px 6px;align-items:center}.prem .brbar span{font-size:12.5px;border:1px solid rgba(47,84,128,.25);border-radius:20px;padding:3px 12px;background:rgba(255,255,255,.6)}
@@ -322,6 +324,7 @@ var FI = {
   check:'<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>',
   hist:'<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/>',
   gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"/>',
+  grid:'<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>',
   pay:'<path d="M12 2v20M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>'
 };
 /* สีไล่ของไอคอน (จากโลโก้): pu ม่วง · in คราม · sk ฟ้า · go เหลืองทอง · co ส้ม · nv น้ำเงิน · te เขียวฟ้า */
@@ -335,6 +338,7 @@ function fN(ids){ return ids.reduce(function(a, k){ var r = ROWS[k]; return a + 
 function fBill(){ return (typeof BILL === 'object' && BILL.list || []).filter(function(d){ return d.status === 'pending'; }).length; }
 function fGo(k, href){ ls('uwc_last_sys', k); location.href = href; }
 function fPay(){ try{ if (window.liff && liff.isInClient && liff.isInClient()) return liff.openWindow({url: PAYURL, external: true}); }catch(e){} window.open(PAYURL, '_blank'); }
+function fAll(on){ ls('uwc_feat_all', on ? '1' : '0'); draw(); }
 function fNr(){ var c = $('nrc'); if (c) c.scrollIntoView({behavior: 'smooth'}); }
 function featHtml(t, W){
   var nr = NRDEFS.filter(shows).length > 0, care = [], mgr = [];
@@ -371,11 +375,25 @@ function featHtml(t, W){
     return '<div class="card ft"><div class="fth"><b>ฟีเจอร์หลัก</b><span>กายภาพ' + (hd ? ' · หัวหน้า' : '') + '</span></div>' + gp('งานวันนี้', care) + gp(hd ? 'หัวหน้า' : 'อื่นๆ', mgr) + '</div>';
   }
   var n = care.length + mgr.length; if (!n) return '';
+  /* 19/12/69 (Note เลือกแบบ A "ใช้บ่อย"): เกิน 12 ช่อง (แอดมิน/ผู้บริหาร) โชว์ 7 ช่องที่ใช้บ่อย + "ดูทั้งหมด" · คนที่มีไม่กี่ช่องเห็นเหมือนเดิม
+     เลขแดงของช่องที่ซ่อนอยู่รวมไว้ที่ปุ่มดูทั้งหมด จะได้ไม่พลาดเรื่องค้าง · จำว่ากางไว้ใน localStorage uwc_feat_all */
+  var FPRI = ['ยา', 'ส่งเวร', 'แฟ้มรายคน', 'สัญญาณชีพ', 'หัตถการ', 'เบิกของ', 'การเงินทุกสาขา', 'ตรวจร่างบิล', 'ตารางเวร', 'กายภาพ', 'นัดพบแพทย์', 'อาหาร'];
+  var all = care.concat(mgr), lbl = function(x){ return x[0].replace(/<br>/g, ''); };
+  if (n > 12 && ls('uwc_feat_all') !== '1') {
+    var top = [];
+    FPRI.forEach(function(k){ all.forEach(function(x){ if (top.length < 7 && lbl(x) === k && top.indexOf(x) < 0) top.push(x); }); });
+    all.forEach(function(x){ if (top.length < 7 && top.indexOf(x) < 0) top.push(x); });
+    var hid = all.filter(function(x){ return top.indexOf(x) < 0; });
+    var hn = hid.reduce(function(a, x){ return a + (+x[3] || 0); }, 0);
+    return '<div class="card ft"><div class="fth"><b>ใช้บ่อย</b><span>ใช้ได้ <em>' + n + '</em> ระบบ</span></div><div class="fts">ใช้บ่อย</div><div class="ftg">'
+      + top.concat([['ดูทั้งหมด<br>(' + n + ')', 'grid', 'fAll(1)', hn, 0, 'more']]).map(tile).join('') + '</div></div>';
+  }
+  var less = n > 12 ? [['ย่อ', 'grid', 'fAll(0)', 0, 0, 'more']] : [];
   function tile(x){ var c = FC[FCL[x[0].replace(/<br>/g, '')] || FCK[x[1]] || 'nv'];
-    return '<a class="fti' + (x[4] ? ' alt' : '') + '" href="#" style="--tb:' + c[0] + ';--tl:' + c[1] + ';--ti:' + c[2] + '" onclick="' + x[2] + ';return false">' + (x[3] ? '<span class="bg">' + x[3] + '</span>' : '') + '<span class="ic"><svg viewBox="0 0 24 24">' + FI[x[1]] + '</svg></span>' + x[0] + '</a>'; }
+    return '<a class="fti' + (x[4] ? ' alt' : '') + (x[5] ? ' ' + x[5] : '') + '" href="#" style="--tb:' + c[0] + ';--tl:' + c[1] + ';--ti:' + c[2] + '" onclick="' + x[2] + ';return false">' + (x[3] ? '<span class="bg">' + x[3] + '</span>' : '') + '<span class="ic"><svg viewBox="0 0 24 24">' + FI[x[1]] + '</svg></span>' + x[0] + '</a>'; }
   function grp(title, a){ return a.length ? '<div class="fts">' + title + '</div><div class="ftg">' + a.map(tile).join('') + '</div>' : ''; }
   return '<div class="card ft"><div class="fth"><b>ฟีเจอร์หลัก</b><span>ใช้ได้ <em>' + n + '</em> ระบบ</span></div>'
-    + (care.length && mgr.length ? grp('ดูแลผู้สูงอายุ', care) + grp('บริหารศูนย์', mgr) : '<div class="ftg">' + care.concat(mgr).map(tile).join('') + '</div>') + '</div>';
+    + (care.length && mgr.length ? grp('ดูแลผู้สูงอายุ', care) + grp('บริหารศูนย์', mgr.concat(less)) : '<div class="ftg">' + all.concat(less).map(tile).join('') + '</div>') + '</div>';
 }
 function draw(){
   if (PCUR) return drawP();
