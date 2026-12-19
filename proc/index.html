@@ -630,7 +630,49 @@ async function ensureBoot(){
 const ptOf = key => (DATA && DATA.patients.find(p=>p.key===key)) || {key, name: nameOf(key)};
 
 /* รูป: ย่อในเครื่องก่อนส่ง */
-function pickImage(){ return new Promise(res => { const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; i.onchange = () => res(i.files[0] || null); i.click(); }); }
+/* ---- กล้องในหน้าเว็บสำหรับ Android (20/12/2569) เหมือนหน้า /med/ ----
+   ใน LINE บน Android ปุ่มเลือกรูปเปิดแค่ Google Photos ไม่มีกล้อง (capture ก็ไม่ช่วย)
+   จึงเปิดกล้องเองในหน้า มีปุ่ม 🖼️ คลังรูป ถ้าเปิดกล้องไม่ได้ก็เลือกจากคลังรูปแทน · iPhone ใช้เมนูเดิมของเครื่อง */
+const IS_ANDROID = /Android/i.test(navigator.userAgent);
+let ucStream = null;
+function ucStop(){ if (ucStream) { ucStream.getTracks().forEach(t => t.stop()); ucStream = null; } }
+function ucClose(){ ucStop(); const o = document.getElementById('ucamov'); if (o) o.remove(); }
+function pickPhotoFile(cb, gallery){ // cb(File) · gallery() = เปิดคลังรูปแบบเดิม
+  if (!IS_ANDROID) return gallery();
+  ucClose();
+  const ov = document.createElement('div'); ov.id = 'ucamov';
+  ov.style.cssText = 'position:fixed;inset:0;z-index:9999;background:#000;display:flex;flex-direction:column';
+  const bs = 'background:none;border:0;color:#fff;font:inherit;font-size:16px;padding:12px';
+  ov.innerHTML = '<div id="ucmsg" style="color:#fff;text-align:center;padding:12px 14px;font-size:15px">กำลังเปิดกล้อง…</div>'
+    + '<video id="ucv" autoplay playsinline muted style="flex:1;width:100%;min-height:0;object-fit:contain;background:#000"></video>'
+    + '<div style="display:flex;align-items:center;justify-content:space-around;padding:14px 10px calc(18px + env(safe-area-inset-bottom))">'
+    + `<button type="button" id="ucx" style="${bs}">✕ ปิด</button>`
+    + '<button type="button" id="ucshut" aria-label="ถ่ายรูป" style="width:74px;height:74px;border-radius:50%;border:5px solid #fff;background:#ddd"></button>'
+    + `<button type="button" id="ucgal" style="${bs}">🖼️ คลังรูป</button></div>`;
+  document.body.appendChild(ov);
+  const $u = id => document.getElementById(id);
+  $u('ucx').onclick = ucClose;
+  $u('ucgal').onclick = () => { ucClose(); gallery(); };
+  $u('ucshut').onclick = () => {
+    const v = $u('ucv'); if (!v || !v.videoWidth) return;
+    const c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight; c.getContext('2d').drawImage(v, 0, 0);
+    c.toBlob(b => { ucClose(); if (b) cb(new File([b], 'photo.jpg', {type:'image/jpeg'})); }, 'image/jpeg', 0.9);
+  };
+  (async () => {
+    try {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw {name:'NoCamera'};
+      ucStream = await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}, width:{ideal:1920}, height:{ideal:1080}}, audio:false});
+      if (!$u('ucamov')) return ucStop();
+      const v = $u('ucv'); v.srcObject = ucStream; await v.play().catch(() => {});
+      $u('ucmsg').textContent = 'เล็งให้ชัด แล้วกดปุ่มกลม';
+    } catch(e) {
+      ucStop(); const m = $u('ucmsg'), s = $u('ucshut');
+      if (m) m.textContent = 'เปิดกล้องในหน้านี้ไม่ได้ (' + ((e && e.name) || 'error') + ') กด 🖼️ คลังรูป เพื่อเลือกรูปแทน · ถ้า LINE ถามสิทธิ์กล้อง ให้กดอนุญาต';
+      if (s) s.style.visibility = 'hidden';
+    }
+  })();
+}
+function pickImage(){ return new Promise(res => { const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; i.onchange = () => res(i.files[0] || null); pickPhotoFile(res, () => i.click()); }); }
 function shrink(file){
   return new Promise((res, rej) => { const img = new Image(), u = URL.createObjectURL(file);
     img.onload = () => { const s = Math.min(1, 1280 / Math.max(img.width, img.height)); const c = document.createElement('canvas'); c.width = Math.round(img.width*s); c.height = Math.round(img.height*s);
