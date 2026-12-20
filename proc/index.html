@@ -1227,7 +1227,7 @@ async function openPhotos(){
 async function openNurses(){
   try{ await ensureBoot(); }catch(e){}
   const n = (DATA && DATA.nurses) || [];
-  $('app').innerHTML = head('รายชื่อพยาบาล', esc(BR_TH[BRANCH]||BRANCH), `go('more')`) + `<main>${brBar()}<div class="list">${n.map(x=>`<div class="row"><div class="nm">${esc(x)}</div>${x===ME.name?'<span class="chip pri">คุณ</span>':''}</div>`).join('') || '<div class="row meta">ยังไม่มีรายชื่อ</div>'}</div><div class="meta">รายชื่อมาจากแท็บพยาบาลในชีตหัตถการ</div></main>`;
+  $('app').innerHTML = head('รายชื่อพยาบาล', esc(BR_TH[BRANCH]||BRANCH), `go('more')`) + `<main>${brBar()}<div class="list">${n.map(x=>`<div class="row"><div class="nm">${esc(x)}</div>${x===ME.name?'<span class="chip pri">คุณ</span>':''}</div>`).join('') || '<div class="row meta">ยังไม่มีรายชื่อ</div>'}</div><div class="meta">รายชื่อมาจากตารางเงินเดือน (พยาบาลที่ยังทำงานอยู่ อัปเดตทุกครั้งที่เปิดแอปเงินเดือน)</div></main>`;
 }
 
 /* ---------------- คิดเงิน (CS / แอดมิน) ---------------- */
