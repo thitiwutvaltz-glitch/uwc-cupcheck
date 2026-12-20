@@ -126,6 +126,11 @@ header.ph{display:flex;align-items:center;gap:8px;position:sticky;top:0;z-index:
 .facc{display:flex;flex-direction:column;gap:10px;align-items:center}.facc svg{width:170px;height:170px}.fal{width:100%;font-size:14px}.fal div{display:flex;align-items:center;gap:8px;padding:5px 0;border-top:1px solid #eef1ef}.fal div:first-child{border-top:0}.fal i{width:10px;height:10px;border-radius:50%;flex:none}.fal span{flex:1;min-width:0}.fal b{white-space:nowrap}.fal small{color:var(--mut);width:32px;text-align:right}
 .dkv{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin:6px 0}.dkv div{background:#f3f7f5;border-radius:9px;padding:5px 7px;font-size:11.5px;color:var(--mut);line-height:1.25}.dkv b{display:block;font-size:14px;color:var(--ink);word-break:break-word}
 .dsl{font-size:13px;padding:5px 0;border-top:1px solid #eef1f3;display:flex;gap:8px}.dsl i{font-style:normal;color:var(--pri);font-weight:700;min-width:62px;flex:none}
+.sokw{overflow-x:auto;padding:0 8px 10px;-webkit-overflow-scrolling:touch}.sok{border-collapse:separate;border-spacing:3px;font-size:11px}.sok thead th{font-weight:600;color:var(--mut);padding:2px;min-width:54px;line-height:1.2}.sok thead th.n{color:#4b35c4}.sok thead em{font-style:normal;color:var(--pri);font-size:10px}
+.sok tbody th{text-align:left;font-size:12px;background:#fff;border-radius:8px;padding:5px 6px;min-width:52px;position:sticky;left:0;z-index:1}.sok tbody th small{display:block;color:var(--mut);font-weight:400;font-size:10px}
+.sok td{background:#fff;border-radius:8px;padding:3px;vertical-align:top;cursor:pointer}.sok td.t-bad{background:#fff1f1;box-shadow:inset 0 0 0 1.5px #f2a3a3}.sok td.t-cur{background:#f4f6fb;opacity:.85}.sok td.sel{box-shadow:inset 0 0 0 2.5px #4b35c4}
+.sok td i{display:block;font-style:normal;color:var(--mut);font-size:9.5px;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:58px}
+.sb{display:block;border-radius:5px;padding:0 3px;margin:1px 0;font-weight:600;font-size:10px;white-space:nowrap}.s-ok{background:#e3f6ec;color:#1b8a55}.s-warn{background:#fff3d6;color:#a86d00}.s-bad{background:#fde0e0;color:#c42b2b}.s-na{background:#f0f1f5;color:#a0a5b8}
 .dgr{display:grid;gap:3px;font-size:11px;text-align:center;margin:4px 0 8px}.dgr .l{text-align:left;color:var(--mut)}
 .allb{display:flex;align-items:center;gap:10px;background:#fff;border:2px solid var(--pri);border-radius:12px;padding:10px 12px;margin:0 12px 10px;font-weight:700;color:var(--pri);font-size:15px;cursor:pointer}.allb small{display:block;font-weight:400;color:var(--mut);font-size:12.5px}.allb>span{margin-left:auto;color:#a6b2ad}
 .aseg{display:flex;gap:6px;overflow-x:auto;margin:0 12px 8px;padding-bottom:2px}.aseg button{flex:0 0 auto;border:1px solid #dfe5e2;background:#fff;border-radius:10px;padding:6px 12px;font:inherit;font-size:13.5px;color:var(--mut)}.aseg button.on{background:var(--pri);border-color:var(--pri);color:#fff;font-weight:700}
@@ -642,15 +647,15 @@ function drawP(){
    op daily = บันทึกประจำวันรายคน (Log_Daily_Report) + สัญญาณชีพ (Vitals_Log) ของแฟ้มรายคน */
 var CARE = null, CAREV = '', CAREZ = '', CAREP = null, CAREO = {};
 function careKey(){ return 'uwc_care_' + BR; }
-function careKept(){ CARE = null; try{ var c = JSON.parse(ls(careKey()) || 'null'); if (c && c.ok) CARE = c; }catch(e){} }
+function careKept(){ CARE = null; try{ var c = JSON.parse(ls(careKey()) || 'null'); if (c && c.ok) CARE = c; }catch(e){} if (typeof sokKept === 'function') { SOKP = null; sokKept(); } }
 function careOn(){ var t = TABS || {}; return !!(t.med && MED && who().rn); }
 function careLoad(force){
-  if (!careOn() || (CAREP && !force)) return; var br = BR, b = BRS[BR];
+  if (!careOn()) return; sokLoad(force === 'btn' ? '' : force); if (CAREP && !force) return; var br = BR, b = BRS[BR];
   CAREP = post(MED, {action:'doctor', op:'care', branch: b.med, fresh: force === 'btn' ? 1 : 0}).then(function(j){ if (br !== BR) return; CARE = j; CARE.err = ''; try{ ls(careKey(), JSON.stringify(j)); }catch(e){} },
     function(e){ if (br !== BR) return; CARE = CARE || {}; CARE.err = (e && e.message) || 'ลองใหม่'; }).then(function(){ CAREP = null; draw(); });
 }
 function careIss(){ var z = (CARE && CARE.zones) || {}, n = 0; Object.keys(z).forEach(function(k){ z[k].forEach(function(p){ if (p.iss && p.iss.some(function(x){ return x.l !== 'info'; })) n++; }); }); return n; }
-function openCare(v, back){ CAREV = v; CAREO = {}; if (!back) try{ history.pushState({care: v, br: BR}, '', '?care=' + v); }catch(e){} window.scrollTo(0, 0); if (!CARE) careKept(); draw(); careLoad(); }
+function openCare(v, back){ CAREV = v; CAREO = {}; SOKC = ''; if (!back) try{ history.pushState({care: v, br: BR}, '', '?care=' + v); }catch(e){} window.scrollTo(0, 0); if (!CARE) careKept(); if (v === 'ok') { if (!SOK) sokKept(); sokLoad(); } draw(); careLoad(); }
 function closeCare(){ if (history.state && history.state.care) history.back(); else { CAREV = ''; try{ history.replaceState(null, '', location.pathname); }catch(e){} draw(); } }
 function careTog(k){ CAREO[k] = !CAREO[k]; draw(); }
 function careZ(z){ CAREZ = z; ls('uwc_care_z_' + BR, z); draw(); }
@@ -659,6 +664,7 @@ function careCard(){
   if (!careOn()) return '';
   var C = CARE, at = C && C.at ? 'ข้อมูล ' + esc(C.at.slice(11)) + ' น.' : '';
   var h = '<div class="card"><div class="ct">🔁 งานในเวร · ส่งเวร <small>' + (CAREP && !C ? '<span class="sk"></span>' : at) + '</small></div>';
+  h += '<div class="it" onclick="openCare(\'ok\')"><span class="dot c-' + sokDot() + '"></span><div class="tx">📋 ความครบท้ายเวร (V/S · I/O · ขับถ่าย)<small>' + esc(sokSub()) + '</small></div><span class="chev">›</span></div>';
   if (!C || !C.tasks) { h += '<p class="pm">' + (C && C.err ? 'ดึงข้อมูลไม่ได้: ' + esc(C.err) : 'กำลังโหลดข้อมูลจากแอปสาขา…') + '</p></div>'; return h; }
   var bad = C.tasks.filter(function(t){ return t.st === 'bad' || t.st === 'warn'; }), nI = careIss();
   h += '<div class="it" onclick="openCare(\'hand\')"><span class="dot c-' + (nI ? 'warn' : 'ok') + '"></span><div class="tx">ส่งเวรทั้งโซน (ดึงอัตโนมัติ)<small>' + (nI ? 'มีเรื่องต้องส่งต่อ ' + nI + ' คน' : 'ทุกคนปกติ') + ' · ' + Object.keys(C.zones || {}).length + ' โซน' + (C.rounds && C.rounds.length ? ' · ส่งในแอปสาขาล่าสุด ' + fmtD(C.rounds[0].at) : '') + '</small></div><span class="n ' + (nI ? 'n-warn' : 'n-0') + '">' + nI + '</span><span class="chev">›</span></div>';
@@ -672,6 +678,7 @@ function careHead(title, sub){
     + '<a class="me2" href="#" onclick="careLoad(\'btn\');return false">↻</a></header>';
 }
 function drawCare(){
+  if (CAREV === 'ok') return drawOk();
   var C = CARE, v = CAREV, h;
   var title = v === 'shift' ? 'งานในเวร' : v === 'inc' ? 'เหตุการณ์ผิดปกติ 7 วัน' : 'ส่งเวรทั้งโซน';
   h = careHead(title, C && C.at ? 'ข้อมูล ' + esc(C.at.slice(11)) + ' น.' + (CAREP ? ' · กำลังโหลดใหม่…' : '') : '');
@@ -708,6 +715,55 @@ function drawCare(){
       : '<p class="pm">ยังไม่มีการส่งเวรโซนนี้ในแอปสาขา 2 วันนี้</p>') + '</div>';
     h += '<p class="foot">เรื่องที่ขึ้นด้านบนระบบดึงจากงานในแอปสาขา: สัญญาณชีพผิดปกติ 24 ชม. · บันทึกประจำวัน (เหตุการณ์ อาหาร การนอน อารมณ์ ไม่ถ่าย ≥3 วัน) · ยาเลยเวลา · พลิกตัวเกิน · ออกนอกศูนย์<br>ดูอย่างเดียว การส่งเวรยังทำในแอปสาขา</p>';
   }
+  $('root').innerHTML = h + '</div>';
+}
+/* ---------- 📋 ความครบท้ายเวร (20/12/2569 Note: เช็ครายคนช้า → ทั้งสาขาจอเดียว, พยาบาลใช้) ----------
+   ระบบยา action doctor op shiftok: แถว = โซน · คอลัมน์ = เวรนี้ + 7 เวรก่อน · V/S, I/O (เฉพาะคนที่มี I/O ใน 7 วัน), ขับถ่าย (รายงานเวรดึก) · ใครลง · ดูอย่างเดียว */
+var SOK = null, SOKP = null, SOKC = '';
+function sokKey(){ return 'uwc_sok_' + BR; }
+function sokKept(){ SOK = null; try{ var c = JSON.parse(ls(sokKey()) || 'null'); if (c && c.ok && c.branch === BRS[BR].med) SOK = c; }catch(e){} }
+function sokLoad(force){
+  if (!careOn() || (SOKP && !force)) return; var br = BR, b = BRS[BR];
+  SOKP = post(MED, {action:'doctor', op:'shiftok', branch: b.med, fresh: force === 'btn' ? 1 : 0}).then(function(j){ if (br !== BR) return; if (!j || !j.ok) throw new Error((j && j.error) || 'ลองใหม่'); SOK = j; SOK.err = ''; try{ ls(sokKey(), JSON.stringify(j)); }catch(e){} },
+    function(e){ if (br !== BR) return; SOK = SOK || {}; SOK.err = (e && e.message) || 'ลองใหม่'; }).then(function(){ SOKP = null; if (CAREV === 'ok' || !CAREV) draw(); });
+}
+function sokLvl(a){ var ok = a[0], t = a[1]; if (!t) return 'na'; if (ok >= t) return 'ok'; return ok === 0 || ok / t < 0.6 ? 'bad' : 'warn'; }
+function sokCellLvl(c, cur){ if (cur) return 'cur'; var l = [sokLvl(c.vs), sokLvl(c.io)]; if (l.indexOf('bad') >= 0) return 'bad'; if (l.indexOf('warn') >= 0 || (c.bw && (c.bw.old.length || c.bw.none.length))) return 'warn'; return 'ok'; }
+function sokLast(){ var S = SOK; if (!S || !S.zones) return null; var k = S.keys[1]; return S.zones.map(function(z){ var i = S.keys.indexOf(k); return {z: z.z, c: z.cells[i]}; }); }
+function sokDot(){ var L = sokLast(); if (!L) return 'info'; var l = L.map(function(x){ return sokCellLvl(x.c); }); return l.indexOf('bad') >= 0 ? 'bad' : l.indexOf('warn') >= 0 ? 'warn' : 'ok'; }
+function sokSub(){ var L = sokLast(); if (!L) return SOK && SOK.err ? 'ดึงไม่ได้ แตะเพื่อลองใหม่' : 'ทั้งสาขาในจอเดียว · 8 เวรล่าสุด';
+  var bad = L.filter(function(x){ return sokCellLvl(x.c) === 'bad'; }).map(function(x){ return x.z; });
+  return 'เวรที่แล้ว: ' + (bad.length ? 'ขาดมาก ' + bad.join(', ') : 'ไม่มีโซนขาดมาก'); }
+function sokLab(k){ var a = k.split('|'), d = a[0].split('-'); return Number(d[2]) + ' ' + ['', 'ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'][Number(d[1])] + '<br>' + (a[1] === 'N' ? 'ดึก' : 'เช้า'); }
+function sokPick(z, k){ SOKC = SOKC === z + '#' + k ? '' : z + '#' + k; draw(); var e = $('sokd'); if (e && SOKC) e.scrollIntoView({behavior: 'smooth', block: 'start'}); }
+function sokB(name, a){ var l = sokLvl(a); return '<span class="sb s-' + l + '">' + name + ' ' + (l === 'na' ? '–' : l === 'ok' ? '✓' : a[0] + '/' + a[1]) + '</span>'; }
+function drawOk(){
+  var S = SOK, h = careHead('📋 ความครบท้ายเวร', S && S.at ? 'ข้อมูล ' + esc(S.at.slice(11)) + ' น.' + (SOKP ? ' · กำลังโหลดใหม่…' : '') : '');
+  h = h.replace("careLoad('btn')", "sokLoad('btn')");
+  if (!S && !SOKP) { sokKept(); S = SOK; if (!S) sokLoad(); }
+  if (!S || !S.zones) { $('root').innerHTML = h + '<div class="card" style="margin-top:12px"><p class="pm">' + (S && S.err ? 'ดึงข้อมูลไม่ได้: ' + esc(S.err) : '<span class="sk"></span> กำลังโหลดข้อมูลจากแอปสาขา…') + '</p></div></div>'; return; }
+  h += '<p class="pm" style="margin:10px 14px 4px">จากที่น้องลงในแอปสาขา · <span class="sb s-ok" style="display:inline">✓ ครบ</span> <span class="sb s-warn" style="display:inline">ขาดบางคน</span> <span class="sb s-bad" style="display:inline">ขาดเกือบทั้งโซน</span> · แตะช่องเพื่อดูชื่อ</p>';
+  h += '<div class="sokw"><table class="sok"><thead><tr><th></th>' + S.keys.map(function(k){ return '<th class="' + (k.slice(-1) === 'N' ? 'n' : '') + '">' + sokLab(k) + (k === S.cur ? '<br><em>เวรนี้</em>' : '') + '</th>'; }).join('') + '</tr></thead><tbody>';
+  S.zones.forEach(function(z){
+    h += '<tr><th>' + esc(z.z) + '<small>' + z.n + ' คน</small></th>' + z.cells.map(function(c){ var cur = c.k === S.cur, l = sokCellLvl(c, cur), key = z.z + '#' + c.k;
+      return '<td class="t-' + l + (SOKC === key ? ' sel' : '') + '" onclick="sokPick(\'' + esc(z.z) + '\',\'' + c.k + '\')">' + sokB('V/S', c.vs) + sokB('I/O', c.io)
+        + (c.bw ? '<span class="sb s-' + (c.bw.old.length || c.bw.none.length ? 'warn' : 'ok') + '">ถ่าย ' + (c.bw.old.length || c.bw.none.length ? '⚠' + (c.bw.old.length + c.bw.none.length) : '✓') + '</span>' : '')
+        + '<i>' + esc(c.by.slice(0, 2).join(' · ') || '–') + '</i></td>'; }).join('') + '</tr>';
+  });
+  h += '</tbody></table></div>';
+  if (SOKC) {
+    var zz = SOKC.split('#')[0], kk = SOKC.split('#')[1], Z = S.zones.filter(function(x){ return x.z === zz; })[0], c = Z && Z.cells.filter(function(x){ return x.k === kk; })[0];
+    if (c) {
+      var nm = function(n){ return '<div class="vr" style="cursor:pointer" onclick="openP(\'' + esc(pName(n)) + '\')"><span>' + esc(n) + '</span>'; };
+      h += '<div class="card" id="sokd"><div class="ct">' + esc(zz) + ' · ' + sokLab(kk).replace('<br>', ' เวร') + (kk === S.cur ? ' <small>(เวรนี้ยังไม่จบ)</small>' : '') + '</div>'
+        + '<div class="vr"><span>คนลงบันทึกเวรนี้</span><span style="text-align:right">' + esc(c.by.join(', ') || 'ไม่มี') + '</span></div>'
+        + '<div class="sh">ยังไม่มี V/S ' + (c.vsm.length ? c.vsm.length + ' คน' : '') + '</div>' + (c.vsm.length ? c.vsm.map(function(n){ return nm(n) + '<span class="pill bad">ไม่มี V/S</span></div>'; }).join('') : '<p class="pm">ครบทุกคน</p>')
+        + '<div class="sh">ยังไม่มี I/O ' + (c.iom.length ? c.iom.length + ' จาก ' + c.io[1] + ' คน' : '') + '</div>' + (c.io[1] ? (c.iom.length ? c.iom.map(function(n){ return nm(n) + '<span class="pill bad">ไม่มี I/O</span></div>'; }).join('') : '<p class="pm">ครบทุกคน</p>') : '<p class="pm">โซนนี้ไม่มีคนที่ต้องวัด I/O</p>')
+        + (c.bw ? '<div class="sh">ขับถ่าย (รายงานเวรดึก ' + c.bw.n + ' คน)</div>' + (c.bw.old.length || c.bw.none.length ? c.bw.old.map(function(x){ return nm(x[0]) + '<span class="pill warn">ไม่ถ่าย ' + x[1] + ' วัน</span></div>'; }).join('') + c.bw.none.map(function(n){ return nm(n) + '<span class="pill warn">ไม่ได้ลง</span></div>'; }).join('') : '<p class="pm">ไม่มีคนไม่ถ่าย ≥3 วัน</p>') : '')
+        + '</div>';
+    }
+  }
+  h += '<p class="foot">V/S = มีความดัน/ชีพจร/O₂/ไข้ อย่างน้อย 1 ค่าในเวร · I/O นับเฉพาะคนที่เคยลง I/O ใน 7 วัน (ใช้ช่อง "เวร I/O" ที่น้องเลือก) · ขับถ่ายจาก "ถ่ายล่าสุด" ในรายงาน NA กลางคืน · ไม่นับคนไม่อยู่ศูนย์ · ดูอย่างเดียว</p>';
   $('root').innerHTML = h + '</div>';
 }
 /* แฟ้มรายคน: บันทึกประจำวัน + กราฟ */
@@ -904,7 +960,7 @@ function start(tabs){
   if (!ROLE) { try{ ROLE = JSON.parse(ls(roleKey()) || 'null'); }catch(e){} }
   TABS = tabs; if (!SYS.some(function(x){ return tabs[x[0]]; })) return none();
   loadKept(); careKept(); if (FIN.on || BILL.on) return;
-  var qc = new URLSearchParams(location.search).get('care'); if (qc && !start.opened && /^(shift|hand|inc)$/.test(qc)) { start.opened = 1; CAREV = qc; try{ history.replaceState({care: qc, br: BR}, '', location.search); }catch(e){} }
+  var qc = new URLSearchParams(location.search).get('care'); if (qc && !start.opened && /^(shift|hand|inc|ok)$/.test(qc)) { start.opened = 1; CAREV = qc; try{ history.replaceState({care: qc, br: BR}, '', location.search); }catch(e){} }
   var qp = new URLSearchParams(location.search).get('p');
   if (!qp && !PCUR && !start.opened && new URLSearchParams(location.search).get('all')) { start.opened = 1; PALL = true; try{ history.replaceState({all: 1, br: BR}, '', location.search); }catch(e){} }
   if (qp && !PCUR && !start.opened) { start.opened = 1; try{ history.replaceState({p: qp, br: BR}, '', location.search); }catch(e){} PCUR = {app: qp, name: qp}; }
