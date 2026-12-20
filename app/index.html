@@ -360,6 +360,7 @@ function featHtml(t, W){
   if (t.physio) care.push(['กายภาพ', 'walk', "fGo('physio','/app/physio/')", 0]);
   if (t.feed) care.push(['อาหาร', 'food', "fGo('feed','/app/feed/')", 0]);
   if (W.rn && t.med) care.push(['แฟ้มรายคน', 'folder', 'openAll()', 0], ['ส่งเวร', 'roster', "openCare('hand')", careIss()], ['งานในเวร', 'clip', "openCare('shift')", 0], ['ความครบ<br>ท้ายเวร', 'check', "openCare('ok')", sokBad()]);
+  if (W.rn && t.med) care.push(['ขอเบิกของ', 'box', "fGo('med','/app/med/?go=supply')", 0]);   // พยาบาลขอของจาก CS สาขา (Note 20 ธ.ค.)
   if (nr) care.push(['ยังไม่ได้<br>บันทึก', 'alarm', 'fNr()', fN(NRDEFS.map(function(d){ return d[0]; })), 1]);
   if (t.supply) mgr.push(['เบิกของ', 'box', "fGo('supply','/app/supply/')", 0]);
   var boss = W.admin || t.fin || t.hr;   // ผู้บริหาร: ถ้ายังโหลดบทบาทไม่เสร็จ ใช้สิทธิ์การเงิน/สมัครงานแทน
