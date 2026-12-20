@@ -245,7 +245,7 @@ function dcShiftOk_(req){
   });
   // ขับถ่าย จากรายงาน NA กลางคืน (แถววันที่ D = คืน D-1)
   var BW = {};
-  dcLogAll_(!!req.fresh).rows.forEach(function(o){
+  dcLogAll_(false).rows.forEach(function(o){   // รายงานกลางคืนลงวันละครั้ง ใช้แคช 10 นาทีร่วมกับงานในเวร (ปุ่ม ↻ ไม่ต้องอ่านใหม่ทั้งแท็บ)
     if (o.rp !== 'N' || o.d < from) return; var p = who(o.n); if (!p) return;
     var kk = dvAddDay_(o.d, -1) + '|N', b = BW[p.zone + '#' + kk] || (BW[p.zone + '#' + kk] = {got:{}, old:[], none:[]});
     if (b.got[p.name]) return; b.got[p.name] = 1;
