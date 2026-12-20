@@ -1242,11 +1242,17 @@ function showPending(name){
 
 /* ---------- รายการถ้วย ---------- */
 async function loadList(){ if (RX) return rxLoad(); const mode = PREP?'prep':RECV?'receive':'check', key = 'L:' + BRANCH + ':' + mode, c0 = cGet(key), c = c0 && Array.isArray(c0.cups) ? c0 : null, ng = NAVGEN, same = () => (PREP?'prep':RECV?'receive':'check')===mode && !RX && ng===NAVGEN;
-  if (c){ cups = c.cups; if (c.staff) STAFF = c.staff; lastErr=''; renderList(); upd(true); } else loading();
-  try{ const r = await api('list', mode==='prep'?{mode:'prep'}:mode==='receive'?{mode:'receive'}:{}); if (!Array.isArray(r.cups)) throw new Error('โหลดรายการถ้วยไม่สำเร็จ กด ↻ โหลดใหม่'); cSet(key, {cups:r.cups, staff:r.staff||null});
+  if (c){ cups = c.cups; if (c.staff) STAFF = c.staff; lastErr=''; renderList(); upd(true); } else { loading('กำลังโหลดรายการถ้วย…'); lTick(ng); }
+  /* 20/12/69 เช้า ① จัดยาหมุน "กำลังโหลด…" ไม่มีกำหนด (Note) · เดิมรอไม่จำกัด → รอ 25 วิ ลองใหม่เองอีก 30 วิ แล้วขึ้นปุ่ม ↻ โหลดใหม่ */
+  try{ const q = mode==='prep'?{mode:'prep'}:mode==='receive'?{mode:'receive'}:{}; let r;
+    try{ r = await api('list', q, 25000); }catch(e1){ if (e1.message!=='TIMEOUT' || !same()) throw e1; if (!c) loading('ระบบยาตอบช้า กำลังลองอีกครั้ง…'); r = await api('list', q, 30000); }
+    if (!Array.isArray(r.cups)) throw new Error('โหลดรายการถ้วยไม่สำเร็จ กด ↻ โหลดใหม่'); cSet(key, {cups:r.cups, staff:r.staff||null});
     if (same()){ if (r.staff) STAFF = r.staff; cups = r.cups; lastErr=''; if (!c || view.screen==='list') renderList(); } }
-  catch(e){ if (same()){ lastErr = e.message; if (!c || view.screen==='list') renderList(); } }
+  catch(e){ if (same()){ lastErr = e.message==='TIMEOUT' ? 'ระบบยาตอบช้าเกินไป (รอเกิน 50 วินาที) กด ↻ โหลดใหม่' : e.message; if (!c || view.screen==='list') renderList(); } }
   upd(false); if (PREP && same()) cupSync(); }
+// ตัวนับวินาทีระหว่างรอรายการถ้วยครั้งแรกของวัน (ยังไม่มีสำเนาในเครื่อง) ให้รู้ว่ายังทำงานอยู่ ไม่ได้ค้าง
+function lTick(ng){ const t0 = Date.now(), iv = setInterval(()=>{ const el = document.querySelector('#app .center'); if (ng!==NAVGEN || !el || !el.querySelector('.spin') || !el.lastChild || el.lastChild.nodeType!==3) return clearInterval(iv);
+  const s = Math.round((Date.now()-t0)/1000), base = el.lastChild.textContent.replace(/\s*\d+ วิ.*$/, ''); el.lastChild.textContent = base + ' ' + s + ' วิ' + (s>=10 ? ' · ระบบยาช้า รอได้ ไม่ต้องปิดหน้า' : ''); }, 1000); }
 // ยาที่เพิ่มในแอประบบยาระหว่างวัน: สั่งเติมเข้าถ้วยที่ยังไม่จัดเบื้องหลัง แล้วโหลดรายชื่อใหม่ถ้ามีการเปลี่ยน
 let syncAt = 0, syncing = false;
 async function cupSync(){ if (syncing || Date.now()-syncAt < 45000) return; syncing = true; syncAt = Date.now();
