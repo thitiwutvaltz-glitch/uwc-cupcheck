@@ -174,6 +174,15 @@ body.sum .view,body.sum .brush,body.sum #seg{display:none!important}
 .ptg th.lv{background:#fef3c7;color:#92400e}
 
 .ptshare{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:20;display:flex;flex-direction:column;align-items:center;overflow:auto;padding:14px}
+.ptimp .ptcard{max-width:520px}.ptimp button:disabled{opacity:.45}.ptimp h2{margin:0 0 2px;font-size:17px}.ptimp .s{color:#64748b;font-size:12.5px}
+.pti-ch{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}.pti-ch b{padding:5px 10px;border-radius:999px;font-size:13px}
+.pti-a{background:#dcfce7;color:#166534}.pti-m{background:#fef3c7;color:#92400e}.pti-d{background:#fee2e2;color:#991b1b}.pti-s{background:#e2e8f0;color:#334155}
+.pti-md{display:flex;gap:6px;margin:6px 0}.pti-md button{flex:1;border:1px solid #c7d2fe;background:#fff;border-radius:10px;padding:8px 6px;font-size:13px}.pti-md button.on{background:#4f46e5;color:#fff;border-color:#4f46e5}
+.pti-nm{background:#fff7ed;border:1px solid #fed7aa;border-radius:10px;padding:8px;margin:8px 0;font-size:13px}.pti-nm div{display:flex;align-items:center;gap:6px;margin:4px 0}.pti-nm span{flex:1}
+.pti-nm button{border:0;border-radius:8px;padding:6px 8px;font-size:12.5px;background:#4f46e5;color:#fff}.pti-nm button.g{background:#e2e8f0;color:#334155}
+.pti-day{margin-top:8px;font-weight:700;font-size:13px;color:#4338ca}.pti-r{display:flex;gap:6px;font-size:13px;padding:3px 0;border-bottom:1px dashed #eef}.pti-r i{font-style:normal;width:16px;text-align:center;font-weight:700}
+.pti-r.a i{color:#16a34a}.pti-r.m i{color:#d97706}.pti-r.d{color:#991b1b;text-decoration:line-through}.pti-r.d i{color:#dc2626;text-decoration:none}.pti-r.k{color:#94a3b8}
+.pti-w{background:#fef9c3;color:#854d0e;border-radius:8px;padding:6px 8px;font-size:12.5px;margin:6px 0}
 .ptcard{background:#fff;border-radius:14px;width:100%;max-width:420px;padding:16px;font-size:14px}
 .ptsend{background:#fff;border-radius:14px;width:100%;max-width:420px;padding:12px 14px;margin-top:8px;font-size:13.5px}.ptsend button{width:100%;padding:11px;border-radius:10px;font-size:15px}.ptsend button:disabled{opacity:.5}.ptsend label{display:flex;gap:8px;align-items:flex-start;margin-top:10px;line-height:1.35}.ptsend input{width:20px;height:20px;flex:none}.ptsend .s{color:#5f716d;font-size:12px;margin-top:6px}
 .pcar td.nm{color:#64748b}
@@ -1055,7 +1064,7 @@ function ptRender(){
   h+='<div class="ptchips"><button data-who="*" class="'+(who==="*"?"on":"")+'">ทุกคน</button>'+ppl.map(p=>'<button data-who="'+esc(p)+'" class="'+(who===p?"on":"")+'">'+esc(p+ptFP(p))+'</button>').join("")+'</div>';
   const lv=day.filter(x=>x.s==="ลา");if(lv.length&&who!=="*")h+=lv.map(x=>ptRow(x)).join("");
   const mine=day.filter(x=>x.s!=="ลา"&&(who==="*"||x.p===who)),q=mine.filter(x=>x.s!=="สำรอง").sort((a,b)=>(a.t+a.p).localeCompare(b.t+b.p)),sb=mine.filter(x=>x.s==="สำรอง");
-  if(ed)h+='<div class="ptbar"><button style="flex:1" id="ptCopyB">📋 คัดลอกสัปดาห์ก่อน มาลงสัปดาห์นี้</button></div>';
+  if(ed)h+='<div class="ptbar"><button style="flex:1" id="ptCopyB">📋 คัดลอกสัปดาห์ก่อน</button><button style="flex:1" id="ptImpB">📥 นำเข้าจาก Google Sheet</button></div>';
   if(day.length&&who==="*"){h+=ptGrid(day);h+='<div class="pth" style="text-align:center;margin-top:12px">แต่ละคอลัมน์ = นักกายภาพ 1 คน · แตะชื่อเพื่อดูรายละเอียด แล้วกด ✓ ทำแล้ว เมื่อทำเสร็จ'+(ed?' · หัวหน้าแตะชื่อจะเห็นปุ่มแก้ไขด้วย':'')+' · แตะชื่อนักกายภาพด้านบนเพื่อดูเฉพาะคนนั้น</div>';$("ptv").innerHTML=h;ptBind();return}
   if(!day.length)h+='<div class="ptempty">'+(PT_has(ptDate)?"ไม่มีคิววันนี้":"ยังไม่มีตารางกายภาพของ "+esc(ptBr))+'</div>';
   else{const pq=q.filter(x=>x.s==="คิว"),dn=pq.filter(x=>x.x==="ทำแล้ว").length;
@@ -1098,7 +1107,7 @@ function ptWeekView(all){const wk=ptWeek(ptDate),td=ptToday(),ed=ME.ptEdit,W=all
     Object.keys(lv).forEach(p=>{if(ps.indexOf(p)<0)ps.push(p)});if(ed)(PTI[ptBr]||[]).forEach(z=>{if(z.t==="f"&&(!z.start||z.start<=d)&&(!z.end||z.end>=d)&&ps.indexOf(z.p)<0)ps.push(z.p)});ptOffAdd(d,lv,ps,p=>W.some(x=>x.d===d&&x.p===p&&x.s!=="ลา"));if(!ps.length)ps=["-"];cols.push({d,ps,lv})});
   const times=[...new Set(W.filter(x=>x.s==="คิว"||x.s==="กลุ่ม").map(x=>x.t).concat(ed?PT_SLOTS:[]))].filter(Boolean).sort();
   let h='<div class="ptnav"><button id="ptWP">‹</button><b>สัปดาห์ '+esc(ptWeekTitle())+'</b><button id="ptWN">›</button></div>';
-  if(ed)h+='<div class="ptbar"><button style="flex:1" id="ptCopyB">📋 คัดลอกสัปดาห์ก่อน มาลงสัปดาห์นี้</button></div>';
+  if(ed)h+='<div class="ptbar"><button style="flex:1" id="ptCopyB">📋 คัดลอกสัปดาห์ก่อน</button><button style="flex:1" id="ptImpB">📥 นำเข้าจาก Google Sheet</button></div>';
   {const ow=ed?ptOffWeekWarn(wk):[];if(ow.length)h+='<div class="ptalert" style="background:#fef9c3;color:#854d0e;border-color:#fde68a">⚠️ วันหยุดไม่ตรงที่ตั้งไว้: '+ow.map(esc).join(" · ")+'</div>'}
   h+='<div class="ptw"><table><thead><tr><th class="tm" rowspan="2">เวลา</th>'+cols.map(c=>{const x=ptD(c.d);return '<th colspan="'+c.ps.length+'" class="'+(c.d===td?"tdy":"")+'">'+DOW[x.getUTCDay()]+' '+x.getUTCDate()+'</th>'}).join("")+'</tr><tr>'+
     cols.map(c=>c.ps.map(p=>'<th class="'+(c.lv[p]?(/OT/.test(c.lv[p])?"lv ot":/หยุด/.test(c.lv[p])?"lv off":"lv"):"")+'"'+(ed&&p!=="-"?' data-hp="'+c.d+'|'+esc(p)+'"':'')+'>'+esc(p)+(c.lv[p]?'<small>'+esc(c.lv[p])+'</small>':'')+'</th>').join("")).join("")+'</tr></thead><tbody>';
@@ -1273,10 +1282,74 @@ function ptBind(){const v=$("ptv");v.querySelectorAll(".ptg [data-hp]").forEach(
     if(!confirm("คัดลอกตารางสัปดาห์ "+ptDow(from)+" – "+ptDow(ptAdd(from,6))+"\nมาลงสัปดาห์นี้?\n(วันที่มีคิวอยู่แล้วจะข้าม ไม่ทับ)"))return;
     toast("กำลังคัดลอก…");try{const j=await api("rosterPtCopy",{br:ptBr,from,to:wk[0]});(j.list||[]).forEach(ptPut);ptRender();
       toast("คัดลอกแล้ว "+j.added+" รายการ"+(j.skipped&&j.skipped.length?" · ข้าม "+j.skipped.length+" วันที่มีคิวอยู่แล้ว":""))}catch(e){toast("⚠️ "+(e.message||e))}};
+  if($("ptImpB"))$("ptImpB").onclick=()=>ptImp();
   v.querySelectorAll("[data-g2]").forEach(c=>c.onclick=()=>{if(ME.ptEdit)ptEdit(ptFind(c.dataset.g2))});
   v.querySelectorAll("[data-share]").forEach(b=>b.onclick=()=>ptShare(b.dataset.share));
   v.querySelectorAll("[data-ck]").forEach(b=>b.onclick=e=>{e.stopPropagation();ptDone(b.dataset.ck)});
   v.querySelectorAll(".ptr[data-id]").forEach(r=>r.onclick=()=>{if(ME.ptEdit)ptEdit(ptFind(r.dataset.id))})}
+/* 📥 นำเข้าจาก Google Sheet (20/12/2569 Note: นักกายภาพถนัดชีต → ทำได้ทั้งเว็บและชีต · ไฟล์แม่แบบเดียว 3 สาขา แท็บ = สาขา)
+   กดเมื่อต้องการ · อ่านเฉพาะสัปดาห์ที่เปิด · ดูตัวอย่างก่อน (+ เพิ่ม / ~ ย้ายเวลา / − ลบ / = เหมือนเดิม)
+   ชื่อคนไข้จับคู่กับทะเบียนผู้พัก (ptPatList) · ไม่เจอ = ให้เลือกชื่อ · คิว ✓ ทำแล้ว/งด/มีบันทึก และวันลาในเว็บ ไม่ลบ · ย้อนการนำเข้าล่าสุดได้ */
+let PTI_MODE="r";
+function ptImpKey(n){return uwcNm(String(n||"").replace(/^(คุณ|นางสาว|นาง|นาย|น\.ส\.)\s*/,""))}
+function ptImpMatch(raw,L){const k=ptImpKey(raw);if(raw==="กิจกรรมกลุ่ม")return {n:raw};
+  let h=L.find(x=>ptImpKey(x.n)===k);if(h)return {n:h.n};
+  const t=String(raw).replace(/^(คุณ|นางสาว|นาง|นาย)\s*/,"").trim().split(/\s+/),f=uwcNm(t[0]),l=t[1]?uwcNm(t.slice(1).join("")):"";
+  let c=L.filter(x=>uwcNm(String(x.n).split(/\s+/)[0])===f);if(l)c=c.filter(x=>uwcNm(String(x.n).split(/\s+/).slice(1).join("")).indexOf(l)===0||l.indexOf(uwcNm(String(x.n).split(/\s+/).slice(1).join("")))===0);
+  if(c.length===1)return {n:c[0].n,fz:1};
+  if(k.length>=5){const so=x=>x.split("").sort().join(""),ks=so(k),z=L.filter(x=>so(ptImpKey(x.n))===ks);if(z.length===1)return {n:z[0].n,fz:1}}
+  return null}
+async function ptImp(){const wk=ptWeek(ptDate);document.querySelectorAll(".ptshare").forEach(e=>e.remove());
+  const el=document.createElement("div");el.className="ptshare ptimp";document.body.appendChild(el);
+  const close=()=>{el.remove();ptRenderKeep()};
+  el.innerHTML='<div class="ptcard"><h2>📥 นำเข้าจาก Google Sheet</h2><div class="s">'+esc(ptBr)+' · สัปดาห์ '+esc(ptWeekTitle())+'</div><div class="emp" style="padding:20px 0">กำลังอ่านชีต…</div></div><div class="ptsbtn"><button data-x="1" style="flex:1">ปิด</button></div>';
+  el.querySelector("[data-x]").onclick=close;
+  let R;try{R=await api("rosterPtImport",{mode:"read",br:ptBr,mon:wk[0]})}catch(e){el.querySelector(".emp").textContent="⚠️ "+(e.message||e);return}
+  const L=ptPatList(),FIX={};
+  const draw=()=>{const W=ptAll().filter(x=>wk.indexOf(x.d)>=0),items=R.items.map(x=>Object.assign({},x)),un={};
+    items.forEach(x=>{if(x.s==="ลา"||x.s==="กลุ่ม")return;const f=FIX[x.raw0=x.n];if(f){x.n=f;return}const m=ptImpMatch(x.n,L);if(m){x.fz=m.fz&&uwcNm(m.n)!==uwcNm(x.n)?x.n:"";x.n=m.n}else(un[x.n]=un[x.n]||[]).push(x)});
+    const key=x=>x.d+"|"+x.p+"|"+x.s+"|"+uwcNm(x.n),used=new Set(),add=[],mv=[],same=[],keep=[];
+    items.forEach(x=>{const exact=W.find(w=>!used.has(w.id)&&key(w)===key(x)&&(w.s==="ลา"||w.s==="สำรอง"||(ptTn(w.t)===x.t&&(+w.m||20)===(+x.m||20)&&!!w.e===!!x.e)));
+      if(exact){used.add(exact.id);same.push(x);return}
+      if(x.s==="ลา"){const o=W.find(w=>w.d===x.d&&w.p===x.p&&w.s==="ลา");if(o){used.add(o.id);keep.push(Object.assign({},x,{why:"เว็บมี "+o.n+" อยู่แล้ว"}));return}add.push(x);return}
+      const near=W.find(w=>!used.has(w.id)&&key(w)===key(x));
+      if(near){used.add(near.id);if(near.x==="ทำแล้ว"||near.x==="งด"||near.lg){keep.push(Object.assign({},x,{why:"คิวเดิม "+ptTn(near.t)+" ติ๊กแล้ว ไม่ย้าย"}));return}mv.push({x,old:near});return}
+      add.push(x)});
+    const rest=W.filter(w=>!used.has(w.id)&&w.s!=="ลา"),del=rest.filter(w=>!(w.x==="ทำแล้ว"||w.x==="งด"||w.lg)),prot=rest.filter(w=>w.x==="ทำแล้ว"||w.x==="งด"||w.lg);
+    const R2=PTI_MODE==="r";const nUn=Object.keys(un).length;
+    const ln=(c,i,x,extra)=>'<div class="pti-r '+c+'"><i>'+i+'</i><span>'+esc(x.t||(x.s==="ลา"?"ลา":"สำรอง"))+' · '+esc(x.p)+' · '+esc(x.n)+(x.e?' (Extra '+(+x.m)+')':'')+(x.s==="กลุ่ม"?' (1 ชม.)':'')+(x.fz?' <small style="color:#64748b">← ชีต: '+esc(x.fz)+'</small>':'')+(extra||"")+'</span></div>';
+    let h='<div class="ptcard"><h2>📥 นำเข้าจาก Google Sheet</h2><div class="s">'+esc(ptBr)+' · สัปดาห์ '+esc(ptWeekTitle())+' · แท็บ "'+esc(R.tab)+'" · <a href="'+esc(R.src)+'" target="_blank" rel="noopener">เปิดไฟล์</a></div>';
+    if(!R.found)h+='<div class="pti-w">ไม่พบสัปดาห์นี้ในชีต (ดูแถว "วันที่" ว่าใส่วันที่ เช่น จันทร์ 4/1/70)</div>';
+    h+='<div class="pti-ch"><b class="pti-a">+ เพิ่ม '+add.length+'</b><b class="pti-m">~ ย้าย '+(R2?mv.length:0)+'</b><b class="pti-d">− ลบ '+(R2?del.length:0)+'</b><b class="pti-s">= เหมือนเดิม '+same.length+'</b></div>';
+    h+='<div class="pti-md"><button data-md="r" class="'+(R2?"on":"")+'">แทนที่ทั้งสัปดาห์ด้วยชีต</button><button data-md="a" class="'+(R2?"":"on")+'">เพิ่มเฉพาะที่ยังไม่มี</button></div>';
+    h+='<div class="s">'+(R2?'คิวในเว็บที่ไม่มีในชีตจะถูกลบ · ยกเว้นคิวที่ ✓ ทำแล้ว/งด และวันลา':'ไม่ลบ ไม่ย้ายของเดิมในเว็บ เพิ่มเฉพาะรายการใหม่')+'</div>';
+    if(nUn)h+='<div class="pti-nm"><b>⚠️ ชื่อไม่ตรงทะเบียน '+nUn+' ชื่อ · เลือกชื่อที่ถูกก่อนบันทึก</b>'+Object.keys(un).map(n=>'<div><span>"'+esc(n)+'" ('+un[n].length+' คิว)</span><button data-pk="'+esc(n)+'">เลือกชื่อ</button><button class="g" data-as="'+esc(n)+'">ใช้ตามชีต</button></div>').join("")+'</div>';
+    if(R.warn&&R.warn.length)h+='<div class="pti-w">'+R.warn.slice(0,8).map(esc).join("<br>")+(R.warn.length>8?"<br>…อีก "+(R.warn.length-8):"")+'</div>';
+    wk.forEach(d=>{const A=add.filter(x=>x.d===d),M=R2?mv.filter(m=>m.x.d===d):[],D=R2?del.filter(x=>x.d===d):[],K=keep.filter(x=>x.d===d).concat(prot.filter(x=>x.d===d&&R2).map(x=>Object.assign({},x,{why:"✓ ไม่ลบ"})));
+      if(!A.length&&!M.length&&!D.length&&!K.length)return;h+='<div class="pti-day">'+esc(ptDow(d))+'</div>';
+      const srt=(a,b)=>String(a.t||"99").localeCompare(String(b.t||"99"));
+      A.sort(srt).forEach(x=>h+=ln("a","+",x));M.forEach(m=>h+=ln("m","~",m.x,' <small style="color:#92400e">(เดิม '+esc(ptTn(m.old.t)||"-")+(m.old.p!==m.x.p?" "+esc(m.old.p):"")+')</small>'));
+      D.sort(srt).forEach(x=>h+=ln("d","−",x));K.forEach(x=>h+=ln("k","•",x,' <small>('+esc(x.why)+')</small>'))});
+    if(!add.length&&!(R2&&(mv.length||del.length)))h+='<div class="emp" style="padding:14px 0">'+(R.found?'ในเว็บตรงกับชีตแล้ว ไม่มีอะไรต้องนำเข้า':'')+'</div>';
+    h+='</div><div class="ptsbtn"><button data-x="1" style="flex:1">ยกเลิก</button><button data-go="1" style="flex:2;background:#4f46e5;color:#fff;border-color:#4f46e5" '+(nUn||!(add.length||(R2&&(mv.length||del.length)))?"disabled":"")+'>บันทึก'+(nUn?' (เลือกชื่อก่อน)':'')+'</button></div>';
+    if(R.last)h+='<div class="ptsbtn"><button data-ud="1" style="flex:1;font-size:13px">↩️ ย้อนการนำเข้าล่าสุด ('+esc(R.last.at)+' · '+esc(R.last.by)+')</button></div>';
+    el.innerHTML=h;
+    el.querySelector("[data-x]").onclick=close;
+    el.querySelectorAll("[data-md]").forEach(b=>b.onclick=()=>{PTI_MODE=b.dataset.md;draw()});
+    el.querySelectorAll("[data-pk]").forEach(b=>b.onclick=()=>ptPick('ชีต: "'+b.dataset.pk+'"',n=>{FIX[b.dataset.pk]=n;draw()}));
+    el.querySelectorAll("[data-as]").forEach(b=>b.onclick=()=>{if(confirm('ใช้ชื่อ "'+b.dataset.as+'" ตามชีต (ไม่ตรงทะเบียนผู้พัก)?')){FIX[b.dataset.as]=b.dataset.as;draw()}});
+    const go=el.querySelector("[data-go]");if(go)go.onclick=async()=>{
+      const A=add.concat(R2?mv.map(m=>m.x):[]),Dl=R2?del.map(x=>x.id).concat(mv.map(m=>m.old.id)):[];
+      if(Dl.some(id=>/^tmp/.test(id)))return toast("รอบันทึกรายการก่อนหน้าให้เสร็จก่อน");
+      if(!confirm("นำเข้าสัปดาห์ "+ptWeekTitle()+"\nเพิ่ม "+A.length+" · ลบ "+Dl.length+" รายการ?"))return;
+      go.disabled=true;go.textContent="กำลังบันทึก…";
+      try{const j=await api("rosterPtImport",{mode:"apply",br:ptBr,mon:wk[0],add:A.map(x=>({d:x.d,t:x.t,p:x.p,n:x.n,k:x.k,e:x.e,m:x.m,s:x.s,cell:x.cell})),del:Dl});
+        (j.delIds||[]).forEach(ptDrop);(j.list||[]).forEach(ptPut);ptCacheSave();el.remove();ptRenderKeep();toast("นำเข้าแล้ว · เพิ่ม "+j.added+" · ลบ "+j.removed)}
+      catch(e){go.disabled=false;go.textContent="บันทึก";toast("⚠️ "+(e.message||e))}};
+    const ud=el.querySelector("[data-ud]");if(ud)ud.onclick=async()=>{if(!confirm("ย้อนการนำเข้าล่าสุดของ "+ptBr+" ("+R.last.at+")?\nรายการที่นำเข้าจะถูกลบ และคิวที่ถูกลบจะกลับมา"))return;
+      ud.disabled=true;try{const j=await api("rosterPtImport",{mode:"undo",br:ptBr});toast("ย้อนแล้ว · ลบ "+j.removed+" · คืน "+j.restored+" · กำลังโหลดใหม่…");el.remove();ptLoad(true)}catch(e){ud.disabled=false;toast("⚠️ "+(e.message||e))}};
+  };
+  draw()}
 /* 20/12/2569 Note: ใส่/ลบทีละช่องแล้วต้องรอระบบอัปเดตทุกครั้ง เสียเวลา → ใส่/ลบเห็นทันที แล้วส่งบันทึกเบื้องหลังทีละรายการ (เหมือนหน้ายา) · บันทึกไม่ผ่าน = เอากลับ + แจ้ง */
 var PTQ=[],ptQRun=false,PTID={};
 function ptRid(id){return PTID[id]||id}

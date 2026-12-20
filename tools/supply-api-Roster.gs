@@ -460,6 +460,106 @@ function ptParse_(ym, br) {
   return out;
 }
 
+/* 📥 นำเข้าจาก Google Sheet (20/12/2569 Note: "เริ่มทำเลย" · ทั้ง 3 สาขาใช้เทมเพลตเดียวกัน)
+   ไฟล์แม่แบบ PT_TPL_ID แท็บชื่อสาขา · บล็อกรายสัปดาห์: แถว "วันที่" (ช่องรวม 4 คอลัมน์ "จันทร์ 4/1/70") → แถว "นักกายภาพ →" → แถวเวลา "09.00-09.30 น." → แถว "สำรอง/ลา"
+   ช่อง: ชื่อคนไข้ = Standard · +Ex20/Ex30/Ex60 = Extra · "กลุ่ม" = กิจกรรมกลุ่ม 1 ชม. · +ประเมิน · แถวสำรอง: หยุด/ลาพักร้อน/ลาป่วย/ลากิจ/นักขัตฤกษ์ = วันลาของนักกายภาพคอลัมน์นั้น
+   rosterPtImport mode: read (อ่านสัปดาห์ที่เปิด ไม่เขียน) · apply (เพิ่ม/ลบตามที่หัวหน้าเลือกในหน้าตัวอย่าง) · undo (ย้อนการนำเข้าล่าสุดของสาขา)
+   ประวัติในแท็บ "กายภาพ_นำเข้า" (id|เวลา|สาขา|สัปดาห์|โดย|เพิ่ม|ลบ|ย้อนแล้ว) · คิวที่ ✓ ทำแล้ว/งด และวันลา ไม่ลบ */
+var PT_TPL_ID = '1gcnvldhTy2W2OjtcKutgIMRSbT3XZuD8uu1XY2dXKf4', PT_IMP = 'กายภาพ_นำเข้า', PT_IMP_H = ['id', 'เวลา', 'สาขา', 'สัปดาห์', 'โดย', 'เพิ่ม', 'ลบ', 'ย้อนแล้ว'];
+function ptImpTab_() {
+  var ss = rosSs_(), sh = ss.getSheetByName(PT_IMP);
+  if (!sh) { sh = ss.insertSheet(PT_IMP); sh.getRange('A:H').setNumberFormat('@'); sh.getRange(1, 1, 1, PT_IMP_H.length).setValues([PT_IMP_H]); sh.setFrozenRows(1); }
+  return sh;
+}
+function ptTplDate_(s) { // "จันทร์ 4/1/70" → 2027-01-04 (ปี พ.ศ. 2 หรือ 4 หลัก หรือ ค.ศ.)
+  var m = String(s || '').match(/(\d{1,2})\s*\/\s*(\d{1,2})\s*\/\s*(\d{2,4})/); if (!m) return '';
+  var y = +m[3]; if (y < 100) y += 2500; if (y > 2400) y -= 543;
+  var pad = function (n) { return (n < 10 ? '0' : '') + n; };
+  return +m[2] >= 1 && +m[2] <= 12 && +m[1] >= 1 && +m[1] <= 31 ? y + '-' + pad(+m[2]) + '-' + pad(+m[1]) : '';
+}
+function ptTplCell_(raw) { // แปลงข้อความในช่อง → {n,k,e,m,s} หรือ null
+  var x = String(raw || '').replace(/\s+/g, ' ').trim(); if (!x || /^พักเที่ยง/.test(x) || x === '-') return null;
+  var lv = x.replace(/\s/g, '');
+  if (/^(หยุด|วันหยุด)$/.test(lv)) return { s: 'ลา', n: 'วันหยุด' };
+  if (/^(ลาพักร้อน|ลาป่วย|ลากิจ)$/.test(lv)) return { s: 'ลา', n: lv };
+  if (/^(ลา)?นักขัต/.test(lv)) return { s: 'ลา', n: 'ลานักขัตร' };
+  if (/^(กิจกรรม)?กลุ่ม/.test(lv)) return { s: 'กลุ่ม', n: 'กิจกรรมกลุ่ม', k: 'PT', e: false, m: 60 };
+  var m = 20, e = false, ev = x.match(/\bEx(?:tra)?\s*(20|30|60)\b/i);
+  if (ev) { e = true; m = +ev[1]; } else if (/\bEx(?:tra)?\b/i.test(x)) { e = true; m = 30; }
+  var k = /ประเมิน/.test(x) ? 'PT ประเมิน' : 'PT';
+  var n = x.replace(/\bEx(?:tra)?\s*(20|30|60)?\b/ig, '').replace(/ประเมิน/g, '').replace(/\b(Std|Standard|PT)\b/ig, '').replace(/\s+/g, ' ').trim();
+  return n ? { s: 'คิว', n: n, k: k, e: e, m: m } : null;
+}
+function ptTplRead_(br, mon) { // อ่านเฉพาะ 7 วันจากวันจันทร์ mon
+  var ss = SpreadsheetApp.openById(PT_TPL_ID), sh = null, want = String(br).replace(/\s/g, '');
+  ss.getSheets().forEach(function (x) { if (!sh && x.getName().replace(/\s/g, '') === want) sh = x; });
+  if (!sh) throw new Error('ไม่พบแท็บ "' + br + '" ในไฟล์แม่แบบ');
+  var days = {}; for (var i = 0; i < 7; i++) days[ptIsoU_(new Date(mon.getTime() + i * 864e5))] = 1;
+  var v = sh.getDataRange().getDisplayValues(), out = [], warn = [], found = 0;
+  for (var r = 0; r < v.length; r++) {
+    if (String(v[r][0]).trim() !== 'วันที่') continue;
+    var cols = [], cur = '';
+    for (var c = 1; c < v[r].length; c++) { var dd = ptTplDate_(v[r][c]); if (dd) cur = dd; else if (String(v[r][c]).trim()) cur = ''; if (cur) cols.push({ c: c, d: cur }); }
+    cols = cols.filter(function (o) { return days[o.d]; }); if (!cols.length) continue;
+    var ph = v[r + 1] || []; if (!/^นักกายภาพ/.test(String(ph[0]).trim())) { warn.push('แถว ' + (r + 2) + ' ไม่ใช่แถวนักกายภาพ'); continue; }
+    cols.forEach(function (o) { o.p = String(ph[o.c] || '').replace(/\s+/g, ' ').trim(); });
+    found++;
+    for (var q = r + 2; q < v.length; q++) {
+      var a = String(v[q][0]).trim(); if (!a || a === 'วันที่' || /^สัปดาห์/.test(a)) break;
+      var tm = a.match(/^(\d{1,2})[.:](\d{2})/), res = /^สำรอง/.test(a);
+      if (!tm && !res) continue;
+      var t = tm ? ('0' + tm[1]).slice(-2) + '.' + tm[2] : '';
+      cols.forEach(function (o) {
+        var raw = String(v[q][o.c] || '').trim(), it = ptTplCell_(raw); if (!it) return;
+        if (!o.p) { warn.push(o.d + ' ' + (t || 'สำรอง') + ' "' + raw + '" ไม่มีชื่อนักกายภาพหัวคอลัมน์'); return; }
+        if (it.s === 'ลา') { out.push({ d: o.d, t: '', p: o.p, n: it.n, k: 'PT', e: false, m: 0, s: 'ลา', raw: raw, cell: sh.getName() + '!' + ptA1_(q, o.c) }); return; }
+        out.push({ d: o.d, t: res ? '' : t, p: o.p, n: it.n, k: it.k, e: it.e, m: it.m, s: res && it.s === 'คิว' ? 'สำรอง' : it.s, raw: raw, cell: sh.getName() + '!' + ptA1_(q, o.c) });
+      });
+    }
+  }
+  return { items: out, warn: warn, found: found, tab: sh.getName() };
+}
+function ptA1_(r, c) { var s = '', n = c + 1; while (n) { var m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); } return s + (r + 1); }
+function ptImport_(b, who, D2) {
+  var br = rosBr_(b.br || 'พระราม 3'), mon = ptMonday_(b.mon), wk = ptIsoU_(mon), now = Utilities.formatDate(new Date(), 'Asia/Bangkok', 'yyyy-MM-dd HH:mm');
+  var days = {}; for (var i = 0; i < 7; i++) days[ptIsoU_(new Date(mon.getTime() + i * 864e5))] = 1;
+  var ih = ptImpTab_();
+  if (b.mode === 'read') { var R = ptTplRead_(br, mon); var last = ih.getDataRange().getDisplayValues().slice(1).filter(function (r) { return r[2] === br && !r[7]; }).pop(); return { ok: true, br: br, mon: wk, items: R.items, warn: R.warn, found: R.found, tab: R.tab, src: 'https://docs.google.com/spreadsheets/d/' + PT_TPL_ID + '/edit', last: last ? { id: last[0], at: last[1], wk: last[3], by: last[4] } : null }; }
+  if (b.mode === 'undo') {
+    var hv = ih.getDataRange().getDisplayValues(), hi = -1;
+    for (var h = hv.length - 1; h >= 1; h--) if (hv[h][2] === br && !hv[h][7]) { hi = h; break; }
+    if (hi < 0) throw new Error('ไม่มีการนำเข้าที่ย้อนได้');
+    var addIds = JSON.parse(hv[hi][5] || '[]'), back = JSON.parse(hv[hi][6] || '[]'), idset = {}; addIds.forEach(function (x) { idset[x] = 1; });
+    var gone = D2.rows.filter(function (x) { return idset[x.r[0]]; }).sort(function (a, c) { return c.row - a.row; });
+    gone.forEach(function (x) { D2.sh.deleteRow(x.row); });
+    if (back.length) { ptRoom_(D2.sh, back.length); D2.sh.getRange(D2.sh.getLastRow() + 1, 1, back.length, PT_H.length).setNumberFormat('@').setValues(back); }
+    ih.getRange(hi + 1, 8).setValue('ย้อนแล้ว ' + now + ' ' + (who.name || who.sub)); SpreadsheetApp.flush();
+    rosLog_(who, 'ย้อนการนำเข้าตารางกายภาพ', br + ' สัปดาห์ ' + hv[hi][3] + ' ลบ ' + gone.length + ' คืน ' + back.length);
+    return { ok: true, removed: gone.length, restored: back.length, wk: hv[hi][3] };
+  }
+  if (b.mode !== 'apply') return { ok: false, error: 'mode ไม่ถูกต้อง' };
+  var add = (b.add || []).slice(0, 600), del = (b.del || []).slice(0, 600), rows = [], ids = [], removed = [];
+  add.forEach(function (f) {
+    var d = String(f.d || ''), n = String(f.n || '').replace(/\s+/g, ' ').trim().slice(0, 80), p = String(f.p || '').replace(/\s+/g, ' ').trim().slice(0, 30);
+    if (!days[d] || !n || !p) return;
+    var s = ['สำรอง', 'กลุ่ม', 'ลา'].indexOf(f.s) >= 0 ? f.s : 'คิว';
+    if (s === 'ลา' && ['ลาป่วย', 'ลากิจ', 'ลาพักร้อน', 'ลานักขัตร', 'วันหยุด'].indexOf(n) < 0) return;
+    var tt = s === 'สำรอง' || s === 'ลา' ? '' : ptT_(f.t); if (tt && !/^\d{2}\.\d{2}$/.test(tt)) return;
+    var k = s === 'ลา' ? '' : (/ประเมิน/.test(f.k) ? 'PT ประเมิน' : 'PT') + (f.e ? ' Extra' : ''), m = s === 'ลา' ? '0' : String([20, 30, 60].indexOf(+f.m) >= 0 ? +f.m : 20);
+    var id = Utilities.getUuid().slice(0, 8); ids.push(id);
+    rows.push([id, d, br, tt, p, n, k, m, s, '', 'ชีต ' + String(f.cell || '').slice(0, 40), who.name || who.sub, now]);
+  });
+  var dset = {}; del.forEach(function (x) { dset[String(x)] = 1; });
+  var dl = D2.rows.filter(function (x) { var r = x.r; return dset[r[0]] && r[2] === br && days[r[1]] && r[8] !== 'ลา' && r[9] !== 'ทำแล้ว' && r[9] !== 'งด'; }).sort(function (a, c) { return c.row - a.row; });
+  dl.forEach(function (x) { removed.push(x.r.slice(0, PT_H.length)); D2.sh.deleteRow(x.row); });
+  if (rows.length) { ptRoom_(D2.sh, rows.length); D2.sh.getRange(D2.sh.getLastRow() + 1, 1, rows.length, PT_H.length).setNumberFormat('@').setValues(rows); }
+  var hid = Utilities.getUuid().slice(0, 8);
+  ih.appendRow([hid, now, br, wk, who.name || who.sub, JSON.stringify(ids), JSON.stringify(removed), '']); ih.getRange(ih.getLastRow(), 1, 1, PT_IMP_H.length).setNumberFormat('@');
+  SpreadsheetApp.flush();
+  rosLog_(who, 'นำเข้าตารางกายภาพจากชีต', br + ' สัปดาห์ ' + wk + ' เพิ่ม ' + rows.length + ' ลบ ' + removed.length);
+  return { ok: true, id: hid, added: rows.length, removed: removed.length, list: rows.map(function (r) { return ptObj_(r); }), delIds: removed.map(function (r) { return r[0]; }) };
+}
+
 /* 18/12/2569 (Note): เทียบ "บันทึกกายภาพ" (/physio/) กับตารางกายภาพ ย้อน 7 วัน รวมวันนี้ · ไม่ตรงแจ้งที่หน้า home ให้หัวหน้ากายภาพ/แอดมิน เพราะมีผลตอนคิดเงิน
    ตรง = วันเดียวกัน + คนไข้คนเดียวกัน + ชนิด (PT/OT) + รูปแบบเวลา · คิวที่ งด / วันลา / กลุ่ม ไม่นับ · สำรองนับเมื่อติ๊ก ✓ · บันทึก "ไม่ได้ทำ" ถือว่าครบคิวนั้น
    วันนี้: คิวที่ยังไม่ถึงเวลา ยังไม่เตือน · เช็คเฉพาะวัน+สาขาที่มีตาราง (Victory ยังไม่มีตาราง) */
@@ -615,6 +715,7 @@ function pt_(b, who) {
       rosLog_(who, 'คัดลอกตารางกายภาพ', cb + ' ' + fr + ' → ' + to + ' ' + add2.length + ' แถว' + (skip.length ? ' ข้าม ' + skip.join(',') : ''));
       return { ok: true, added: add2.length, skipped: skip, list: add2.map(function (r) { return ptObj_(r); }) };
     }
+    if (b.action === 'rosterPtImport') return ptImport_(b, who, D2);
     if (b.action === 'rosterPtDel') {
       var y2 = find(b.id); if (!y2) return { ok: true };
       rosLog_(who, 'ลบคิวกายภาพ', y2.r.join(' | ')); D2.sh.deleteRow(y2.row); return { ok: true };
