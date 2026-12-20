@@ -10,6 +10,7 @@
  * ติดตั้ง: เพิ่มไฟล์นี้ในโปรเจกต์ "UWC CupCheck API" และเพิ่มใน doctor_() ของ DoctorVisit.gs:
  *   if (op === 'daily') return dcDaily_(req);   // แฟ้มรายคน: บันทึกประจำวัน + กราฟ
  *   if (op === 'care') return dcCare_(req);     // งานในเวร + ส่งเวรอัตโนมัติ + เหตุการณ์ผิดปกติ
+ *   if (op === 'shiftok') return dcShiftOk_(req); // ความครบท้ายเวร ทั้งสาขา
  */
 var DC_TTL = 600, DC_DAYS = 61, DC_FULL = 3;   // เก็บย่อ 61 วัน · ข้อความกิจกรรมรายช่วงเก็บ 3 วันล่าสุด
 var DC_SLOTS = ['07:00-10:00', '10:00-13:00', '13:00-16:00', '16:00-19:00', '19:00-22:00', '22:00-01:00', '01:00-04:00', '04:00-07:00'];
@@ -202,3 +203,69 @@ function dcUniq_(a){ var s = {}; return a.filter(function(x){ if (s[x]) return f
 function dcTest(){ ['Victory', 'Srinakarin', 'Rama3'].forEach(function(b){ BRANCH = b; DVTZ = TZ; var r = dcCare_({fresh:1}), z = Object.keys(r.zones);
   console.log(b + ' ' + JSON.stringify({ms:r.ms, zones:z.map(function(k){ return k + ':' + r.zones[k].length + '/' + r.zones[k].filter(function(p){ return p.iss.length; }).length; }), tasks:r.tasks.map(function(t){ return t.k + ' ' + (t.err || t.sub); }), rounds:r.rounds.length, inc:r.incidents.length}));
   var d = dcDaily_({name: r.zones[z[0]][0].name, days:7}); console.log(b + ' daily ' + d.name + ' rows ' + d.rows.length + ' vit ' + d.vitals.length); }); }
+
+/* ---------- ความครบท้ายเวร (20/12/2569 Note: "เช็ครายคนมันช้า" → ดูทั้งสาขาในจอเดียว) ----------
+   แถว = โซน · คอลัมน์ = เวรปัจจุบัน + 7 เวรก่อนหน้า · ช่อง = V/S ครบกี่คน · I/O ครบกี่คน (เฉพาะคนที่มี I/O ใน 7 วัน) · ขับถ่าย (รายงานเวรดึก: ไม่ถ่าย ≥3 วัน / ไม่ได้ลง) · ใครลงเวรนั้น
+   I/O ใช้คอลัมน์ "เวร I/O" ของแถว (เวรดึกมักลงตอน ~07:30 เช้าวันถัดไป → นับเป็นคืนก่อน) · ดูอย่างเดียว */
+function dcShiftOk_(req){
+  var k = 'dco1:' + BRANCH; if (!req.fresh){ var hit = dvCGet_(k); if (hit) return hit; }
+  var T0 = Date.now(), ss = dvSS_(), NS = 8;
+  var pv = ss.getSheetByName('Customer_Profile').getDataRange().getValues(), ph = pv[0].map(function(x){ return String(x).trim(); });
+  var iN = dvIdx_(ph, ['ชื่อคนไข้']), iA = dvIdx_(ph, ['Active/Not']), iZ = ph.indexOf('Zone'), iR = dvIdx_(ph, ['เลขห้อง']), iO = ph.indexOf('ไม่อยู่ศูนย์');
+  var people = [], byName = {};
+  for (var i = 1; i < pv.length; i++){
+    var n = String(pv[i][iN] || '').trim(); if (!n || String(pv[i][iA]) !== 'Active') continue;
+    var z = iZ >= 0 ? String(pv[i][iZ] || '').trim() : ''; if (!z || /^(center|ส่วนกลาง)/i.test(n) || n === z) continue;
+    var p = {name:n, zone:z, room: iR >= 0 ? String(pv[i][iR] || '').trim() : '', away: iO >= 0 && /true/i.test(String(pv[i][iO])) ? 1 : 0};
+    people.push(p); byName[n] = p;
+  }
+  var who = function(nm){ nm = String(nm || '').trim(); if (!nm) return null; if (byName[nm]) return byName[nm];
+    for (var j = 0; j < people.length; j++) if (dvSame_(people[j].name, nm)) return (byName[nm] = people[j]); return (byName[nm] = null); };
+
+  var now = new Date(), nowS = Utilities.formatDate(now, TZ, 'yyyy-MM-dd HH'), today = nowS.slice(0, 10), H = Number(nowS.slice(11, 13));
+  var cur = H >= 7 && H < 19 ? today + '|D' : (H < 7 ? dvAddDay_(today, -1) : today) + '|N', keys = [cur];
+  while (keys.length < NS){ var a = keys[keys.length - 1].split('|'); keys.push(a[1] === 'N' ? a[0] + '|D' : dvAddDay_(a[0], -1) + '|N'); }
+  var keyOf = function(d, slot){ var s = Utilities.formatDate(d, TZ, 'yyyy-MM-dd HH'), y = s.slice(0, 10), h = Number(s.slice(11, 13));
+    if (slot){ if (/night|ดึก/i.test(slot)) return (h < 13 ? dvAddDay_(y, -1) : y) + '|N'; if (/day|เช้า/i.test(slot)) return y + '|D'; }
+    return h >= 7 && h < 19 ? y + '|D' : (h < 7 ? dvAddDay_(y, -1) : y) + '|N'; };
+
+  // สัญญาณชีพ + I/O (Vitals_Log ย้อน 8 วัน)
+  var vs = ss.getSheetByName('Vitals_Log'), vh = dvHead_(vs);
+  var V = {t:dvIdx_(vh, ['เวลาวัด']), n:dvIdx_(vh, ['ชื่อคนไข้']), sys:dvIdx_(vh, ['ความดันบน']), pr:dvIdx_(vh, ['ชีพจร']), o2:dvIdx_(vh, ['ออกซิเจน']), tp:dvIdx_(vh, ['อุณหภูมิ']),
+    win:dvIdx_(vh, ['น้ำเข้า (ml)', 'น้ำเข้า']), wout:dvIdx_(vh, ['น้ำออก (ml)', 'น้ำออก']), by:dvIdx_(vh, ['ผู้วัด']), sl:dvIdx_(vh, ['เวร I/O'])};
+  var from = dvAddDay_(today, -8), p0 = from.split('-'), cut = new Date(Number(p0[0]), Number(p0[1]) - 1, Number(p0[2])).getTime();
+  var C = {}, iop = {}, val = function(r, c){ return c >= 0 && String(r[c] == null ? '' : r[c]).trim() !== ''; };
+  dvTail_(vs, V.t, cut, 6000).forEach(function(r){
+    var d = dvDate_(r[V.t]); if (!d || d.getTime() < cut) return; var p = who(r[V.n]); if (!p) return;
+    var io = val(r, V.win) || val(r, V.wout), v = val(r, V.sys) || val(r, V.pr) || val(r, V.o2) || val(r, V.tp);
+    if (io) iop[p.name] = 1;
+    var kk = keyOf(d, io && V.sl >= 0 ? String(r[V.sl] || '') : ''), c = C[p.zone + '#' + kk] || (C[p.zone + '#' + kk] = {vs:{}, io:{}, by:{}});
+    if (v) c.vs[p.name] = 1; if (io) c.io[p.name] = 1;
+    var b = V.by >= 0 ? String(r[V.by] || '').trim() : ''; if (b) c.by[b] = (c.by[b] || 0) + 1;
+  });
+  // ขับถ่าย จากรายงาน NA กลางคืน (แถววันที่ D = คืน D-1)
+  var BW = {};
+  dcLogAll_(!!req.fresh).rows.forEach(function(o){
+    if (o.rp !== 'N' || o.d < from) return; var p = who(o.n); if (!p) return;
+    var kk = dvAddDay_(o.d, -1) + '|N', b = BW[p.zone + '#' + kk] || (BW[p.zone + '#' + kk] = {got:{}, old:[], none:[]});
+    if (b.got[p.name]) return; b.got[p.name] = 1;
+    var bs = String(o.bowel || '').trim(), bdt = /^\d{4}-\d{2}-\d{2}/.test(bs) ? null : dvDate_(bs), by = /^\d{4}-\d{2}-\d{2}/.test(bs) ? bs.slice(0, 10) : (bdt ? dvYmd_(bdt) : '');
+    if (!by) { b.none.push(p.name); return; }
+    var days = Math.round((new Date(o.d + 'T12:00:00+07:00').getTime() - new Date(by + 'T12:00:00+07:00').getTime()) / 86400e3);
+    if (days >= 3) b.old.push([p.name, days]);
+  });
+
+  var zones = {}; people.forEach(function(p){ (zones[p.zone] = zones[p.zone] || []).push(p); });
+  var out = Object.keys(zones).sort().map(function(z){
+    var ps = zones[z].filter(function(p){ return !p.away; }), names = ps.map(function(p){ return p.name; }), ion = names.filter(function(n){ return iop[n]; });
+    return {z:z, n:ps.length, away:zones[z].length - ps.length, cells: keys.map(function(kk){
+      var c = C[z + '#' + kk] || {vs:{}, io:{}, by:{}}, b = BW[z + '#' + kk];
+      var vsm = names.filter(function(n){ return !c.vs[n]; }), iom = ion.filter(function(n){ return !c.io[n]; });
+      var by = Object.keys(c.by).sort(function(x, y){ return c.by[y] - c.by[x]; }).slice(0, 4);
+      return {k:kk, vs:[names.length - vsm.length, names.length], vsm:vsm, io:[ion.length - iom.length, ion.length], iom:iom, by:by,
+        bw: kk.slice(-1) === 'N' && b ? {n:Object.keys(b.got).length, old:b.old, none:b.none} : null};
+    })};
+  });
+  var res = {ok:true, branch:BRANCH, branchTh:BRANCHES[BRANCH].th, at:Utilities.formatDate(now, TZ, 'yyyy-MM-dd HH:mm'), keys:keys, cur:cur, zones:out, ms:Date.now() - T0};
+  dvCPutT_(k, res, 300); return res;
+}
