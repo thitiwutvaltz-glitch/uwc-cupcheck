@@ -266,9 +266,15 @@ function ptStaffInfo_(br) {
   });
   return out;
 }
+/* 20/12/2569: เวลาบางแถวถูกชีตแปลงเป็นตัวเลข ("10.30" → 10.3, "14.00" → 14) เพราะเขียนก่อนตั้งรูปแบบข้อความ → เวลาโผล่ซ้ำในตาราง · อ่านแล้วจัดรูปให้เป็น HH.MM เสมอ */
+function ptT_(s) { s = String(s || '').trim().replace(':', '.'); var m = s.match(/^(\d{1,2})(?:\.(\d{1,2}))?$/); if (!m) return s; var mm = m[2] || '00'; if (mm.length === 1) mm += '0'; return ('0' + m[1]).slice(-2) + '.' + mm; }
+function ptRoom_(sh, n) { var need = sh.getLastRow() + n - sh.getMaxRows(); if (need > 0) sh.insertRowsAfter(sh.getMaxRows(), need + 50); }
+function ptMin_(t) { var m = String(t || '').match(/^(\d{2})\.(\d{2})$/); return m ? +m[1] * 60 + +m[2] : -1; }
+/* ช่องเวลาที่คิวกินจริง: 1 ชม. และกิจกรรมกลุ่ม = เต็มชั่วโมง (2 ช่อง) · อื่นๆ = 1 ช่อง 30 นาที (หัวหน้ากายภาพ 20/12) */
+function ptDur_(s, m) { return (s === 'กลุ่ม' || +m >= 60) ? 60 : 30; }
 function ptRows_() {
   var sh = ptTab_(), v = sh.getDataRange().getDisplayValues(), out = [];
-  for (var i = 1; i < v.length; i++) { var r = v[i]; if (!r[0]) continue; out.push({ row: i + 1, r: r }); }
+  for (var i = 1; i < v.length; i++) { var r = v[i]; if (!r[0]) continue; r[3] = ptT_(r[3]); out.push({ row: i + 1, r: r }); }
   return { sh: sh, rows: out };
 }
 function ptObj_(r) { var m = +r[7] || 20; return { id: r[0], d: r[1], br: r[2], t: r[3], p: r[4], n: r[5], k: /^OT/.test(r[6]) ? 'OT' : 'PT', e: m > 20 || /Extra/i.test(r[6]), m: m, s: r[8] || 'คิว', x: r[9] || '' }; }
@@ -605,7 +611,7 @@ function pt_(b, who) {
         if (have[nd]) { if (skip.indexOf(nd) < 0) skip.push(nd); return; }
         add2.push([Utilities.getUuid().slice(0, 8), nd, cb, x.r[3], x.r[4], x.r[5], x.r[6], x.r[7], x.r[8], '', 'คัดลอกจาก ' + x.r[1], who.name || who.sub, Utilities.formatDate(new Date(), 'Asia/Bangkok', 'yyyy-MM-dd HH:mm')]);
       });
-      if (add2.length) D2.sh.getRange(D2.sh.getLastRow() + 1, 1, add2.length, PT_H.length).setNumberFormat('@').setValues(add2);
+      if (add2.length) ptRoom_(D2.sh, add2.length); if (add2.length) D2.sh.getRange(D2.sh.getLastRow() + 1, 1, add2.length, PT_H.length).setNumberFormat('@').setValues(add2);
       rosLog_(who, 'คัดลอกตารางกายภาพ', cb + ' ' + fr + ' → ' + to + ' ' + add2.length + ' แถว' + (skip.length ? ' ข้าม ' + skip.join(',') : ''));
       return { ok: true, added: add2.length, skipped: skip, list: add2.map(function (r) { return ptObj_(r); }) };
     }
@@ -632,13 +638,19 @@ function pt_(b, who) {
     if (b.action === 'rosterPtSave') {
       var f = b.f || {}, d = String(f.d || ''), n = String(f.n || '').replace(/\s+/g, ' ').trim(), p = String(f.p || '').trim();
       if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || !n || !p) throw new Error('ข้อมูลไม่ครบ (วัน นักกายภาพ คนไข้)');
-      var tt = String(f.t || '').trim(); if (tt && !/^\d{2}\.\d{2}$/.test(tt)) throw new Error('เวลาไม่ถูกต้อง');
+      var tt = ptT_(f.t); if (tt && !/^\d{2}\.\d{2}$/.test(tt)) throw new Error('เวลาไม่ถูกต้อง');
       var s = ['สำรอง', 'กลุ่ม', 'ลา'].indexOf(f.s) >= 0 ? f.s : 'คิว';
       if (s === 'ลา' && ['ลาป่วย', 'ลากิจ', 'ลาพักร้อน', 'ลานักขัตร', 'วันหยุด'].indexOf(n) < 0) throw new Error('ประเภทลาไม่ถูกต้อง');
       var row = [d, rosBr_(f.br || 'พระราม 3'), s === 'สำรอง' ? '' : tt, p, n, (f.k === 'OT' ? 'OT' : 'PT') + (f.e ? ' Extra' : ''), String([20, 30, 60].indexOf(+f.m) >= 0 ? +f.m : 20), s, f.x === 'ทำแล้ว' || f.x === 'งด' ? f.x : ''];
       var z = f.id ? find(f.id) : null, idv;
-      if (z) { D2.sh.getRange(z.row, 2, 1, 9).setValues([row]); stamp(z.row); idv = z.r[0]; }
-      else { idv = Utilities.getUuid().slice(0, 8); D2.sh.appendRow([idv].concat(row).concat(['', who.name || who.sub, Utilities.formatDate(new Date(), 'Asia/Bangkok', 'yyyy-MM-dd HH:mm')])); D2.sh.getRange(D2.sh.getLastRow(), 1, 1, PT_H.length).setNumberFormat('@'); }
+      /* กันลงซ้ำ: นักกายภาพคนเดียวกัน วันเดียวกัน ช่องเวลาทับกัน (คิว/กลุ่ม ที่ไม่งด) → ไม่ให้บันทึก (หัวหน้ากายภาพ 20/12) */
+      if ((s === 'คิว' || s === 'กลุ่ม') && tt && row[8] !== 'งด') {
+        var a0 = ptMin_(tt), a1 = a0 + ptDur_(s, row[6]);
+        var hit = D2.rows.filter(function (x) { var r = x.r; if (r[0] === (z && z.r[0]) || r[1] !== d || r[2] !== row[1] || r[4] !== p || (r[8] !== 'คิว' && r[8] !== 'กลุ่ม') || r[9] === 'งด') return false; var b0 = ptMin_(r[3]); if (b0 < 0) return false; return b0 < a1 && a0 < b0 + ptDur_(r[8], r[7]); })[0];
+        if (hit) throw new Error('ช่องนี้ ' + p + ' มี' + (hit.r[8] === 'กลุ่ม' ? 'กิจกรรมกลุ่ม' : 'คิว ' + hit.r[5]) + ' เวลา ' + hit.r[3] + ' แล้ว (' + (ptDur_(hit.r[8], hit.r[7]) === 60 ? '1 ชม.' : '30 นาที') + ') · เลือกเวลาอื่นหรือนักกายภาพคนอื่น');
+      }
+      if (z) { D2.sh.getRange(z.row, 2, 1, 9).setNumberFormat('@').setValues([row]); stamp(z.row); idv = z.r[0]; }
+      else { idv = Utilities.getUuid().slice(0, 8); ptRoom_(D2.sh, 1); D2.sh.getRange(D2.sh.getLastRow() + 1, 1, 1, PT_H.length).setNumberFormat('@').setValues([[idv].concat(row).concat(['', who.name || who.sub, Utilities.formatDate(new Date(), 'Asia/Bangkok', 'yyyy-MM-dd HH:mm')])]); }
       SpreadsheetApp.flush();
       return { ok: true, item: ptObj_([idv].concat(row)) };
     }
