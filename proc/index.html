@@ -1237,9 +1237,9 @@ function renderBilling(){
   const t = todayBkk(); if (!BILL.to){ BILL.to = t; BILL.from = t.slice(0,8)+'01'; BILL.branch = BRANCH; }
   const brs = ME.branches.length > 1 ? ['ทุกสาขา'].concat(ME.branches) : ME.branches;
   $('app').innerHTML = head('คิดเงิน', 'ค่าบริการหัตถการ') + `<main>
-    <div class="card"><div class="grid2"><div><label class="f">ตั้งแต่</label><input type="date" id="bf" value="${BILL.from}"></div><div><label class="f">ถึง</label><input type="date" id="bt" value="${BILL.to}" max="${t}"></div></div>
+    <div class="card"><div class="grid2"><div><label class="f">ตั้งแต่</label><input type="date" id="bf" value="${BILL.from}" onchange="billAuto()"></div><div><label class="f">ถึง</label><input type="date" id="bt" value="${BILL.to}" max="${t}" onchange="billAuto()"></div></div>
       <div class="chips" style="margin-top:8px"><button onclick="billRange('m')">เดือนนี้</button><button onclick="billRange('pm')">เดือนก่อน</button><button onclick="billRange('7')">7 วัน</button></div>
-      <label class="f" style="margin-top:8px">สาขา</label><select id="bb">${brs.map(b=>`<option value="${attr(b)}" ${b===BILL.branch?'selected':''}>${esc(BR_TH[b]||b)}</option>`).join('')}</select>
+      <label class="f" style="margin-top:8px">สาขา</label><select id="bb" onchange="billAuto()">${brs.map(b=>`<option value="${attr(b)}" ${b===BILL.branch?'selected':''}>${esc(BR_TH[b]||b)}</option>`).join('')}</select>
       <button class="btn" style="margin-top:10px" onclick="loadBill()">ดูยอด</button></div>
     <div id="bl"></div></main>`;
   if (BILLR) drawBill(); else loadBill();
@@ -1250,11 +1250,22 @@ function billRange(k){
   if (k === '7') f = addDays(t, -6);
   $('bf').value = f; $('bt').value = to; loadBill();
 }
-async function loadBill(){
+/* 21/12/2569: เปลี่ยนวันที่/สาขาแล้วยอดและแผ่นรายคนยังเป็นช่วงเดิม (ต้องกด "ดูยอด" ก่อน พนักงานไม่รู้) → โหลดใหม่เองเมื่อเปลี่ยน
+   และคำตอบที่มาช้ากว่าคำขอใหม่ไม่ทับของใหม่ · แตะชื่อคนไข้ตอนช่วงที่เลือกยังไม่ตรงกับยอดที่เห็น จะโหลดช่วงใหม่ก่อนแล้วค่อยเปิด */
+let BILLSEQ = 0, BILLT = 0, BILLP = null;
+function billAuto(){ clearTimeout(BILLT); BILLT = setTimeout(() => { if ($('bf') && billStale()) loadBill(); }, 500); }
+function billStale(){ const f = $('bf'), t = $('bt'), b = $('bb'); return !BILLR || !f || f.value !== BILLR.from || t.value !== BILLR.to || (b && b.value !== BILLR.branch); }
+function loadBill(){
+  clearTimeout(BILLT);
   BILL.from = $('bf').value; BILL.to = $('bt').value; BILL.branch = $('bb').value;
+  const seq = ++BILLSEQ, q = {from: BILL.from, to: BILL.to, branch: BILL.branch, patient: BILL.patient};
   $('bl').innerHTML = '<div class="center"><div class="spin"></div></div>';
-  try{ BILLR = await api('billing', {from: BILL.from, to: BILL.to, branch: BILL.branch, patient: BILL.patient}); drawBill(); }
-  catch(e){ $('bl').innerHTML = errHtml(e); }
+  BILLP = (async () => {
+    try{ const r = await api('billing', q); if (seq !== BILLSEQ) return; r.branch = q.branch; BILLR = r; if ($('bl')) drawBill(); }
+    catch(e){ if (seq === BILLSEQ && $('bl')) $('bl').innerHTML = errHtml(e); throw e; }
+  })();
+  BILLP.catch(()=>{});
+  return BILLP;
 }
 function drawBill(){
   const r = BILLR, v = BILL.view;
@@ -1275,8 +1286,10 @@ function filterBill(q){
   document.querySelectorAll('#btbl tr[data-n]').forEach(e => { const ok = !q || e.dataset.n.includes(q); e.style.display = ok ? '' : 'none'; if (ok) n++; });
   const no = $('bnone'); if (no) no.style.display = n ? 'none' : '';
 }
-function billPatient(key){
+async function billPatient(key){
+  if (billStale()){ try{ await loadBill(); }catch(e){ return; } }
   const rows = BILLR.rows.filter(x=>x.patient===key);
+  if (!rows.length) return;   // ช่วงใหม่ไม่มีรายการของคนนี้ ตารางที่วาดใหม่แสดงยอดแล้ว
   sheet(`<h3>${esc(nameOf(key))}<button class="chip" onclick="closeSheet()">ปิด</button></h3><div class="meta">${thDate(BILLR.from)} ถึง ${thDate(BILLR.to)}</div>
     <table class="t" style="margin-top:8px"><tr><th>วันที่ / หัตถการ</th><th>จำนวน</th><th>บาท</th></tr>${rows.map(x=>`<tr><td>${thDate(x.date)} · ${esc(x.item)}${x.rel&&x.rel!=='ไม่ได้นำมา'?`<div class="meta">ญาติ${esc(x.rel)}</div>`:''}${!x.charge?'<div class="meta">ไม่คิดค่าบริการ</div>':''}</td><td>${x.qty}</td><td class="money">${baht(x.fee)}</td></tr>`).join('')}
     <tr><td><b>รวม</b></td><td></td><td class="money"><b>${baht(rows.reduce((s,x)=>s+(+x.fee||0),0))}</b></td></tr></table>
