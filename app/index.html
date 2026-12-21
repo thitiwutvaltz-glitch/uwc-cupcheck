@@ -117,6 +117,11 @@ header.ph{display:flex;align-items:center;gap:8px;position:sticky;top:0;z-index:
 .bmsg{font-size:13.5px;text-align:center;color:var(--mut);min-height:18px;padding:2px 0}.bmsg.bad{color:var(--bad);font-weight:700}
 .meta{font-size:12.5px;color:var(--mut);padding:2px 0 6px;line-height:1.5}.meta a{color:var(--pri)}
 .fsl{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-top:1px solid #eef1f3;font-size:14px}.fsl small{display:block;color:var(--mut);font-size:12.5px}
+.fsl{cursor:pointer;-webkit-tap-highlight-color:rgba(0,0,0,.06)}.fsl:active{background:#f4f6f5}.fsl .a i{display:block;font-style:normal;font-size:11.5px;color:var(--pri)}
+/* 21/12/2569 🧾 แตะแถวสลิป → ดูรูปสลิปจริง (Note) */
+.fsv{z-index:40}.fsv .in{max-height:94vh;overflow-y:auto;-webkit-overflow-scrolling:touch}.fsv h3{margin:0 0 2px;font-size:16.5px}.fsv .m{font-size:13px;color:var(--mut)}
+.fsvi{background:#1c2421;border-radius:12px;overflow:auto;max-height:64vh;margin:10px 0 6px;-webkit-overflow-scrolling:touch;text-align:center}.fsvi img{display:block;max-width:100%;margin:0 auto}.fsvi.z img{max-width:none;width:220%}
+.fsvw{padding:28px 10px;text-align:center;color:var(--mut);font-size:14px}.fsvn{background:#f4f6f5;border-radius:10px;padding:8px 10px;font-size:13px;margin:6px 0;line-height:1.5}.fsvn b{color:var(--ink)}
 .fsl .a{text-align:right;white-space:nowrap}.fsl .a b{display:block}.fsl .a span{font-size:12px}.fsd{font-size:12.5px;color:var(--mut);background:#f4f6f5;margin:6px -12px 0;padding:3px 12px}
 .fok{color:#1f9d6b}.fdu{color:#c98500}.fnm{color:#c98500}.fnw{background:var(--bad);color:#fff;border-radius:8px;font-size:10.5px;padding:1px 6px;margin-left:4px;vertical-align:1px}
 .fk3{grid-template-columns:1fr 1fr 1fr;margin:4px 0 8px}.fk3 div{padding:7px 9px}.fk3 b{font-size:17px;display:block}.fk3 i{margin:0}
@@ -1296,11 +1301,53 @@ function fsCard(){
   V.slice(0, FIN.slAll ? V.length : 8).forEach(function(x){
     var d = x[0].slice(0, 5); if (d !== day) { day = d; h += '<div class="fsd">' + (d === td ? 'วันนี้ ' : '') + esc(d) + '</div>'; }
     var st = x[4] || 'รอตรวจ', cl = st === 'ถูกต้อง' ? 'fok' : /ซ้ำ|รอ/.test(st) ? 'fdu' : 'frd', nm = /ยังไม่ได้แมป/.test(x[2]);
-    h += '<div class="fsl"><div><span class="' + (nm ? 'fnm' : '') + '">' + esc(nm ? '(ยังไม่ได้จับคู่ผู้ป่วย)' : x[2]) + '</span>' + (seen && x[6] > seen ? '<span class="fnw">ใหม่</span>' : '') + '<small>' + esc(x[0].slice(6)) + ' · ' + esc(x[1]) + '</small></div>'
-      + '<div class="a"><b>' + money(x[3]) + '</b><span class="' + cl + '">' + (st === 'ถูกต้อง' ? '✓ ' : '⚠ ') + esc(st) + '</span></div></div>';
+    h += '<div class="fsl" onclick="fsOpen(\'' + esc(x[5]) + '\')"><div><span class="' + (nm ? 'fnm' : '') + '">' + esc(nm ? '(ยังไม่ได้จับคู่ผู้ป่วย)' : x[2]) + '</span>' + (seen && x[6] > seen ? '<span class="fnw">ใหม่</span>' : '') + '<small>' + esc(x[0].slice(6)) + ' · ' + esc(x[1]) + '</small></div>'
+      + '<div class="a"><b>' + money(x[3]) + '</b><span class="' + cl + '">' + (st === 'ถูกต้อง' ? '✓ ' : '⚠ ') + esc(st) + '</span><i>ดูสลิป ›</i></div></div>';
   });
   if (V.length > 8 && !FIN.slAll) h += '<button class="addl" style="width:100%" onclick="FIN.slAll=true;finDraw()">ดูทั้งหมด ' + V.length + ' ใบ</button>';
-  return h + '<div style="font-size:12px;color:var(--mut);padding-top:6px">สลิปที่ญาติส่งเข้า LINE OA ทั้ง 3 สาขา (ชุดเดียวกับ CEO report) · ขึ้นภายใน ~1 นาที</div></div>';
+  return h + '<div style="font-size:12px;color:var(--mut);padding-top:6px">แตะรายการเพื่อดูรูปสลิป · สลิปที่ญาติส่งเข้า LINE OA ทั้ง 3 สาขา (ชุดเดียวกับ CEO report) · ขึ้นภายใน ~1 นาที</div></div>';
+}
+/* 21/12/2569 (Note: "กดเข้าไปดูสลิปไม่ได้ จะได้ตรวจว่าถูกหรือผิด") แตะแถว → แผ่นล่างโชว์รูปสลิปจริง
+   Supply API finSlipImg: สิทธิ์เดียวกับหน้าการเงิน (finOk_) หาแถวจาก messageId ในชีตสลิป แล้วส่งรูปจาก Drive (ไฟล์ส่วนตัว ไม่มีลิงก์สาธารณะ)
+   รูปที่เปิดแล้วจำไว้ในหน้าจนปิดหน้า · แตะรูป = ขยาย/ย่อ · รอเกิน 30 วิ = ปุ่มลองใหม่ */
+var FSI = {}, FST = 0;
+function fsItem(mid){ return (FIN.sl || []).filter(function(y){ return y[5] === mid; })[0]; }
+function fsOpen(mid){
+  var x = fsItem(mid); if (!x || !mid) return;
+  fsClose();
+  var d = document.createElement('div'); d.className = 'sheet fsv'; d.id = 'fsv';
+  d.onclick = function(e){ if (e.target === d) fsClose(); };
+  var st = x[4] || 'รอตรวจ', nm = /ยังไม่ได้แมป/.test(x[2]);
+  d.innerHTML = '<div class="in"><h3>' + esc(nm ? '(ยังไม่ได้จับคู่ผู้ป่วย)' : x[2]) + '</h3>'
+    + '<div class="m">' + esc(x[0]) + ' น. · ' + esc(x[1]) + ' · <b style="color:var(--ink)">' + money(x[3]) + ' บาท</b> · <span class="' + (st === 'ถูกต้อง' ? 'fok' : /ซ้ำ|รอ/.test(st) ? 'fdu' : 'frd') + '">' + (st === 'ถูกต้อง' ? '✓ ' : '⚠ ') + esc(st) + '</span></div>'
+    + '<div id="fsvb"></div><button onclick="fsClose()">ปิด</button></div>';
+  document.body.appendChild(d);
+  fsBody(mid);
+  if (!FSI[mid] || !FSI[mid].b64) fsLoad(mid);
+}
+function fsClose(){ var d = $('fsv'); if (d) d.parentNode.removeChild(d); clearInterval(FST); }
+function fsBody(mid, msg){
+  var b = $('fsvb'), j = FSI[mid]; if (!b) return;
+  var info = (j && j.info) || {}, h = '';
+  if (j && j.b64) h += '<div class="fsvi" onclick="this.classList.toggle(\'z\')"><img alt="รูปสลิป" src="data:' + esc(j.mime || 'image/jpeg') + ';base64,' + j.b64 + '"></div><div class="m" style="text-align:center">แตะรูปเพื่อขยาย/ย่อ</div>';
+  else h += '<div class="fsvw">' + (msg || '⏳ กำลังโหลดรูปสลิป…') + '</div>';
+  if (info.note) h += '<div class="fsvn">หมายเหตุจากระบบตรวจ: ' + esc(info.note) + '</div>';
+  if (info.line) h += '<div class="m">ส่งมาจาก LINE: ' + esc(info.line) + '</div>';
+  b.innerHTML = h;
+}
+function fsLoad(mid){
+  var t0 = Date.now(), done = false;
+  clearInterval(FST);
+  FST = setInterval(function(){ if (done || !$('fsv')) return clearInterval(FST); var s = Math.round((Date.now() - t0) / 1000);
+    if (s >= 30) { done = true; clearInterval(FST); return fsBody(mid, 'โหลดรูปนานเกินไป<br><button class="addl" onclick="fsLoad(\'' + esc(mid) + '\')">ลองใหม่</button>'); }
+    fsBody(mid, '⏳ กำลังโหลดรูปสลิป… ' + s + ' วิ'); }, 1000);
+  post(SUP, {action: 'finSlipImg', mid: mid}).then(function(j){
+    if (done) return; done = true; clearInterval(FST);
+    if (!j.allowed) return fsBody(mid, 'บัญชีนี้ไม่มีสิทธิ์ดูสลิป');
+    FSI[mid] = j;
+    if (!j.b64) return fsBody(mid, j.notImage ? 'ไฟล์นี้ไม่ใช่รูปภาพ' : 'ไม่พบรูปสลิปนี้ในระบบ');
+    fsBody(mid);
+  }).catch(function(e){ if (done) return; done = true; clearInterval(FST); fsBody(mid, 'โหลดรูปไม่สำเร็จ: ' + esc(e.message) + '<br><button class="addl" onclick="fsLoad(\'' + esc(mid) + '\')">ลองใหม่</button>'); });
 }
 /* token LINE อายุ 1 ชม.: เปิดในเบราว์เซอร์/ค้างไว้นาน token หมด → API ตอบ "ยืนยันตัวตน LINE ไม่ผ่าน" แล้วหน้าเงียบโชว์ข้อมูลเก่า
    ให้เข้าสู่ระบบใหม่เอง (แบบหน้า /med/) กันวนด้วย uwc_fin_relogin 60 วิ */

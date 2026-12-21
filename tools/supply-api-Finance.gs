@@ -104,3 +104,32 @@ function finOut_(who) {
     return { ok: true, allowed: true, out: o, at: at };
   } catch (e) { console.error(e && e.stack || e); return { ok: false, error: String(e && e.message || e) }; }
 }
+
+/* 🧾 ดูรูปสลิป (Note 21/12/2569: "กดเข้าไปดูสลิปไม่ได้ จะได้ตรวจว่าถูกหรือผิด")
+ * หน้าเว็บ (หน้าการเงิน แท็บสลิป) ส่ง messageId ของแถว → หาแถวในแท็บ "สลิป" คอลัมน์ J → อ่านลิงก์รูปคอลัมน์ E (ไฟล์ Drive ส่วนตัวของเจ้าของ)
+ * ส่งรูปกลับเป็น base64 เฉพาะคนที่ดูหน้าการเงินได้ (finOk_) · ไม่เปิดลิงก์สาธารณะ ไม่เขียนอะไร
+ * ต่อเข้า Code.js doPost: if (b.action === 'finSlipImg') return json_(finSlipImg_(b, who));
+ */
+function finSlipImg_(b, who) {
+  try {
+    if (!finOk_(who.sub)) return { ok: true, allowed: false };
+    var mid = String(b.mid || '').trim();
+    if (!/^\d{6,30}$/.test(mid)) return { ok: false, error: 'ไม่พบรหัสสลิป' };
+    var sh = SpreadsheetApp.openById(SLIP_SS).getSheetByName('สลิป');
+    var last = sh.getLastRow();
+    if (last < 2) return { ok: true, allowed: true, missing: true };
+    var cell = sh.getRange(2, 10, last - 1, 1).createTextFinder(mid).matchEntireCell(true).findNext();
+    if (!cell) return { ok: true, allowed: true, missing: true };
+    var row = cell.getRow(), v = sh.getRange(row, 1, 1, 11).getDisplayValues()[0];
+    var info = { line: v[2], status: v[6], note: v[7] };
+    var link = sh.getRange(row, 5).getFormula() || '';
+    if (!/\/d\/|[?&]id=/.test(link)) { var rt = sh.getRange(row, 5).getRichTextValue(); link = (rt && rt.getLinkUrl()) || ''; }
+    var m = link.match(/\/d\/([\w-]{20,})/) || link.match(/[?&]id=([\w-]{20,})/);
+    if (!m) return { ok: true, allowed: true, missing: true, info: info };
+    var f = DriveApp.getFileById(m[1]);
+    if (f.getSize() > 8 * 1024 * 1024) return { ok: false, error: 'รูปใหญ่เกินไป' };
+    var blob = f.getBlob(), mime = String(blob.getContentType() || '');
+    if (!/^image\/(jpeg|png|webp|gif)$/.test(mime)) return { ok: true, allowed: true, missing: true, notImage: true, info: info };
+    return { ok: true, allowed: true, mime: mime, b64: Utilities.base64Encode(blob.getBytes()), info: info };
+  } catch (e) { console.error(e && e.stack || e); return { ok: false, error: String(e && e.message || e) }; }
+}
