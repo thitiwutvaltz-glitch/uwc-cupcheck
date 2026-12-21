@@ -891,19 +891,37 @@ function ptCacheLoad(br){try{const o=JSON.parse(localStorage.getItem("pt_c_"+br)
   Object.keys(o.M).forEach(k=>{if(!PT[k]){PT[k]=ptNorm(o.M[k]);n++}});if(o.S&&!PTS[br])PTS[br]=o.S;if(o.I&&!PTI[br])PTI[br]=o.I;if(o.H&&!PTH[br])PTH[br]=o.H;if(o.A&&!PTA[br])PTA[br]=o.A;if(o.C&&!PTC[br])PTC[br]=o.C;if(o.R&&!PTR[br]){PTR[br]=o.R;PTR["_m"+br]=null}if(!("ptEdit" in ME))ME.ptEdit=o.e;return n>0}catch(e){return false}}
 function ptBusy(){return !!(document.querySelector(".ptw td.ed")||document.querySelector(".ptshare")||$("ptSheet").classList.contains("open"))}
 let ptLoading=0;
+/* 21/12/2569 Note: กดไปเดือน ม.ค. แล้ว "ค้าง" = รอหลังบ้าน 5-9 วิ โดยไม่มีอะไรบอก
+   → ขึ้น ⏳ กำลังโหลด + นับวินาที · ไม่เกิน 30 วิ มีปุ่มลองใหม่ · โหลดเดือนถัดไปรอไว้ล่วงหน้า กด › แล้วขึ้นทันที */
+const PTF={},PT_TO=30000;
+function ptFetch(br,m){const k=br+"|"+m;if(PTF[k])return PTF[k];
+  const p=Promise.race([api("rosterPt",{ym:m,br}),new Promise((_,no)=>setTimeout(()=>no(new Error("โหลดนานเกิน 30 วินาที")),PT_TO))]);
+  PTF[k]=p;p.then(()=>{delete PTF[k]},()=>{delete PTF[k]});return p}
+function ptApply(br,m,j){PT[br+"|"+m]=ptNorm(j.list);if(j.staff)PTS[br]=j.staff;if(j.staffInfo)PTI[br]=j.staffInfo;if(j.hrNew)PTH[br]=j.hrNew;if(j.auto)PTA[br]=j.auto;if(j.course)PTC[br]=j.course;if(j.rounds){PTR[br]=j.rounds;PTR["_m"+br]=null}ME.ptEdit=!!j.canEdit;ME.ptRo=!!j.ro;if(j.imported)toast("ดึงจากชีตเดิมแล้ว "+j.imported+" รายการ")}
+function ptNextYm(d){const y=+d.slice(0,4),m=+d.slice(5,7);return m===12?(y+1)+"-01":y+"-"+String(m+1).padStart(2,"0")}
+function ptPrefetch(){const br=ptBr,m=ptNextYm(ptDate);if(PT[br+"|"+m]||PTF[br+"|"+m])return;
+  setTimeout(()=>{if(br!==ptBr||PT[br+"|"+m])return;ptFetch(br,m).then(j=>{if(PT[br+"|"+m])return;ptApply(br,m,j);ptCacheSave()},()=>{})},1500)}
+function ptWaitBox(m){const [y,mo]=m.split("-").map(Number),t0=Date.now();clearInterval(ptLoad._t);
+  const bar=$("ptv").querySelector(".ptbar"),vw=$("ptv").querySelector("#ptVw");
+  $("ptv").innerHTML=(bar?bar.outerHTML:"")+(vw?vw.outerHTML:"")+'<div class="ptempty">⏳ กำลังโหลด '+TH[mo-1]+' '+(y+543)+' · <span id="ptWs">0</span> วินาที</div>';
+  ptLoad._t=setInterval(()=>{const e=$("ptWs");if(!e)return clearInterval(ptLoad._t);e.textContent=Math.round((Date.now()-t0)/1000)},1000)}
+
 async function ptLoad(force){
   const yms=[...new Set(ptWeek(ptDate).concat([ptDate,ptPrevYm(ptDate)+"-01"]).map(x=>x.slice(0,7)))];
   let need=yms.filter(m=>force||!PT[ptBr+"|"+m]),fresh=need.slice();
   if(need.length&&!force&&ptCacheLoad(ptBr)){need=yms.filter(m=>!PT[ptBr+"|"+m]);if(!need.length){ptRender();ptNote("🔄 กำลังอัปเดต…")}}
   if(need.length&&!Object.keys(PT).some(k=>k.indexOf(ptBr+"|")===0))$("ptv").innerHTML='<div class="ptempty">กำลังโหลดตารางกายภาพ… (ครั้งแรกของเดือนจะดึงจากชีตเดิม อาจนานสักครู่)</div>';
-  if(!fresh.length)return ptRender();
+  else if(need.indexOf(ptDate.slice(0,7))>=0)ptWaitBox(ptDate.slice(0,7));
+  if(!fresh.length){ptRender();ptPrefetch();return}
   const my=++ptLoading,br=ptBr;
-  try{const R=await Promise.all(fresh.map(m=>api("rosterPt",{ym:m,br})));if(my!==ptLoading||br!==ptBr)return;
-    R.forEach((j,i)=>{PT[br+"|"+fresh[i]]=ptNorm(j.list);if(j.staff)PTS[br]=j.staff;if(j.staffInfo)PTI[br]=j.staffInfo;if(j.hrNew)PTH[br]=j.hrNew;if(j.auto)PTA[br]=j.auto;if(j.course)PTC[br]=j.course;if(j.rounds){PTR[br]=j.rounds;PTR["_m"+br]=null}ME.ptEdit=!!j.canEdit;ME.ptRo=!!j.ro;if(j.imported)toast("ดึงจากชีตเดิมแล้ว "+j.imported+" รายการ")});
+  try{const R=await Promise.all(fresh.map(m=>ptFetch(br,m)));if(my!==ptLoading||br!==ptBr)return;
+    R.forEach((j,i)=>ptApply(br,fresh[i],j));
     ptCacheSave()}
-  catch(e){if(my!==ptLoading)return;if(!need.length){ptNote("⚠️ อัปเดตไม่สำเร็จ แสดงข้อมูลล่าสุดในเครื่อง",1);return}
+  catch(e){if(my!==ptLoading)return;clearInterval(ptLoad._t);if(!need.length){ptNote("⚠️ อัปเดตไม่สำเร็จ แสดงข้อมูลล่าสุดในเครื่อง",1);return}
     $("ptv").innerHTML='<div class="ptempty">⚠️ '+esc(e.message||e)+'<br><button onclick="ptLoad(true)" style="margin-top:10px">ลองใหม่</button></div>';return}
-  if(ptBusy()){const w=setInterval(()=>{if(!ptBusy()){clearInterval(w);ptRender()}},800)}else ptRender()}
+  clearInterval(ptLoad._t);
+  if(ptBusy()){const w=setInterval(()=>{if(!ptBusy()){clearInterval(w);ptRender()}},800)}else ptRender();
+  ptPrefetch()}
 function ptNote(t,keep){let n=$("ptNote");if(!n){n=document.createElement("div");n.id="ptNote";n.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:14px;background:#0e6b62;color:#fff;border-radius:16px;padding:5px 12px;font-size:12px;z-index:15;opacity:.92";document.body.appendChild(n)}
   n.textContent=t;n.hidden=false;clearTimeout(n._t);n._t=setTimeout(()=>{n.hidden=true},keep?5000:2500)}
 function ptAll(){let a=[];Object.keys(PT).forEach(k=>{if(k.indexOf(ptBr+"|")===0)a=a.concat(PT[k])});return a}
