@@ -73,32 +73,16 @@ header.ph{display:flex;align-items:center;gap:8px;position:sticky;top:0;z-index:
 .sheet .in{background:#fff;width:100%;max-width:560px;border-radius:18px 18px 0 0;padding:16px 14px calc(16px + env(safe-area-inset-bottom))}
 .sheet button{display:block;width:100%;margin:6px 0;padding:13px;border-radius:12px;border:1px solid var(--line);background:#fff;font:inherit;font-size:16px}
 .sheet button.on{background:var(--pri);color:#fff;border-color:var(--pri)}
-/* 17/12/2569 🧾 ร่างบิล (หมิว/Note อนุมัติร่างบิลที่ Claude ร่าง) */
+/* หัวหน้า + ชิป ใช้ร่วมกันระหว่างหน้าร่างบิลกับหน้าการเงิน */
 .bh{background:var(--pri);color:#fff;padding:12px 14px;position:sticky;top:0;z-index:5}
 .bh .tt{display:flex;align-items:center;gap:10px}.bh .bk{background:rgba(255,255,255,.2);border:0;color:#fff;border-radius:10px;padding:6px 11px;font:inherit;font-size:15px}
 .bh h1{margin:0;font-size:18px;flex:1;min-width:0}.bh .sub{font-size:12.5px;opacity:.88;margin-top:3px}
 .chips{display:flex;gap:6px;overflow-x:auto;padding:8px 12px 0;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
 .chips button{flex:none;border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font:inherit;font-size:13.5px;color:var(--mut)}
 .chips button.on{background:var(--pri);border-color:var(--pri);color:#fff;font-weight:700}.chips b{margin-left:4px}
-.bl{display:flex;align-items:center;gap:8px;padding:11px 0;border-top:1px solid #eef1f3;cursor:pointer}.bl:first-of-type{border-top:0}
-.bl .tx b{font-size:15.5px}.bl .am{font-weight:800;font-size:15.5px;white-space:nowrap}
 .tg{display:inline-block;font-size:11.5px;border-radius:8px;padding:1px 7px;font-weight:700;margin-left:4px;vertical-align:1px}
 .tg.pending{background:var(--warn-bg);color:var(--warn)}.tg.approved{background:#e3f5ec;color:#1f7a55}.tg.skipped{background:#eef1f0;color:#6b7570}.tg.issued{background:var(--pri);color:#fff}
-.ln{display:grid;grid-template-columns:1fr 92px 30px;gap:6px;padding:8px 0;border-top:1px solid #eef1f3;align-items:start}
-.ln textarea,.ln input,.bf input,.bf select,.bf textarea{width:100%;font:inherit;font-size:15px;color:var(--ink);background:#f7f9f8;border:1px solid #e3e8e6;border-radius:9px;padding:7px 8px}
-.ln textarea{resize:none;min-height:40px}.ln input{text-align:right;font-weight:700}
-.ln .src{grid-column:1/-1;font-size:12px;color:var(--mut);margin-top:-3px}.ln.chk .src{color:var(--warn);font-weight:700}
-.ln .x{border:0;background:none;font-size:20px;color:#a6b2ad;padding:6px 0}
 .addl{border:1px dashed #b9c6c1;background:none;color:var(--pri);border-radius:9px;padding:7px 12px;font:inherit;font-size:14px;margin:8px 0}
-.tot{display:flex;justify-content:space-between;align-items:baseline;border-top:2px solid var(--ink);padding:9px 0 4px;font-size:14px}.tot b{font-size:19px}
-.fl{background:var(--warn-bg);color:#7a4a00;border-radius:10px;padding:8px 10px;font-size:13.5px;margin:6px 0}.fl div{padding:2px 0}
-.bf{display:grid;grid-template-columns:120px 1fr;gap:7px 8px;align-items:center;font-size:14px;padding:8px 0;border-top:1px solid #eef1f3}
-.bf label{color:var(--mut)}.bf .full{grid-column:1/-1}.bf .hint{grid-column:1/-1;font-size:12.5px;color:var(--mut)}.bf .hint.bad{color:var(--bad);font-weight:700}
-.bf .chk{grid-column:1/-1;display:flex;gap:8px;align-items:center;color:var(--ink)}.bf .chk input{width:auto}
-.acts{display:flex;gap:8px;flex-wrap:wrap;padding:10px 0 4px}.acts button{flex:1 1 40%;padding:12px 6px;border-radius:12px;font:inherit;font-size:15px;font-weight:700;border:1.5px solid #cdd5d1;background:#fff;color:var(--ink)}
-.acts .ok{background:var(--pri);border-color:var(--pri);color:#fff}.acts button:disabled{opacity:.5}
-.bmsg{font-size:13.5px;text-align:center;color:var(--mut);min-height:18px;padding:2px 0}.bmsg.bad{color:var(--bad);font-weight:700}
-.meta{font-size:12.5px;color:var(--mut);padding:2px 0 6px;line-height:1.5}.meta a{color:var(--pri)}
 /* 18/12/2569 💰 การเงินทุกสาขา (Note คนเดียว) ข้อมูลจาก apartmentery */
 .fk{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 12px}
 .fk div{background:#fff;border-radius:12px;padding:9px 11px;box-shadow:0 1px 2px rgba(0,0,0,.05);border-left:4px solid var(--pri)}
@@ -114,14 +98,37 @@ header.ph{display:flex;align-items:center;gap:8px;position:sticky;top:0;z-index:
 .frm{display:inline-block;background:#e3f5ec;color:#1f7a55;border-radius:8px;padding:1px 7px;font-size:12.5px;font-weight:600;margin:1px 0 1px 3px}
 .fbl{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-top:1px solid #eef1f3;text-decoration:none;color:var(--ink)}.fbl:first-of-type{border-top:0}
 .fbl small{display:block;color:var(--mut);font-size:12.5px}.fbl b{white-space:nowrap}
+/* 17/12/2569 🧾 ร่างบิล */
+.bl{display:flex;align-items:center;gap:8px;padding:11px 0;border-top:1px solid #eef1f3;cursor:pointer}.bl:first-of-type{border-top:0}
+.bl .tx b{font-size:15.5px}.bl .am{font-weight:800;font-size:15.5px;white-space:nowrap}
+.ln{display:grid;grid-template-columns:1fr 92px 30px;gap:6px;padding:8px 0;border-top:1px solid #eef1f3;align-items:start}
+.ln textarea,.ln input,.bf input,.bf select,.bf textarea{width:100%;font:inherit;font-size:15px;color:var(--ink);background:#f7f9f8;border:1px solid #e3e8e6;border-radius:9px;padding:7px 8px}
+.ln textarea{resize:none;min-height:40px}.ln input{text-align:right;font-weight:700}
+.ln .src{grid-column:1/-1;font-size:12px;color:var(--mut);margin-top:-3px}.ln.chk .src{color:var(--warn);font-weight:700}
+.ln .x{border:0;background:none;font-size:20px;color:#a6b2ad;padding:6px 0}
+.ln .sg{border:1px solid #e3e8e6;background:#fff;border-radius:7px;font:inherit;font-size:12px;color:var(--ink);padding:2px 7px;margin-left:6px}
+.tot{display:flex;justify-content:space-between;align-items:baseline;border-top:2px solid var(--ink);padding:9px 0 4px;font-size:14px}.tot b{font-size:19px}
+.fl{background:var(--warn-bg);color:#7a4a00;border-radius:10px;padding:8px 10px;font-size:13.5px;margin:6px 0}.fl div{padding:2px 0}
+.bf{display:grid;grid-template-columns:120px 1fr;gap:7px 8px;align-items:center;font-size:14px;padding:8px 0;border-top:1px solid #eef1f3}
+.bf label{color:var(--mut)}.bf .full{grid-column:1/-1}.bf .hint{grid-column:1/-1;font-size:12.5px;color:var(--mut)}.bf .hint.bad{color:var(--bad);font-weight:700}
+.bf .chk{grid-column:1/-1;display:flex;gap:8px;align-items:center;color:var(--ink)}.bf .chk input{width:auto}
+.acts{display:flex;gap:8px;flex-wrap:wrap;padding:10px 0 4px}.acts button{flex:1 1 40%;padding:12px 6px;border-radius:12px;font:inherit;font-size:15px;font-weight:700;border:1.5px solid #cdd5d1;background:#fff;color:var(--ink)}
+.acts .ok{background:var(--pri);border-color:var(--pri);color:#fff}.acts button:disabled{opacity:.5}
+.bmsg{font-size:13.5px;text-align:center;color:var(--mut);min-height:18px;padding:2px 0}.bmsg.bad{color:var(--bad);font-weight:700}
+.meta{font-size:12.5px;color:var(--mut);padding:2px 0 6px;line-height:1.5}.meta a{color:var(--pri)}
 .fsl{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-top:1px solid #eef1f3;font-size:14px}.fsl small{display:block;color:var(--mut);font-size:12.5px}
+.fsl{cursor:pointer;-webkit-tap-highlight-color:rgba(0,0,0,.06)}.fsl:active{background:#f4f6f5}.fsl .a i{display:block;font-style:normal;font-size:11.5px;color:var(--pri)}
+/* 21/12/2569 🧾 แตะแถวสลิป → ดูรูปสลิปจริง (Note) */
+.fsv{z-index:40}.fsv .in{max-height:94vh;overflow-y:auto;-webkit-overflow-scrolling:touch}.fsv h3{margin:0 0 2px;font-size:16.5px}.fsv .m{font-size:13px;color:var(--mut)}
+.fsvi{background:#1c2421;border-radius:12px;overflow:auto;max-height:64vh;margin:10px 0 6px;-webkit-overflow-scrolling:touch;text-align:center}.fsvi img{display:block;max-width:100%;margin:0 auto}.fsvi.z img{max-width:none;width:220%}
+.fsvw{padding:28px 10px;text-align:center;color:var(--mut);font-size:14px}.fsvn{background:#f4f6f5;border-radius:10px;padding:8px 10px;font-size:13px;margin:6px 0;line-height:1.5}.fsvn b{color:var(--ink)}
 .fsl .a{text-align:right;white-space:nowrap}.fsl .a b{display:block}.fsl .a span{font-size:12px}.fsd{font-size:12.5px;color:var(--mut);background:#f4f6f5;margin:6px -12px 0;padding:3px 12px}
 .fok{color:#1f9d6b}.fdu{color:#c98500}.fnm{color:#c98500}.fnw{background:var(--bad);color:#fff;border-radius:8px;font-size:10.5px;padding:1px 6px;margin-left:4px;vertical-align:1px}
 .fk3{grid-template-columns:1fr 1fr 1fr;margin:4px 0 8px}.fk3 div{padding:7px 9px}.fk3 b{font-size:17px;display:block}.fk3 i{margin:0}
-.facc{display:flex;flex-direction:column;gap:10px;align-items:center}.facc svg{width:170px;height:170px}.fal{width:100%;font-size:14px}.fal div{display:flex;align-items:center;gap:8px;padding:5px 0;border-top:1px solid #eef1ef}.fal div:first-child{border-top:0}.fal i{width:10px;height:10px;border-radius:50%;flex:none}.fal span{flex:1;min-width:0}.fal b{white-space:nowrap}.fal small{color:var(--mut);width:32px;text-align:right}
 .ftab{position:fixed;left:0;right:0;bottom:0;display:flex;background:#fff;border-top:1px solid #e3e8e6;padding:4px 0 calc(4px + env(safe-area-inset-bottom));z-index:20}
 .ftab button{flex:1;border:0;background:none;font:inherit;font-size:12px;color:var(--mut);padding:4px 0;cursor:pointer}.ftab button span{display:block;font-size:20px;line-height:24px}.ftab button.on{color:var(--pri);font-weight:700}
 .fbg{background:var(--bad);color:#fff;border-radius:9px;font-size:10.5px;font-style:normal;padding:0 5px;margin-left:2px;line-height:16px;display:inline-block}
+.facc{display:flex;flex-direction:column;gap:10px;align-items:center}.facc svg{width:170px;height:170px}.fal{width:100%;font-size:14px}.fal div{display:flex;align-items:center;gap:8px;padding:5px 0;border-top:1px solid #eef1ef}.fal div:first-child{border-top:0}.fal i{width:10px;height:10px;border-radius:50%;flex:none}.fal span{flex:1;min-width:0}.fal b{white-space:nowrap}.fal small{color:var(--mut);width:32px;text-align:right}
 .dkv{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin:6px 0}.dkv div{background:#f3f7f5;border-radius:9px;padding:5px 7px;font-size:11.5px;color:var(--mut);line-height:1.25}.dkv b{display:block;font-size:14px;color:var(--ink);word-break:break-word}
 .dsl{font-size:13px;padding:5px 0;border-top:1px solid #eef1f3;display:flex;gap:8px}.dsl i{font-style:normal;color:var(--pri);font-weight:700;min-width:62px;flex:none}
 .sokw{overflow-x:auto;padding:0 8px 10px;-webkit-overflow-scrolling:touch}.sok{border-collapse:separate;border-spacing:3px;font-size:11px}.sok thead th{font-weight:600;color:var(--mut);padding:2px;min-width:54px;line-height:1.2}.sok thead th.n{color:#4b35c4}.sok thead em{font-style:normal;color:var(--pri);font-size:10px}
@@ -205,8 +212,8 @@ function ls(k, v){ try{ if (v === undefined) return localStorage.getItem(k); loc
 function sub(){ try{ return (liff.getDecodedIDToken() || {}).sub || ''; }catch(e){ return ''; } }
 function nm(){ try{ return (liff.getDecodedIDToken() || {}).name || ''; }catch(e){ return ''; } }
 function none(){
-  if (location.hash === '#bill' && !BILL.on) return openBill();
   if (location.hash === '#fin' && !FIN.on) return openFin();
+  if (location.hash === '#bill' && !BILL.on) return openBill();
   $('root').innerHTML = '<div class="center"><div class="box"><h1>ยังไม่ได้รับสิทธิ์</h1><p>บัญชี LINE นี้ยังไม่มีสิทธิ์ใช้ระบบไหน เลือกระบบที่ต้องการขอเข้าใช้ แล้วรอแอดมินอนุมัติ</p>'
     + SYS.map(function(x){ return '<a class="b" href="' + x[3] + '">' + x[1] + ' ' + esc(x[2]) + '</a>'; }).join('') + '</div></div>';
 }
@@ -248,6 +255,8 @@ var NRDEFS = [
   ['nrmeal','med','warn','🍚 รูปอาหารยังไม่บันทึก','']
 ];
 var NRAT = '';
+/* 16/12/69 Note: ปิดการ์ด "ยังไม่ได้บันทึก" ไว้ก่อน (สงสัยทำให้หน้ายาช้า) · เปิดคืน = true */
+var NR_ON = false;
 /* 18/12/69 (Note) 🦵 บันทึกกายภาพ (/physio/) ไม่ตรงกับตารางกายภาพ ย้อน 7 วันรวมวันนี้ · มีผลตอนคิดเงิน · เห็นเฉพาะหัวหน้ากายภาพ/แอดมิน (Supply API rosterPtCheck ตอบ show:false ให้คนอื่น) */
 var PTDEFS = [
   ['ptmiss','physio','bad','⏳ มีในตาราง แต่ยังไม่บันทึก','/app/physio/'],
@@ -346,7 +355,7 @@ function fPay(){ try{ if (window.liff && liff.isInClient && liff.isInClient()) r
 function fAll(on){ ls('uwc_feat_all', on ? '1' : '0'); draw(); }
 function fNr(){ var c = $('nrc'); if (c) c.scrollIntoView({behavior: 'smooth'}); }
 function featHtml(t, W){
-  var nr = NRDEFS.filter(shows).length > 0, care = [], mgr = [];
+  var nr = (typeof NR_ON === 'undefined' || NR_ON) && NRDEFS.filter(shows).length > 0, care = [], mgr = [];
   /* [ชื่อ, ไอคอน, onclick, เลขแดง, กรอบส้ม] */
   if (t.med) care.push(['ยา', 'med', "fGo('med','/app/med/')", fN(['low','recon','mismatch'])],
                        ['นัดพบแพทย์', 'cal', "fGo('med','/app/med/?go=appt')", fN(['appt'])],
@@ -423,7 +432,7 @@ function draw(){
     + '<div class="k"><b style="color:' + (total ? 'var(--bad)' : 'var(--pri)') + '">' + (done ? total : '–') + '</b><small>เรื่องเร่งด่วน</small></div>'
     + '<div class="k"><b style="font-size:17px;padding-top:3px">' + (last ? hm(last) : '–') + '</b><small>อัปเดตล่าสุด</small></div></div>');
   if (t.bill) h += billCard();
-  var nrd = NRDEFS.filter(shows);
+  var nrd = NR_ON ? NRDEFS.filter(shows) : [];
   if (nrd.length) h += '<div class="card" id="nrc"><div class="ct">⏰ ยังไม่ได้บันทึก <small>' + (NRAT ? 'ข้อมูล ' + esc(NRAT.slice(11)) + ' น.' : 'แตะเพื่อดูรายชื่อ') + '</small></div>' + nrd.map(rowHtml).join('') + '</div>';
   h += careCard();
   if (ROWS.ptmiss && (t.physio || t.roster)) { var pz = ROWS._pt || {}; h += '<div class="card"><div class="ct">🦵 กายภาพ: บันทึกไม่ตรงตาราง <small>' + (pz.from ? 'ตั้งแต่ ' + esc(ptD(pz.from)) + ' · ' : '') + (pz.at ? 'ข้อมูล ' + esc(String(pz.at).slice(11)) + ' น.' : 'แตะเพื่อดูรายชื่อ') + '</small></div>' + PTDEFS.map(rowHtml).join('') + '</div>'; }
@@ -836,10 +845,35 @@ function dlyCards(o){
   return h + '</div>';
 }
 /* ---------- ดึงข้อมูล ---------- */
-function post(url, body){
-  return fetch(url, {method:'POST', body: JSON.stringify(Object.assign({idToken: liff.getIDToken()}, body))})
-    .then(function(r){ return r.json(); }).then(function(j){ if (!j || j.ok === false) throw new Error((j && j.error) || 'ระบบไม่ตอบ'); return j; });
+/* LINE token มีอายุ 1 ชั่วโมง และ LINE จำ token เก่าไว้แม้ปิดแล้วเปิดใหม่ → บันทึกร่างบิลขึ้น "ยืนยันตัวตน LINE ไม่ผ่าน" (ดวงกมล 19/12/2569)
+   ก่อนส่ง: token เหลือไม่ถึง 90 วิ หรือเซิร์ฟเวอร์ตอบว่า token ไม่ผ่าน → เก็บคำขอบันทึกร่างบิลไว้ในเครื่อง ล้าง token เก่า (liff.logout) โหลดหน้าใหม่ แล้วส่งให้เองหลังเข้าใหม่
+   แบบเดียวกับหน้ายา (med freshToken) */
+function tokLeft(){ var exp = 0; try{ exp = (liff.getDecodedIDToken() || {}).exp || 0; }catch(e){} return exp ? exp * 1000 - Date.now() : Infinity; }
+function relogin(body){
+  if (BILL.dirty && !(body && body.action === 'bdSave')) return Promise.reject(new Error('LINE token หมดอายุ'));
+  if (Date.now() - (+(ls('uwc_app_relogin') || 0)) < 60000) return Promise.reject(new Error('เข้าสู่ระบบ LINE ใหม่ไม่สำเร็จ กรุณาปิดหน้านี้แล้วเปิดลิงก์ใหม่ในแอป LINE'));
+  ls('uwc_app_relogin', String(Date.now()));
+  if (body && body.action === 'bdSave') ls('uwc_bill_resend', JSON.stringify({t: Date.now(), sub: sub(), body: body}));
+  BILL.dirty = false;
+  try{ if (BILL.on && BILL.ed) { BILL.msg = 'กำลังเข้าสู่ระบบ LINE ใหม่ แล้วจะบันทึกให้เอง…'; BILL.bad = false; billDetail(); } }catch(e){}
+  try{ liff.logout(); }catch(e){}
+  location.reload();
+  return new Promise(function(){});
 }
+function post(url, body){
+  return (tokLeft() > 90000 ? Promise.resolve() : relogin(body)).then(function(){
+    return fetch(url, {method:'POST', body: JSON.stringify(Object.assign({idToken: liff.getIDToken()}, body))});
+  }).then(function(r){ return r.json(); }).then(function(j){
+    if (!j || j.ok === false) { var m = (j && j.error) || 'ระบบไม่ตอบ'; if (/ยืนยันตัวตน LINE/.test(m)) return relogin(body); throw new Error(m); }
+    return j;
+  });
+}
+/* กลับมาที่หน้านี้หลังวางไว้นาน (token เหลือไม่ถึง 5 นาที) เข้าสู่ระบบใหม่ทันที ถ้าไม่ได้แก้ร่างบิลค้างอยู่ */
+document.addEventListener('visibilitychange', function(){
+  if (document.hidden || BILL.dirty || BILL.busy) return;
+  try{ if (!liff.isLoggedIn()) return; }catch(e){ return; }
+  if (tokLeft() < 300000) relogin(null).catch(function(){});
+});
 function put(gen, id, fn){
   return function(j){ if (gen !== GEN) return; var r = fn(j); ROWS[id] = r; AT[id] = Date.now(); keep(); draw(); };
 }
@@ -902,7 +936,7 @@ function refresh(force){
     post(MED, {action:'doctor', op:'appts', branch: b.med, back:0, ahead:1}).then(put(g, 'appt', function(j){ var it = j.items || [], tm = ymd(new Date(Date.now() + 864e5));
       var tt = function(x){ return (x.date === today ? 'วันนี้' : x.date === tm ? 'พรุ่งนี้' : x.date) + (x.time ? ' ' + x.time + ' น.' : ''); };
       return {n: it.length, sub: it.length ? names(it, function(x){ return pName(x.name) + ' (' + tt(x) + ')'; }) : 'ไม่มีนัดวันนี้–พรุ่งนี้', items: list(it, function(x){ return x.name + ' · ' + tt(x); }, function(x){ return String(x.detail || '').replace(/^🤖\s*/, '').replace(/\s+/g, ' ').slice(0, 120); })}; }), bad(g, ['appt']));
-    post(MED, {action:'doctor', op:'notrec', branch: b.med, fresh: force === 'btn' ? 1 : 0}).then(function(j){ if (g !== GEN || (j.branch && j.branch !== BRS[BR].med)) return; NRAT = j.at || ''; nrPut(j); keep(); draw(); }, bad(g, NRDEFS.map(function(d){ return d[0]; })));
+    if (NR_ON) post(MED, {action:'doctor', op:'notrec', branch: b.med, fresh: force === 'btn' ? 1 : 0}).then(function(j){ if (g !== GEN || (j.branch && j.branch !== BRS[BR].med)) return; NRAT = j.at || ''; nrPut(j); keep(); draw(); }, bad(g, NRDEFS.map(function(d){ return d[0]; })));
     mv('adl').then(put(g, 'adl', function(j){ var it = j.items || [];
       return {n: it.length, sub: names(it, function(x){ return x.res; }), items: list(it, function(x){ return x.res + ' · ห้อง ' + (x.room || '-'); }, function(x){ return x.status + (x.last ? ' · ประเมินล่าสุด ' + x.last : ''); })}; }), bad(g, ['adl']));
   }
@@ -945,7 +979,7 @@ function start(tabs){
   try{ var rl = Number(ls('uwc_fin_back') || 0); if (rl) { ls('uwc_fin_back', '0'); if (!location.hash && Date.now() - rl < 300000) location.hash = '#fin'; } }catch(e){}
   if (!ROLE) { try{ ROLE = JSON.parse(ls(roleKey()) || 'null'); }catch(e){} }
   TABS = tabs; if (!SYS.some(function(x){ return tabs[x[0]]; })) return none();
-  loadKept(); careKept(); if (BILL.on || FIN.on) return;
+  loadKept(); careKept(); if (FIN.on || BILL.on) return;
   var qc = new URLSearchParams(location.search).get('care'); if (qc && !start.opened && /^(shift|hand|inc|ok)$/.test(qc)) { start.opened = 1; CAREV = qc; try{ history.replaceState({care: qc, br: BR}, '', location.search); }catch(e){} }
   var qp = new URLSearchParams(location.search).get('p');
   if (!qp && !PCUR && !start.opened && new URLSearchParams(location.search).get('all')) { start.opened = 1; PALL = true; try{ history.replaceState({all: 1, br: BR}, '', location.search); }catch(e){} }
@@ -954,8 +988,9 @@ function start(tabs){
   if (!start.asked) { start.asked = 1; askRole(); }
   setTimeout(pWarm, 1500);
   if (tabs.bill) billPeek();
-  if (location.hash === '#bill') openBill();
   if (location.hash === '#fin' && tabs.fin) openFin();
+  if (location.hash === '#bill') openBill();
+  if (tabs.bill) bResend();
 }
 document.addEventListener('visibilitychange', function(){ if (!document.hidden && TABS) refresh(); });
 
@@ -1076,7 +1111,9 @@ function billDetail(){
     return '<div class="ln' + (l.check ? ' chk' : '') + '"><textarea rows="1" oninput="bGrow(this);bSet(' + i + ',\'text\',this.value)"' + ro + '>' + esc(l.text) + '</textarea>'
       + '<input inputmode="decimal" value="' + esc(l.amount) + '" oninput="bSet(' + i + ',\'amount\',this.value)"' + ro + '>'
       + (lock ? '<span></span>' : '<button class="x" onclick="bDel(' + i + ')" aria-label="ลบรายการ">×</button>')
-      + (l.src ? '<div class="src">' + (l.check ? 'ตรวจราคา · ' : '') + esc(l.src) + '</div>' : '') + '</div>';
+      + '<div class="src">' + (l.check ? 'ตรวจราคา · ' : '') + esc(l.src || '')
+      + (lock ? '' : '<button class="sg" onclick="bSign(' + i + ')">' + (bNum(l.amount) < 0 ? 'เปลี่ยนเป็นบวก' : '± ทำเป็นติดลบ') + '</button>')
+      + (bNum(l.amount) > 0 && /^\s*(คืน|ส่วนลด|หัก)/.test(l.text || '') ? '<b style="color:var(--bad)"> ⚠️ คืนเงิน/ส่วนลดควรเป็นยอดติดลบ</b>' : '') + '</div></div>';
   }).join('');
   if (!lock) h += '<button class="addl" onclick="bAdd()">+ เพิ่มรายการ</button>';
   h += '<div class="tot"><span id="btv">' + (d.vat ? 'ก่อน VAT ' + money(bTot(d)) + ' + VAT ' + money(bVat(d)) : 'รวม') + '</span><b id="btg">' + money(bGrand(d)) + ' บาท</b></div>';
@@ -1159,6 +1196,25 @@ function bSave(status, reopen){
     billDetail();
   }).catch(function(e){ BILL.busy = false; BILL.msg = 'บันทึกไม่สำเร็จ: ' + e.message + ' ลองอีกครั้ง'; BILL.bad = true; billDetail(); });
 }
+/* ส่งคำขอบันทึกร่างบิลที่ค้างไว้ตอนเข้าสู่ระบบ LINE ใหม่ (ภายใน 15 นาที คนเดิม) แล้วเปิดใบนั้นให้เห็นผล */
+function bResend(){
+  var q = null; try{ q = JSON.parse(ls('uwc_bill_resend') || 'null'); }catch(e){}
+  if (!q || !q.body || bResend.on) return;
+  if (Date.now() - q.t > 900000 || (q.sub && q.sub !== sub())) { try{ localStorage.removeItem('uwc_bill_resend'); }catch(e){} return; }
+  bResend.on = 1; if (!BILL.on) openBill();
+  BILL.id = q.body.id; BILL.busy = true; BILL.msg = 'กำลังบันทึกที่ค้างไว้…'; BILL.bad = false; if (BILL.ed && BILL.ed.id === q.body.id) billDetail();
+  post(SUP, q.body).then(function(j){
+    try{ localStorage.removeItem('uwc_bill_resend'); }catch(e){}
+    BILL.busy = false; bPutList(j.draft); bKeep(); BILL.id = j.draft.id; BILL.ed = JSON.parse(JSON.stringify(j.draft)); BILL.dirty = false;
+    var st = q.body.patch && q.body.patch.status;
+    BILL.msg = j.stale ? j.error : q.body.reopen ? 'กลับไปรอตรวจแล้ว' : st === 'approved' ? '✓ อนุมัติแล้ว Claude จะออกบิลรอบถัดไป' : st === 'skipped' ? 'ข้ามใบนี้แล้ว' : 'บันทึกแล้ว';
+    BILL.bad = !!j.stale; billDetail();
+  }).catch(function(e){
+    try{ localStorage.removeItem('uwc_bill_resend'); }catch(x){}
+    BILL.busy = false; BILL.msg = 'บันทึกที่ค้างไว้ไม่สำเร็จ: ' + e.message + ' กรุณาแก้แล้วบันทึกอีกครั้ง'; BILL.bad = true; billDraw();
+  });
+}
+function bSign(i){ var l = BILL.ed.lines[i]; if (!l) return; var n = bNum(l.amount); if (!n) return; bSet(i, 'amount', String(-n)); billDetail(); }
 function bPutList(d){ if (!d) return; var L = BILL.list || (BILL.list = []), i = L.map(function(x){ return x.id; }).indexOf(d.id); if (i >= 0) L[i] = d; else L.push(d); }
 window.addEventListener('beforeunload', function(e){ if (BILL.dirty) { e.preventDefault(); e.returnValue = ''; } });
 
@@ -1245,11 +1301,53 @@ function fsCard(){
   V.slice(0, FIN.slAll ? V.length : 8).forEach(function(x){
     var d = x[0].slice(0, 5); if (d !== day) { day = d; h += '<div class="fsd">' + (d === td ? 'วันนี้ ' : '') + esc(d) + '</div>'; }
     var st = x[4] || 'รอตรวจ', cl = st === 'ถูกต้อง' ? 'fok' : /ซ้ำ|รอ/.test(st) ? 'fdu' : 'frd', nm = /ยังไม่ได้แมป/.test(x[2]);
-    h += '<div class="fsl"><div><span class="' + (nm ? 'fnm' : '') + '">' + esc(nm ? '(ยังไม่ได้จับคู่ผู้ป่วย)' : x[2]) + '</span>' + (seen && x[6] > seen ? '<span class="fnw">ใหม่</span>' : '') + '<small>' + esc(x[0].slice(6)) + ' · ' + esc(x[1]) + '</small></div>'
-      + '<div class="a"><b>' + money(x[3]) + '</b><span class="' + cl + '">' + (st === 'ถูกต้อง' ? '✓ ' : '⚠ ') + esc(st) + '</span></div></div>';
+    h += '<div class="fsl" onclick="fsOpen(\'' + esc(x[5]) + '\')"><div><span class="' + (nm ? 'fnm' : '') + '">' + esc(nm ? '(ยังไม่ได้จับคู่ผู้ป่วย)' : x[2]) + '</span>' + (seen && x[6] > seen ? '<span class="fnw">ใหม่</span>' : '') + '<small>' + esc(x[0].slice(6)) + ' · ' + esc(x[1]) + '</small></div>'
+      + '<div class="a"><b>' + money(x[3]) + '</b><span class="' + cl + '">' + (st === 'ถูกต้อง' ? '✓ ' : '⚠ ') + esc(st) + '</span><i>ดูสลิป ›</i></div></div>';
   });
   if (V.length > 8 && !FIN.slAll) h += '<button class="addl" style="width:100%" onclick="FIN.slAll=true;finDraw()">ดูทั้งหมด ' + V.length + ' ใบ</button>';
-  return h + '<div style="font-size:12px;color:var(--mut);padding-top:6px">สลิปที่ญาติส่งเข้า LINE OA ทั้ง 3 สาขา (ชุดเดียวกับ CEO report) · ขึ้นภายใน ~1 นาที</div></div>';
+  return h + '<div style="font-size:12px;color:var(--mut);padding-top:6px">แตะรายการเพื่อดูรูปสลิป · สลิปที่ญาติส่งเข้า LINE OA ทั้ง 3 สาขา (ชุดเดียวกับ CEO report) · ขึ้นภายใน ~1 นาที</div></div>';
+}
+/* 21/12/2569 (Note: "กดเข้าไปดูสลิปไม่ได้ จะได้ตรวจว่าถูกหรือผิด") แตะแถว → แผ่นล่างโชว์รูปสลิปจริง
+   Supply API finSlipImg: สิทธิ์เดียวกับหน้าการเงิน (finOk_) หาแถวจาก messageId ในชีตสลิป แล้วส่งรูปจาก Drive (ไฟล์ส่วนตัว ไม่มีลิงก์สาธารณะ)
+   รูปที่เปิดแล้วจำไว้ในหน้าจนปิดหน้า · แตะรูป = ขยาย/ย่อ · รอเกิน 30 วิ = ปุ่มลองใหม่ */
+var FSI = {}, FST = 0;
+function fsItem(mid){ return (FIN.sl || []).filter(function(y){ return y[5] === mid; })[0]; }
+function fsOpen(mid){
+  var x = fsItem(mid); if (!x || !mid) return;
+  fsClose();
+  var d = document.createElement('div'); d.className = 'sheet fsv'; d.id = 'fsv';
+  d.onclick = function(e){ if (e.target === d) fsClose(); };
+  var st = x[4] || 'รอตรวจ', nm = /ยังไม่ได้แมป/.test(x[2]);
+  d.innerHTML = '<div class="in"><h3>' + esc(nm ? '(ยังไม่ได้จับคู่ผู้ป่วย)' : x[2]) + '</h3>'
+    + '<div class="m">' + esc(x[0]) + ' น. · ' + esc(x[1]) + ' · <b style="color:var(--ink)">' + money(x[3]) + ' บาท</b> · <span class="' + (st === 'ถูกต้อง' ? 'fok' : /ซ้ำ|รอ/.test(st) ? 'fdu' : 'frd') + '">' + (st === 'ถูกต้อง' ? '✓ ' : '⚠ ') + esc(st) + '</span></div>'
+    + '<div id="fsvb"></div><button onclick="fsClose()">ปิด</button></div>';
+  document.body.appendChild(d);
+  fsBody(mid);
+  if (!FSI[mid] || !FSI[mid].b64) fsLoad(mid);
+}
+function fsClose(){ var d = $('fsv'); if (d) d.parentNode.removeChild(d); clearInterval(FST); }
+function fsBody(mid, msg){
+  var b = $('fsvb'), j = FSI[mid]; if (!b) return;
+  var info = (j && j.info) || {}, h = '';
+  if (j && j.b64) h += '<div class="fsvi" onclick="this.classList.toggle(\'z\')"><img alt="รูปสลิป" src="data:' + esc(j.mime || 'image/jpeg') + ';base64,' + j.b64 + '"></div><div class="m" style="text-align:center">แตะรูปเพื่อขยาย/ย่อ</div>';
+  else h += '<div class="fsvw">' + (msg || '⏳ กำลังโหลดรูปสลิป…') + '</div>';
+  if (info.note) h += '<div class="fsvn">หมายเหตุจากระบบตรวจ: ' + esc(info.note) + '</div>';
+  if (info.line) h += '<div class="m">ส่งมาจาก LINE: ' + esc(info.line) + '</div>';
+  b.innerHTML = h;
+}
+function fsLoad(mid){
+  var t0 = Date.now(), done = false;
+  clearInterval(FST);
+  FST = setInterval(function(){ if (done || !$('fsv')) return clearInterval(FST); var s = Math.round((Date.now() - t0) / 1000);
+    if (s >= 30) { done = true; clearInterval(FST); return fsBody(mid, 'โหลดรูปนานเกินไป<br><button class="addl" onclick="fsLoad(\'' + esc(mid) + '\')">ลองใหม่</button>'); }
+    fsBody(mid, '⏳ กำลังโหลดรูปสลิป… ' + s + ' วิ'); }, 1000);
+  post(SUP, {action: 'finSlipImg', mid: mid}).then(function(j){
+    if (done) return; done = true; clearInterval(FST);
+    if (!j.allowed) return fsBody(mid, 'บัญชีนี้ไม่มีสิทธิ์ดูสลิป');
+    FSI[mid] = j;
+    if (!j.b64) return fsBody(mid, j.notImage ? 'ไฟล์นี้ไม่ใช่รูปภาพ' : 'ไม่พบรูปสลิปนี้ในระบบ');
+    fsBody(mid);
+  }).catch(function(e){ if (done) return; done = true; clearInterval(FST); fsBody(mid, 'โหลดรูปไม่สำเร็จ: ' + esc(e.message) + '<br><button class="addl" onclick="fsLoad(\'' + esc(mid) + '\')">ลองใหม่</button>'); });
 }
 /* token LINE อายุ 1 ชม.: เปิดในเบราว์เซอร์/ค้างไว้นาน token หมด → API ตอบ "ยืนยันตัวตน LINE ไม่ผ่าน" แล้วหน้าเงียบโชว์ข้อมูลเก่า
    ให้เข้าสู่ระบบใหม่เอง (แบบหน้า /med/) กันวนด้วย uwc_fin_relogin 60 วิ */
@@ -1419,6 +1517,8 @@ LIFFP.then(function(){ STAGE = 'ระบบ LINE เริ่มทำงาน
   if (ST) { setTimeout(goState, 1500); return; }
   if (!liff.isLoggedIn()) { if (!liff.isInClient() && phoneOutside()) return lineCard(); say('กำลังพาไปหน้าเข้าสู่ระบบ LINE…'); return liff.login({redirectUri: location.origin + '/app/'}); }
   var tok = liff.getIDToken(); if (!tok) return fail('ไม่พบข้อมูลยืนยันตัวตน LINE กรุณาปิดแล้วเปิดใหม่');
+  /* เปิดมาแล้วได้ token เก่าที่หมดอายุ (LINE จำไว้) → ล้างแล้วเข้าใหม่ครั้งเดียว */
+  if (tokLeft() < 90000 && Date.now() - (+(ls('uwc_app_relogin') || 0)) >= 60000) return relogin(null);
   var s = sub(), t = null; try{ t = JSON.parse(ls('uwc_tabs_' + s) || 'null'); }catch(e){}
   /* เคยเข้าแล้ว: แสดงหน้าแรกทันทีจากสิทธิ์ที่จำไว้ แล้วถามสิทธิ์/รายชื่อใหม่เบื้องหลัง */
   if (t && SYS.some(function(x){ return t[x[0]]; })) start(t); else say('กำลังตรวจสิทธิ์…');
