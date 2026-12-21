@@ -518,7 +518,7 @@ html.prem .tabbar button.on b,html.prem .bottom button.on b{box-shadow:inset 0 0
   window.UWC_CORE = core();
   var BRC = {'victory':'VIC','vic':'VIC','อนุสาวรีย์':'VIC','srinakarin':'SRI','sri':'SRI','ศรีนครินทร์':'SRI','rama3':'RM3','rama 3':'RM3','rm3':'RM3','พระราม 3':'RM3','พระราม3':'RM3'};
   window.uwcBr = function(b){ return BRC[String(b || '').trim().toLowerCase()] || ''; };
-  window.uwcNm = function(n){ return String(n || '').replace(/[\u200b-\u200d\u2060\ufeff]/g, '').replace(/\s+/g, '').toLowerCase(); };
+  window.uwcNm = function(n){ return String(n || '').replace(/[\u200b-\u200d\u2060\ufeff]/g, '').replace(/\s+/g, '').replace(/([\u0E48-\u0E4C]+)([\u0E31\u0E34-\u0E3A\u0E47]+)/g, '$2$1').toLowerCase(); };
   function idx(){
     if (IDX) return IDX; var c = window.UWC_CORE; if (!c) return null;
     IDX = {act:{}, left:{}};
@@ -1124,9 +1124,11 @@ function ptMonthView(all){const ym=ptDate.slice(0,7),[y,mo]=ym.split("-").map(Nu
   const M=all.filter(x=>x.d.slice(0,7)===ym),ds=[];for(let i=1;i<=nd;i++)ds.push(ym+"-"+String(i).padStart(2,"0"));
   const pk={};M.filter(x=>x.s==="คิว"||x.s==="สำรอง").forEach(x=>{const k=uwcNm(x.n);if(!pk[k])pk[k]=x.n});
   /* 19/12/2569 Note: หัวหน้าจัดตารางเดือนหน้าไม่ได้ เพราะเดือนที่ยังว่างไม่มีแถวคนไข้ให้แตะ → ดึงคนไข้ของเดือนก่อนมาเป็นแถวด้วย (สีจาง) */
-  const pv=ptPrevYm(ptDate),carry={};if(ed)all.filter(x=>x.d.slice(0,7)===pv&&(x.s==="คิว"||x.s==="สำรอง")).forEach(x=>{const k=uwcNm(x.n);if(!pk[k]){pk[k]=x.n;carry[k]=1}});
+  const ZI={},REG=!!ptRegRows(ptBr);ptPatList().forEach(r=>{const k=uwcNm(r.n);if(!ZI[k])ZI[k]=r});
+  /* 21/12/2569 Note: แถว "เดือนก่อน" เอาเฉพาะคนไข้ที่ยังอยู่ในทะเบียน (ไม่เอาชื่อนักกายภาพที่ลงผิด / คนที่ออกแล้ว) */
+  const PH=new Set(ptPhyAll().map(uwcNm));
+  const pv=ptPrevYm(ptDate),carry={};if(ed)all.filter(x=>x.d.slice(0,7)===pv&&(x.s==="คิว"||x.s==="สำรอง")).forEach(x=>{const k=uwcNm(x.n);if(!pk[k]&&!PH.has(k)&&(!REG||(ZI[k]&&ZI[k].z))){pk[k]=x.n;carry[k]=1}});
   /* 21/12/2569 นักกายภาพขอ: เรียงคนไข้ตามชั้น (โซนจากทะเบียนผู้พัก) จะได้จัดทีละชั้น · ไม่รู้ชั้น = ท้ายตาราง */
-  const ZI={};ptPatList().forEach(r=>{const k=uwcNm(r.n);if(!ZI[k])ZI[k]=r});
   const zk=k=>{const r=ZI[k]||{},z=r.z||"",m=z.match(/^ชั้น\s*(\d+)/);return [z?(m?+m[1]:50):99,z,r.room||""]};
   const pats=Object.keys(pk).sort((a,b)=>{const A=zk(a),B=zk(b);return A[0]-B[0]||A[1].localeCompare(B[1],"th")||A[2].localeCompare(B[2],"th",{numeric:true})||pk[a].localeCompare(pk[b],"th")});
   const ref=td.slice(0,7)===ym?td:ds[nd-1],S=ptStdCnt(ref);
@@ -1137,7 +1139,7 @@ function ptMonthView(all){const ym=ptDate.slice(0,7),[y,mo]=ym.split("-").map(Nu
   const G=M.filter(x=>x.s==="กลุ่ม");if(G.length)h+='<tr><td class="nm">👥 กิจกรรมกลุ่ม</td><td class="sm"></td><td class="sm"></td>'+ds.map(d=>{const L=G.filter(x=>x.d===d);return '<td class="wc">'+(L.length?'<span class="wg">'+L.length+'</span>':'')+'</td>'}).join("")+'</tr>';
   let zPrev=null;
   pats.forEach(k=>{const n=pk[k],c=ptCourseOf(n),sc=S[k]||0,L=M.filter(x=>(x.s==="คิว"||x.s==="สำรอง")&&uwcNm(x.n)===k);
-    const zz=(ZI[k]||{}).z||"";if(zz!==zPrev){zPrev=zz;h+='<tr class="pzr"><td class="nm">'+esc(zz?(/^(ชั้น|โซน)/.test(zz)?zz:"โซน "+zz):"ไม่ทราบชั้น")+'</td><td class="sm"></td><td class="sm"></td><td colspan="'+nd+'"></td></tr>'}
+    const zz=(ZI[k]||{}).z||"";if(zz!==zPrev){zPrev=zz;h+='<tr class="pzr"><td class="nm">'+esc(zz?(/^(ชั้น|โซน)/.test(zz)?zz:"โซน "+zz):"ออกแล้ว / ไม่พบในทะเบียน")+'</td><td class="sm"></td><td class="sm"></td><td colspan="'+nd+'"></td></tr>'}
     h+='<tr'+(carry[k]?' class="pcar"':'')+'><td class="nm" data-pq="'+esc(n)+'"'+(carry[k]?' title="มีคิวเดือนก่อน"':'')+'>'+esc(n)+(carry[k]?' <small style="color:#94a3b8;font-weight:400">เดือนก่อน</small>':'')+'</td><td class="sm">'+(sc>=12?'<b class="pt12">'+sc+'/12</b>':sc)+'</td><td class="sm">'+(c?(c.left<=PT_LOW?'⚠️ ':'')+ptHM(c.left):'')+'</td>'+
     ds.map(d=>{const D=L.filter(x=>x.d===d).sort((a,b)=>(a.t||"99").localeCompare(b.t||"99"));return '<td class="wc'+(D.length?'':' we')+'" data-mc="'+d+'|'+esc(n)+'">'+D.map(x=>ptSp(x,1)).join("")+'</td>'}).join("")+'</tr>'});
   if(!pats.length)h+='<tr><td class="nm">-</td><td colspan="'+(nd+2)+'" style="color:var(--muted)">ยังไม่มีคิวเดือนนี้'+(ed?' · กด ＋ ด้านบนเพื่อเพิ่ม':'')+'</td></tr>';
@@ -1176,7 +1178,7 @@ function ptPatList(){const br=ptBr,REG=ptRegRows(br),R=REG||(PTR[br]||[]).slice(
   const names=[...new Set(ptAll().filter(x=>x.s==="คิว"||x.s==="สำรอง").map(x=>x.n.trim()))];
   /* ชื่อมีนามสกุลจับคู่ก่อน แล้วชื่อเดี่ยวที่ซ้ำในทะเบียน (เช่น "ลัดดา" กับ "ลัดดา แซ่ตั้ง") = คนที่เหลืออยู่คนเดียว (17/12/2569 Note) */
   const one=n=>!/\s/.test(n.trim());
-  names.sort((a,b)=>one(a)-one(b)).forEach(n=>{const k=uwcNm(n);if(seen.has(k))return;seen.add(k);const t=n.split(/\s+/),f=uwcNm(t[0]),l=t[1]?uwcNm(t[1]):"";let c=R.filter(r=>uwcNm(r[0])===f);if(l)c=c.filter(r=>uwcNm(r[1]).indexOf(l)===0);else if(c.length>1)c=c.filter(r=>!used.has(r));
+  names.sort((a,b)=>one(a)-one(b)).forEach(n=>{const k=uwcNm(n);if(seen.has(k))return;seen.add(k);const t=n.split(/\s+/),f=uwcNm(t[0]),l=t[1]?uwcNm(t[1]):"";let c=R.filter(r=>uwcNm(r[0])===f);if(!c.length&&f.length>3){const so=x=>[...x].sort().join(""),fs=so(f),c2=R.filter(r=>!used.has(r)&&so(uwcNm(r[0]))===fs);if(c2.length===1)c=c2}if(l)c=c.filter(r=>uwcNm(r[1]).indexOf(l)===0);else if(c.length>1)c=c.filter(r=>!used.has(r));
     const r=c.length===1?c[0]:null;if(r)used.add(r);out.push({n,room:r?r[3]:"",z:r?zOf(r):"",hot:cnt[k]||0})});
   const fc={};R.forEach(r=>{const f=uwcNm(r[0]);fc[f]=(fc[f]||0)+1});
   R.forEach(r=>{if(used.has(r))return;const f=uwcNm(r[0]);let n=r[0];if(fc[f]>1||seen.has(f))n=r[0]+" "+String(r[1]||"").slice(0,2);if(seen.has(uwcNm(n)))return;seen.add(uwcNm(n));out.push({n,room:r[3],z:zOf(r),hot:0})});
