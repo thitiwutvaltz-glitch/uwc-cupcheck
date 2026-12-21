@@ -644,11 +644,13 @@ function render(){
   const ms=months();
   if(!ym)ym=DATA[nowYm]?nowYm:(Object.keys(DATA).sort().pop()||nowYm);
   const [y,m]=ym.split("-").map(Number),days=daysIn(),isT=d=>ym===nowYm&&d===today;
-  $("title").textContent="ตารางเวร "+TH[m-1]+" "+(y+543);
+  /* 21/12/2569: อยู่หน้ากายภาพแล้ว ข้อมูลเวรพยาบาลโหลดเสร็จทีหลัง อย่าเปลี่ยนหัว/แท็บกลับเป็นพยาบาล */
+  const ptOn=document.body.classList.contains("ptmode");
+  if(!ptOn)$("title").textContent="ตารางเวร "+TH[m-1]+" "+(y+543);
   document.body.classList.toggle("grp-na",grp==="na");
   if(grp!=="na")mode="grid";
   document.body.classList.toggle("mode-grid",mode==="grid");
-  document.querySelectorAll("#tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.g===grp));
+  document.querySelectorAll("#tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.g===(ptOn?"pt":grp)));
   document.querySelectorAll("#view button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.m===mode));
   $("prev").disabled=ms.indexOf(ym)<=0;$("next").disabled=ms.indexOf(ym)>=ms.length-1;
   document.body.classList.toggle("sum",summary);$("sumv").hidden=!summary;
