@@ -296,7 +296,7 @@ body.ptmode #seg,body.ptmode #view,body.ptmode #brush,body.ptmode #grid,body.ptm
 .ptf input,.ptf select{font:inherit;font-size:16px;border:1px solid var(--line);border-radius:10px;padding:9px 10px;background:#fff;width:100%;box-sizing:border-box;min-width:0;max-width:100%}
 .ptf input[type=date]{-webkit-appearance:none;appearance:none;display:block;min-height:42px;text-align:left} /* iPhone: ช่องวันที่ล้นขอบขวา (Note 18/12) */
 .ptseg{display:flex;gap:6px}.ptseg button{flex:1;border:1px solid var(--line);background:#fff;border-radius:10px;padding:9px 4px;font-size:14px}
-.ptseg button.on{border:2px solid var(--brand);background:#ecfdf5;color:var(--brand);font-weight:700}
+.ptseg.ptphy{flex-wrap:wrap}.ptseg.ptphy button{flex:0 0 auto;min-width:72px;padding:9px 12px}.ptseg button.on{border:2px solid var(--brand);background:#ecfdf5;color:var(--brand);font-weight:700}
 .ptqa{display:flex;gap:6px;flex-wrap:wrap}.ptqa button{flex:1 1 45%;border:1px solid var(--line);background:#fff;border-radius:10px;padding:10px 6px;font-size:14px}
 .ptdup{background:#fef3c7;border:1px solid #f59e0b;color:#78350f;border-radius:10px;padding:8px 10px;font-size:13.5px;margin-bottom:8px;line-height:1.5}
 sub.ptn{font-size:10px;font-weight:700;color:#b45309;margin-left:1px;vertical-align:sub}
@@ -1425,7 +1425,7 @@ function ptEdit(x,pre){ptEd=x?Object.assign({},x):Object.assign({id:"",d:ptDate,
   else if(x&&x.s!=="ลา"&&x.s!=="กลุ่ม")h+='<div class="ptqa"><button data-qa="no" class="red">✕ งดวันนี้</button><button data-qa="ok"'+(x.x==="ทำแล้ว"?' class="red">↩️ ยกเลิก ✓ (ยังไม่ได้ทำ)':'>✓ ทำแล้ว')+'</button></div>';
   h+='<label>แบบ</label><select id="pfS">'+["คิว","สำรอง","กลุ่ม"].concat(PT_LVA).map(k=>'<option'+(k===kind?" selected":"")+'>'+k+'</option>').join("")+'</select>';
   h+='<label>วันที่</label><input type="date" id="pfD" value="'+e.d+'">';
-  h+='<label>นักกายภาพ</label><input id="pfP" list="pfPL" value="'+esc(e.p)+'" autocomplete="off"><datalist id="pfPL"></datalist><div id="pfPOff" class="pth" style="padding:2px 0 0;color:#b91c1c" hidden></div>';
+  h+='<label>นักกายภาพ</label><input type="hidden" id="pfP" value="'+esc(e.p)+'"><div class="ptseg ptphy" id="pfPC"></div><input id="pfPN" placeholder="พิมพ์ชื่อนักกายภาพ (พาร์ทไทม์ / คนใหม่)" autocomplete="off" hidden><div id="pfPOff" class="pth" style="padding:2px 0 0;color:#b91c1c" hidden></div>';
   h+='<div id="pfPat"><label>เวลา</label><select id="pfT"><option value="">- (สำรอง ไม่มีเวลา)</option>'+PT_SLOTS.map(t=>'<option'+(t===e.t?" selected":"")+'>'+t+'</option>').join("")+'</select>';
   h+='<label>คนไข้</label><input id="pfN" readonly value="'+esc(e.s==="ลา"?"":e.n)+'" placeholder="แตะเพื่อเลือกคนไข้" style="cursor:pointer;background:#f8fbfa">';
   h+='<label>ประเภท · ความยาว</label><div class="ptseg" id="pfK"><button data-k="PT">PT</button><button data-k="OT">OT</button></div><div class="ptseg" id="pfM"><button data-m="20">Standard 20′</button><button data-m="20e">Extra 20′</button><button data-m="30">Extra 30′</button><button data-m="60">Extra 1 ชม.</button></div></div>';
@@ -1436,8 +1436,12 @@ function ptEdit(x,pre){ptEd=x?Object.assign({},x):Object.assign({id:"",d:ptDate,
   const paint=()=>{const s=$("pfS").value;$("pfPat").hidden=PT_LVA.indexOf(s)>=0;
     $("ptForm").querySelectorAll("#pfK button").forEach(b=>b.classList.toggle("on",b.dataset.k===e.k));$("ptForm").querySelectorAll("#pfM button").forEach(b=>b.classList.toggle("on",b.dataset.m===(e.m==20&&e.e?"20e":String(e.m))))};
   const offL=()=>{const d=$("pfD").value,lv=PT_LVA.indexOf($("pfS").value)>=0,A=phys.map(p=>[p,ptAwayWhy(p,d)]),away=A.filter(a=>a[1]);
-    $("pfPL").innerHTML=A.filter(a=>lv||!a[1]).map(a=>'<option value="'+esc(a[0])+'">').join("");
     const cur=$("pfP").value.trim(),cw=lv?"":ptAwayWhy(cur,d);if(cw&&!x){$("pfP").value="";toast(cur+" "+cw+" วันนั้น · เลือกนักกายภาพคนอื่น")}
+    /* 21/12/2569 Note: ให้เลือกจากรายชื่อนักกายภาพ (ปุ่ม) แทนการพิมพ์ · พาร์ทไทม์/คนใหม่กด ＋ ชื่ออื่น แล้วพิมพ์ */
+    const v=$("pfP").value.trim(),L=A.filter(a=>lv||!a[1]).map(a=>a[0]);if(v&&L.indexOf(v)<0)L.push(v);
+    const pc=$("pfPC"),pn=$("pfPN");pc.innerHTML=L.map(p=>'<button type="button" data-pp="'+esc(p)+'" class="'+(p===v?"on":"")+'">'+esc(p+ptFP(p))+'</button>').join("")+'<button type="button" data-pp="" class="'+(pn.hidden?"":"on")+'">＋ ชื่ออื่น</button>';
+    pc.querySelectorAll("button").forEach(b=>b.onclick=()=>{const q=b.dataset.pp;if(q){$("pfP").value=q;pn.hidden=true;pn.value=""}else{pn.hidden=false;pn.value="";$("pfP").value="";setTimeout(()=>pn.focus(),30)}offL()});
+    pn.oninput=()=>{$("pfP").value=pn.value.trim()};
     const n=$("pfPOff");n.hidden=lv||!away.length;n.textContent=away.length?"ไม่อยู่วันนี้: "+away.map(a=>a[0]+" ("+a[1]+")").join(", ")+(cw&&x?" · ⚠️ "+cur+" "+cw:""):""};
   offL();$("pfD").addEventListener("change",offL);
   $("pfS").onchange=()=>{paint();offL()};$("ptForm").querySelectorAll("#pfK button").forEach(b=>b.onclick=()=>{e.k=b.dataset.k;paint()});$("ptForm").querySelectorAll("#pfM button").forEach(b=>b.onclick=()=>{e.m=parseInt(b.dataset.m);e.e=b.dataset.m!=="20";e._stdOk=0;$("ptDup").hidden=true;$("ptOk").textContent="บันทึก";paint()});
