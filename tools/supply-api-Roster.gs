@@ -622,16 +622,20 @@ function ptLogDone_(br, from, to) {
   var done = {};
   if (any) {
     var sh = SpreadsheetApp.openById(PT_USERS_ID).getSheetByName(PT_LOG_T), last = sh.getLastRow(), n0 = Math.max(2, last - 4000);
-    var v = last >= 2 ? sh.getRange(n0, 1, last - n0 + 1, 19).getDisplayValues() : [], logs = {};
+    var v = last >= 2 ? sh.getRange(n0, 1, last - n0 + 1, 19).getDisplayValues() : [], logs = {}, nlogs = {};
     v.forEach(function (r) {
       var m = String(r[1]).match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/); if (!m || String(r[3]).trim() !== br) return;
-      var d = m[3] + '-' + ('0' + m[1]).slice(-2) + '-' + ('0' + m[2]).slice(-2); if (!sch[d] || String(r[18]).trim() === 'ไม่ได้ทำ') return;
+      var d = m[3] + '-' + ('0' + m[1]).slice(-2) + '-' + ('0' + m[2]).slice(-2); if (!sch[d]) return;
+      if (String(r[18]).trim() === 'ไม่ได้ทำ') { (nlogs[d] = nlogs[d] || []).push(ptNm2_(r[2])); return; } // 21/12/69 Note: ไม่ได้ทำ ต้องฟ้อง ✕
       (logs[d] = logs[d] || []).push(ptNm2_(r[2]));
     });
     Object.keys(sch).forEach(function (d) {
       var L = logs[d] || [], used = {};
       sch[d].sort(function (a, b) { return a.t < b.t ? -1 : 1; }).forEach(function (s) {
         for (var i = 0; i < L.length; i++) if (!used[i] && ptSame_(s.nm, L[i])) { used[i] = 1; done[s.id] = 1; return; }
+        /* ไม่มีบันทึกว่าทำ แต่มีบันทึก "ไม่ได้ทำ" คนไข้เดียวกัน วันเดียวกัน → nd:id (คีย์แยก ไม่นับเป็นทำแล้ว) */
+        var N = nlogs[d] || [];
+        for (var j = 0; j < N.length; j++) if (ptSame_(s.nm, N[j])) { done['nd:' + s.id] = 1; return; }
       });
     });
   }
@@ -662,7 +666,7 @@ function pt_(b, who) {
     var cs = ptCourseTab_().getDataRange().getDisplayValues().slice(1).reduce(function (a, r) { return r[1] === br && r[3] && r[3] < a ? r[3] : a; }, ym + '-01');
     var lf = Utilities.formatDate(new Date(new Date(ym + '-01T00:00:00Z').getTime() - 92 * 864e5), 'UTC', 'yyyy-MM-dd'), ld = {};
     try { ld = ptLogDone_(br, cs < lf ? lf : cs, ym + '-31'); } catch (e) {}
-    return { ok: true, canEdit: edit, ro: ptRole_(who.sub) === 'CS', imported: imported, br: br, ym: ym, auto: ptAutoList_(br), staff: ptStaff_(br), staffInfo: ptStaffInfo_(br), hrNew: ptHrNew_(br, ptStaffInfo_(br)), course: ptCourse_(br, D.rows, ld), rounds: ptRounds_(br), list: list.map(function (x) { var o = ptObj_(x.r); if (!o.x && ld[o.id]) { o.x = 'ทำแล้ว'; o.lg = 1; } return o; }) };
+    return { ok: true, canEdit: edit, ro: ptRole_(who.sub) === 'CS', imported: imported, br: br, ym: ym, auto: ptAutoList_(br), staff: ptStaff_(br), staffInfo: ptStaffInfo_(br), hrNew: ptHrNew_(br, ptStaffInfo_(br)), course: ptCourse_(br, D.rows, ld), rounds: ptRounds_(br), list: list.map(function (x) { var o = ptObj_(x.r); if (!o.x && ld[o.id]) { o.x = 'ทำแล้ว'; o.lg = 1; } else if (!o.x && ld['nd:' + o.id]) o.ln = 1; return o; }) };
   }
   var lk = LockService.getScriptLock(); lk.waitLock(20000);
   try {
