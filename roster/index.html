@@ -1427,7 +1427,9 @@ function ptEdit(x,pre){ptEd=x?Object.assign({},x):Object.assign({id:"",d:ptDate,
   let h='';
   if(x&&x.lg)h+='<div class="pth" style="padding:0 0 6px;color:#166534">✓ ทำแล้ว (มีบันทึกในหน้าบันทึกกายภาพ)</div>';
   else if(x&&x.s!=="ลา"&&x.s!=="กลุ่ม")h+='<div class="ptqa"><button data-qa="no" class="red">✕ งดวันนี้</button><button data-qa="ok"'+(x.x==="ทำแล้ว"?' class="red">↩️ ยกเลิก ✓ (ยังไม่ได้ทำ)':'>✓ ทำแล้ว')+'</button></div>';
-  h+='<label>แบบ</label><select id="pfS">'+["คิว","สำรอง","กลุ่ม"].concat(PT_LVA).map(k=>'<option'+(k===kind?" selected":"")+'>'+k+'</option>').join("")+'</select>';
+  /* 21/12/2569 Note: "แบบ" ไม่สื่อ + iPhone ขึ้น "–" → ชื่อช่อง "ลงเป็น" ป้ายชัด ค่าที่บันทึกเหมือนเดิม และตั้งค่าที่เลือกหลังวาดฟอร์ม */
+  const KL={"คิว":"คิวคนไข้ (มีเวลา)","สำรอง":"สำรอง (ทำชดเชย ไม่มีเวลา)","กลุ่ม":"กิจกรรมกลุ่ม"};
+  h+='<label>ลงเป็น</label><select id="pfS">'+["คิว","สำรอง","กลุ่ม"].concat(PT_LVA).map(k=>'<option value="'+esc(k)+'"'+(k===kind?" selected":"")+'>'+esc(KL[k]||k)+'</option>').join("")+'</select>';
   h+='<label>วันที่</label><input type="date" id="pfD" value="'+e.d+'">';
   h+='<label>นักกายภาพ</label><input type="hidden" id="pfP" value="'+esc(e.p)+'"><div class="ptseg ptphy" id="pfPC"></div><input id="pfPN" placeholder="พิมพ์ชื่อนักกายภาพ (พาร์ทไทม์ / คนใหม่)" autocomplete="off" hidden><label id="pfOTL" style="display:flex;gap:8px;align-items:center;margin-top:8px;font-weight:600"><input type="checkbox" id="pfOT" style="width:20px;height:20px"> ⭐ ขึ้น OT (full-time ขึ้นเสริม · เรทพิเศษวันนั้น)</label><label id="pfOTHL" style="display:flex;gap:8px;align-items:center;margin-top:6px;font-weight:600"><input type="checkbox" id="pfOTH" style="width:20px;height:20px"> ⭐ ขึ้น OT ครึ่งวัน (เรทพิเศษครึ่งหนึ่ง)</label><div id="pfPOff" class="pth" style="padding:2px 0 0;color:#b91c1c" hidden></div>';
   h+='<div id="pfPat"><label>เวลา</label><select id="pfT"><option value="">- (สำรอง ไม่มีเวลา)</option>'+PT_SLOTS.map(t=>'<option'+(t===e.t?" selected":"")+'>'+t+'</option>').join("")+'</select>';
@@ -1435,7 +1437,7 @@ function ptEdit(x,pre){ptEd=x?Object.assign({},x):Object.assign({id:"",d:ptDate,
   h+='<label>ประเภท · ความยาว</label><div class="ptseg" id="pfK"><button data-k="PT">PT</button><button data-k="OT">OT</button></div><div class="ptseg" id="pfM"><button data-m="20">Standard 20′</button><button data-m="20e">Extra 20′</button><button data-m="30">Extra 30′</button><button data-m="60">Extra 1 ชม.</button></div></div>';
   if(!x)h+='<label style="display:flex;gap:8px;align-items:center;margin-top:12px;font-weight:600"><input type="checkbox" id="pfRep" style="width:20px;height:20px"'+(e._rep?" checked":"")+'> 🔁 ใส่ซ้ำวันเดียวกันทุกสัปดาห์ ถึงสิ้นเดือน</label>';
   h='<div id="ptDup" class="ptdup" hidden></div>'+h;
-  $("ptForm").innerHTML=h;document.querySelector("[data-ptclose]").textContent="ยกเลิก";$("ptDel").hidden=!x;$("ptOk").textContent="บันทึก";$("ptOk").hidden=false;
+  $("ptForm").innerHTML=h;{const sel=$("pfS");if(sel){sel.value=["คิว","สำรอง","กลุ่ม"].concat(PT_LVA).indexOf(kind)>=0?kind:"คิว";sel.selectedIndex=Math.max(0,sel.selectedIndex)}}document.querySelector("[data-ptclose]").textContent="ยกเลิก";$("ptDel").hidden=!x;$("ptOk").textContent="บันทึก";$("ptOk").hidden=false;
   ["pfN","pfD","pfT","pfS"].forEach(i=>$("ptForm").querySelector("#"+i).addEventListener("input",()=>{e._dupOk=0;e._stdOk=0;$("ptDup").hidden=true;$("ptOk").textContent="บันทึก"}));
   const paint=()=>{const s=$("pfS").value;$("pfPat").hidden=PT_LVA.indexOf(s)>=0;
     $("ptForm").querySelectorAll("#pfK button").forEach(b=>b.classList.toggle("on",b.dataset.k===e.k));$("ptForm").querySelectorAll("#pfM button").forEach(b=>b.classList.toggle("on",b.dataset.m===(e.m==20&&e.e?"20e":String(e.m))))};
