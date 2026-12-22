@@ -165,7 +165,7 @@ body.sum .view,body.sum .brush,body.sum #seg{display:none!important}
 .ptg .c2{display:block;border-radius:8px;padding:5px 2px;line-height:1.2;cursor:pointer;word-break:break-word}
 .ptg .c2 i{display:block;font-style:normal;font-size:10px;font-weight:700;color:#c2410c}
 .ptg .c2.ot i{color:#6d28d9}
-.ptg .c2.y{background:#dcfce7;color:#166534}.ptg .c2.y:after{content:" ✓";font-weight:700}
+.ptg .c2.y{background:#dcfce7;color:#166534}.ptg .c2.y:after{content:" ✓";font-weight:700}.c2.xn{background:#fee2e2;color:#b91c1c}.c2.xn:after{content:" ✕";font-weight:800;color:#dc2626}
 .ptg .c2.no{background:#f1f5f9;color:#94a3b8;text-decoration:line-through}
 .ptg .c2.g{background:#eef7f1;color:#166534;font-size:12px}
 .ptg .c2.e{color:#cbd5e1}
@@ -1110,7 +1110,7 @@ function ptGrid(day){
   const sub=x=>{const a=x.s==="คิว"&&cnt[nk(x)];return a&&a.length>1?'<sub class="ptn">'+(a.indexOf(x.id)+1)+'/'+a.length+'</sub>':''};
   const cell=L=>L.length?L.map(x=>{if(x.s==="กลุ่ม")return '<span class="c2 g" data-g2="'+x.id+'">👥 '+esc(x.n)+'</span>';
     const tag=(x.k==="OT"?"OT ":"")+(x.m==60?"1 ชม.":x.m==30?"30′":ptX(x)?"Ex20′":"");
-    return '<span class="c2'+(x.k==="OT"?" ot":"")+(x.x==="ทำแล้ว"?" y":x.x==="งด"?" no":"")+'" data-c2="'+x.id+'">'+esc(x.n)+sub(x)+ptStdTag(x,S12)+(tag?'<i>'+tag+'</i>':'')+'</span>'}).join(""):'<span class="c2 e">·</span>';
+    return '<span class="c2'+(x.k==="OT"?" ot":"")+(x.x==="ทำแล้ว"?" y":x.x==="งด"?" no":x.ln?" xn":"")+'" data-c2="'+x.id+'"'+(x.ln&&!x.x?' title="ไม่ได้ทำ (จากบันทึกกายภาพ)"':'')+'>'+esc(x.n)+sub(x)+ptStdTag(x,S12)+(tag?'<i>'+tag+'</i>':'')+'</span>'}).join(""):'<span class="c2 e">·</span>';
   let h='<div class="ptg"><table><thead><tr><th style="width:44px"></th>'+ppl.map(p=>{const nn=day.filter(x=>x.p===p&&((x.s==="คิว"&&x.x!=="งด")||(x.s==="สำรอง"&&x.x==="ทำแล้ว"))).length;return '<th class="'+(lv[p]?(/OT/.test(lv[p])?"lv ot":/หยุด/.test(lv[p])?"lv off":"lv"):"")+'"'+(ME.ptEdit?' data-hp="'+(day.length?day[0].d:ptDate)+'|'+esc(p)+'"':'')+'>'+esc(p+ptFP(p))+(lv[p]?'<small>'+esc(lv[p])+'</small>':'')+(nn?'<small style="display:block;font-weight:600;color:'+(nn>PT_CAP?'#ea580c':'#64748B')+'">'+nn+'/'+PT_CAP+'</small>':'')+'</th>'}).join("")+'</tr></thead><tbody>';
   const T=ME.ptEdit?[...new Set(times.concat(PT_SLOTS))].sort():times;
   T.forEach(t=>{h+='<tr><td class="tm">'+esc(t)+'</td>'+ppl.map(p=>{const L=q.filter(x=>x.t===t&&x.p===p),C=ptCont(q,q.length?q[0].d:ptDate,p,t);return '<td'+(L.length||C.length?'':' data-new="'+esc(p)+'|'+esc(t)+'"')+'>'+ptContSp(C)+(L.length||!C.length?cell(L):'')+'</td>'}).join("")+'</tr>'});
