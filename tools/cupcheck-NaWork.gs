@@ -675,7 +675,9 @@ function naMore_(req){
   // F · ไม่ถ่าย: วันที่ถ่ายล่าสุดจากรายงานประจำวัน (สูตร [ไม่ถ่าย(วัน)] ของแอป)
   var ld = ss.getSheetByName('Log_Daily_Report'), last = {};
   if (ld && ld.getLastRow() > 1){ var lh = dvHead_(ld), lN = lh.indexOf('ชื่อคนไข้'), lD = lh.indexOf('Date'), lB = lh.indexOf('ถ่ายล่าสุด');
-    if (lN >= 0 && lB >= 0) naTail_(ld, [lN, lD, lB], lD, now.getTime() - 45 * 86400e3, 4000).forEach(function(r){ var n = String(r[lN] || '').trim(), b = naDay_(r[lB]); if (!n || !b || b > today) return; if (!last[n] || b > last[n]) last[n] = b; }); }
+    // อ่านแค่ 3 คอลัมน์ทีละคอลัมน์ ช่วง ~1,500 แถวล่าสุด (ราว 2 สัปดาห์) — อ่านทั้งช่วงกว้างของชีตนี้ช้า ~3 วินาที
+    if (lN >= 0 && lB >= 0){ var lL = ld.getLastRow(), lS = Math.max(2, lL - 1500), lK = lL - lS + 1, cn = ld.getRange(lS, lN + 1, lK, 1).getValues(), cb = ld.getRange(lS, lB + 1, lK, 1).getValues();
+      for (var li = 0; li < lK; li++){ var n = String(cn[li][0] || '').trim(), b = naDay_(cb[li][0]); if (!n || !b || b > today) continue; if (!last[n] || b > last[n]) last[n] = b; } } }
   Object.keys(out.p).forEach(function(n){ var b = last[n]; if (!b) { var k2 = Object.keys(last).filter(function(m){ return dvSame_(m, n); })[0]; b = k2 && last[k2]; } if (b) out.p[n].bm = [b, naDaysBetween_(b, today)]; });
   tk('ld');
   // F · งานประจำ (Care_Schedule) ถึงกำหนดวันนี้ + ทำแล้ววันนี้ (Care_Task_Log)
