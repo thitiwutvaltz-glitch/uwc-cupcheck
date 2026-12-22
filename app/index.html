@@ -1619,7 +1619,7 @@ function naDraw(){
 }
 /* ⑩ Bedside อัพเดท = เมนู 🔟 ของแอปสาขา: รายชื่อทุกโซน แตะแล้วเปิดหน้า Kardex เดิมของคนนั้น */
 function naDrawBed(){
-  var z = NA.z, h = naHead(L3('bed'), z ? z.branchTh || '' : '');
+  var z = NA.z, h = naHead(L3('bed'), 'Kardex');
   if (!z) { $('root').innerHTML = h + '<div class="card"><p class="pm"><span class="sk"></span> ' + L('loading') + '</p></div></div>'; return; }
   var q = String(NA.bq || '').trim(), zs = NA.bz || '';
   h += '<div class="chips"><button class="' + (!zs ? 'on' : '') + '" onclick="NA.bz=\'\';naDraw()">' + esc(L2('allz').replace('ทั้งโซน', 'ทุกโซน')) + '</button>' + z.zones.map(function(x){ return '<button class="' + (zs === x ? 'on' : '') + '" onclick="NA.bz=\'' + esc(x) + '\';naDraw()">' + esc(x) + '</button>'; }).join('') + '</div>';

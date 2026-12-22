@@ -379,10 +379,12 @@ function naFindLast_(tab, keyVal, kind){
   });
   return best ? {sh: sh, h: h, d: d, row: best.r._row, v: best.r, t: best.t} : null;
 }
+function naWall_(t){ return t ? Utilities.formatDate(new Date(t), DVTZ, 'yyyy-MM-dd HH:mm') : ''; }   // เวลาในชีตอ่านด้วยโซนเวลาของชีต (แบบเดียวกับหน้าอื่น)
 function naCanEdit_(me, by, t){
   if (me.approver) return '';
   var mine = naWho_(me); if (String(by || '').trim() !== mine) return 'แก้ได้เฉพาะรายการที่คุณบันทึกเอง (รายการนี้บันทึกโดย ' + (by || '-') + ')';
-  if (Date.now() - t > NA_EDIT_HOURS * 3600e3) return 'เกิน ' + NA_EDIT_HOURS + ' ชม. แล้ว ให้พยาบาลหรือ CS แก้แทน';
+  var w = naWall_(t), age = w ? new Date(naNowTxt_().replace(' ', 'T') + ':00+07:00').getTime() - new Date(w.replace(' ', 'T') + ':00+07:00').getTime() : 1e15;
+  if (age > NA_EDIT_HOURS * 3600e3) return 'เกิน ' + NA_EDIT_HOURS + ' ชม. แล้ว ให้พยาบาลหรือ CS แก้แทน';
   return '';
 }
 function naLast_(me, req){
@@ -394,7 +396,7 @@ function naLast_(me, req){
   if (tab === 'Turning_Round') for (var n = 1; n <= 20; n++){ var a = h.indexOf('ผู้ป่วย' + n); if (a < 0) break; if (!v[a]) continue;
     f['ผู้ป่วย' + n] = String(v[a]); f['ท่า' + n] = String(v[h.indexOf('ท่า' + n)] || ''); var pi = h.indexOf('รูป' + n); if (pi >= 0 && v[pi]) ph['รูป' + n] = String(v[pi]); }
   var by = String(v[h.indexOf(L.d.by)] || ''), why = naCanEdit_(me, by, L.t);
-  return {ok:true, tab:tab, id: idc >= 0 ? String(v[idc]) : '', row:L.row, at:Utilities.formatDate(new Date(L.t), TZ, 'yyyy-MM-dd HH:mm'), by:by, f:f, ph:ph, can:!why, why:why};
+  return {ok:true, tab:tab, id: idc >= 0 ? String(v[idc]) : '', row:L.row, at:naWall_(L.t), by:by, f:f, ph:ph, can:!why, why:why};
 }
 function naEditVal_(rule, v){
   if (rule === 'note') return naNote_(v);
