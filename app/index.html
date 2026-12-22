@@ -1988,11 +1988,13 @@ function naPick(z){ NA.zone = z; ls('uwc_na_zone_' + BR, z); NA.open = ''; NA.tu
 /* ชื่ออังกฤษในวงเล็บต่อท้ายชื่อไทย (NA พม่าอ่านไทยไม่ออก) · มาจากช่อง "ชื่อภาษาอังกฤษ" ของแอปสาขา (p.en)
    คนในสาขาเดียวกันที่ชื่ออังกฤษซ้ำกัน เติมอักษรแรกของนามสกุลให้แยกออก · ยังไม่มีชื่ออังกฤษ = แสดงชื่อไทยอย่างเดียว */
 var NASI = {'ก':'K','ข':'K','ค':'K','ฆ':'K','ง':'Ng','จ':'J','ฉ':'Ch','ช':'Ch','ฌ':'Ch','ซ':'S','ญ':'Y','ฎ':'D','ด':'D','ฏ':'T','ต':'T','ฐ':'Th','ฑ':'Th','ฒ':'Th','ถ':'Th','ท':'Th','ธ':'Th','ณ':'N','น':'N','บ':'B','ป':'P','ผ':'Ph','พ':'Ph','ภ':'Ph','ฝ':'F','ฟ':'F','ม':'M','ย':'Y','ร':'R','ล':'L','ฬ':'L','ว':'W','ศ':'S','ษ':'S','ส':'S','ห':'H','ฮ':'H','อ':'A'};
-function naSurI(n){ var a = String(n).trim().split(/\s+/), t = a.length > 1 ? a[a.length - 1] : '', m; if (/^แซ่./.test(t)) t = t.slice(3); t = t.replace(/^[เแโใไ]/, ''); if (/^อย/.test(t)) return 'Y';
+function naSurI(n){ var a = String(n).trim().split(/\s+/), t = a.length > 1 ? a[a.length - 1] : '', m; if (/^แซ่/.test(t)) return 'S'; t = t.replace(/^[เแโใไ]/, ''); if (/^อย/.test(t)) return 'Y';
   if ((m = t.match(/^อ([ิีึืุูำ])/))) return m[1] === 'ุ' || m[1] === 'ู' ? 'U' : m[1] === 'ำ' ? 'A' : 'I'; if (/^ห[งญนมยรลว][ะ-ู่-๋]/.test(t)) t = t.slice(1); return NASI[t.charAt(0)] || ''; }
 function naEn(n){ var z = NA.z; if (!z || /[A-Za-z]{2}/.test(n)) return '';
   if (NA.enz !== z.people) { var c = {}, m = {}; z.people.forEach(function(p){ if (p.en) { var k = p.en.toLowerCase(); c[k] = (c[k] || 0) + 1; } });
-    z.people.forEach(function(p){ if (p.en) { var i = c[p.en.toLowerCase()] > 1 ? naSurI(p.n) : ''; m[p.n] = p.en + (i ? ' ' + i + '.' : ''); } }); NA.enm = m; NA.enz = z.people; }
+    z.people.forEach(function(p){ if (p.en) { var i = c[p.en.toLowerCase()] > 1 ? naSurI(p.n) : ''; m[p.n] = p.en + (i ? ' ' + i + '.' : ''); } }); 
+    var d = {}; Object.keys(m).forEach(function(n){ d[m[n]] = (d[m[n]] || 0) + 1; }); z.people.forEach(function(p){ if (m[p.n] && d[m[p.n]] > 1 && p.r) m[p.n] += ' ' + p.r; });   // ยังซ้ำอีก ใช้เลขห้องแยก
+    NA.enm = m; NA.enz = z.people; }
   return NA.enm[n] || ''; }
 function naNT(n){ var e = naEn(n); return n + (e ? ' (' + e + ')' : ''); }
 function naN(n, cut){ var e = naEn(n); return esc(cut ? String(n).replace(/^คุณ\s*/, '') : n) + (e ? ' <span class="nen"' + (cut ? ' style="display:block"' : '') + '>(' + esc(e) + ')</span>' : ''); }
