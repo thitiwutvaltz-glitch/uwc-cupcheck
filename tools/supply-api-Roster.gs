@@ -686,11 +686,11 @@ function ptCheck_(b) {
 }
 /* 18/12/2569 (Note ส่งรูปจากน้อง: สรุปรายคนไข้ช่องว่างหมด) · นักกายภาพบันทึกใน /physio/ ไม่ได้ติ๊ก ✓ ในตาราง
    → คิว/สำรองที่ยังไม่ติ๊ก และมี "บันทึกกายภาพ" คนไข้คนเดียวกัน วันเดียวกัน (ไม่ใช่ "ไม่ได้ทำ") นับเป็นทำแล้ว (lg) · ไม่เขียนลงชีท */
-function ptLogDone_(br, from, to) {
+function ptLogDone_(br, from, to, rows) {
   var ck = 'ptld:' + br + ':' + from + ':' + to, c = CacheService.getScriptCache(), hit = c.get(ck);
   if (hit) return JSON.parse(hit);
   var sch = {}, any = false;
-  ptRows_().rows.forEach(function (x) {
+  (rows || ptRows_().rows).forEach(function (x) {
     var r = x.r; if (r[2] !== br || r[1] < from || r[1] > to || r[9] || !r[5]) return;
     var s = r[8] || 'คิว'; if (s !== 'คิว' && s !== 'สำรอง') return;
     any = true; (sch[r[1]] = sch[r[1]] || []).push({ id: r[0], t: s === 'สำรอง' ? '99' : r[3], nm: ptNm2_(r[5]) });
@@ -746,7 +746,7 @@ function pt_(b, who) {
     }
     var cs = ptCourseTab_().getDataRange().getDisplayValues().slice(1).reduce(function (a, r) { return r[1] === br && r[3] && r[3] < a ? r[3] : a; }, ym + '-01');
     var lf = Utilities.formatDate(new Date(new Date(ym + '-01T00:00:00Z').getTime() - 92 * 864e5), 'UTC', 'yyyy-MM-dd'), ld = {};
-    try { ld = ptLogDone_(br, cs < lf ? lf : cs, ym + '-31'); } catch (e) {}
+    try { ld = ptLogDone_(br, cs < lf ? lf : cs, ym + '-31', D.rows); } catch (e) {}
     return { ok: true, canEdit: edit, ro: ptRole_(who.sub) === 'CS', imported: imported, br: br, ym: ym, auto: ptAutoList_(br), staff: ptStaff_(br), staffInfo: ptStaffInfo_(br), hrNew: ptHrNew_(br, ptStaffInfo_(br)), course: ptCourse_(br, D.rows, ld), rounds: ptRounds_(br), list: list.map(function (x) { var o = ptObj_(x.r); if (!o.x && ld[o.id]) { o.x = 'ทำแล้ว'; o.lg = 1; } else if (!o.x && ld['nd:' + o.id]) { o.ln = 1; if (ld['nd:' + o.id] === 2) o.lr = 1; } return o; }) };
   }
   var lk = LockService.getScriptLock(); lk.waitLock(20000);
@@ -1023,10 +1023,10 @@ function ptPlan_(b) {
   };
   // โปรไฟล์คนไข้จากเดือนก่อน
   var P = {}; prev.forEach(function (r) { if (r[8] !== 'คิว' || !r[5]) return; var p = P[r[5]] = P[r[5]] || { ph: {}, t: {}, w: {}, n: 0, ex: {} }, m = +r[7] || 20;
-    if (m > 20 || /Extra/i.test(r[6])) { var k = m + '|' + r[3] + '|' + r[4] + '|' + wd(r[1]); p.ex[k] = (p.ex[k] || 0) + 1; return; }
+    if (m > 20 || /Extra/i.test(r[6])) { p.ex[r[1]] = { m: m, t: r[3], ph: r[4] }; return; }
     p.ph[r[4]] = (p.ph[r[4]] || 0) + 1; if (r[3]) p.t[r[3]] = (p.t[r[3]] || 0) + 1; p.w[wd(r[1])] = (p.w[wd(r[1])] || 0) + 1; p.n++; });
-  var top = function (o) { var b = '', v = -1; Object.keys(o).forEach(function (k) { if (o[k] > v) { v = o[k]; b = k; } }); return b; };
-  var ld = null; try { ld = ptLogDone_(br, Utilities.formatDate(new Date(Date.UTC(Y, MO - 4, 1)), 'UTC', 'yyyy-MM-dd'), pm + '-31'); } catch (e) {}
+  var top = function (o) { /* ค่าที่พบบ่อยสุด */ var b = '', v = -1; Object.keys(o).forEach(function (k) { if (o[k] > v) { v = o[k]; b = k; } }); return b; };
+  var ld = null; try { ld = ptLogDone_(br, Utilities.formatDate(new Date(Date.UTC(Y, MO - 4, 1)), 'UTC', 'yyyy-MM-dd'), pm + '-31', D.rows); } catch (e) {}
   var C = ptCourse_(br, D.rows, ld), CK = {}; Object.keys(C).forEach(function (k) { CK[k] = C[k]; });
   var apt = []; try { var sh = rosSs_().getSheetByName(PT_APT); if (sh) apt = sh.getDataRange().getDisplayValues().slice(1).filter(function (r) { return r[1] === br && r[8] === 'แพ็กเกจรายเดือน'; }); } catch (e) {}
   var R = ptRounds_(br), cutOf = function (n) { var nm = ptNm2_(n), h = R.filter(function (r) { return ptSame_(nm, ptNm2_(r[0] + ' ' + r[1])); }); return h.length === 1 ? h[0][2] : 0; };
@@ -1043,10 +1043,17 @@ function ptPlan_(b) {
   var exOut = {};
   Object.keys(P).forEach(function (n) {
     var p = P[n]; if (!Object.keys(p.ex).length) return; var c = CK[ptNk_(n)], cont = has(b.cont, n), left = c ? c.left - (c.sched || 0) : null, cnt = 0, stop = '';
-    Object.keys(p.ex).forEach(function (k) { var a = k.split('|'), m = +a[0], t = a[1], ph = a[2], w = +a[3], lim = p.ex[k], got = 0;
-      days.forEach(function (s) { if (wd(s) !== w || stop || got >= lim) return; if (left !== null && !cont && left < m) { stop = s; return; }
-        if (cur.some(function (r) { return r[1] === s && r[5] === n && (+r[7] > 20 || /Extra/i.test(r[6])); })) return;
-        if (place(s, ph, t || '09.00', { n: n, s: 'คิว', m: m, k: 'PT Extra', e: true, x: '' }, m >= 60 ? 2 : 1)) { cnt++; got++; if (left !== null) left -= m; } }); });
+    /* วันละครั้ง · ระยะห่างตามที่ทำเดือนก่อน (ทุกวัน / วันเว้นวัน นับเฉพาะ จ.–ส.) · เวลาและคนที่ทำบ่อยสุด */
+    var E = Object.keys(p.ex).sort(), cM = {}, cT = {}, cP = {}, gp = {}, wdN = function (x, y) { var c = 0; for (var z = x; z < y;) { z = ptAddD_(z, 1); if (wd(z) < 6) c++; } return Math.max(1, c); };
+    E.forEach(function (s, i) { var q = p.ex[s]; cM[q.m] = (cM[q.m] || 0) + 1; if (q.t) cT[q.t] = (cT[q.t] || 0) + 1; cP[q.ph] = (cP[q.ph] || 0) + 1; if (i) { var g = wdN(E[i - 1], s); gp[g] = (gp[g] || 0) + 1; } });
+    var m = +top(cM), gap = Math.min(6, +top(gp) || 2), ls = E[E.length - 1], mine = {};
+    cur.forEach(function (r) { if (ptNk_(r[5]) === ptNk_(n) && r[8] === 'คิว' && ((+r[7] || 20) > 20 || /Extra/i.test(r[6]))) mine[r[1]] = 1; });
+    var tot = Object.keys(mine).length;
+    days.forEach(function (s) {
+      if (mine[s]) { ls = s; return; } if (stop || wdN(ls, s) < gap || Object.keys(mine).some(function (x) { return x > s && wdN(s, x) < gap; }) || (left === null && tot >= E.length)) return;
+      if (left !== null && !cont && left < m) { stop = s; return; }
+      if (place(s, top(cP), top(cT) || '09.00', { n: n, s: 'คิว', m: m, k: 'PT Extra', e: true, x: '' }, m >= 60 ? 2 : 1)) { cnt++; tot++; ls = s; if (left !== null) left -= m; }
+    });
     exOut[n] = { n: cnt, left: left, stop: stop, course: !!c, cont: cont };
   });
   // Standard: 12 ต่อรอบบิล
