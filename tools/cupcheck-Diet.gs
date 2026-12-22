@@ -13,7 +13,7 @@ var DT_HEAD = ['DietID', 'ResidentID', 'Branch', 'Name', 'Allergy', 'AllergyWhat
 var DT_AL = {yes:1, no:1, unknown:1};
 var DT_LIMIT = ['โซเดียม / เค็ม', 'น้ำตาล', 'โพแทสเซียม', 'ไขมัน', 'โปรตีน'], DT_TEX = ['ธรรมดา', 'อ่อน', 'สับ', 'ปั่น', 'น้ำข้น'];
 var DT_NPO = ['ไม่งด', 'งดชั่วคราว', 'งดตลอด'], DT_SRC = ['ญาติ / คนไข้', 'ใบแพทย์', 'นักโภชนาการ', 'บันทึกในแอปสาขา'];
-var DT_DENY = /(ปฏิเสธ|ปฎิเสธ|ไม่มี)\s*(การ|ประวัติ)*\s*แพ้\s*(ยา)?[\s\/,และ]*(แพ้)?\s*อาหาร/;
+var DT_DENY = /(ปฏิเสธ|ปฎิเสธ|ไม่มี)\s*(การ|ประวัติ)*\s*แพ้\s*(ยา)?[\s\/,และ]*(แพ้)?\s*อาหาร(?!\s*(ทะเล|[:：(]|คือ|เช่น|ประเภท|จำพวก|พวก|กุ้ง|ปู|หอย|ปลา|ไข่|นม|ถั่ว|แป้ง|เห็ด|เนื้อ|หมู|ไก่))/;   // 'แพ้อาหารทะเล' ไม่ใช่การปฏิเสธ
 var DT_KW = /แพ้\s*(?!ยา|\s)|งด\s*(อาหาร|ทาน|เนื้อ|หมู|ไก่|วัว|ปลา|กุ้ง|สัตว์|นม|ไข่|ผัก|ผลไม้|เค็ม|หวาน|มัน|ขิง|เผ็ด|น้ำ)|ห้าม\s*(ทาน|กิน|ดื่ม)|ไม่\s*(ทาน|กิน)\s*(เนื้อ|หมู|ไก่|วัว|ปลา|กุ้ง|หน่อ|ผัก|ไข่|นม|สัตว์|เผ็ด)|low\s*-?\s*(salt|na|k|fat|sodium)(?![a-z])|ลด(เค็ม|หวาน|มัน)|จำกัด|NPO|สำลัก|fluid\s*[\d<≤]|มังสวิรัติ|ฮาลาล/i;
 var DT_SKIP = /งดทานยา|ให้งดยา|ถ้า\s*SBP|ถ่ายมากกว่า/;
 
@@ -23,7 +23,7 @@ function diet_(u, req){
   if (sub === 'save') return dtSave_(u, req);
   return {ok:false, error:'ไม่รู้จักคำสั่ง ' + sub};
 }
-function dtKey_(n){ return 'dtb1:' + BRANCH + ':' + dvNorm_(n); }
+function dtKey_(n){ return 'dtb2:' + BRANCH + ':' + dvNorm_(n); }
 function dtRes_(name){
   var a = tableC_('Residents').rows.filter(function(r){ return r.Branch === BRANCH && String(r.Active).toUpperCase() === 'TRUE'; });
   return a.filter(function(r){ return String(r.Name).trim() === name; })[0] || a.filter(function(r){ return dvSame_(r.Name, name); })[0] || null;
@@ -35,9 +35,10 @@ function dtBranch_(name){
   var I = {n:h.indexOf('ชื่อคนไข้'), act:h.indexOf('Active/Not'), food:h.indexOf('ประเภทอาหาร'), f:h.indexOf('เมนูอาหารทางสายยาง'), bed:h.indexOf('รายการยาหัวเตียง (Bedside)'), first:h.indexOf('อาการคนไข้แรกรับ'), cau:h.indexOf('ข้อควรระวัง'), after:h.indexOf('ฟีด น้ำตาม ml')};
   var g = function(r, k){ return I[k] >= 0 ? String(r[I[k]] || '').trim() : ''; }, all = {}, found = null;
   for (var i = 1; i < v.length; i++){ var r = v[i], n = g(r, 'n'); if (!n || g(r, 'act') !== 'Active') continue;
-    var hints = [], deny = false;
+    var hints = [], deny = '';
     [['บันทึกหัวเตียง', 'bed'], ['ประวัติแรกรับ', 'first'], ['ข้อควรระวัง', 'cau']].forEach(function(s){
-      g(r, s[1]).split(s[1] === 'cau' ? /\s,\s/ : /\n/).forEach(function(l){ l = l.trim(); if (DT_DENY.test(l)) deny = true;
+      g(r, s[1]).split(s[1] === 'cau' ? /\s,\s/ : /\n/).forEach(function(l){ l = l.trim(); if (!deny && s[1] === 'first' && DT_DENY.test(l)) deny = l.slice(0, 160);   // Note 22/12/69: เชื่อข้อความแรกรับ
+       
         var l2 = l.replace(DT_DENY, ''), m = l2.match(DT_KW); if (!m || DT_SKIP.test(l2) || hints.length >= 8) return;
         var p = Math.max(0, m.index - 60), t = (p ? '…' : '') + l2.slice(p, m.index + 110).trim() + (l2.length > m.index + 110 ? '…' : '');
         hints.push({t:t, s:s[0]}); }); });
