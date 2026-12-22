@@ -250,6 +250,7 @@ body.ptmode #seg,body.ptmode #view,body.ptmode #brush,body.ptmode #grid,body.ptm
 .ptm td.pl{background:#f5f3ff;text-align:left;min-width:62px;line-height:1.3;color:#4c1d95}.ptm td.pl .pe{color:#c2410c}.ptm td.pl small{font-size:9.5px;color:#64748b}.ptm td.pl .pd{display:block;color:#166534}.ptm thead th.pl{background:#6d28d9;color:#fff}/* จอกว้าง: ตรึงช่อง "วางไว้" ข้างชื่อ (เดือนปัจจุบันเลื่อนไปวันนี้เอง ช่องจะได้ไม่หาย) */
 @media(min-width:800px){.ptm .nm{box-sizing:border-box;width:128px;min-width:128px;max-width:128px}.ptm .pl{position:sticky;left:128px;z-index:1}.ptm thead th.pl{z-index:3}}
 .ptadm{margin:6px 12px;padding:8px 12px;border-radius:12px;background:#fce7f3;color:#9d174d;font-size:13.5px;line-height:1.6}.ptadm span{display:inline-block;background:#fff;border-radius:8px;padding:0 8px;margin:1px 2px;font-weight:700}.ptadm small{font-weight:400}
+.ptw td.wc span.wad,.ptg .c2.cad{background:#fce7f3;color:#9d174d;opacity:.75}.ptr.ptrad{background:#fdf2f8}.ptr.ptrad .nm{color:#9d174d}.ptr.ptrad .nm small{color:#be185d}
 .ptm .ptadn{display:block;color:#be185d;font-weight:700;font-size:10.5px;white-space:nowrap}.ptm td.wc.adm{background:#fce7f3}.ptm td.wc.adf{background:#fdf2f8}.ptm td.adm .adi{display:block;font-size:13px;line-height:1.2}.ptm td.adm span:not(.wy){opacity:.5}
 .ptplt{margin:6px 12px;padding:8px 12px;border-radius:12px;background:#f5f3ff;color:#4c1d95;font-size:13.5px}
 .ptm tr.pzr td{background:#eef2ff;color:#3730a3;font-size:11.5px;font-weight:700;height:20px;padding:1px 4px;text-align:left}.ptm thead th.we{background:#13867c}.ptm tr.lvr td{background:#fdf2f2;color:#b91c1c;font-size:10.5px}
@@ -1037,9 +1038,9 @@ function ptStdCnt(d,skipId){const o={},R={};ptAll().forEach(x=>{if(x.id===skipId
 function ptRoundTxt(n,d){const r=ptRound(n,d);if(r.cal)return "นับตามเดือน (ไม่พบรอบบิลใน apartmentery)";return "รอบบิล "+ptDow(r.s)+" – "+ptDow(r.e)+(r.room?" · ห้อง "+r.room:"")}
 function ptStdTag(x,S){if(x.s==="กลุ่ม"||x.s==="ลา"||ptX(x))return "";const c=S[uwcNm(x.n)]||0;return c>=12?'<b class="pt12" title="Standard ครบ 12 ครั้งแล้วเดือนนี้">'+c+'/12</b>':""}
 function ptBadge(x){if(x.s==="กลุ่ม"||x.s==="ลา")return "";return (x.k==="OT"?'<span class="bdg ot">OT</span>':"")+(x.m==60?'<span class="bdg x60">1 ชม.</span>':x.m==30?'<span class="bdg x30">30′</span>':ptX(x)?'<span class="bdg x30">Ex 20′</span>':"")}
-function ptRow(x,showP,showD){
-  const cls=x.s==="กลุ่ม"?"grp":x.s==="สำรอง"?"sb":x.s==="ลา"?"lv":"",no=x.x==="งด"?" no":"";
-  const sub=[showD?ptDow(x.d):"",showP?x.p+ptFP(x.p)+(ptOtTag(x.p,x.d)?" ⭐"+ptOtTag(x.p,x.d):""):""].filter(Boolean).join(" · ");
+function ptRow(x,showP,showD){const ad=ptAdX(x);if(ad)x=Object.assign({},x,{ln:0,adm:1});
+  const cls=x.s==="กลุ่ม"?"grp":x.s==="สำรอง"?"sb":x.s==="ลา"?"lv":"",no=(x.x==="งด"?" no":"")+(ad?" ptrad":"");
+  const sub=[ad?"🏥 แอดมิท รพ. ยังไม่ต้องทำ":"",showD?ptDow(x.d):"",showP?x.p+ptFP(x.p)+(ptOtTag(x.p,x.d)?" ⭐"+ptOtTag(x.p,x.d):""):""].filter(Boolean).join(" · ");
   if(x.s==="ลา")return '<div class="ptr lv" data-id="'+x.id+'"><span class="tm">🏖️</span><span class="nm">'+esc(x.p)+' <small>'+esc(x.n)+(showD?" · "+ptDow(x.d):"")+'</small></span></div>';
   /* 21/12/2569 Note "เอาออกเลย": ไม่ต้องติ๊กเอง ✓ ขึ้นจากบันทึกกายภาพจริง → วงกลมเป็นแค่สถานะ กดไม่ได้ */
   const ck=x.s==="กลุ่ม"||!(x.x==="ทำแล้ว"||x.x==="งด"||ptLN(x))?"":'<span class="ck'+(x.x==="ทำแล้ว"?" y":x.x==="งด"?" n":" x")+'" title="'+(x.x==="ทำแล้ว"?(x.lg?"ทำแล้ว (จากบันทึกกายภาพ)":"ทำแล้ว"):x.x==="งด"?"งด":(x.lr?"คนไข้ปฏิเสธ":"ไม่ได้ทำ")+ptLNs(x))+'">'+(x.x==="ทำแล้ว"?"✓":x.x==="งด"?"งด":x.lr?"✋":"✕")+'</span>';
@@ -1155,7 +1156,7 @@ async function ptStaffSave(){const e=ptEd,f=$("ptForm"),nn=$("psP").value.replac
     ptRender();toast("บันทึกแล้ว"+(j.moved?" · เปลี่ยนชื่อ "+j.moved+" คิว":""))}catch(er){toast("⚠️ "+(er.message||er))}}
 function ptFP(p){const v=(PTS[ptBr]||{})[p];return v?" ("+v+")":""}
 function ptDow(s){const d=ptD(s);return DOWL[d.getUTCDay()]+" "+d.getUTCDate()+" "+TH[d.getUTCMonth()]}
-function ptRender(){
+function ptRender(){PTADC=null;
   const all=ptAll(),wk=ptWeek(ptDate),td=ptToday(),ed=ME.ptEdit;
   let h='<div class="ptbar"><select id="ptBr">'+BR_ORDER.filter(b=>!ptOnlyOf()||b===ptOnlyOf()).map(b=>'<option'+(b===ptBr?" selected":"")+'>'+esc(b)+'</option>').join("")+'</select><input id="ptQ" type="search" placeholder="🔍 ค้นชื่อคนไข้" value="'+esc(ptQ)+'">'+
     '<button id="ptSumB" class="'+(ptSum?"pri":"")+'">📊</button>'+(ed?'<button class="pri" id="ptAddB">＋</button>':'')+'</div>';
@@ -1174,6 +1175,7 @@ function ptRender(){
   h+='<div class="ptdays"><button class="wk" id="ptPrevW">‹</button>'+wk.map(d=>{const x=ptD(d);return '<button data-day="'+d+'" class="'+(d===ptDate?"on ":"")+(d===td?"td":"")+'">'+DOW[x.getUTCDay()]+'<b>'+x.getUTCDate()+'</b></button>'}).join("")+'<button class="wk" id="ptNextW">›</button></div>';
   if(ptSum){$("ptv").innerHTML=h+ptSummary(all);ptBind();return}
   {const A=ptCourseAlerts();if(A.low.length||A.out.length)h+='<div class="ptalert" id="ptCAl">⚠️ คอร์ส Extra '+(A.low.length?'ใกล้หมด '+A.low.length+' คน ('+A.low.map(c=>esc(c.n)+(c.end?' '+(+c.end.slice(8))+'/'+(+c.end.slice(5,7)):'')).join(', ')+')':'')+(A.low.length&&A.out.length?' · ':'')+(A.out.length?'หมดแล้ว '+A.out.length+' คน':'')+' · แตะเพื่อดู</div>'}
+  if(ptDate>=td)h+=ptAdStrip();
   const day=all.filter(x=>x.d===ptDate),ppl=[...new Set(day.filter(x=>x.s!=="ลา").map(x=>x.p))];
   if(ptWho&&ptWho!=="*"&&ppl.indexOf(ptWho)<0&&ppl.length&&!day.some(x=>x.p===ptWho))ppl.push(ptWho);
   const who=ptWho&&(ptWho==="*"||ppl.indexOf(ptWho)>=0)?ptWho:"*";
@@ -1198,8 +1200,8 @@ function ptGrid(day){
   const S12=day.length?ptStdCnt(day[0].d):{},nk=x=>uwcNm(x.n),qs=day.filter(x=>x.s==="คิว").sort((a,b)=>a.t.localeCompare(b.t)),cnt={};qs.forEach(x=>{(cnt[nk(x)]=cnt[nk(x)]||[]).push(x.id)});
   const sub=x=>{const a=x.s==="คิว"&&cnt[nk(x)];return a&&a.length>1?'<sub class="ptn">'+(a.indexOf(x.id)+1)+'/'+a.length+'</sub>':''};
   const cell=L=>L.length?L.map(x=>{if(x.s==="กลุ่ม")return '<span class="c2 g" data-g2="'+x.id+'">👥 '+esc(x.n)+'</span>';
-    const tag=(x.k==="OT"?"OT ":"")+(x.m==60?"1 ชม.":x.m==30?"30′":ptX(x)?"Ex20′":"");
-    return '<span class="c2'+(x.k==="OT"?" ot":"")+(x.x==="ทำแล้ว"?" y":x.x==="งด"?" no":ptLN(x)?(x.lr?" xn xr":" xn"):"")+'" data-c2="'+x.id+'"'+(ptLN(x)&&!x.x?' title="'+(x.lr?'คนไข้ปฏิเสธ':'ไม่ได้ทำ')+ptLNs(x)+'"':x.draft&&x.why?' title="'+esc(x.why)+'"':'')+'>'+(x.draft&&x.why?'✳️':'')+esc(x.n)+sub(x)+ptStdTag(x,S12)+(tag?'<i>'+tag+'</i>':'')+'</span>'}).join(""):'<span class="c2 e">·</span>';
+    const ad=ptAdX(x);if(ad)x=Object.assign({},x,{ln:0,adm:1});const tag=(x.k==="OT"?"OT ":"")+(x.m==60?"1 ชม.":x.m==30?"30′":ptX(x)?"Ex20′":"");
+    return '<span class="c2'+(ad?" cad":"")+(x.k==="OT"?" ot":"")+(x.x==="ทำแล้ว"?" y":x.x==="งด"?" no":ptLN(x)?(x.lr?" xn xr":" xn"):"")+'" data-c2="'+x.id+'"'+(ptLN(x)&&!x.x?' title="'+(x.lr?'คนไข้ปฏิเสธ':'ไม่ได้ทำ')+ptLNs(x)+'"':x.draft&&x.why?' title="'+esc(x.why)+'"':'')+'>'+(ad?'🏥 ':'')+(x.draft&&x.why?'✳️':'')+esc(x.n)+sub(x)+ptStdTag(x,S12)+(tag?'<i>'+tag+'</i>':'')+'</span>'}).join(""):'<span class="c2 e">·</span>';
   let h='<div class="ptg"><table><thead><tr><th style="width:44px"></th>'+ppl.map(p=>{const nn=day.filter(x=>x.p===p&&((x.s==="คิว"&&x.x!=="งด")||(x.s==="สำรอง"&&x.x==="ทำแล้ว"))).length;return '<th class="'+(lv[p]?(/OT/.test(lv[p])?"lv ot":/หยุด/.test(lv[p])?"lv off":"lv"):"")+'"'+(ME.ptEdit?' data-hp="'+(day.length?day[0].d:ptDate)+'|'+esc(p)+'"':'')+'>'+esc(p+ptFP(p))+(lv[p]?'<small>'+esc(lv[p])+'</small>':'')+(nn?'<small style="display:block;font-weight:600;color:'+(nn>PT_CAP?'#ea580c':'#64748B')+'">'+nn+'/'+PT_CAP+'</small>':'')+'</th>'}).join("")+'</tr></thead><tbody>';
   const T=ME.ptEdit?[...new Set(times.concat(PT_SLOTS))].sort():times;
   T.forEach(t=>{h+='<tr><td class="tm">'+esc(t)+'</td>'+ppl.map(p=>{const L=q.filter(x=>x.t===t&&x.p===p),C=ptCont(q,q.length?q[0].d:ptDate,p,t);return '<td'+(L.length||C.length?'':' data-new="'+esc(p)+'|'+esc(t)+'"')+'>'+ptContSp(C)+(L.length||!C.length?cell(L):'')+'</td>'}).join("")+'</tr>'});
@@ -1214,7 +1216,8 @@ function ptPhyAll(){const S=PTS[ptBr]||{},a=Object.keys(S).filter(p=>S[p]==="f")
 function ptPC(p){const i=ptPhyAll().indexOf(p);return PT_PC[(i<0?6:i)%PT_PC.length]}
 function ptSp(x,short){if(x.s==="กลุ่ม")return '<span class="wg" data-wi="'+x.id+'">👥'+(short?"":" "+esc(x.n))+'</span>';
   const tag=x.m==60?"1ชม.":x.m==30?"30′":ptX(x)?"Ex20":"";
-  return '<span data-wi="'+x.id+'" class="'+(ptX(x)?"wx ":"")+(x.x==="ทำแล้ว"?"wy":x.x==="งด"?"wno":ptLN(x)?"wn":"")+'"'+(ptLN(x)&&!x.x?' title="'+(x.lr?'คนไข้ปฏิเสธ':'ไม่ได้ทำ')+ptLNs(x)+'"':'')+'>'+(short?(ptLN(x)&&!x.x?'<b class="wnx">'+(x.lr?'✋':'✕')+'</b>':'')+esc(x.t||(x.x==="ทำแล้ว"?"ชดเชย":"สำรอง"))+'<em style="background:'+ptPC(x.p)+'">'+esc(x.p)+(ptOtTag(x.p,x.d)?'<sup class="pot">'+ptOtTag(x.p,x.d)+'</sup>':'')+'</em>':esc(x.n)+(tag?'<i>'+tag+'</i>':'')+(x.x==="ทำแล้ว"?" ✓":ptLN(x)&&!x.x?' <b class="wnx">'+(x.lr?'✋ ปฏิเสธ':'✕')+'</b>':""))+'</span>'}
+  const ad=!short&&ptAdX(x);if(ad)x=Object.assign({},x,{ln:0,adm:1});
+  return '<span data-wi="'+x.id+'" class="'+(ad?"wad ":"")+(ptX(x)?"wx ":"")+(x.x==="ทำแล้ว"?"wy":x.x==="งด"?"wno":ptLN(x)?"wn":"")+'"'+(ptLN(x)&&!x.x?' title="'+(x.lr?'คนไข้ปฏิเสธ':'ไม่ได้ทำ')+ptLNs(x)+'"':'')+'>'+(short?(ptLN(x)&&!x.x?'<b class="wnx">'+(x.lr?'✋':'✕')+'</b>':'')+esc(x.t||(x.x==="ทำแล้ว"?"ชดเชย":"สำรอง"))+'<em style="background:'+ptPC(x.p)+'">'+esc(x.p)+(ptOtTag(x.p,x.d)?'<sup class="pot">'+ptOtTag(x.p,x.d)+'</sup>':'')+'</em>':(ad?'🏥 ':'')+esc(x.n)+(tag?'<i>'+tag+'</i>':'')+(x.x==="ทำแล้ว"?" ✓":ptLN(x)&&!x.x?' <b class="wnx">'+(x.lr?'✋ ปฏิเสธ':'✕')+'</b>':""))+'</span>'}
 function ptWeekView(all){const wk=ptWeek(ptDate),td=ptToday(),ed=ME.ptEdit,W=all.filter(x=>wk.indexOf(x.d)>=0);
   const used=[...new Set(W.filter(x=>x.s!=="ลา").map(x=>x.p))],fts=ed?Object.keys(PTS[ptBr]||{}).filter(p=>(PTS[ptBr]||{})[p]==="f"):[];
   const cols=[];wk.forEach(d=>{const lv={};W.filter(x=>x.d===d&&x.s==="ลา").forEach(x=>lv[x.p]=x.n);
@@ -1225,6 +1228,7 @@ function ptWeekView(all){const wk=ptWeek(ptDate),td=ptToday(),ed=ME.ptEdit,W=all
   let h='<div class="ptnav"><button id="ptWP">‹</button><b>สัปดาห์ '+esc(ptWeekTitle())+'</b><button id="ptWN">›</button></div>';
   if(ed)h+='<div class="ptbar"><button style="flex:1" id="ptCopyB">📋 คัดลอกสัปดาห์ก่อน</button><button style="flex:1" id="ptImpB">📥 นำเข้าจาก Google Sheet</button><button style="flex:1" id="ptPlanB">🪄 จัดเดือนหน้า</button></div>';
   {const ow=ed?ptOffWeekWarn(wk):[];if(ow.length)h+='<div class="ptalert" style="background:#fef9c3;color:#854d0e;border-color:#fde68a">⚠️ วันหยุดไม่ตรงที่ตั้งไว้: '+ow.map(esc).join(" · ")+'</div>'}
+  if(wk[6]>=td)h+=ptAdStrip();
   h+='<div class="ptw"><table><thead><tr><th class="tm" rowspan="2">เวลา</th>'+cols.map(c=>{const x=ptD(c.d);return '<th colspan="'+c.ps.length+'" class="'+(c.d===td?"tdy":"")+'">'+DOW[x.getUTCDay()]+' '+x.getUTCDate()+'</th>'}).join("")+'</tr><tr>'+
     cols.map(c=>c.ps.map(p=>'<th class="'+(c.lv[p]?(/OT/.test(c.lv[p])?"lv ot":/หยุด/.test(c.lv[p])?"lv off":"lv"):"")+'"'+(ed&&p!=="-"?' data-hp="'+c.d+'|'+esc(p)+'"':'')+'>'+esc(p)+(c.lv[p]?'<small>'+esc(c.lv[p])+'</small>':'')+'</th>').join("")).join("")+'</tr></thead><tbody>';
   times.forEach(t=>{if(t==="12.00"&&!W.some(x=>x.t==="12.00")){h+='<tr class="lun"><td class="tm" style="font-size:10px;font-weight:400">พัก</td>'+cols.map(c=>c.ps.map(()=>'<td></td>').join("")).join("")+'</tr>';return}
@@ -1248,6 +1252,11 @@ function ptAdFor(n,fn){const A=PTAD[ptBr];if(!A||!A.length)return [];if(fn){cons
 function ptAdOn(S,d,td){let r=0;S.forEach(a=>{if(d<a[1])return;if(a[2]?d<a[2]:d<=td)r=1;else if(!a[2]&&!r)r=2});return r}
 function ptAdNow(){const c=window.UWC_CORE,b=window.uwcBr?uwcBr(ptBr):"",act=c&&c.patients?new Set(c.patients.filter(p=>p.br===b).map(p=>ptAdKey(p.app||p.name))):null,seen=new Set();
   return (PTAD[ptBr]||[]).filter(a=>{const k=ptAdKey(a[0]);if(a[2]||seen.has(k)||(act&&!act.has(k)))return false;seen.add(k);return true}).sort((a,b)=>a[1]<b[1]?1:-1)}
+/* หน้าสัปดาห์ / วันนี้: สถานะของคิว x · จับคู่ชื่อครั้งเดียวต่อการวาด (PTADC ล้างใน ptRender) */
+var PTADC=null;
+function ptAdX(x){if(x.s!=="คิว"&&x.s!=="สำรอง")return 0;const A=PTAD[ptBr];if(!A||!A.length||x.x==="ทำแล้ว")return 0;
+  if(!PTADC){PTADC={m:{},f:{}};ptPatList().forEach(r=>{const k=uwcNm(r.n);if(!(k in PTADC.f))PTADC.f[k]=r.fn||""})}
+  const k=uwcNm(x.n);if(!PTADC.m[k])PTADC.m[k]=ptAdFor(x.n,PTADC.f[k]);return ptAdOn(PTADC.m[k],x.d,ptToday())}
 function ptAdD(s){const d=ptD(s);return d.getUTCDate()+" "+TH[d.getUTCMonth()]}
 function ptAdStrip(){if(PTAD[ptBr]===null)return '<div class="ptadm">🏥 โหลดสถานะแอดมิทไม่ได้ตอนนี้ ตรวจในแอปสาขาก่อนทำ</div>';const L=ptAdNow();if(!L.length)return "";
   return '<div class="ptadm">🏥 <b>แอดมิทอยู่ตอนนี้ '+L.length+' คน ยังไม่ต้องทำ</b> · '+L.map(a=>'<span>'+esc(String(a[0]).trim().replace(PT_PFX,""))+' <small>ตั้งแต่ '+ptAdD(a[1])+'</small></span>').join(" ")+'</div>'}
