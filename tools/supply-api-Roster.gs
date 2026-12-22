@@ -873,7 +873,7 @@ function pt_(b, who) {
       for (var z = 1; z < zr.length; z++) { if (zr[z][1] !== zb) continue; if (old && zr[z][0] === old) zhit = z + 1; if (zr[z][0] === nn && nn !== old) clash = z + 1; }
       if (clash) throw new Error('มีชื่อ "' + nn + '" ในสาขานี้แล้ว');
       var off = +b.offN >= 1 && +b.offN <= 6 ? String(+b.offN) : '';
-      var row = [nn, zb, b.t === 'p' ? 'p' : 'f', String(b.full || '').slice(0, 80), b.head ? 'หัวหน้า' : '', dOk(b.start), '', dOk(b.end), off];
+      var row = [nn, zb, b.t === 'p' ? 'p' : 'f', String(b.full || '').slice(0, 80), b.head ? 'หัวหน้า' : zhit && /กิจกรรมบำบัด/.test(zr[zhit - 1][4]) ? zr[zhit - 1][4] : '', dOk(b.start), '', dOk(b.end), off];
       if (zhit) zt.getRange(zhit, 1, 1, row.length).setNumberFormat('@').setValues([row]); else { zt.appendRow(row); zt.getRange(zt.getLastRow(), 1, 1, row.length).setNumberFormat('@'); }
       var moved = 0;
       if (old && old !== nn) D2.rows.forEach(function (x) { if (x.r[2] === zb && x.r[4] === old) { D2.sh.getRange(x.row, 5).setValue(nn); x.r[4] = nn; moved++; } });
