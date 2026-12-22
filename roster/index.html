@@ -926,7 +926,7 @@ async function ptLoad(force){
 function ptNote(t,keep){let n=$("ptNote");if(!n){n=document.createElement("div");n.id="ptNote";n.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:14px;background:#0e6b62;color:#fff;border-radius:16px;padding:5px 12px;font-size:12px;z-index:15;opacity:.92";document.body.appendChild(n)}
   n.textContent=t;n.hidden=false;clearTimeout(n._t);n._t=setTimeout(()=>{n.hidden=true},keep?5000:2500)}
 function ptAll(){let a=[];Object.keys(PT).forEach(k=>{if(k.indexOf(ptBr+"|")===0)a=a.concat(PT[k])});
-  if(ptDraft&&ptDraft.br===ptBr)a=a.filter(x=>x.d.slice(0,7)!==ptDraft.ym).concat(ptDraft.list);return a}
+  if(ptDraft&&ptDraft.br===ptBr)a=a.concat(ptDraft.list);return a}
 /* 🪄 จัดเดือนหน้าอัตโนมัติ (22/12/2569 Note "เริ่มทำบนเทสเลย"): ระบบร่างตารางเดือนถัดไปจากเดือนนี้ หัวหน้าดูร่างในตารางก่อน ยังไม่บันทึก
    กติกา: 12 ครั้งต่อรอบบิล · คงคนและเวลาเดิม · เสาร์วน full-time · Extra ตามคอร์สคงเหลือ (บิล apartmentery) · ลงจริงเมื่อ Note ตกลง */
 let ptDraft=null,ptPlanR=null,ptEdSave=null,ptPlanO={skip:[],keep:[],cont:[]};
@@ -937,6 +937,11 @@ async function ptPlan(o){const br=ptBr,ym=ptPlanR&&o?ptPlanR.ym:ptNextYm(ptToday
   try{const j=await api("rosterPtPlan",Object.assign({br,ym,act},ptPlanO));if(!j.ok)throw new Error(j.error||"ร่างไม่สำเร็จ");if(ptBr!==br)return;ptPlanR=j;ptPlanView();ptNote("🪄 ร่างเสร็จแล้ว ยังไม่บันทึก")}
   catch(e){ptNote("⚠️ "+(e.message||e),1);toast("⚠️ "+(e.message||e))}}
 function ptPlanTog(k,n){const has=ptPlanO[k].indexOf(n);if(has>=0)ptPlanO[k].splice(has,1);else ptPlanO[k].push(n);const x=k==="skip"?"keep":k==="keep"?"skip":"";if(x)ptPlanO[x]=ptPlanO[x].filter(y=>y!==n);ptPlan(1)}
+/* เดือนปัจจุบันยังลงคิวไม่เต็ม → ยอดค้างรอบบิลในร่างจะสูงเกินจริง เตือนให้ลงให้ครบก่อน */
+function ptPlanGap(j){const td=ptToday(),L=(PT[j.br+"|"+j.from]||[]).filter(x=>x.s==="คิว"),c={};L.forEach(x=>c[x.d]=(c[x.d]||0)+1);
+  const wk=d=>{const w=ptD(d).getUTCDay();return w>0&&w<6},past=Object.keys(c).filter(d=>d<td&&wk(d)).map(d=>c[d]).sort((a,b)=>a-b),med=past[past.length>>1]||0,low=[];
+  for(let d=td;d.slice(0,7)===j.from;d=ptIso(new Date(ptD(d).getTime()+864e5)))if(wk(d)&&(c[d]||0)<med*0.6)low.push(+d.slice(8)+" ("+(c[d]||0)+")");
+  return low.length?'<div class="ptalert">⚠️ ตาราง '+ptYmTh(j.from)+' ยังลงคิวไม่เต็ม วันที่ '+low.join(", ")+' จากปกติวันละ ~'+med+' คิว ยอดค้างจึงไปกองต้นเดือนหน้า ลงให้ครบก่อนแล้วกดร่างใหม่จะแม่นกว่า</div>':''}
 function ptPlanView(){const j=ptPlanR,S=j.stats,P=j.pats,ym=j.ym;if(ptDraft)ptDraftOff();
   const dd=d=>+d.slice(8)+"/"+ +d.slice(5,7),btn=(k,n,t)=>'<button data-pt="'+k+'|'+esc(n)+'">'+t+'</button>';
   const rows=Object.keys(P).sort((a,b)=>a.localeCompare(b,"th")).map(n=>{const p=P[n];return '<tr><td>'+esc(n)+(p.pkg?' <small>(24/เดือน)</small>':'')+'</td><td>'+esc(p.ph)+' '+esc(p.t)+'</td><td>'+p.win.map(w=>'<div>'+esc(w.lab)+': <b style="'+(w.got<w.tg?'color:#b91c1c':'')+'">'+w.got+'/'+w.tg+'</b></div>').join("")+'</td><td>'+btn("skip",n,"ตัดออก")+'</td></tr>'}).join("");
@@ -947,7 +952,7 @@ function ptPlanView(){const j=ptPlanR,S=j.stats,P=j.pats,ym=j.ym;if(ptDraft)ptDr
   '<div class="ptplan">'+(j.done?'<div class="ptalert" style="background:#dcfce7;border-color:#86efac;color:#14532d">✅ ลงตารางอัตโนมัติแล้ว '+esc(j.done.at)+' โดย '+esc(j.done.by)+' <button id="ptPlanUndo">↩️ ย้อน</button></div>':'')+
   '<div class="ptkp"><div><b>'+S.full+'/'+S.pats+'</b>คนไข้ได้ครบ</div><div><b>'+S.miss+'</b>ครั้งที่ยังขาด</div><div><b>'+S.keep+'%</b>คงนักกายภาพเดิม</div><div><b>'+S.q+'</b>คิวที่จะเพิ่ม</div></div>'+
   '<p class="pth">ร่างจากตาราง '+ptYmTh(j.from)+' · เสาร์: '+Object.keys(j.sat).map(d=>+d.slice(8)+' '+esc(j.sat[d])).join(", ")+(j.fixed?' · คิวที่หัวหน้าลงไว้แล้ว '+j.fixed+' คิวไม่ถูกแตะ':'')+(j.warn.length?'<br>⚠️ '+j.warn.map(esc).join(", "):'')+'</p>'+
-  '<div class="ptbar"><button class="pri" style="flex:1" id="ptPlanSee">👀 ดูร่างในตาราง</button>'+(j.done?'':j.canApply?'<button style="flex:1" id="ptPlanOk">✅ ยืนยันลงตาราง</button>':'')+'</div>'+(j.canApply?'':'<p class="pth">สาขานี้ดูร่างได้ ยังไม่เปิดให้ลงตาราง (นำร่องพระราม 3)</p>')+
+  ptPlanGap(j)+'<div class="ptbar"><button class="pri" style="flex:1" id="ptPlanSee">👀 ดูร่างในตาราง</button>'+(j.done?'':j.canApply?'<button style="flex:1" id="ptPlanOk">✅ ยืนยันลงตาราง</button>':'')+'</div>'+(j.canApply?'':'<p class="pth">สาขานี้ดูร่างได้ ยังไม่เปิดให้ลงตาราง (นำร่องพระราม 3)</p>')+
   (pd?'<h4>วันที่ต้องใช้ part-time (จำนวนคิว)</h4><div class="pth">full-time เต็ม ระบบจึงใส่ part-time ถ้าวันไหนมาไม่ได้ ให้ลงวันหยุดไว้ในตารางก่อน แล้วกดร่างใหม่</div>'+pd:'')+
   ((j.late||[]).length?'<h4>รอบบิลปิดต้นเดือน ทำใน '+ptYmTh(ym)+' ไม่ทัน</h4><div class="pth">ต้องดึงสำรองทำให้ครบภายในเดือนนี้: '+j.late.map(x=>esc(x.n)+' อีก '+x.k+' ครั้ง (ตัดรอบ '+x.cut+')').join(", ")+'</div>':'')+
   (ex?'<h4>Extra ในร่าง</h4>'+tb(["คนไข้","จัดให้","คอร์ส"],ex):'')+
