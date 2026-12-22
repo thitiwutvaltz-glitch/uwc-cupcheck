@@ -591,6 +591,17 @@ async function api(action, data){
   if (!j.ok){ var er = new Error(j.error || 'ระบบขัดข้อง'); er.code = j.code; throw er; }
   return j;
 }
+/* 22/12/2569: บางครั้ง Google ส่งคำตอบช้า 10 วินาทีขึ้นไป ทั้งที่โปรแกรมทำเสร็จใน 3 วินาที → ถ้าเกิน ms ยังไม่ตอบ ถามซ้ำอีก 1 ครั้ง ใช้คำตอบที่มาก่อน
+   ใช้กับคำสั่งที่อ่านอย่างเดียวเท่านั้น (ห้ามใช้กับคำสั่งบันทึก จะบันทึกซ้ำ) */
+function apiRead(action, data, ms){
+  return new Promise(function(ok, bad){
+    var done = false, left = 1, fired = false, t = null;
+    function win(j){ if(done) return; done = true; clearTimeout(t); ok(j); }
+    function lose(e){ left--; if(done) return; if(!left && fired || e.code || !fired){ done = true; clearTimeout(t); bad(e); } }
+    api(action, data).then(win, lose);
+    t = setTimeout(function(){ if(done) return; fired = true; left++; api(action, data).then(win, lose); }, ms);
+  });
+}
 /* แปลง google.script.run ของแอปเดิม → API (pin ไม่ใช้แล้ว สิทธิ์ตรวจจากบัญชี LINE) */
 function __run(){
   var ok = function(){}, bad = function(){}, o = {
@@ -899,11 +910,11 @@ let ptLoading=0;
    → ขึ้น ⏳ กำลังโหลด + นับวินาที · ไม่เกิน 30 วิ มีปุ่มลองใหม่ · โหลดเดือนถัดไปรอไว้ล่วงหน้า กด › แล้วขึ้นทันที */
 const PTF={},PT_TO=30000;
 function ptFetch(br,m){const k=br+"|"+m;if(PTF[k])return PTF[k];
-  const p=Promise.race([api("rosterPt",{ym:m,br}),new Promise((_,no)=>setTimeout(()=>no(new Error("โหลดนานเกิน 30 วินาที")),PT_TO))]);
+  const p=Promise.race([apiRead("rosterPt",{ym:m,br},5000),new Promise((_,no)=>setTimeout(()=>no(new Error("โหลดนานเกิน 30 วินาที")),PT_TO))]);
   PTF[k]=p;p.then(()=>{delete PTF[k]},()=>{delete PTF[k]});return p}
 /* 22/12/2569 (Note: เกิน 8 วิ = ไม่ผ่าน): ขอหลายเดือนในคำขอเดียว หลังบ้านอ่านชีตรอบเดียว · หลังบ้านรุ่นเก่าไม่มี months → ขอทีละเดือนแบบเดิม */
 function ptFetchM(br,ms){const w=ms.filter(m=>!PTF[br+"|"+m]);
-  if(w.length>1){const p=Promise.race([api("rosterPt",{ym:w[0],yms:w,br}),new Promise((_,no)=>setTimeout(()=>no(new Error("โหลดนานเกิน 30 วินาที")),PT_TO))]);
+  if(w.length>1){const p=Promise.race([apiRead("rosterPt",{ym:w[0],yms:w,br},5000),new Promise((_,no)=>setTimeout(()=>no(new Error("โหลดนานเกิน 30 วินาที")),PT_TO))]);
     w.forEach(m=>{const k=br+"|"+m,q=p.then(j=>(j.months||[j]).find(x=>x.ym===m)||api("rosterPt",{ym:m,br}));PTF[k]=q;q.then(()=>{delete PTF[k]},()=>{delete PTF[k]})})}
   return Promise.all(ms.map(m=>ptFetch(br,m)))}
 /* 22/12/2569: เดือนที่มาจากสำเนาในเครื่องต้องดึงใหม่ครั้งแรกที่เปิด ไม่งั้นเดือนหน้าค้างของเก่า (PTOK = ได้จากหลังบ้านแล้วในรอบนี้) */
@@ -951,7 +962,7 @@ const PT_THM=["ม.ค.","ก.พ.","มี.ค.","เม.ย.","พ.ค.","ม�
 function ptYmTh(ym){const [y,m]=ym.split("-").map(Number);return PT_THM[m-1]+" "+((y+543)%100)}
 async function ptPlan(o){const br=ptBr,ym=ptPlanR&&o?ptPlanR.ym:ptNextYm(ptToday());if(!o)ptPlanO={skip:[],keep:[],cont:[]};ptNote("🪄 กำลังร่างตาราง "+ptYmTh(ym)+" …",1);
   const act=(ptRegRows(br)||[]).map(r=>(r[0]+" "+(r[1]||"")).trim()).filter(Boolean);
-  try{const j=await api("rosterPtPlan",Object.assign({br,ym,act,redo:1},ptPlanO));if(!j.ok)throw new Error(j.error||"ร่างไม่สำเร็จ");if(ptBr!==br)return;ptPlanR=j;ptPlanView();ptNote("🪄 ร่างเสร็จแล้ว ยังไม่บันทึก")}
+  try{const j=await apiRead("rosterPtPlan",Object.assign({br,ym,act,redo:1},ptPlanO),3500);if(!j.ok)throw new Error(j.error||"ร่างไม่สำเร็จ");if(ptBr!==br)return;ptPlanR=j;ptPlanView();ptNote("🪄 ร่างเสร็จแล้ว ยังไม่บันทึก")}
   catch(e){ptNote("⚠️ "+(e.message||e),1);toast("⚠️ "+(e.message||e))}}
 function ptPlanTog(k,n){const has=ptPlanO[k].indexOf(n);if(has>=0)ptPlanO[k].splice(has,1);else ptPlanO[k].push(n);const x=k==="skip"?"keep":k==="keep"?"skip":"";if(x)ptPlanO[x]=ptPlanO[x].filter(y=>y!==n);ptPlan(1)}
 /* เดือนปัจจุบันยังลงคิวไม่เต็ม → ยอดค้างรอบบิลในร่างจะสูงเกินจริง เตือนให้ลงให้ครบก่อน */
