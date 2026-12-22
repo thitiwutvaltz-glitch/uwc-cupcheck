@@ -344,11 +344,11 @@ function ptPreload_(plan, abr) {
 /* ค่าทั้งแท็บ: จากที่อ่านไว้แล้ว หรืออ่านจากชีต */
 var PT_MEMO = null; // แบบเดิม: จำค่าแท็บไว้ใช้ซ้ำหลายเดือนในคำขอเดียว (เฉพาะตอนดู)
 /* ชื่อในตารางที่ซื้อแพ็กเกจรายเดือน (Standard 24 ครั้ง/รอบบิล แทน 12) */
-/* คนที่มี Std ตั้งแต่ 20 คิวทั้งเดือน ym และเดือนก่อนหน้า = แพ็กเกจ 24 ครั้ง แม้บิลไม่ได้ลงเป็นแพ็กเกจรายเดือน */
+/* คนที่มี Std ตั้งแต่ 20 คิวสองเดือนติดกัน (นับถึงเดือน ym) = แพ็กเกจ 24 ครั้ง แม้บิลไม่ได้ลงเป็นแพ็กเกจรายเดือน */
 function ptPkgBig_(br, rows, ym) {
-  var c = {}, pm = Utilities.formatDate(new Date(Date.UTC(+ym.slice(0, 4), +ym.slice(5, 7) - 2, 1)), 'UTC', 'yyyy-MM');
-  rows.forEach(function (x) { var r = x.r, m = r[1].slice(0, 7); if (r[2] !== br || r[8] !== 'คิว' || r[9] === 'งด' || (m !== ym && m !== pm) || (+r[7] || 20) > 20 || /Extra/i.test(r[6])) return; var o = c[r[5]] = c[r[5]] || {}; o[m] = (o[m] || 0) + 1; });
-  return Object.keys(c).filter(function (n) { return c[n][ym] >= 20 && c[n][pm] >= 20; });
+  var c = {}, bk = function (k) { return Utilities.formatDate(new Date(Date.UTC(+ym.slice(0, 4), +ym.slice(5, 7) - 1 - k, 1)), 'UTC', 'yyyy-MM'); }, pm = bk(1), p2 = bk(2);
+  rows.forEach(function (x) { var r = x.r, m = r[1].slice(0, 7); if (r[2] !== br || r[8] !== 'คิว' || r[9] === 'งด' || (m !== ym && m !== pm && m !== p2) || (+r[7] || 20) > 20 || /Extra/i.test(r[6])) return; var o = c[r[5]] = c[r[5]] || {}; o[m] = (o[m] || 0) + 1; });
+  return Object.keys(c).filter(function (n) { return c[n][pm] >= 20 && (c[n][ym] >= 20 || c[n][p2] >= 20); });
 }
 function ptPkgN_(br, rows) {
   try {
@@ -840,7 +840,7 @@ function ptMonth_(ym, br, who, edit, only, S) {
   var lf = Utilities.formatDate(new Date(new Date(ym + '-01T00:00:00Z').getTime() - 92 * 864e5), 'UTC', 'yyyy-MM-dd'), ld = {};
   try { ld = ptLogDone_(br, cs < lf ? lf : cs, ym + '-31', D.rows); } catch (e) {}
   var SI = ptStaffInfo_(br);
-  return { ok: true, only: only, canEdit: edit, ro: ptRole_(who.sub) === 'CS', imported: imported, br: br, ym: ym, auto: ptAutoList_(br), staff: ptStaff_(br), staffInfo: SI, hrNew: ptHrNew_(br, SI), course: ptCourse_(br, D.rows, ld), rounds: ptRounds_(br), hol: PT_HOL, holUsed: ptHolUsed_(br, ym.slice(0, 4), D.rows), adm: PT_ADM, pkg: ptPkgN_(br, list).concat(ptPkgBig_(br, D.rows, ym)), list: list.map(function (x) { var o = ptObj_(x.r); if (!o.x && ld[o.id]) { o.x = 'ทำแล้ว'; o.lg = 1; } else if (!o.x && ld['nd:' + o.id]) { o.ln = 1; if (ld['nd:' + o.id] === 2) o.lr = 1; } return o; }) };
+  return { ok: true, only: only, canEdit: edit, ro: ptRole_(who.sub) === 'CS', imported: imported, br: br, ym: ym, auto: ptAutoList_(br), staff: ptStaff_(br), staffInfo: SI, hrNew: ptHrNew_(br, SI), course: ptCourse_(br, D.rows, ld), rounds: ptRounds_(br), hol: PT_HOL, holUsed: ptHolUsed_(br, ym.slice(0, 4), D.rows), adm: PT_ADM, pkg: ptPkgN_(br, D.rows).concat(ptPkgBig_(br, D.rows, ym)), list: list.map(function (x) { var o = ptObj_(x.r); if (!o.x && ld[o.id]) { o.x = 'ทำแล้ว'; o.lg = 1; } else if (!o.x && ld['nd:' + o.id]) { o.ln = 1; if (ld['nd:' + o.id] === 2) o.lr = 1; } return o; }) };
 }
 function pt_(b, who) {
   if (!ptCanView_(who.sub)) return { ok: false, error: 'ตารางกายภาพดูได้เฉพาะนักกายภาพ', code: 'denied' };
