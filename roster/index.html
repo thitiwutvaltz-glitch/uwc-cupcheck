@@ -869,7 +869,7 @@ start();
 try{var _pv=/[?&]ptv=([dwmos])\b/.exec(location.search);if(_pv)localStorage.setItem("pt_view",_pv[1])}catch(e){}
 /* 🦵 ตารางกายภาพ (17/12/2569) · ข้อมูลอยู่แท็บ "กายภาพ" ในชีตตารางเวร (เดือนแรกดึงจากชีตเดิมของสาขาให้อัตโนมัติ)
    ดูได้: นักกายภาพ (approved ในระบบกายภาพ) · แก้: หัวหน้ากายภาพ/แอดมิน · ติ๊ก ✓ ทำแล้ว: ทุกคนที่ดูได้ */
-var PT={}, PTS={}, ptBr=localStorage.getItem("pt_br")||"พระราม 3", ptDate=null, ptWho=localStorage.getItem("pt_who")||"*", ptQ="", ptSum=false, ptEd=null, PTC={}, ptSumMode=localStorage.getItem("pt_summ")||"pat", PTR={}, PTI={}, PTH={}, PTA={}, ptView=localStorage.getItem("pt_view")||"d";
+var PT={}, PTS={}, ptBr=localStorage.getItem("pt_only")||localStorage.getItem("pt_br")||"พระราม 3", ptDate=null, ptWho=localStorage.getItem("pt_who")||"*", ptQ="", ptSum=false, ptEd=null, PTC={}, ptSumMode=localStorage.getItem("pt_summ")||"pat", PTR={}, PTI={}, PTH={}, PTA={}, ptView=localStorage.getItem("pt_view")||"d";
 /* 18/12/69 Note: 09.00–17.00 = 14 ช่อง/คน/วัน (พักเที่ยง 12.00–13.00) · ลงเกินได้ (บางวัน 18) แค่โชว์ตัวนับสีส้ม */
 const PT_CAP=14;
 const PT_SLOTS=["09.00","09.30","10.00","10.30","11.00","11.30","13.00","13.30","14.00","14.30","15.00","15.30","16.00","16.30"];
@@ -900,6 +900,11 @@ function ptFetch(br,m){const k=br+"|"+m;if(PTF[k])return PTF[k];
   PTF[k]=p;p.then(()=>{delete PTF[k]},()=>{delete PTF[k]});return p}
 /* 22/12/2569: เดือนที่มาจากสำเนาในเครื่องต้องดึงใหม่ครั้งแรกที่เปิด ไม่งั้นเดือนหน้าค้างของเก่า (PTOK = ได้จากหลังบ้านแล้วในรอบนี้) */
 var PTOK={};
+/* 22/12/2569 (Note): บางคนเห็นได้สาขาเดียว (หลังบ้านกำหนด) → สลับไปสาขานั้น ล้างสำเนาสาขาอื่นในเครื่อง ช่องสาขาเหลือชื่อเดียว */
+function ptOnlyOf(){return localStorage.getItem("pt_only")||""}
+function ptSetOnly(o){try{if(!o){localStorage.removeItem("pt_only");return}
+  localStorage.setItem("pt_only",o);localStorage.setItem("pt_br",o);BR_ORDER.forEach(b=>{if(b!==o)localStorage.removeItem("pt_c_"+b)});
+  Object.keys(PT).forEach(k=>{if(k.indexOf(o+"|")!==0)delete PT[k]})}catch(e){}}
 function ptApply(br,m,j){PTOK[br+"|"+m]=1;PT[br+"|"+m]=ptNorm(j.list);if(j.staff)PTS[br]=j.staff;if(j.staffInfo)PTI[br]=j.staffInfo;if(j.hrNew)PTH[br]=j.hrNew;if(j.auto)PTA[br]=j.auto;if(j.course)PTC[br]=j.course;if(j.hol){Object.assign(PTHOL,j.hol);PTHU[br+"|"+m.slice(0,4)]=j.holUsed||{}}if(j.rounds){PTR[br]=j.rounds;PTR["_m"+br]=null}ME.ptEdit=!!j.canEdit;ME.ptRo=!!j.ro;if(j.imported)toast("ดึงจากชีตเดิมแล้ว "+j.imported+" รายการ")}
 function ptNextYm(d){const y=+d.slice(0,4),m=+d.slice(5,7);return m===12?(y+1)+"-01":y+"-"+String(m+1).padStart(2,"0")}
 function ptPrefetch(){const br=ptBr,m=ptNextYm(ptDate);if(PTOK[br+"|"+m]||PTF[br+"|"+m])return;
@@ -918,6 +923,7 @@ async function ptLoad(force){
   if(!fresh.length){ptRender();ptPrefetch();return}
   const my=++ptLoading,br=ptBr;
   try{const R=await Promise.all(fresh.map(m=>ptFetch(br,m)));if(my!==ptLoading||br!==ptBr)return;
+    const only=R[0].only||"";ptSetOnly(only);if(only&&only!==br){ptBr=only;R.forEach((j,i)=>ptApply(only,fresh[i],j));ptCacheSave();clearInterval(ptLoad._t);ptRender();ptPrefetch();return}
     R.forEach((j,i)=>ptApply(br,fresh[i],j));
     ptCacheSave()}
   catch(e){if(my!==ptLoading)return;clearInterval(ptLoad._t);if(!need.length){ptNote("⚠️ อัปเดตไม่สำเร็จ แสดงข้อมูลล่าสุดในเครื่อง",1);return}
@@ -1127,7 +1133,7 @@ function ptFP(p){const v=(PTS[ptBr]||{})[p];return v?" ("+v+")":""}
 function ptDow(s){const d=ptD(s);return DOWL[d.getUTCDay()]+" "+d.getUTCDate()+" "+TH[d.getUTCMonth()]}
 function ptRender(){
   const all=ptAll(),wk=ptWeek(ptDate),td=ptToday(),ed=ME.ptEdit;
-  let h='<div class="ptbar"><select id="ptBr">'+BR_ORDER.map(b=>'<option'+(b===ptBr?" selected":"")+'>'+esc(b)+'</option>').join("")+'</select><input id="ptQ" type="search" placeholder="🔍 ค้นชื่อคนไข้" value="'+esc(ptQ)+'">'+
+  let h='<div class="ptbar"><select id="ptBr">'+BR_ORDER.filter(b=>!ptOnlyOf()||b===ptOnlyOf()).map(b=>'<option'+(b===ptBr?" selected":"")+'>'+esc(b)+'</option>').join("")+'</select><input id="ptQ" type="search" placeholder="🔍 ค้นชื่อคนไข้" value="'+esc(ptQ)+'">'+
     '<button id="ptSumB" class="'+(ptSum?"pri":"")+'">📊</button>'+(ed?'<button class="pri" id="ptAddB">＋</button>':'')+'</div>';
   if(ptDraft&&ptDraft.br===ptBr)h+='<div class="ptalert" style="background:#ede9fe;border-color:#c4b5fd;color:#4c1d95">🪄 กำลังดูร่าง '+ptYmTh(ptDraft.ym)+' ยังไม่บันทึก · ✳️ = ย้ายจากคนหรือเวลาเดิม <button id="ptDrBack" style="margin-left:6px">สรุปร่าง</button><button id="ptDrOff">ออกจากร่าง</button></div>';
   if(ptQ.trim()){const q=uwcNm(ptQ),L=all.filter(x=>x.s!=="ลา"&&uwcNm(x.n).indexOf(q)>=0).sort((a,b)=>(a.d+a.t).localeCompare(b.d+b.t));
