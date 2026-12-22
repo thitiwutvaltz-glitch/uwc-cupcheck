@@ -159,7 +159,7 @@ function naZone_(req){
   var shift = H >= 7 && H < 19 ? 'D' : 'N', sStart = shift === 'D' ? today + ' 07:00' : (H >= 19 ? today + ' 19:00' : dvAddDay_(today, -1) + ' 19:00');
   // ข้อมูลที่อ่านช้า (Customer_Profile + Turning_Log 7 วัน + Turning_Round 24 ชม.) แคช 3 นาที · ล้างเมื่อบันทึกพลิกตัวจากเว็บ
   // 22/12/69 ความเร็ว: เก็บสำเนาไว้ 6 ชม. · เกิน 10 นาทีถือว่าเก่า → ส่งสำเนาเก่าไปก่อน (เร็ว) พร้อม stale:1 แล้วหน้าเว็บขอ fresh:1 ต่อทันที
-  var ck = 'naz4:' + BRANCH, cache = CacheService.getScriptCache(), base = null, hit = null, stale = 0;
+  var ck = 'naz6:' + BRANCH, cache = CacheService.getScriptCache(), base = null, hit = null, stale = 0;
   try{ hit = JSON.parse(cache.get(ck) || 'null'); }catch(e){}
   if (hit && hit.b){ var age = Date.now() - (hit.at || 0); if (req.fresh ? age > 60e3 : false) hit = null; else { base = hit.b; if (age > 600e3) stale = 1; } }
   if (!base){
@@ -170,7 +170,7 @@ function naZone_(req){
       var n = String(pv[i][iN] || '').trim(); if (!n || String(pv[i][iA]) !== 'Active') continue;
       if (/^(center|ส่วนกลาง)/i.test(n) || (iZ >= 0 && n === String(pv[i][iZ] || '').trim())) continue;
       people.push({n:n, z: iZ >= 0 ? String(pv[i][iZ] || '').trim() : '', r: iR >= 0 ? String(pv[i][iR] || '').trim() : '', g: iG >= 0 ? String(pv[i][iG] || '').trim() : '',
-        away: iO >= 0 && /true/i.test(String(pv[i][iO])) ? 1 : 0, tf: iC >= 0 && String(pv[i][iC] || '').indexOf('พลิกตัวทุก') >= 0 ? 1 : 0, nt: iC >= 0 && String(pv[i][iC] || '').indexOf('ไม่ต้องพลิกตัว') >= 0 ? 1 : 0,
+        away: iO >= 0 && /true/i.test(String(pv[i][iO])) ? 1 : 0, tf: iC >= 0 && String(pv[i][iC] || '').indexOf('พลิกตัวทุก') >= 0 ? 1 : 0, fk: iC >= 0 && String(pv[i][iC] || '').indexOf('พลิกตัวทุก') >= 0 ? 1 : 0, nt: iC >= 0 && String(pv[i][iC] || '').indexOf('ไม่ต้องพลิกตัว') >= 0 ? 1 : 0,
         tube: iF >= 0 && String(pv[i][iF] || '').trim() === 'อาหารทางสายยาง' ? 1 : 0, ba: iB >= 0 && /true/i.test(String(pv[i][iB])) ? 1 : 0, mp: iM >= 0 && /true/i.test(String(pv[i][iM])) ? 1 : 0, skip: iC >= 0 && String(pv[i][iC] || '').indexOf('⛔ ไม่ต้องลงระบบ') >= 0 ? 1 : 0});
     }
     people.sort(function(a, b){ return a.z.localeCompare(b.z) || a.r.localeCompare(b.r, 'th', {numeric:true}); });
@@ -499,10 +499,10 @@ function naEditLog_(me, tab, id, key, ch){
 function naKardex_(){ try{ return PropertiesService.getScriptProperties().getProperty('NA_KARDEX_' + BRANCH) || ''; }catch(e){ return ''; } }
 /* วัดเวลาโหลดโซนแบบไม่มีแคช (รันในหน้าแก้สคริปต์) */
 function naProfile(){
-  ['Victory', 'Srinakarin', 'Rama3'].forEach(function(b){ BRANCH = b; DVTZ = TZ; var c = CacheService.getScriptCache(); c.remove('naz4:' + b); c.remove('nast1:' + b); dvCDel_('dvv2:' + b);
+  ['Victory', 'Srinakarin', 'Rama3'].forEach(function(b){ BRANCH = b; DVTZ = TZ; var c = CacheService.getScriptCache(); c.remove('naz6:' + b); c.remove('nast1:' + b); dvCDel_('dvv2:' + b);
     var t0 = Date.now(), ss = dvSS_(), t1 = Date.now(); ss.getSheetByName('Customer_Profile').getDataRange().getValues(); var t2 = Date.now();
     var tl = ss.getSheetByName('Turning_Log'), th = dvHead_(tl), n7 = dvTail_(tl, dvIdx_(th, ['เวลาบันทึก']), Date.now() - 7 * 86400e3, 6000).length, t3 = Date.now();
-    naVitDel_(); var V = naVit2_(), t4 = Date.now(); naStaffAll_(); var t5 = Date.now(); c.remove('naz4:' + b); naVitDel_(); var z = naZone_({}), t6 = Date.now(); naStat_(); var t7 = Date.now();
+    naVitDel_(); var V = naVit2_(), t4 = Date.now(); naStaffAll_(); var t5 = Date.now(); c.remove('naz6:' + b); naVitDel_(); var z = naZone_({}), t6 = Date.now(); naStat_(); var t7 = Date.now();
     console.log(b + ' open ' + (t1 - t0) + ' CP ' + (t2 - t1) + ' TL7d(' + n7 + ') ' + (t3 - t2) + ' vit2d(' + V.rows.length + ') ' + (t4 - t3) + ' staff ' + (t5 - t4) + ' | zone cold ' + (t6 - t5) + ' stat cold ' + (t7 - t6));
   });
 }
@@ -525,12 +525,12 @@ function naCPut_(k, o, ttl){ try{ var c = CacheService.getScriptCache(), str = J
   for (var i = 0; i < n; i++) parts[k + ':' + i] = str.substr(i * size, size); c.putAll(parts, ttl); c.put(k + ':n', String(n), ttl); }catch(e){} }
 /* บันทึก/แก้จากเว็บ: ทำเครื่องหมายว่าเก่า (ไม่ลบ) → คนถัดไปยังเปิดเร็ว แล้วหน้าเว็บดึงใหม่ให้เอง */
 function naVitDel_(){ var k = 'navs2:' + BRANCH, h = dvCGet_(k); if (h && h.rows){ h.at = 0; naCPut_(k, h, 21600); } }
-function naZoneStale_(){ try{ var c = CacheService.getScriptCache(), k = 'naz4:' + BRANCH, h = JSON.parse(c.get(k) || 'null'); if (h && h.b){ h.at = 0; c.put(k, JSON.stringify(h), 21600); } }catch(e){} }
-function naBase_(){ try{ var h = JSON.parse(CacheService.getScriptCache().get('naz4:' + BRANCH) || 'null'); return h && h.b; }catch(e){ return null; } }
+function naZoneStale_(){ try{ var c = CacheService.getScriptCache(), k = 'naz6:' + BRANCH, h = JSON.parse(c.get(k) || 'null'); if (h && h.b){ h.at = 0; c.put(k, JSON.stringify(h), 21600); } }catch(e){} }
+function naBase_(){ try{ var h = JSON.parse(CacheService.getScriptCache().get('naz6:' + BRANCH) || 'null'); return h && h.b; }catch(e){ return null; } }
 function naFlag_(name, f){ var b = naBase_(); if (!b) return 0; for (var i = 0; i < b.people.length; i++) if (b.people[i].n === name) return b.people[i][f] ? 1 : 0; return 0; }
 /* บันทึกพลิกตัวจากเว็บ: แก้แคชโซนตรงจุด แทนการล้างแคช (ล้างแล้วคนถัดไปต้องรอโหลดใหม่ทั้งก้อน) */
 function naTurnPatch_(zone, who, items){
-  try{ var c = CacheService.getScriptCache(), k = 'naz4:' + BRANCH, h = JSON.parse(c.get(k) || 'null'), b = h && h.b; if (!b) return; var at = naNowTxt_();
+  try{ var c = CacheService.getScriptCache(), k = 'naz6:' + BRANCH, h = JSON.parse(c.get(k) || 'null'), b = h && h.b; if (!b) return; var at = naNowTxt_();
     b.rounds[zone] = [at, who]; items.forEach(function(x){ b.people.forEach(function(p){ if (p.n === String(x.name).trim()) p.tl = [at, String(x.pose).split(' (')[0]]; }); });
     c.put(k, JSON.stringify({b: b, at: h.at}), 21600); }catch(e){}
 }
@@ -827,5 +827,5 @@ function naCareSet_(me, req){
   } finally { lock.releaseLock(); }
 }
 /* ออก/กลับศูนย์: แก้ธงไม่อยู่ศูนย์ในแคชโซนตรงจุด (ไม่ต้องโหลดใหม่ทั้งก้อน) */
-function naAwayPatch_(name, v){ try{ var c = CacheService.getScriptCache(), k = 'naz4:' + BRANCH, h = JSON.parse(c.get(k) || 'null'); if (!h || !h.b) return;
+function naAwayPatch_(name, v){ try{ var c = CacheService.getScriptCache(), k = 'naz6:' + BRANCH, h = JSON.parse(c.get(k) || 'null'); if (!h || !h.b) return;
   h.b.people.forEach(function(p){ if (p.n === name || dvSame_(p.n, name)) p.away = v; }); c.put(k, JSON.stringify(h), 21600); }catch(e){} }
