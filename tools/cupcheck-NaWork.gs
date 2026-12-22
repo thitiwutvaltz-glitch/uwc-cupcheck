@@ -221,7 +221,7 @@ function naSaveVs_(me, req){
   if ([f.sys, f.dia, f.pr, f.rr, f.o2, f.t, f.dtx, f.win, f.wout].every(function(x){ return x === ''; })) throw new Error('ยังไม่ได้กรอกค่า');
   var io = f.win !== '' || f.wout !== '' ? (NA_IO.indexOf(req.shiftIO) >= 0 ? req.shiftIO : NA_IO[0]) : '';
   var ph = req.photos || {}; Object.keys(ph).forEach(function(k){ if (NA_IMG.Vitals_Log.indexOf(k) < 0 || !naImgOk_('Vitals_Log', ph[k])) throw new Error('รูปไม่ถูกต้อง'); });
-  var note = naNote_(req.note), id = String(req.id || '').replace(/[^\w]/g, '').slice(0, 12) || srId_();
+  var note = naNote_(req.note), id = naSafeId_(String(req.id || '').replace(/[^\w]/g, '').slice(0, 12) || srId_());
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
   try{
     var sh = dvSS_().getSheetByName('Vitals_Log'), h = dvHead_(sh), row = h.map(function(){ return ''; });
@@ -244,7 +244,7 @@ function naSaveTurn_(me, req){
   var items = (req.items || []).slice(0, 20).filter(function(x){ return x && x.name && x.pose; });
   if (!items.length) throw new Error('ยังไม่ได้เลือกท่าให้ใคร');
   items.forEach(function(x){ if (NA_POSE.indexOf(x.pose) < 0) throw new Error('ท่าไม่ถูกต้อง'); if (!naImgOk_('Turning_Round', x.photo)) throw new Error('รูปไม่ถูกต้อง'); });
-  var note = naNote_(req.note), id = String(req.id || '').replace(/[^\w]/g, '').slice(0, 12) || srId_();
+  var note = naNote_(req.note), id = naSafeId_(String(req.id || '').replace(/[^\w]/g, '').slice(0, 12) || srId_());
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
   try{
     var sh = dvSS_().getSheetByName('Turning_Round'), h = dvHead_(sh), row = h.map(function(){ return ''; });
@@ -270,7 +270,8 @@ function naPick_(v, list, def){ v = String(v == null ? '' : v); if (list.indexOf
 function naList_(arr, list){ return (arr || []).map(String).filter(function(x){ return list.indexOf(x) >= 0; }); }
 function naNames_(arr, staff){ return (arr || []).map(function(x){ return String(x).trim().slice(0, 40); }).filter(function(x){ return x && !/[\u1000-\u109F,]/.test(x); }); }
 function naPhotos_(tab, ph){ ph = ph || {}; Object.keys(ph).forEach(function(k){ if ((NA_IMG[tab] || []).indexOf(k) < 0 || !naImgOk_(tab, ph[k])) throw new Error('รูปไม่ถูกต้อง'); }); return ph; }
-function naId_(req){ return String(req.id || '').replace(/[^\w]/g, '').slice(0, 12) || srId_(); }
+function naId_(req){ return naSafeId_(String(req.id || '').replace(/[^\w]/g, '').slice(0, 12) || srId_()); }
+function naSafeId_(id){ id = String(id); return /^[0-9]*e?[0-9]*$/i.test(id) ? 'w' + id.slice(1) : id; }   // รหัสหน้าตาเป็นตัวเลข (เช่น 5936841e) ชีทจะแปลงเป็นตัวเลข
 function naAppend_(tab, fill, id, clearKeys){
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
   try{
@@ -528,11 +529,12 @@ function naTurnHist_(req){
   var ss = dvSS_(), now = Date.now(), cut = now - 7 * 86400e3, ev = [], seen = {};
   var fmt = function(d){ return Utilities.formatDate(d, DVTZ, 'yyyy-MM-dd HH:mm'); }, short = function(v){ return String(v || '').split(' (')[0].trim(); };
   var tl = ss.getSheetByName('Turning_Log');
-  if (tl && tl.getLastRow() > 1){ var th = dvHead_(tl), I = th.indexOf('ID'), N = dvIdx_(th, ['ชื่อคนไข้']), T = dvIdx_(th, ['เวลาบันทึก']), P = dvIdx_(th, ['ท่า']), S = th.indexOf('ผิวหนัง'), F = th.indexOf('รูป'), B = dvIdx_(th, ['ผู้ทำ']);
-    naTail_(tl, [I, N, T, P, S, F, B], T, cut, 8000).forEach(function(r){ var d = dvDate_(r[T]); if (!d || d.getTime() < cut || d.getTime() > now + 3600e3) return;
+  if (tl && tl.getLastRow() > 1){ var th = dvHead_(tl), I = th.indexOf('ID'), N = dvIdx_(th, ['ชื่อคนไข้']), T = dvIdx_(th, ['เวลาบันทึก']), P = dvIdx_(th, ['ท่า']), S = th.indexOf('ผิวหนัง'), F = th.indexOf('รูป'), B = dvIdx_(th, ['ผู้ทำ']), M = th.indexOf('หมายเหตุ');
+    naTail_(tl, [I, N, T, P, S, F, B, M], T, cut, 12000).forEach(function(r){ var d = dvDate_(r[T]); if (!d || d.getTime() < cut || d.getTime() > now + 3600e3) return;
       var n = String(r[N] || '').trim(); if (!n) return; var at = fmt(d), id = String(I >= 0 ? r[I] || '' : ''), m = id.match(/^(.+)-\d+$/);
-      if (m) seen[m[1] + '|' + n] = 1; seen[n + '|' + at] = 1;
-      ev.push([at, n, short(r[P]), S >= 0 ? String(r[S] || '') : '', F >= 0 ? String(r[F] || '') : '', String(r[B] || ''), m ? 'z' : 'p']); }); }
+      var fz = m || /ทั้งโซน/.test(String(r[M] || '')) || /^Turning_Round_Images\//.test(String(F >= 0 ? r[F] || '' : ''));
+      if (m) seen[m[1] + '|' + n] = 1; if (seen[n + '|' + at]) return; seen[n + '|' + at] = 1;   // แถวซ้ำ (เช่นรหัสรอบที่ชีทแปลงเป็นตัวเลข) นับครั้งเดียว
+      ev.push([at, n, short(r[P]), S >= 0 ? String(r[S] || '') : '', F >= 0 ? String(r[F] || '') : '', String(r[B] || ''), fz ? 'z' : 'p']); }); }
   var tr = ss.getSheetByName('Turning_Round');
   if (tr && tr.getLastRow() > 1){ var rh = dvHead_(tr), rI = rh.indexOf('ID'), rT = dvIdx_(rh, ['เวลาบันทึก']), rB = dvIdx_(rh, ['ผู้ทำ']), K = [], cols = [rI, rT, rB];
     for (var k = 1; k <= 20; k++){ var a = rh.indexOf('ผู้ป่วย' + k); if (a < 0) break; K.push([a, rh.indexOf('ท่า' + k), rh.indexOf('รูป' + k)]); cols.push(a, rh.indexOf('ท่า' + k), rh.indexOf('รูป' + k)); }
@@ -540,7 +542,7 @@ function naTurnHist_(req){
       K.forEach(function(x){ var n = String(r[x[0]] || '').trim(); if (!n || seen[id + '|' + n] || seen[n + '|' + at]) return;
         ev.push([at, n, short(x[1] >= 0 ? r[x[1]] : ''), '', x[2] >= 0 ? String(r[x[2]] || '') : '', String(r[rB] || ''), 'z']); }); }); }
   ev.sort(function(a, b){ return a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0; });
-  var at = fmt(new Date());
+  var at = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm');
   try{ c.put(ck, JSON.stringify({t: Date.now(), at: at, ev: ev}), 21600); }catch(e){}
   return {ok:true, ev:ev, at:at};
 }
