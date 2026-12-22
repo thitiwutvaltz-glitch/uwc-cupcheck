@@ -568,7 +568,7 @@ function renderHomeList(){ const q = Q.trim().toLowerCase(); const el = $('hl');
 const PT_LS = 'uwc_physio_boot_pt';
 function ptLocal(key){ try{ const m = JSON.parse(lsGet(PT_LS)||'{}'); return m[key] ? Object.assign(m[key], {at:0}) : null; }catch(e){ return null; } }
 function ptSave(key, p){ try{ const m = JSON.parse(lsGet(PT_LS)||'{}'); m[key] = Object.assign({}, p, {saved: Date.now()}); const ks = Object.keys(m).sort((a,b)=>m[b].saved-m[a].saved); ks.slice(30).forEach(k=>delete m[k]); lsSet(PT_LS, JSON.stringify(m)); }catch(e){} }
-function ptDrop(key){ try{ const m = JSON.parse(lsGet(PT_LS)||'{}'); delete m[key]; lsSet(PT_LS, JSON.stringify(m)); }catch(e){} }
+function ptDrop(key){ if (PT_PRE && PT_PRE.key === key) PT_PRE = null; try{ const m = JSON.parse(lsGet(PT_LS)||'{}'); delete m[key]; lsSet(PT_LS, JSON.stringify(m)); }catch(e){} }
 let PT_SHOWN = '';
 /* 22/12/2569: เปิดมาโหลดแค่ 7 วัน (เร็ว) เลือก 30/60 วันได้ ระบบอ่านเฉพาะช่วงที่เลือก · กลับหน้าแรกหรือเปลี่ยนคน = กลับเป็น 7 วัน
    ชุดเก่าที่ไม่มี days = 90 วัน · ถ้าชุดที่มีอยู่ยาวกว่าที่เลือก ตัดให้เหลือช่วงที่เลือกในเครื่อง ไม่ต้องโหลดใหม่ */
@@ -579,6 +579,17 @@ function ptCut(p, days){ if (!p || ptSpan(p) <= days) return p;
   const from = addDays(new Date(Date.now() + 7*3600e3).toISOString().slice(0,10), -days);
   return Object.assign({}, p, {logs: p.logs.filter(l => l.date >= from), groups: p.groups.filter(g => g.date >= from)}); }
 function ptRange(n){ if (n === PT_DAYS) return; PT_DAYS = n; const y = window.scrollY; openPatient(PT_SHOWN); window.scrollTo(0, y); }
+/* เปิดชื่อค้างไว้เกิน 1.2 วิ = เตรียม 60 วันไว้เบื้องหลัง กด 30/60 วันแล้วขึ้นเลย (22/12/69 กดสดยังเจอ 8-12 วิเป็นบางครั้ง)
+   บันทึก/แก้ไขแล้ว ptDrop ทิ้งชุดที่กำลังเตรียม กันข้อมูลก่อนแก้กลับมาทับ */
+let PT_PRE = null;
+const ptPreOn = key => PT_PRE && PT_PRE.key === key && Date.now() - PT_PRE.t < 60000 ? PT_PRE : null;
+function ptPre(key){
+  const c = PCACHE[key], max = Math.max(...PT_RANGES);
+  if (PT_SHOWN !== key || PT_DAYS !== PT_DEF || !$('ptv') || ptPreOn(key) || (c && ptSpan(c) >= max && Date.now()-c.at < 60000)) return;
+  const me = PT_PRE = {key, t: Date.now()};
+  me.p = apiRace('patient', {key, days: max}, 4000).then(p => { p.at = Date.now(); if (PT_PRE === me) PCACHE[key] = p; return p; });
+  me.p.catch(() => { if (PT_PRE === me) PT_PRE = null; });
+}
 async function openPatient(key, force){
   TAB = 'home'; nav();
   if (PT_SHOWN !== key) PT_DAYS = PT_DEF;
@@ -588,12 +599,15 @@ async function openPatient(key, force){
   const fresh = c && !force && ptSpan(c) >= days && Date.now()-c.at < 60000;
   paintPatient(key, c || null, '', !fresh);
   window.scrollTo(0,0);
+  if (days === PT_DEF) setTimeout(ptPre, 1200, key);
   if (fresh) return;
+  const t0 = Date.now(), pre = days > PT_DEF && !force ? ptPreOn(key) : null, ask = () => apiRace('patient', {key, days}, 4000);
   /* ขอข้อมูลสดทันที พร้อมกับสำเนาที่เก็บไว้ (เดิมรอสำเนาก่อนค่อยขอ) อันไหนมาก่อนขึ้นก่อน */
   let p = null, err = '', done = false;
   if (!c && !force && WARM_P && WARM_BR === BRANCH) WARM_P.then(() => { if (!done && !c && here() && PCACHE[key]){ c = PCACHE[key]; paintPatient(key, c, '', true); } });
   if (!c && !force && C.PROXY) apiC('patient', {key}).then(k => { if (k.cached && !done && here() && !PCACHE[key]){ k.at = 0; c = k; paintPatient(key, k, '', true); } }).catch(()=>{});
-  try{ p = await apiRace('patient', {key, days}, days > PT_DEF ? 5000 : 4000); p.at = Date.now(); if (my === PT_REQ || !(PCACHE[key] && PCACHE[key].at)){ PCACHE[key] = p; ptSave(key, p); } }catch(e){ err = errHtml(e); }
+  try{ p = await (pre ? pre.p.catch(ask) : ask()); p.at = Date.now(); const k = PCACHE[key];
+    if (my === PT_REQ || !(k && k.at)){ if (!(k && k.at >= t0 && ptSpan(k) > ptSpan(p))) PCACHE[key] = p; ptSave(key, p); } }catch(e){ err = errHtml(e); }
   done = true;
   if (!here()) return;   // they moved on
   paintPatient(key, p || c || null, err, false);
