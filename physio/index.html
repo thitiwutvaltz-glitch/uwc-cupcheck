@@ -591,11 +591,9 @@ async function openPatient(key, force){
   paintPatient(key, c || null, '', !fresh);
   window.scrollTo(0,0);
   if (fresh) return;
-  if (!c && !force && WARM_P && WARM_BR === BRANCH){ await Promise.race([WARM_P, new Promise(r=>setTimeout(r, 3000))]);
-    if (PT_SHOWN !== key || !$('ptv')) return;
-    if (PCACHE[key]){ c = PCACHE[key]; paintPatient(key, c, '', true); } }
   /* ขอข้อมูลสดทันที พร้อมกับสำเนาที่เก็บไว้ (เดิมรอสำเนาก่อนค่อยขอ) อันไหนมาก่อนขึ้นก่อน */
   let p = null, err = '', done = false;
+  if (!c && !force && WARM_P && WARM_BR === BRANCH) WARM_P.then(() => { if (!done && !c && here() && PCACHE[key]){ c = PCACHE[key]; paintPatient(key, c, '', true); } });
   if (!c && !force && C.PROXY) apiC('patient', {key}).then(k => { if (k.cached && !done && here() && !PCACHE[key]){ k.at = 0; c = k; paintPatient(key, k, '', true); } }).catch(()=>{});
   try{ p = await apiRace('patient', {key, days}, 4000); p.at = Date.now(); if (my === PT_REQ || !(PCACHE[key] && PCACHE[key].at)){ PCACHE[key] = p; ptSave(key, p); } }catch(e){ err = errHtml(e); }
   done = true;
