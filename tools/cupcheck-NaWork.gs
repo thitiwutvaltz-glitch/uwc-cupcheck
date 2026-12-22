@@ -160,12 +160,12 @@ function naZone_(req){
     // พลิกตัว: รายคนจาก Turning_Log 7 วัน (≥3 ครั้ง = ต้องพลิก เหมือนสูตรแอป) + ล่าสุด
     var cut7 = now.getTime() - 7 * 86400e3, tl = ss.getSheetByName('Turning_Log'), rounds = {};
     if (tl && tl.getLastRow() > 1){ var th = dvHead_(tl), tN = dvIdx_(th, ['ชื่อคนไข้']), tT = dvIdx_(th, ['เวลาบันทึก']), tP = dvIdx_(th, ['ท่า']), cnt = {};
-      dvTail_(tl, tT, cut7, 6000).forEach(function(r){ var d = dvDate_(r[tT]); if (!d || d.getTime() < cut7) return; var p = find(String(r[tN] || '').trim()); if (!p) return; var at = Utilities.formatDate(d, DVTZ, 'yyyy-MM-dd HH:mm');
+      naTail_(tl, [tN, tT, tP], tT, cut7, 6000).forEach(function(r){ var d = dvDate_(r[tT]); if (!d || d.getTime() < cut7) return; var p = find(String(r[tN] || '').trim()); if (!p) return; var at = Utilities.formatDate(d, DVTZ, 'yyyy-MM-dd HH:mm');
         cnt[p.n] = (cnt[p.n] || 0) + 1; if (!p.tl || at > p.tl[0]) p.tl = [at, String(r[tP] || '').split(' (')[0]]; });
       people.forEach(function(p){ if ((cnt[p.n] || 0) >= 3) p.tf = 1; }); }
     var tr = ss.getSheetByName('Turning_Round');
     if (tr && tr.getLastRow() > 1){ var rh = dvHead_(tr), rT = dvIdx_(rh, ['เวลาบันทึก']), rZ = rh.indexOf('Zone'), rB = dvIdx_(rh, ['ผู้ทำ']), cut1 = now.getTime() - 86400e3;
-      dvTail_(tr, rT, cut1, 400).forEach(function(r){ var d = dvDate_(r[rT]); if (!d || d.getTime() < cut1) return; var z = String(r[rZ] || '').trim(), at = Utilities.formatDate(d, DVTZ, 'yyyy-MM-dd HH:mm');
+      naTail_(tr, [rT, rZ, rB], rT, cut1, 400).forEach(function(r){ var d = dvDate_(r[rT]); if (!d || d.getTime() < cut1) return; var z = String(r[rZ] || '').trim(), at = Utilities.formatDate(d, DVTZ, 'yyyy-MM-dd HH:mm');
         if (!rounds[z] || at > rounds[z][0]) rounds[z] = [at, String(r[rB] || '')]; }); }
 
     base = {people: people, rounds: rounds, staff: naStaffAll_()};
@@ -345,13 +345,15 @@ function naStat_(){
   var ss = dvSS_(), now = new Date(), today = Utilities.formatDate(now, TZ, 'yyyy-MM-dd'), H = Number(Utilities.formatDate(now, TZ, 'H'));
   var sStartMs = (function(){ var d = new Date(now.getTime()); var st = H >= 7 && H < 19 ? 7 : 19; var base = Utilities.formatDate(H < 7 ? new Date(now.getTime() - 86400e3) : now, TZ, 'yyyy-MM-dd'); return new Date(base + 'T' + (st < 10 ? '0' : '') + st + ':00:00+07:00').getTime(); })();
   var dayMs = new Date(today + 'T00:00:00+07:00').getTime(), out = {ok:true, meal:{}, med:{}, hyg:{}, shift:{}, hand:{}};
-  var rd = function(tab, tcol, cut, fn){ var sh = ss.getSheetByName(tab); if (!sh || sh.getLastRow() < 2) return; var h = dvHead_(sh), ti = h.indexOf(tcol);
-    dvTail_(sh, ti, cut, 1500).forEach(function(r){ var d = dvDate_(r[ti]); if (!d || d.getTime() < cut) return; fn(r, h, Utilities.formatDate(d, DVTZ, 'HH:mm')); }); };
-  rd('Meal_Log', 'เวลาบันทึก', dayMs, function(r, h, t){ var n = String(r[h.indexOf('ชื่อคนไข้')] || '').trim(); (out.meal[n] = out.meal[n] || []).push([String(r[h.indexOf('มื้อ')] || ''), t, r[h.indexOf('รูปหลังทาน')] ? 1 : 0]); });
-  rd('Med_Log', 'เวลาบันทึก', dayMs, function(r, h, t){ var n = String(r[h.indexOf('ชื่อคนไข้')] || '').trim(); (out.med[n] = out.med[n] || []).push([String(r[h.indexOf('มื้อ')] || ''), t]); });
-  rd('Hygiene_Checklist', 'เวลาบันทึก', dayMs, function(r, h, t){ var n = String(r[h.indexOf('ชื่อคนไข้')] || '').trim(), got = NA_HYG.filter(function(k){ var i = h.indexOf(k); return i >= 0 && /true/i.test(String(r[i])); }); out.hyg[n] = dcUniq_((out.hyg[n] || []).concat(got)); });
-  rd('Shift_Checkin', 'เวลาบันทึก', sStartMs, function(r, h, t){ out.shift[String(r[h.indexOf('Zone')] || '').trim()] = [t, String(r[h.indexOf('ผู้รับเวร')] || '')]; });
-  rd('Handover_Round', 'เวลาบันทึก', sStartMs - 3 * 3600e3, function(r, h, t){ var z = String(r[h.indexOf('Zone')] || '').trim(), g = String(r[h.indexOf('ห้อง')] || '').trim(); (out.hand[z] = out.hand[z] || []).push([t, g, String(r[h.indexOf('ผู้ส่งเวร')] || '')]); });
+  var rd = function(tab, tcol, cut, fn, cols){ var sh = ss.getSheetByName(tab); if (!sh || sh.getLastRow() < 2) return; var h = dvHead_(sh), ti = h.indexOf(tcol);
+    var ci = [ti].concat((cols || []).map(function(c){ return h.indexOf(c); })), got = naTail_(sh, ci, ti, cut, 1500);
+    if (tab === 'Shift_Checkin') got = naHead_(sh, ci, 150).concat(got);   // แอปใส่แถวใหม่ไว้บนสุด (แถว 2) ส่วนเว็บต่อท้าย → อ่านทั้งหัวและท้าย
+    got.forEach(function(r){ var d = dvDate_(r[ti]); if (!d || d.getTime() < cut) return; fn(r, h, Utilities.formatDate(d, DVTZ, 'HH:mm')); }); };
+  rd('Meal_Log', 'เวลาบันทึก', dayMs, function(r, h, t){ var n = String(r[h.indexOf('ชื่อคนไข้')] || '').trim(); (out.meal[n] = out.meal[n] || []).push([String(r[h.indexOf('มื้อ')] || ''), t, r[h.indexOf('รูปหลังทาน')] ? 1 : 0]); }, ['ชื่อคนไข้', 'มื้อ', 'รูปหลังทาน']);
+  rd('Med_Log', 'เวลาบันทึก', dayMs, function(r, h, t){ var n = String(r[h.indexOf('ชื่อคนไข้')] || '').trim(); (out.med[n] = out.med[n] || []).push([String(r[h.indexOf('มื้อ')] || ''), t]); }, ['ชื่อคนไข้', 'มื้อ']);
+  rd('Hygiene_Checklist', 'เวลาบันทึก', dayMs, function(r, h, t){ var n = String(r[h.indexOf('ชื่อคนไข้')] || '').trim(), got = NA_HYG.filter(function(k){ var i = h.indexOf(k); return i >= 0 && /true/i.test(String(r[i])); }); out.hyg[n] = dcUniq_((out.hyg[n] || []).concat(got)); }, ['ชื่อคนไข้'].concat(NA_HYG));
+  rd('Shift_Checkin', 'เวลาบันทึก', sStartMs, function(r, h, t){ out.shift[String(r[h.indexOf('Zone')] || '').trim()] = [t, String(r[h.indexOf('ผู้รับเวร')] || '')]; }, ['Zone', 'ผู้รับเวร']);
+  rd('Handover_Round', 'เวลาบันทึก', sStartMs - 3 * 3600e3, function(r, h, t){ var z = String(r[h.indexOf('Zone')] || '').trim(), g = String(r[h.indexOf('ห้อง')] || '').trim(); (out.hand[z] = out.hand[z] || []).push([t, g, String(r[h.indexOf('ผู้ส่งเวร')] || '')]); }, ['Zone', 'ห้อง', 'ผู้ส่งเวร']);
   try{ c.put(ck, JSON.stringify(out), 60); }catch(e){}
   return out;
 }
@@ -476,7 +478,7 @@ function naVit2_(){
   var vh = dvHead_(vs), V = {t:dvIdx_(vh, ['เวลาวัด']), n:dvIdx_(vh, ['ชื่อคนไข้']), sys:dvIdx_(vh, ['ความดันบน']), dia:dvIdx_(vh, ['ความดันล่าง']), pr:dvIdx_(vh, ['ชีพจร']), rr:dvIdx_(vh, ['หายใจ']),
     o2:dvIdx_(vh, ['ออกซิเจน']), tp:dvIdx_(vh, ['อุณหภูมิ']), dtx:dvIdx_(vh, ['น้ำตาล DTX', 'DTX']), win:dvIdx_(vh, ['น้ำเข้า (ml)', 'น้ำเข้า']), wout:dvIdx_(vh, ['น้ำออก (ml)', 'น้ำออก'])};
   var from = dvAddDay_(today_(), -1), cut = new Date(from + 'T00:00:00+07:00').getTime(), rows = [];
-  dvTail_(vs, V.t, cut, 4000).forEach(function(r){ var d = dvDate_(r[V.t]); if (!d || d.getTime() < cut) return; var nm = String(r[V.n] || '').trim(); if (!nm) return;
+  naTail_(vs, Object.keys(V).map(function(k){ return V[k]; }), V.t, cut, 4000).forEach(function(r){ var d = dvDate_(r[V.t]); if (!d || d.getTime() < cut) return; var nm = String(r[V.n] || '').trim(); if (!nm) return;
     var g = function(key){ return V[key] >= 0 ? dvNum_(r[V[key]]) : null; }, o2 = g('o2'), t = g('tp');
     rows.push([Utilities.formatDate(d, DVTZ, 'yyyy-MM-dd HH:mm'), nm, g('sys'), g('dia'), g('pr'), g('rr'), o2 != null && o2 > 100 ? null : o2, t != null && (t < 30 || t > 43) ? null : t, g('dtx'), g('win'), g('wout')]); });
   var out = {rows:rows}; dvCPut_(k, out); return out;
@@ -490,3 +492,19 @@ function naTurnPatch_(zone, who, items){
     b.rounds[zone] = [at, who]; items.forEach(function(x){ b.people.forEach(function(p){ if (p.n === String(x.name).trim()) p.tl = [at, String(x.pose).split(' (')[0]]; }); });
     c.put(k, JSON.stringify(b), 600); }catch(e){}
 }
+
+/* อ่านท้ายตารางเฉพาะช่วงคอลัมน์ที่ใช้ (เร็วกว่าอ่านทุกคอลัมน์) · แถวที่ได้ใช้ index คอลัมน์เดิม · หยุดเมื่อก้อนไม่มีแถวใหม่กว่า cut */
+function naTail_(sh, cols, dateCol, cutMs, maxRows){
+  cols = cols.filter(function(c){ return c >= 0; }); if (dateCol < 0 || !cols.length) return [];
+  var lo = Math.min.apply(null, cols), hi = Math.max.apply(null, cols), pad = new Array(lo), last = sh.getLastRow(), rows = [], end = last, step = 1500;
+  while (end >= 2 && rows.length < (maxRows || 20000)){
+    var start = Math.max(2, end - step + 1), v = sh.getRange(start, lo + 1, end - start + 1, hi - lo + 1).getValues(), hit = false;
+    for (var i = 0; i < v.length; i++){ v[i] = pad.concat(v[i]); v[i]._row = start + i; var d = dvDate_(v[i][dateCol]); if (d && d.getTime() >= cutMs) hit = true; }
+    rows = v.concat(rows); if (!hit) break; end = start - 1;
+  }
+  return rows;
+}
+
+function naHead_(sh, cols, n){ cols = cols.filter(function(c){ return c >= 0; }); var last = sh.getLastRow(); if (last < 2 || !cols.length) return [];
+  var lo = Math.min.apply(null, cols), hi = Math.max.apply(null, cols), pad = new Array(lo), k = Math.min(n, last - 1);
+  return sh.getRange(2, lo + 1, k, hi - lo + 1).getValues().map(function(r, i){ r = pad.concat(r); r._row = 2 + i; return r; }); }
