@@ -1062,6 +1062,7 @@ SCREENS.more = function(){
       ${price() ? b('💰', 'ค่าใช้จ่ายคนไข้', 'ค่าติดตามไป รพ. ของที่ซื้อให้ สำรองจ่าย', 'openChg()') : ''}
       ${b('🔧', 'แจ้งซ่อม', 'แจ้งและปิดงานซ่อม', 'openRep()')}
       ${b('❄️', 'ล้างแอร์ / ซักผ้าม่าน', 'บันทึกรอบล้างแอร์และซักผ้าม่าน', 'openAir()')}
+      ${b('👤', 'ของที่เบิกรายคน', 'คนไข้คนนี้เบิกอะไรไปบ้าง ใน 30 วันหรือในรอบบิล', 'openPu()')}
       ${b('📊', 'สรุปการใช้ของรายเดือน', price() ? 'จำนวนและมูลค่า รายของ รายคน รายคนไข้' : 'จำนวนที่เบิก รายของ รายคนไข้', 'openReport()')}
       ${b('📉', 'ส่งไม่ครบ', 'ของที่ส่วนกลางจ่ายแต่สาขาได้รับไม่ครบ', 'openShort()')}
       ${b('🧮', 'ประวัตินับสต็อก / ปรับยอด', 'นับได้เท่าไร ต่างจากระบบเท่าไร · พบเพิ่ม เสีย หาย โอน/คืน', 'openHist()')}
@@ -1353,6 +1354,87 @@ function drawReport(d){
     ${(d.patients||[]).length?`<div class="card"><h2>รายคนไข้ <small style="margin-left:auto;font-weight:400" class="meta">${d.patients.length} คน · แตะเพื่อดูรายการ</small></h2><div class="list">${d.patients.map((p,i)=>`<div class="row" onclick="const e=$('rpp${i}');e.style.display=e.style.display==='none'?'block':'none'"><div style="flex:1;min-width:0"><div class="nm">${esc(p.name)}</div><div class="mt">${p.items.length} รายการ · เบิก ${p.lines} บรรทัด</div></div>${price()?`<span class="money">${baht(p.value)}</span>`:''}</div>
       <div id="rpp${i}" style="display:none;padding:0 14px 10px"><table class="t"><tr><th>ของ</th><th>จำนวน</th>${price()?'<th>มูลค่า</th>':''}</tr>${p.items.map(x=>`<tr><td>${esc(x.name)}</td><td>${fmtN(x.qty)} ${esc(x.unit)}</td>${price()?`<td>${baht(x.value)}</td>`:''}</tr>`).join('')}</table></div>`).join('')}</div></div>`:''}
     ${d.people?`<div class="card"><h2>รายคน / หน่วยงาน</h2><table class="t"><tr><th>เบิกให้</th><th>ครั้ง</th><th>มูลค่า</th></tr>${d.people.map(p=>`<tr><td>${esc(p.who||'-')}<div class="meta">${esc(p.to)}</div></td><td>${p.n}</td><td>${baht(p.value)}</td></tr>`).join('')}</table></div>`:''}
+  </main>`;
+}
+
+/* ----- ของที่เบิกรายคน (22/12/2569 Note: ค้นชื่อคนไข้ ดู 30 วัน / รอบบิลของคนนั้น / เลือกวันเอง) -----
+   โหลดครั้งเดียว 100 วัน แล้วกรองในเครื่อง · เลือกวันเก่ากว่านั้นจึงถามระบบใหม่ · ใบขอของญาติแยกกล่อง ไม่รวมในยอดเบิก */
+let PU = {d:null, st:'', r:'30', q:'', who:'', f:'', t:'', list:[]};
+const PU_R = [['30','30 วันล่าสุด'], ['bill','รอบบิลนี้'], ['prev','รอบบิลก่อน'], ['own','เลือกวันเอง']];
+const puAdd = (ymd, n) => new Date(Date.parse(ymd + 'T00:00:00Z') + n*864e5).toISOString().slice(0,10);
+function puYmd(y, m, d){ if (m < 1){ m += 12; y--; } if (m > 12){ m -= 12; y++; } const L = new Date(Date.UTC(y, m, 0)).getUTCDate(); return y + '-' + String(m).padStart(2,'0') + '-' + String(Math.min(d, L)).padStart(2,'0'); }
+/* ช่วงวันของคนนี้ {s, e, day} · null = เลือกรอบบิลแต่ยังไม่มีวันรอบบิล */
+function puRange(cut){
+  const t = todayBkk();
+  if (PU.r === '30') return {s: puAdd(t, -29), e: t};
+  if (PU.r === 'own') return {s: PU.f, e: PU.t};
+  if (!cut) return null;
+  let y = +t.slice(0,4), m = +t.slice(5,7); if (t < puYmd(y, m, cut)) m--;
+  if (PU.r === 'prev') m--;
+  if (m < 1){ m += 12; y--; }
+  return {s: puYmd(y, m, cut), e: puAdd(puYmd(y, m + 1, cut), -1), day: cut};
+}
+const puKey = n => uwcNm(n);
+function openPu(){
+  F = null; TAB = 'more'; SUB = 'pu';
+  if (PU.st !== STORE) PU = {d:null, st:STORE, r: PU.r === 'own' ? '30' : PU.r, q:'', who:'', f:'', t:'', list:[]};
+  puLoad('');
+}
+function puLoad(from){
+  const st = STORE; if (!PU.d || from) loading('กำลังโหลดของที่เบิก…');
+  const alive = () => SUB === 'pu' && !F && STORE === st, got = d => { PU.d = d; if (PU.r === 'own' && PU.f && PU.f < d.from && !from) return puLoad(PU.f); PU.who ? drawPuOne() : drawPu(); }, bad = failBox('ของที่เบิกรายคน', `puLoad('${from}')`);
+  if (from) return api('personUse', {store: st, from}).then(d => { if (alive()) got(d); }).catch(e => { if (alive()) bad(e); });
+  swr('pu_' + st, () => api('personUse', {store: st}), got, alive, bad);
+}
+/* ชื่อทั้งหมด: ทะเบียนกลาง + คนที่มีใบเบิก/ใบขอแต่ไม่อยู่ในรายชื่อแล้ว */
+function puPeople(){
+  const m = {}, add = (n, z, on) => { const k = puKey(n); if (!k) return; const x = m[k] = m[k] || {k, name:n, zone:z||'', on:false, wd:[], slips:[], cut:0}; if (on){ x.on = true; x.name = n; x.zone = z||''; } if (!x.cut) x.cut = PU.d.cuts[n] || 0; return x; };
+  ((BOOT && BOOT.patients && BOOT.patients[STORE]) || []).forEach(p => add(p.name, [p.zone, p.room].filter(Boolean).join(' · '), true));
+  PU.d.wd.forEach(w => { const x = add(w.who); if (x) x.wd.push(w); });
+  PU.d.slips.forEach(s => { const x = add(s.who); if (x) x.slips.push(s); });
+  return Object.values(m).map(x => { const g = puRange(x.cut), inR = y => g && y.at.slice(0,10) >= g.s && y.at.slice(0,10) <= g.e;
+    return Object.assign(x, {g, wdR: x.wd.filter(inR), slR: x.slips.filter(inR)}); });
+}
+function puSum(L){ const m = {}; L.forEach(w => w.lines.forEach(l => { const x = m[l.id] = m[l.id] || {name:l.name, unit:l.unit, qty:0, sub:0, subUnit:l.subUnit||'', value:0}; x.qty += l.qty||0; x.sub += l.sub||0; if (l.subUnit) x.subUnit = l.subUnit; x.value += l.value||0; })); return Object.values(m).sort((a,b) => b.qty - a.qty); }
+const puQty = x => [x.qty || !x.sub ? fmtN(x.qty) + ' ' + esc(x.unit) : '', x.sub ? fmtN(x.sub) + ' ' + esc(x.subUnit) : ''].filter(Boolean).join(' + ');
+function puSeg(){
+  return `<div class="grid2" style="gap:8px">${PU_R.map(r => `<button class="btn sm ${PU.r===r[0]?'':'ghost'}" style="width:100%" aria-pressed="${PU.r===r[0]}" onclick="puSet('${r[0]}')">${r[1]}</button>`).join('')}</div>
+    ${PU.r==='own' ? `<div class="grid2"><div><label class="f" for="puf">ตั้งแต่</label><input type="date" id="puf" value="${PU.f}" max="${todayBkk()}" min="${puAdd(todayBkk(), -399)}" onchange="puDate()"></div><div><label class="f" for="put">ถึง</label><input type="date" id="put" value="${PU.t}" max="${todayBkk()}" min="${puAdd(todayBkk(), -399)}" onchange="puDate()"></div></div>` : ''}`;
+}
+function puDraw(){ PU.who ? drawPuOne() : drawPu(); }
+function puSet(r){ PU.r = r; if (r === 'own' && !PU.f){ PU.t = todayBkk(); PU.f = puAdd(PU.t, -29); } puDraw(); }
+function puDate(){
+  const f = $('puf').value, t = $('put').value; if (!f || !t) return;
+  if (f > t) return toast('วันเริ่มต้องไม่เกินวันสุดท้าย');
+  PU.f = f; PU.t = t; if (f < PU.d.from) return puLoad(f); puDraw();
+}
+function drawPu(){
+  $('app').innerHTML = head('ของที่เบิกรายคน', 'เบิกจากคลังให้คนไข้แต่ละคน', "go('more')") + `<main>${brBar()}
+    <input class="search" id="puq" placeholder="🔍 ค้นหาชื่อคนไข้" value="${esc(PU.q)}" oninput="PU.q=this.value;clearTimeout(window._puT);window._puT=setTimeout(drawPuList,200)" autocomplete="off">
+    ${puSeg()}<div id="pulist"></div></main>`;
+  drawPuList();
+}
+function drawPuList(){
+  const el = $('pulist'); if (!el) return;
+  const nm = s => uwcNm(s).replace(/^(คุณ|นางสาว|นาย|นาง)/, ''), q = nm(PU.q), bill = PU.r === 'bill' || PU.r === 'prev';
+  const L = puPeople().filter(x => q ? nm(x.name).includes(q) : (x.on || x.wdR.length || x.slR.length));
+  L.sort((a,b) => (b.wdR.length ? 1 : 0) - (a.wdR.length ? 1 : 0) || (a.wdR.length ? (a.wdR[0].at < b.wdR[0].at ? 1 : -1) : a.name.localeCompare(b.name, 'th')));
+  PU.list = L; const n = L.filter(x => x.wdR.length).length;
+  el.innerHTML = L.length ? `<div class="meta" style="margin:0 2px 6px">มีเบิก ${n} คน จาก ${L.length} คน · แตะชื่อเพื่อดูรายการ</div><div class="list">${L.map((x,i) => `<div class="row" onclick="puOpen(${i})"><div style="min-width:0"><div class="nm">${esc(x.name)}</div><div class="mt">${
+    !x.g ? 'ยังไม่มีวันรอบบิล · แตะเพื่อเลือกวันเอง' : (bill ? `รอบ ${thDate(x.g.s)} – ${thDate(x.g.e)} · ` : '') + (x.wdR.length ? `เบิกล่าสุด ${thDate(x.wdR[0].at)} · ${puSum(x.wdR).length} อย่าง` : 'ไม่มีเบิกในช่วงนี้')}${x.slR.length ? ` · ใบขอ ${x.slR.length}` : ''}</div></div><span style="color:var(--muted)">›</span></div>`).join('')}</div>` : '<div class="card meta">ไม่พบชื่อนี้</div>';
+}
+function puOpen(i){ PU.who = PU.list[i].k; PU.y = window.scrollY; drawPuOne(); window.scrollTo(0,0); }
+function puBack(){ PU.who = ''; drawPu(); window.scrollTo(0, PU.y||0); }
+function drawPuOne(){
+  const x = puPeople().find(p => p.k === PU.who); if (!x) return puBack();
+  const S = puSum(x.wdR), tv = S.reduce((s,i) => s + i.value, 0);
+  $('app').innerHTML = head(esc(x.name), esc([BR_TH[STORE]||STORE, x.zone].filter(Boolean).join(' · ')), 'puBack()') + `<main>${puSeg()}
+    ${!x.g ? '<div class="note">คนนี้ยังไม่มีวันรอบบิลในระบบ กด "เลือกวันเอง" แล้วใส่วันแทนได้</div>' : `
+    <div class="card" style="padding:10px 14px"><b>${thDate(x.g.s)} – ${thDate(x.g.e)}</b>${x.g.day ? `<div class="meta">รอบบิลของคนนี้เริ่มทุกวันที่ ${x.g.day}</div>` : ''}</div>
+    <div class="card"><h2>เบิกจากคลัง <small class="meta" style="margin-left:auto;font-weight:400">${S.length} อย่าง</small></h2>
+    ${S.length ? `<table class="t"><tr><th>ของ</th><th>จำนวน</th>${price()?'<th>มูลค่า</th>':''}</tr>${S.map(i => `<tr><td>${esc(i.name)}</td><td>${puQty(i)}</td>${price()?`<td>${baht(i.value)}</td>`:''}</tr>`).join('')}${price()?`<tr><td><b>รวม</b></td><td></td><td><b>${baht(Math.round(tv*100)/100)}</b></td></tr>`:''}</table>` : '<div class="meta">ไม่มีใบเบิกในช่วงนี้</div>'}</div>
+    ${x.wdR.length ? `<div class="card"><h2>เบิกวันไหนบ้าง</h2>${x.wdR.map(w => `<div class="it"><div class="hd"><b>${thStamp(w.at)}</b>${w.picker?`<span class="meta">หยิบ ${esc(w.picker)}</span>`:''}</div><div class="tx" style="color:var(--ink)">${w.lines.map(l => esc(l.name) + ' ' + puQty({qty:l.qty, unit:l.unit, sub:l.sub||0, subUnit:l.subUnit||''})).join(' · ')}</div>${w.note?`<div class="meta">${esc(w.note)}</div>`:''}</div>`).join('')}</div>` : ''}
+    ${x.slR.length ? `<div class="card"><h2>ใบขอจากแอปสาขา</h2><div class="meta" style="margin:-4px 0 6px">ของที่ขอให้ญาติส่ง ไม่รวมในยอดข้างบน</div>${x.slR.map(s => { const p = parseSlip(s.text); return `<div class="it"><div class="hd"><b>${thStamp(s.at)}</b><span class="chip ${stCls(s.status)}">${esc(s.status)}</span></div><div class="tx" style="color:var(--ink)">${esc(p.items.join(' · '))}</div>${p.note?`<div class="meta">${esc(p.note)}</div>`:''}</div>`; }).join('')}</div>` : ''}`}
   </main>`;
 }
 

@@ -79,7 +79,7 @@ var ACTIONS = {
   charges: charges_, chgAdd: chgAdd_, chgBill: chgBill_,
   repairs: repairs_, repAdd: repAdd_, repSet: repSet_,
   airLogs: airLogs_, airAdd: airAdd_,
-  report: report_, users: users_, setUser: setUser_,
+  report: report_, personUse: personUse_, users: users_, setUser: setUser_,
   labCheck: labCheck_, itemsAll: itemsAll_, itemSave: itemSave_, short: short_, photo: photo_
 };
 
