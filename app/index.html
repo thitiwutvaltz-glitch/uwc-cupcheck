@@ -68,6 +68,7 @@ header.ph{display:flex;align-items:center;gap:8px;position:sticky;top:0;z-index:
 .pm{color:var(--mut);font-size:13.5px;margin:6px 0 10px}.vr{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-top:1px solid #eef1f3;font-size:14.5px}.vr:first-of-type{border-top:0}.vr small{color:var(--mut);font-size:12px}
 .pill{font-size:12px;border-radius:10px;padding:2px 8px;font-weight:700;white-space:nowrap}.pill.bad{background:var(--bad-bg);color:var(--bad)}.pill.warn{background:var(--warn-bg);color:var(--warn)}.pill.ok{background:var(--pri-2);color:var(--pri)}.pill.info{background:var(--info-bg);color:var(--info)}.pill.off{background:#eef1f0;color:#8a9691}
 .seg{display:flex;gap:6px;margin:6px 0 10px}.seg button{flex:1;padding:7px 0;border-radius:10px;border:1px solid var(--line);background:#fff;font:inherit;font-size:13.5px;color:var(--mut)}.seg button.on{background:var(--pri);border-color:var(--pri);color:#fff;font-weight:700}
+.alg{margin:10px 12px;border-radius:14px;padding:10px 14px;font-size:16px;line-height:1.4}.alg+.alg{margin-top:-4px}.alg b{display:block}.alg i{font-style:normal;font-weight:500;font-size:12.5px;opacity:.85}.alg small{display:block;font-size:13px;margin-top:2px;line-height:1.45}.alg.r{background:#c0362c;color:#fff}.alg.w{background:#fff1d6;color:#8a5200}.alg.g{background:#e2f4ec;color:#14694a;padding:7px 14px;font-size:14px}.alg.l{background:#eef1f6;color:#5b6678;font-size:14px}
 .warnb{background:var(--bad-bg);color:var(--bad);border-radius:10px;padding:8px 10px;font-size:13.5px;margin:4px 0 6px;font-weight:600}.sh{font-size:12.5px;color:var(--mut);margin:8px 0 0;font-weight:700}
 .sheet{position:fixed;inset:0;background:rgba(0,0,0,.35);display:flex;align-items:flex-end;justify-content:center;z-index:20}
 .sheet .in{background:#fff;width:100%;max-width:560px;border-radius:18px 18px 0 0;padding:16px 14px calc(16px + env(safe-area-inset-bottom))}
@@ -713,12 +714,29 @@ function bpSvg(rows, lim){
   return '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" font-size="10" fill="#7a8781">' + g + '</svg>';
 }
 function lastOf(rows, k){ for (var i = rows.length - 1; i >= 0; i--) if (rows[i][k] != null && rows[i][k] !== '' && rows[i][k] > 0) return rows[i]; return null; }
+/* 22/12/69 คำเตือนแพ้ยาบนสุดของแฟ้ม: รวมแอปสาขา + ใบแรกรับ + ข้อความแรกรับ (doctor op sum → alg) · ไม่มีข้อมูล = ส้ม ห้ามขึ้นว่าไม่แพ้ */
+function algOf(S){ if (S.alg) return S.alg; var I = S.intake || {}, v = [(S.person || {}).allergy, I.allergy].filter(function(x){ return x && !/^(-|0|ใช้ข้อมูลระบบเก่า)$/.test(String(x).trim()); });
+  return {drug: v.map(function(x){ return {v: x, src: ''}; }), food: I.food ? [{v: I.food, src: ''}] : [], notes: [], deny: I.noAllergy ? 'ใบแรกรับ' : '', none: !v.length && !I.noAllergy}; }
+function algBox(S, err){
+  var bx = function(c, t, sub){ return '<div class="alg ' + c + '" id="palg"><b>' + t + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</div>'; };
+  if (!S) return err ? bx('w', '⚠️ โหลดข้อมูลแพ้ยาไม่ได้', 'ยังไม่รู้ว่าแพ้ยาหรือไม่ เปิดหน้านี้ใหม่อีกครั้ง') : bx('l', 'กำลังเช็กข้อมูลแพ้ยา…', '');
+  var a = algOf(S), h = '', src = function(x){ return x.src ? ' <i>(จาก' + esc(x.src) + ')</i>' : ''; };
+  if (a.drug.length) h += bx('r', '⚠️ แพ้ยา: ' + a.drug.map(function(x){ return esc(x.v) + src(x); }).join(' · '),
+    a.notes.map(function(x){ return esc(x.src) + 'เขียนว่า “' + esc(x.v) + '”'; }).concat(a.conflict ? ['แต่' + esc(a.deny) + 'เขียนว่าปฏิเสธแพ้ยา ให้พยาบาลยืนยันกับญาติ'] : []).join('<br>'));
+  else if (a.notes.length) h += bx('r', '⚠️ อาจแพ้ยา ให้พยาบาลยืนยัน', a.notes.map(function(x){ return esc(x.src) + 'เขียนว่า “' + esc(x.v) + '”'; }).join('<br>')
+    + '<br>' + (a.conflict ? 'แต่' + esc(a.deny) + 'เขียนว่าปฏิเสธแพ้ยาด้วย' : 'ยังไม่ได้ลงในช่องยาที่แพ้'));
+  else if (a.deny) h += bx('g', '✓ ปฏิเสธแพ้ยา', 'จาก' + esc(a.deny));
+  else h += bx('w', 'ยังไม่มีข้อมูลแพ้ยา', 'ไม่ได้แปลว่าไม่แพ้ ให้ถามญาติก่อนให้ยาใหม่');
+  if (a.food.length) h += bx('r', '⚠️ แพ้อาหาร: ' + a.food.map(function(x){ return esc(x.v) + src(x); }).join(' · '), '').replace(' id="palg"', '');
+  return h;
+}
 function drawP(){
   var p = PCUR, o = PD[pKey(p)] || {}, S = o.sum, b = BRS[BR], t = TABS || {};
   var pr = (S && S.person) || {}, room = (S && S.resident && S.resident.room) || pr.room || p.room || '';
   var h = '<div class="wrap psub"><header class="ph">' + HOMEP + '<button class="bk" onclick="closeP()" aria-label="กลับ">‹</button><div style="flex:1;min-width:0"><h1>' + esc(p.app) + '</h1><div class="sub">ห้อง ' + esc(room || '-') + ' · ' + esc(b.th) + (pr.age && pr.age !== '0' ? ' · ' + esc(pr.age) + ' ปี' : '') + (p.zone ? ' · Zone ' + esc(p.zone) : '') + '</div></div>'
     + (t.med ? '<a class="me2" href="/app/med/?go=sum&b=' + b.med + '&n=' + encodeURIComponent(p.app) + '">📄 ใบสรุป</a>' : '') + '</header>'
     + '<div class="chips">' + [['pv','ภาพรวม'],['pvit','สัญญาณชีพ']].concat(careOn() ? [['pdaily','ประจำวัน'],['pgraph','กราฟ']] : []).concat([['pmed','ยา'],['pproc','หัตถการ'],['pappt','นัดแพทย์'],['padl','ADL']]).map(function(c){ return '<a href="#' + c[0] + '" onclick="document.getElementById(\'' + c[0] + '\').scrollIntoView({behavior:\'smooth\'});return false">' + c[1] + '</a>'; }).join('') + '</div>';
+  if (t.med) h += algBox(S, o.sumErr);
   // ต้องทำสำหรับคนนี้ = รายการในแถวหน้าแรกที่เป็นชื่อนี้
   var todo = [];
   DEFS.filter(shows).forEach(function(d){ var r = ROWS[d[0]]; if (!r || !r.items || d[1] === 'supply') return;
@@ -748,8 +766,7 @@ function drawP(){
     var lowRows = (ROWS.low && ROWS.low.items || []).filter(function(x){ var n = String(x[0]).split(' · ')[0]; return samePerson(n, p.app); });
     h += '<div class="card" id="pmed"><div class="ct">💊 ยาที่ใช้อยู่ <small>' + (S ? S.meds.length + ' รายการ · ' : '') + '<a href="/app/med/" style="color:var(--pri)">หน้ายา ›</a></small></div>';
     if (S) {
-      if (S.intake && (S.intake.allergy || S.intake.food)) h += '<div class="warnb">⚠️ แพ้ยา: ' + esc(S.intake.allergy || '-') + (S.intake.food ? ' · แพ้อาหาร: ' + esc(S.intake.food) : '') + '</div>';
-      else if (S.intake && S.intake.noAllergy) h += '<p class="pm">ไม่มีประวัติแพ้ยา</p>';
+      var AL = algOf(S); if (AL.drug.length || AL.notes.length) h += '<div class="warnb">⚠️ ' + (AL.drug.length ? 'แพ้ยา: ' + AL.drug.map(function(x){ return esc(x.v); }).join(' · ') : 'อาจแพ้ยา ดูด้านบนของแฟ้ม') + '</div>';
       h += S.meds.length ? S.meds.map(function(m){ var lo = lowRows.filter(function(x){ return String(x[1] || '').indexOf(m.name) === 0; })[0];
           return '<div class="vr"><span>' + esc(m.name) + '<small style="display:block">' + esc([m.dose, m.type].filter(String).join(' · ')) + '</small></span>' + (lo ? '<span class="pill bad">' + esc(String(lo[1]).split(' · ').slice(1).join(' · ')) + '</span>' : '') + '</div>'; }).join('')
         : '<p class="pm">ไม่พบรายการยาในระบบยา</p>';
