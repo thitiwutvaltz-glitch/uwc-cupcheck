@@ -648,8 +648,8 @@ function flMap(){
       return '<button class="' + (x === g ? 'on' : '') + '" style="--c:' + flCol(x.k) + '" onclick="flPick(' + j + ')"><b>' + esc(x.t) + '</b><small>' + x.n + ' คน</small>' + (n ? '<s class="' + (x.r ? '' : 'a') + '">' + n + '</s>' : ok ? '<s class="k">✓</s>' : '') + '</button>'; }).join('') + '</div>'
     + '<div class="flp">' + flPie(G, g) + '<div><small>กำลังดู</small><b>' + esc(g.t) + '</b><strong>' + g.n + ' คน</strong><small>จากทั้งสาขา ' + T + ' คน</small>'
     + (ok || g.r + g.a ? '<p><span class="fld"></span>ด่วน ' + g.r + ' คน</p><p><span class="fld a"></span>ต้องทำ ' + g.a + ' คน</p>' : '<p><span class="sk"></span> กำลังดูเรื่องค้าง</p>') + '</div></div>';
-  h += flSubs(g).map(function(s){ var L = g.subs[s]; return '<div class="flz">' + esc(s || g.t) + '<span>' + L.length + ' คน</span></div>' + flRooms(L); }).join('') + '</div>';
   if (!o.l) h += '<p class="pm" style="text-align:center">' + (o.err ? 'ดึงห้องล่าสุดจากแอปสาขาไม่ได้ ตอนนี้ใช้ห้องจากทะเบียนกลาง' : 'กำลังดึงห้องล่าสุดจากแอปสาขา…') + '</p>';
+  h += flSubs(g).map(function(s){ var L = g.subs[s]; return '<div class="flz">' + esc(s || g.t) + '<span>' + L.length + ' คน</span></div>' + flRooms(L); }).join('') + '</div>';
   return h;
 }
 function drawAll(){
