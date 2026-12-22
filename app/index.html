@@ -606,7 +606,7 @@ function rmOf(r){
 }
 function flGroups(){
   var tg = allTags(), by = {};
-  brPats().forEach(function(p, i){ var q = posOf(p), f = flOf(q.z), rm = rmOf(q.r), lv = (tg[i] || []).map(function(t){ return t[1]; });
+  brPats().forEach(function(p, i){ var q = posOf(p), f = flOf(q.z), rm = rmOf(q.r), lv = (tg[i] || []).filter(function(t){ return t[0] !== 'เฝ้าระวัง'; }).map(function(t){ return t[1]; });   // เฝ้าระวัง = บันทึกติดตาม ไม่ใช่งานค้าง (ศรีนครินทร์มีเกือบทุกคน)
     var G = by[f.k] = by[f.k] || {k: f.k, t: f.t, s: f.s, n: 0, r: 0, a: 0, subs: {}}, st = lv.indexOf('bad') >= 0 ? 'r' : lv.indexOf('warn') >= 0 ? 'a' : '';
     G.n++; if (st) G[st]++; (G.subs[f.sub] = G.subs[f.sub] || []).push({i: i, p: p, g: rm.g, b: rm.b, st: st}); });
   // ชั้นตามเลขก่อน แล้วโซนอื่น (VIP) · ไม่ระบุอยู่ท้าย
