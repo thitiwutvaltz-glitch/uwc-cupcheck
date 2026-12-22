@@ -1274,7 +1274,9 @@ function ptPlanTd(c){const ln=(k,n,dn,t)=>n?'<div class="'+k+'">'+(k==="ps"?"Std
 /* 22/12/2569 Note: "เพิ่มเรื่องจำนวน std ที่ทำมาก่อนมาถึงรอบบิลนี้ว่ากี่ครั้งแล้ว … จะได้วางให้ได้ 12"
    รอบบิลที่คร่อมวันที่ 1 ของเดือนที่ดู: b = Std ก่อนวันที่ 1 (ทำแล้ว bd + คิวที่ยังไม่ถึงวัน bw) · c = Std ในเดือนนี้ก่อนตัดรอบ · nx = ของรอบถัดไป
    คิวที่เลยวันแล้วไม่มีบันทึก และคิวที่งด ไม่นับ · T = 24 สำหรับแพ็กเกจรายเดือน (หลังบ้านส่งชื่อมาใน pkg) */
-function ptCarry(L,n,d1){const r=ptRound(n,d1),o={b:0,bd:0,bw:0,c:0,nx:0,cal:!!r.cal,e:r.e,T:(PTPK[ptBr]||[]).some(z=>uwcNm(z)===uwcNm(n))?24:12},td=ptToday(),ym=d1.slice(0,7);
+/* แพ็กเกจรายเดือน 24 ครั้ง: ใช้รายชื่อจากหลังบ้าน · หลังบ้านรุ่นเก่ายังไม่ส่งมา = ดูว่าเดือนก่อนและเดือนนี้มี Std ตั้งแต่ 20 คิวทั้งคู่ */
+function ptPkg24(L,n,d1){const P=PTPK[ptBr];if(P)return P.some(z=>uwcNm(z)===uwcNm(n));const c=ym=>L.filter(x=>x.s==="คิว"&&!ptX(x)&&x.x!=="งด"&&x.d.slice(0,7)===ym).length;return c(d1.slice(0,7))>=20&&c(ptPrevYm(d1))>=20}
+function ptCarry(L,n,d1){const r=ptRound(n,d1),o={b:0,bd:0,bw:0,c:0,nx:0,cal:!!r.cal,e:r.e,T:ptPkg24(L,n,d1)?24:12},td=ptToday(),ym=d1.slice(0,7);
   L.forEach(x=>{if((x.s!=="คิว"&&x.s!=="สำรอง")||ptX(x)||x.x==="งด")return;const dn=x.x==="ทำแล้ว";if(x.s==="สำรอง"&&!dn)return;
     if(!dn&&(x.d<td||ptLN(x)))return;
     if(x.d<d1){if(x.d>=r.s){o.b++;dn?o.bd++:o.bw++}}else if(x.d.slice(0,7)===ym){if(x.d<=r.e)o.c++;else o.nx++}});
