@@ -247,6 +247,7 @@ body.ptmode #seg,body.ptmode #view,body.ptmode #brush,body.ptmode #grid,body.ptm
 .ptm td.wc span em{display:block;font-style:normal;font-size:9.5px;font-weight:700;border-radius:3px;color:#fff;padding:0 2px}
 .ptm .nm{position:sticky;left:0;z-index:1;background:#fff;text-align:left;font-weight:700;min-width:86px;max-width:120px;overflow:hidden;text-overflow:ellipsis}
 .ptm .ptcut{display:block;color:#64748b;font-weight:600;font-size:10.5px;white-space:nowrap}.ptm thead .nm{z-index:3;background:#0e6b62}.ptm .sm{font-size:11px;color:#4b5b6b;background:#f7f9fb;min-width:38px}
+.ptm td.pl{background:#f5f3ff;text-align:left;min-width:62px;line-height:1.3;color:#4c1d95}.ptm td.pl .pe{color:#c2410c}.ptm td.pl small{font-size:9.5px;color:#64748b}.ptm td.pl .pd{display:block;color:#166534}.ptm thead th.pl{background:#6d28d9;color:#fff}.ptplt{margin:6px 12px;padding:8px 12px;border-radius:12px;background:#f5f3ff;color:#4c1d95;font-size:13.5px}
 .ptm tr.pzr td{background:#eef2ff;color:#3730a3;font-size:11.5px;font-weight:700;height:20px;padding:1px 4px;text-align:left}.ptm thead th.we{background:#13867c}.ptm tr.lvr td{background:#fdf2f2;color:#b91c1c;font-size:10.5px}
 .ptwh{font-size:12px;color:var(--muted);padding:6px 12px;text-align:center}
 .ptpick{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:30;display:flex;align-items:flex-end;justify-content:center}
@@ -1221,6 +1222,11 @@ function ptWeekView(all){const wk=ptWeek(ptDate),td=ptToday(),ed=ME.ptEdit,W=all
 /* 22/12/2569 Note: ชื่อสำรองโผล่ในตารางเดือนแล้วงง → สำรองที่ยังไม่ได้ทำ = ชื่อเผื่อเรียก ไม่ใช่นัด
    ไม่แสดงในตารางรายเดือน / สรุปรายคนไข้ (หน้ารายวันและสัปดาห์ยังมีแถว 🔄 สำรอง ไว้เรียกแทน) · ทำแล้ว = แสดงเป็น "ชดเชย" */
 function ptSpare(x){return x.s==="สำรอง"&&x.x!=="ทำแล้ว"}
+/* 22/12/2569 Note: "เพิ่มช่องความคาดหวัง ในเดือนนั้นวางตารางไว้เท่าไหร่ std กี่ครั้ง extra กี่ครั้ง แต่ยังไม่ได้ทำจริง"
+   วางไว้ = คิวทั้งเดือนที่ไม่ได้งด (ไม่รวมสำรอง/กลุ่ม) · ทำแล้ว = ส่วนของคิวนั้นที่ติ๊กหรือมีบันทึกแล้ว */
+function ptPlanCnt(L){const o={s:0,e:0,m:0,ds:0,de:0};L.forEach(x=>{if(x.s!=="คิว"||x.x==="งด")return;const dn=x.x==="ทำแล้ว";if(ptX(x)){o.e++;o.m+=+x.m||20;if(dn)o.de++}else{o.s++;if(dn)o.ds++}});return o}
+function ptPlanTd(c){const ln=(k,n,dn,t)=>n?'<div class="'+k+'">'+(k==="ps"?"Std":"Ex")+' <b>'+n+'</b>'+(t?' <small>'+t+'</small>':'')+(dn?'<small class="pd">ทำแล้ว '+dn+'</small>':'')+'</div>':'';
+  return '<td class="sm pl">'+ln("ps",c.s,c.ds,"")+ln("pe",c.e,c.de,ptHM(c.m))+'</td>'}
 function ptMonthView(all){const ym=ptDate.slice(0,7),[y,mo]=ym.split("-").map(Number),nd=new Date(Date.UTC(y,mo,0)).getUTCDate(),td=ptToday(),ed=ME.ptEdit;
   const M=all.filter(x=>x.d.slice(0,7)===ym),ds=[];for(let i=1;i<=nd;i++)ds.push(ym+"-"+String(i).padStart(2,"0"));
   const pk={};M.filter(x=>x.s==="คิว"||x.s==="สำรอง").forEach(x=>{const k=uwcNm(x.n);if(!pk[k])pk[k]=x.n});
@@ -1235,16 +1241,17 @@ function ptMonthView(all){const ym=ptDate.slice(0,7),[y,mo]=ym.split("-").map(Nu
   const ref=td.slice(0,7)===ym?td:ds[nd-1],S=ptStdCnt(ref);
   let h='<div class="ptnav"><button id="ptMP">‹</button><b>'+TH[mo-1]+' '+(y+543)+'</b><button id="ptMN">›</button></div>';
   if(ed&&(ym===ptNextYm(td)||ym===td.slice(0,7)))h+='<div class="ptbar"><button class="pri" style="flex:1" id="ptPlanB">🪄 จัดตาราง '+ptYmTh(ptNextYm(td))+' อัตโนมัติ (ดูร่างก่อน ยังไม่บันทึก)</button></div>';
-  h+='<div class="ptw ptm"><table><thead><tr><th class="nm">คนไข้</th><th class="sm">Std<br>/12</th><th class="sm">Extra<br>เหลือ</th>'+ds.map(d=>{const x=ptD(d),w=x.getUTCDay();return '<th class="'+(d===td?"tdy":w===0||w===6?"we":"")+'">'+DOW[w]+'<br>'+x.getUTCDate()+'</th>'}).join("")+'</tr></thead><tbody>';
+  {const T=ptPlanCnt(M);if(T.s+T.e)h+='<div class="ptplt">📋 วางไว้เดือนนี้: Std <b>'+T.s+'</b> ครั้ง · Extra <b>'+T.e+'</b> ครั้ง'+(T.m?' ('+ptHM(T.m)+')':'')+' · ทำแล้ว Std <b>'+T.ds+'</b> · Extra <b>'+T.de+'</b></div>'}
+  h+='<div class="ptw ptm"><table><thead><tr><th class="nm">คนไข้</th><th class="sm pl">วางไว้<br>เดือนนี้</th><th class="sm">ทำแล้ว<br>Std /12</th><th class="sm">Extra<br>เหลือ</th>'+ds.map(d=>{const x=ptD(d),w=x.getUTCDay();return '<th class="'+(d===td?"tdy":w===0||w===6?"we":"")+'">'+DOW[w]+'<br>'+x.getUTCDate()+'</th>'}).join("")+'</tr></thead><tbody>';
   const lv=M.filter(x=>x.s==="ลา"&&x.n!==PT_OTH);
-  h+='<tr class="lvr"><td class="nm" style="background:#fdf2f2">🏖 ลา</td><td class="sm"></td><td class="sm"></td>'+ds.map(d=>'<td>'+lv.filter(x=>x.d===d).map(x=>'<div data-wi="'+x.id+'">'+esc(x.p)+'</div>').join("")+'</td>').join("")+'</tr>';
-  const G=M.filter(x=>x.s==="กลุ่ม");if(G.length)h+='<tr><td class="nm">👥 กิจกรรมกลุ่ม</td><td class="sm"></td><td class="sm"></td>'+ds.map(d=>{const L=G.filter(x=>x.d===d);return '<td class="wc">'+(L.length?'<span class="wg">'+L.length+'</span>':'')+'</td>'}).join("")+'</tr>';
+  h+='<tr class="lvr"><td class="nm" style="background:#fdf2f2">🏖 ลา</td><td class="sm pl"></td><td class="sm"></td><td class="sm"></td>'+ds.map(d=>'<td>'+lv.filter(x=>x.d===d).map(x=>'<div data-wi="'+x.id+'">'+esc(x.p)+'</div>').join("")+'</td>').join("")+'</tr>';
+  const G=M.filter(x=>x.s==="กลุ่ม");if(G.length)h+='<tr><td class="nm">👥 กิจกรรมกลุ่ม</td><td class="sm pl"></td><td class="sm"></td><td class="sm"></td>'+ds.map(d=>{const L=G.filter(x=>x.d===d);return '<td class="wc">'+(L.length?'<span class="wg">'+L.length+'</span>':'')+'</td>'}).join("")+'</tr>';
   let zPrev=null;
   pats.forEach(k=>{const n=pk[k],c=ptCourseOf(n),rd=ptRoundDay(n),sc=S[k]||0,L=M.filter(x=>(x.s==="คิว"||x.s==="สำรอง")&&uwcNm(x.n)===k);
-    const zz=(ZI[k]||{}).z||"";if(zz!==zPrev){zPrev=zz;h+='<tr class="pzr"><td class="nm">'+esc(zz?(/^(ชั้น|โซน)/.test(zz)?zz:"โซน "+zz):"ออกแล้ว / ไม่พบในทะเบียน")+'</td><td class="sm"></td><td class="sm"></td><td colspan="'+nd+'"></td></tr>'}
-    h+='<tr'+(carry[k]?' class="pcar"':'')+'><td class="nm" data-pq="'+esc(n)+'"'+(carry[k]?' title="มีคิวเดือนก่อน"':'')+'>'+esc(n)+(rd&&rd.day?' <small class="ptcut">(ตัดรอบ '+rd.day+')</small>':'')+(carry[k]?' <small style="color:#94a3b8;font-weight:400">เดือนก่อน</small>':'')+'</td><td class="sm">'+(sc>=12?'<b class="pt12">'+sc+'/12</b>':sc)+'</td><td class="sm">'+(c?(c.left<=PT_LOW?'⚠️ ':'')+ptHM(c.left):'')+'</td>'+
+    const zz=(ZI[k]||{}).z||"";if(zz!==zPrev){zPrev=zz;h+='<tr class="pzr"><td class="nm">'+esc(zz?(/^(ชั้น|โซน)/.test(zz)?zz:"โซน "+zz):"ออกแล้ว / ไม่พบในทะเบียน")+'</td><td class="sm"></td><td class="sm"></td><td class="sm"></td><td colspan="'+nd+'"></td></tr>'}
+    h+='<tr'+(carry[k]?' class="pcar"':'')+'><td class="nm" data-pq="'+esc(n)+'"'+(carry[k]?' title="มีคิวเดือนก่อน"':'')+'>'+esc(n)+(rd&&rd.day?' <small class="ptcut">(ตัดรอบ '+rd.day+')</small>':'')+(carry[k]?' <small style="color:#94a3b8;font-weight:400">เดือนก่อน</small>':'')+'</td>'+ptPlanTd(ptPlanCnt(L))+'<td class="sm">'+(sc>=12?'<b class="pt12">'+sc+'/12</b>':sc)+'</td><td class="sm">'+(c?(c.left<=PT_LOW?'⚠️ ':'')+ptHM(c.left):'')+'</td>'+
     ds.map(d=>{const D=L.filter(x=>x.d===d&&!ptSpare(x)).sort((a,b)=>(a.t||"99").localeCompare(b.t||"99"));return '<td class="wc'+(D.length?'':' we')+'" data-mc="'+d+'|'+esc(n)+'">'+D.map(x=>ptSp(x,1)).join("")+'</td>'}).join("")+'</tr>'});
-  if(!pats.length)h+='<tr><td class="nm">-</td><td colspan="'+(nd+2)+'" style="color:var(--muted)">ยังไม่มีคิวเดือนนี้'+(ed?' · กด ＋ ด้านบนเพื่อเพิ่ม':'')+'</td></tr>';
+  if(!pats.length)h+='<tr><td class="nm">-</td><td colspan="'+(nd+3)+'" style="color:var(--muted)">ยังไม่มีคิวเดือนนี้'+(ed?' · กด ＋ ด้านบนเพื่อเพิ่ม':'')+'</td></tr>';
   h+='</tbody></table></div><div class="ptleg" style="padding:6px 12px;font-size:12px;display:flex;gap:10px;flex-wrap:wrap">'+ptPhyAll().map(p=>'<span><em style="display:inline-block;width:11px;height:11px;border-radius:3px;background:'+ptPC(p)+';vertical-align:-1px"></em> '+esc(p)+'</span>').join("")+
     '<span style="background:#dcfce7;padding:0 4px;border-radius:4px">ทำแล้ว</span><span style="background:#ffedd5;padding:0 4px;border-radius:4px">Extra</span></div>';
   return h+'<div class="ptwh">'+(ed?'แตะช่องว่างเพื่อใส่ (เลือก 🔁 ซ้ำทุกสัปดาห์ได้) · แตะเวลาเพื่อแก้ · แตะชื่อคนไข้เพื่อดูทั้งเดือน · คนสำรองไว้เรียกแทน ดูที่หน้ารายวันหรือสัปดาห์':'แตะชื่อเพื่อดูรายละเอียด · ทำเสร็จแล้วกด ✓ ทำแล้ว')+'</div>'}
