@@ -68,6 +68,9 @@ header.ph{display:flex;align-items:center;gap:8px;position:sticky;top:0;z-index:
 .pm{color:var(--mut);font-size:13.5px;margin:6px 0 10px}.vr{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-top:1px solid #eef1f3;font-size:14.5px}.vr:first-of-type{border-top:0}.vr small{color:var(--mut);font-size:12px}
 .pill{font-size:12px;border-radius:10px;padding:2px 8px;font-weight:700;white-space:nowrap}.pill.bad{background:var(--bad-bg);color:var(--bad)}.pill.warn{background:var(--warn-bg);color:var(--warn)}.pill.ok{background:var(--pri-2);color:var(--pri)}.pill.info{background:var(--info-bg);color:var(--info)}.pill.off{background:#eef1f0;color:#8a9691}
 .seg{display:flex;gap:6px;margin:6px 0 10px}.seg button{flex:1;padding:7px 0;border-radius:10px;border:1px solid var(--line);background:#fff;font:inherit;font-size:13.5px;color:var(--mut)}.seg button.on{background:var(--pri);border-color:var(--pri);color:#fff;font-weight:700}
+.dbar{margin:10px 12px 0;border-radius:14px;padding:9px 13px;font-weight:700;font-size:16.5px;line-height:1.35}.dbar small{display:block;font-weight:400;font-size:13px}.dbar.r{background:#c42d3a;color:#fff}.dbar.a{background:#ffe3a6;color:#5a3b00}.dbar.g{background:#1f8a5b;color:#fff}
+.dk{display:inline-block;border-radius:12px;padding:2px 11px;font-size:13px;font-weight:700;color:#fff;background:#7d5aa6}.dk.o{background:#1f7a55}.dbig{font-size:19px;font-weight:700;line-height:1.35;margin:4px 0}.drw{display:flex;gap:9px;padding:7px 0;border-top:1px solid #eef1f3;font-size:15px;line-height:1.35}.drw i{font-style:normal;flex:none;width:84px;height:22px;line-height:22px;text-align:center;border-radius:8px;font-size:12.5px;font-weight:700;color:#fff}.drw small{display:block;color:var(--mut);font-size:12.5px}
+.dbtn{display:block;width:100%;margin:10px 0 8px;padding:12px;border:0;border-radius:13px;background:linear-gradient(120deg,#8a6296,#4f6aa8);color:#fff;font:inherit;font-weight:700;font-size:16px}.dbtn:disabled{opacity:.6}.dfl{font-weight:700;font-size:15px;margin:13px 0 6px}.dch{display:flex;flex-wrap:wrap;gap:7px}.dch button{border:0;border-radius:13px;padding:9px 13px;font:inherit;font-size:14.5px;background:#e6eaf3;color:#3b4763}.dch .on{background:#4f6aa8;color:#fff;font-weight:700}.dch .on.r{background:#c42d3a}.din{width:100%;border:1.5px solid #c9d2e3;border-radius:12px;padding:10px 12px;font:inherit;font-size:16px;margin-top:7px;background:#fff}
 .warnb{background:var(--bad-bg);color:var(--bad);border-radius:10px;padding:8px 10px;font-size:13.5px;margin:4px 0 6px;font-weight:600}.sh{font-size:12.5px;color:var(--mut);margin:8px 0 0;font-weight:700}
 .sheet{position:fixed;inset:0;background:rgba(0,0,0,.35);display:flex;align-items:flex-end;justify-content:center;z-index:20}
 .sheet .in{background:#fff;width:100%;max-width:560px;border-radius:18px 18px 0 0;padding:16px 14px calc(16px + env(safe-area-inset-bottom))}
@@ -521,7 +524,7 @@ function qFind(v){
 }
 function openP(name, back){
   var p = brPats().filter(function(x){ return x.app === name; })[0] || {app: name, name: name};
-  PCUR = p; PDAYS = 7; if (!back) try{ history.pushState({p: name, br: BR}, '', '?p=' + encodeURIComponent(name)); }catch(e){}
+  PCUR = p; PDAYS = 7; DF = null; if (!back) try{ history.pushState({p: name, br: BR}, '', '?p=' + encodeURIComponent(name)); }catch(e){}
   window.scrollTo(0, 0); drawP(); loadP(p);
 }
 function closeP(){ if (history.state && history.state.p) history.back(); else { PCUR = null; try{ history.replaceState(null, '', location.pathname); }catch(e){} draw(); } }
@@ -687,9 +690,100 @@ function loadP(p){
   var k = pKey(p), o = PD[k] = PD[k] || {}, b = BRS[BR], t = TABS || {};
   if (t.med && MED && !o.sum && !o.sumP) o.sumP = post(MED, {action:'doctor', op:'sum', name: p.app, days: Math.max(PDAYS, 7), branch: b.med})
     .then(function(j){ o.sum = j; o.sumErr = ''; }, function(e){ o.sumErr = (e && e.message) || 'ลองใหม่'; }).then(function(){ o.sumP = null; if (PCUR === p) drawP(); });
-  dlyLoad(p);
+  dlyLoad(p); dietLoad(p);
   if (t.proc && PROC && !o.proc && !o.procP) o.procP = post(PROC, {action:'patient', key: p.app + ' · ' + b.proc})
     .then(function(j){ o.proc = j; o.procErr = ''; }, function(e){ o.procErr = (e && e.message) || 'ลองใหม่'; }).then(function(){ o.procP = null; if (PCUR === p) drawP(); });
+}
+/* ---------- 🍽️ อาหารและข้อห้าม (22/12/69 Note: อาหารทางสายดึงจากหน้าอาหาร · ไม่มีข้อมูลต้องขึ้นว่าไม่มีข้อมูล) ----------
+   ชุดคำสั่ง doctor/diet (tools/cupcheck-Diet.gs) · ไม่ขึ้นสีเขียวนอกจากมีคนบันทึกว่า "ถามแล้ว ไม่แพ้" */
+var DF = null;   // ฟอร์มที่เปิดอยู่
+function dietOn(){ return !!((TABS || {}).med && MED); }
+function dietLoad(p, force){
+  if (!dietOn()) return; var o = PD[pKey(p)] = PD[pKey(p)] || {}, h = BR + '|' + p.app; o.dk = h;
+  var D = DIET[h] = DIET[h] || {}; if (D.p || (D.d && !force && Date.now() - D.at < 60000)) return;
+  D.p = post(MED, {action:'doctor', op:'diet', sub:'get', name: p.app, branch: BRS[BR].med})
+    .then(function(j){ D.d = j; D.at = Date.now(); D.err = ''; }, function(e){ D.err = (e && e.message) || 'ลองใหม่'; }).then(function(){ D.p = null; if (PCUR === p && !DF) drawP(); });
+}
+var DIET = {};
+function dietD(){ return PCUR ? DIET[BR + '|' + PCUR.app] || {} : {}; }
+function dietNpo(r, d){ return r && (r.npo === 'งดตลอด' || (r.npo === 'งดชั่วคราว' && r.until >= d.today)); }
+function dietBar(){
+  if (!dietOn()) return ''; var D = dietD(), d = D.d, b = function(c, t, s){ return '<div class="dbar ' + c + '">' + t + (s ? '<small>' + s + '</small>' : '') + '</div>'; };
+  if (!d) return D.err ? b('a', '❓ ดึงข้อมูลอาหารและข้อห้ามไม่ได้', esc(D.err) + ' · อย่าถือว่าไม่มีข้อห้าม') : '';
+  var r = d.rec, h = '';
+  if (dietNpo(r, d)) h += b('r', '⛔ งดอาหารทางปาก (NPO)', r.npo === 'งดชั่วคราว' ? 'ถึง ' + fmtD(r.until) : 'งดตลอด');
+  if (r && r.al === 'yes') h += b('r', '⛔ แพ้อาหาร: ' + esc(r.what));
+  if (r && r.avoid.length) h += b('r', '⛔ งด: ' + esc(r.avoid.join(', ')));
+  if (r && r.al === 'no') h += b('g', '✓ ถามแล้ว ไม่แพ้อาหาร', 'บันทึกโดย ' + esc(r.by) + ' · ' + fmtD(r.at.slice(0, 10)));
+  if (!r || r.al === 'unknown' || !r.al) h += b('a', '❓ แพ้อาหาร: ยังไม่มีข้อมูล', d.app && d.app.hints.length ? 'มีข้อความเรื่องอาหารในแอปสาขา ' + d.app.hints.length + ' จุด รอพยาบาลยืนยัน' : 'ยังไม่มีคนบันทึก ไม่ได้แปลว่าไม่แพ้');
+  return h;
+}
+function dietCards(){
+  if (!dietOn()) return ''; var D = dietD(), d = D.d, h = '<div class="card" id="pdiet"><div class="ct">🍽️ อาหารตอนนี้ <small>' + ((TABS || {}).feed ? '<a href="/app/feed/" style="color:var(--pri)">หน้าอาหาร ›</a>' : '') + '</small></div>';
+  if (!d) return h + (D.err ? '<p class="pm">ดึงข้อมูลไม่ได้: ' + esc(D.err) + '</p>' : '<p class="pm"><span class="sk"></span> กำลังโหลด…</p>') + '</div>';
+  var f = d.feed, a = d.app || {hints: []}, kv = function(k, v){ return '<div class="vr"><span>' + k + '</span><b style="text-align:right">' + v + '</b></div>'; };
+  var tube = f ? f.route === 'tube' : a.food === 'อาหารทางสายยาง';
+  if (d.feedErr) h += '<div class="warnb">อ่านหน้าอาหารไม่ได้ตอนนี้ แสดงจากแอปสาขาแทน</div>';
+  if (tube) {
+    h += '<span class="dk">ทางสายยาง' + (f && f.tube ? ' · ' + esc(f.tube) : '') + '</span>';
+    var pl = f ? f.pl.filter(function(x){ return x.f || x.ml; }) : [];
+    if (pl.length) pl.forEach(function(x){ h += '<div class="dbig">' + (x.f ? esc(x.f) : '<span style="color:var(--warn)">ยังไม่ระบุสูตร</span>') + '</div>' + kv('ปริมาณ', (x.ml ? x.ml + ' ml' : 'ไม่มีข้อมูล') + (x.n ? ' × ' + x.n + ' มื้อ' : '')) + kv('เวลา', x.t ? esc(x.t) : 'ไม่มีข้อมูล') + kv('ถุงอาหาร', x.bag === 'relative' ? 'ถุงญาติ' : 'ถุงศูนย์'); });
+    else h += '<div class="dbig" style="color:var(--warn)">ยังไม่มีสูตรในหน้าอาหาร</div>' + (a.formula ? kv('แอปสาขา', esc(a.formula)) : '');
+    if (a.after) h += kv('น้ำตาม (แอปสาขา)', esc(a.after) + ' ml');
+    var nm = function(s){ return String(s || '').toLowerCase().replace(/[\s.\-]/g, ''); };
+    if (pl.length === 1 && pl[0].f && a.formula && nm(pl[0].f) !== nm(a.formula)) h += '<div class="dbar a" style="margin:8px 0;font-size:14.5px">⚠️ สูตรไม่ตรงกับแอปสาขา<small>หน้าอาหาร: ' + esc(pl[0].f) + '<br>แอปสาขา: ' + esc(a.formula) + '<br>ให้พยาบาลหรือนักโภชนาการตรวจว่าอันไหนถูก</small></div>';
+  } else {
+    var ft = (f && f.diet) || a.food;
+    h += '<span class="dk o">ทานทางปาก</span><div class="dbig">' + (ft ? esc(ft) : '<span style="color:var(--warn)">ยังไม่มีข้อมูลประเภทอาหาร</span>') + '</div>';
+  }
+  if (f && a.food && (a.food === 'อาหารทางสายยาง') !== (f.route === 'tube')) h += '<div class="dbar a" style="margin:8px 0;font-size:14.5px">⚠️ วิธีให้อาหารไม่ตรงกัน<small>หน้าอาหาร: ' + (f.route === 'tube' ? 'ทางสายยาง' : 'ทานทางปาก') + ' · แอปสาขา: ' + esc(a.food) + '</small></div>';
+  h += '</div><div class="card"><div class="ct">ข้อห้ามและข้อควรระวัง</div>';
+  if (DF) return h + dietForm(d) + '</div>';
+  var r = d.rec, rw = function(c, k, t, s){ return '<div class="drw"><i style="background:' + c + '">' + k + '</i><div>' + t + (s ? '<small>' + s + '</small>' : '') + '</div></div>'; }, R = '#c42d3a', A = '#a85f00', G = '#6b7489';
+  if (!r) h += rw(G, 'ไม่มีข้อมูล', 'แพ้อาหาร', 'ยังไม่มีคนบันทึก') + rw(G, 'ไม่มีข้อมูล', 'ข้อห้ามอื่น', 'ยังไม่มีคนบันทึก');
+  else {
+    h += r.al === 'yes' ? rw(R, 'แพ้', esc(r.what)) : r.al === 'no' ? rw('#1f7a55', 'ถามแล้ว', 'ไม่แพ้อาหาร') : rw(G, 'ไม่ทราบ', 'แพ้อาหาร');
+    if (r.npo && r.npo !== 'ไม่งด') h += rw(dietNpo(r, d) ? R : G, dietNpo(r, d) ? 'งดทางปาก' : 'ครบกำหนด', 'NPO ' + esc(r.npo) + (r.until ? ' ถึง ' + fmtD(r.until) : ''));
+    if (r.avoid.length) h += rw(R, 'งด', esc(r.avoid.join(', ')));
+    if (r.limit.length) h += rw(A, 'จำกัด', esc(r.limit.join(', ')));
+    if (r.water) h += rw(A, 'จำกัดน้ำ', r.water.toLocaleString() + ' ml ต่อวัน');
+    if (r.tex) h += rw('#4f6aa8', 'ลักษณะ', 'อาหาร' + esc(r.tex));
+    if (r.note) h += rw('#4f6aa8', 'หมายเหตุ', esc(r.note));
+    if (!r.avoid.length && !r.limit.length && !r.water) h += '<p class="pm">ไม่ได้บันทึกข้อห้ามอื่นไว้</p>';
+    h += '<p class="pm">' + (r.src ? 'ข้อมูลจาก ' + esc(r.src) + ' · ' : '') + 'บันทึกโดย ' + esc(r.by) + ' · ' + fmtD(r.at) + '</p>';
+  }
+  if (a.hints.length || a.deny) h += '<div class="sh">พบในแอปสาขา (ยังไม่ได้ยืนยัน)</div>' + (a.deny ? '<div class="vr"><span>ประวัติแรกรับเขียนว่าปฏิเสธแพ้อาหาร<small style="display:block">ถามซ้ำแล้วบันทึกยืนยัน</small></span></div>' : '')
+    + a.hints.map(function(x){ return '<div class="vr"><span>' + esc(x.t) + '<small style="display:block">' + esc(x.s) + '</small></span></div>'; }).join('');
+  if (d.hist.length) h += '<details style="margin:8px 0"><summary class="pm">ประวัติการแก้ ' + d.hist.length + ' ครั้ง</summary>' + d.hist.map(function(x){ return '<div class="vr"><span>' + esc([x.al === 'yes' ? 'แพ้ ' + x.what : x.al === 'no' ? 'ไม่แพ้อาหาร' : 'แพ้อาหาร: ไม่ทราบ', x.avoid.length ? 'งด ' + x.avoid.join(', ') : '', x.limit.length ? 'จำกัด ' + x.limit.join(', ') : '', x.water ? 'น้ำ ' + x.water + ' ml' : '', x.npo && x.npo !== 'ไม่งด' ? 'NPO' : ''].filter(String).join(' · ')) + '<small style="display:block">' + esc(x.by) + ' · ' + fmtD(x.at) + '</small></span></div>'; }).join('') + '</details>';
+  return h + (d.id ? '<button class="dbtn" onclick="dietEdit()">✏️ ' + (r ? 'แก้ไขข้อห้าม' : 'บันทึกแพ้อาหารและข้อห้าม') + '</button>' : '<p class="pm">ไม่พบชื่อนี้ในระบบยา จึงยังบันทึกไม่ได้</p>') + '</div>';
+}
+var DAV = ['หมู', 'เนื้อวัว', 'ไก่', 'อาหารทะเล', 'นม', 'ไข่', 'เผ็ด'];
+function dietEdit(){ var r = dietD().d.rec || {}; DF = {al: r.al || '', what: r.what || '', avoid: (r.avoid || []).filter(function(x){ return DAV.indexOf(x) >= 0; }), more: (r.avoid || []).filter(function(x){ return DAV.indexOf(x) < 0; }).join(', '), limit: (r.limit || []).slice(), water: r.water || '', tex: r.tex || '', npo: r.npo || '', until: r.until || '', src: '', note: r.note || ''}; dietDraw(); var e = $('pdiet'); if (e) e.nextElementSibling.scrollIntoView(); }
+function dietDraw(){ var e = document.activeElement; if (e && e.className === 'din') e.blur(); drawP(); }
+function dietX(){ if (DF && DF.busy) return; DF = null; dietDraw(); }
+function dietT(k, v, multi){ if (multi) { var i = DF[k].indexOf(v); if (i >= 0) DF[k].splice(i, 1); else DF[k].push(v); } else DF[k] = DF[k] === v ? '' : v; DF.msg = ''; dietDraw(); }
+function dietCh(k, list, multi, red){ return '<div class="dch">' + list.map(function(x){ var v = Array.isArray(x) ? x[0] : x, on = multi ? DF[k].indexOf(v) >= 0 : DF[k] === v; return '<button type="button" class="' + (on ? 'on' + (red === v || red === 1 ? ' r' : '') : '') + '" onclick="dietT(\'' + k + '\',\'' + v + '\',' + (multi ? 1 : 0) + ')">' + (Array.isArray(x) ? x[1] : x) + '</button>'; }).join('') + '</div>'; }
+function dietIn(k, ph, type){ return '<input class="din" type="' + (type || 'text') + '"' + (type === 'number' ? ' inputmode="numeric"' : '') + ' placeholder="' + ph + '" value="' + esc(DF[k]) + '" oninput="DF.' + k + '=this.value">'; }
+function dietForm(d){
+  var a = d.app || {hints: []}, O = d.opt;
+  return (a.hints.length ? '<div class="sh">พบในแอปสาขา ใช้ประกอบการกรอก</div>' + a.hints.map(function(x){ return '<p class="pm" style="margin:3px 0">• ' + esc(x.t) + '</p>'; }).join('') : '')
+    + '<div class="dfl">1. แพ้อาหาร (ต้องเลือก)</div>' + dietCh('al', [['yes', 'แพ้'], ['no', 'ถามแล้ว ไม่แพ้'], ['unknown', 'ยังไม่ทราบ']], 0, 'yes') + (DF.al === 'yes' ? dietIn('what', 'แพ้อะไร อาการอย่างไร เช่น ปู (ผื่นคัน)') : '')
+    + '<div class="dfl">2. งดหรือไม่ทาน</div>' + dietCh('avoid', DAV, 1, 1) + dietIn('more', 'อื่นๆ คั่นด้วยเครื่องหมาย ,')
+    + '<div class="dfl">3. จำกัด</div>' + dietCh('limit', O.limit, 1) + dietIn('water', 'จำกัดน้ำดื่ม (ml ต่อวัน) เว้นว่างถ้าไม่จำกัด', 'number')
+    + '<div class="dfl">4. ลักษณะอาหาร</div>' + dietCh('tex', O.tex)
+    + '<div class="dfl">5. งดทางปาก (NPO)</div>' + dietCh('npo', O.npo) + (DF.npo === 'งดชั่วคราว' ? '<label class="pm">งดถึงวันที่' + dietIn('until', '', 'date') + '</label>' : '')
+    + '<div class="dfl">6. ข้อมูลจาก</div>' + dietCh('src', O.src) + dietIn('note', 'หมายเหตุ (ถ้ามี)')
+    + (DF.msg ? '<div class="warnb" style="margin-top:10px">' + esc(DF.msg) + '</div>' : '')
+    + '<button class="dbtn" ' + (DF.busy ? 'disabled' : '') + ' onclick="dietSave()">' + (DF.busy ? 'กำลังบันทึก…' : 'บันทึก') + '</button><button class="dbtn" style="background:#e6eaf3;color:#3b4763" onclick="dietX()">ยกเลิก</button>';
+}
+function dietSave(){
+  var f = DF, p = PCUR, D = dietD(); if (!f || f.busy) return;
+  f.msg = !f.al ? 'เลือกข้อ 1 แพ้อาหาร ก่อน' : f.al === 'yes' && !f.what.trim() ? 'กรอกว่าแพ้อะไร' : f.npo === 'งดชั่วคราว' && !f.until ? 'เลือกวันที่งดถึง' : !f.src && f.al !== 'unknown' ? 'เลือกข้อ 6 ว่าข้อมูลจากใคร' : '';
+  if (f.msg) return dietDraw();
+  f.busy = true; dietDraw();
+  post(MED, {action:'doctor', op:'diet', sub:'save', name: p.app, branch: BRS[BR].med, al: f.al, what: f.what, avoid: f.avoid.concat(f.more.split(/[,，]/).map(function(x){ return x.trim(); }).filter(String)), limit: f.limit, water: f.water, tex: f.tex, npo: f.npo, until: f.until, src: f.src, note: f.note})
+    .then(function(j){ if (D.d.rec) D.d.hist.unshift(D.d.rec); D.d.rec = j.rec; if (DF === f) DF = null; if (PCUR === p) { dietDraw(); window.scrollTo(0, 0); } },
+      function(e){ f.busy = false; f.msg = 'บันทึกไม่สำเร็จ: ' + ((e && e.message) || 'ลองใหม่'); if (PCUR === p) dietDraw(); });
 }
 function pDays(n){ PDAYS = n; drawP(); loadP(PCUR); }
 function fmtD(d){ if (!d) return ''; var x = String(d).slice(0, 10).split('-'); if (x.length < 3) return d; return (+x[2]) + ' ' + THM[+x[1] - 1] + (String(d).length > 10 ? ' ' + String(d).slice(11, 16) : ''); }
@@ -714,11 +808,13 @@ function bpSvg(rows, lim){
 }
 function lastOf(rows, k){ for (var i = rows.length - 1; i >= 0; i--) if (rows[i][k] != null && rows[i][k] !== '' && rows[i][k] > 0) return rows[i]; return null; }
 function drawP(){
+  if (DF && document.activeElement && document.activeElement.className === 'din') return;   // กำลังพิมพ์ในฟอร์มข้อห้าม: ข้อมูลส่วนอื่นมาถึง ไม่วาดทับ
   var p = PCUR, o = PD[pKey(p)] || {}, S = o.sum, b = BRS[BR], t = TABS || {};
   var pr = (S && S.person) || {}, room = (S && S.resident && S.resident.room) || pr.room || p.room || '';
   var h = '<div class="wrap psub"><header class="ph">' + HOMEP + '<button class="bk" onclick="closeP()" aria-label="กลับ">‹</button><div style="flex:1;min-width:0"><h1>' + esc(p.app) + '</h1><div class="sub">ห้อง ' + esc(room || '-') + ' · ' + esc(b.th) + (pr.age && pr.age !== '0' ? ' · ' + esc(pr.age) + ' ปี' : '') + (p.zone ? ' · Zone ' + esc(p.zone) : '') + '</div></div>'
     + (t.med ? '<a class="me2" href="/app/med/?go=sum&b=' + b.med + '&n=' + encodeURIComponent(p.app) + '">📄 ใบสรุป</a>' : '') + '</header>'
-    + '<div class="chips">' + [['pv','ภาพรวม'],['pvit','สัญญาณชีพ']].concat(careOn() ? [['pdaily','ประจำวัน'],['pgraph','กราฟ']] : []).concat([['pmed','ยา'],['pproc','หัตถการ'],['pappt','นัดแพทย์'],['padl','ADL']]).map(function(c){ return '<a href="#' + c[0] + '" onclick="document.getElementById(\'' + c[0] + '\').scrollIntoView({behavior:\'smooth\'});return false">' + c[1] + '</a>'; }).join('') + '</div>';
+    + '<div class="chips">' + [['pv','ภาพรวม'],['pvit','สัญญาณชีพ']].concat(careOn() ? [['pdaily','ประจำวัน'],['pgraph','กราฟ']] : []).concat([['pdiet','🍽️ อาหาร'],['pmed','ยา'],['pproc','หัตถการ'],['pappt','นัดแพทย์'],['padl','ADL']]).map(function(c){ return '<a href="#' + c[0] + '" onclick="document.getElementById(\'' + c[0] + '\').scrollIntoView({behavior:\'smooth\'});return false">' + c[1] + '</a>'; }).join('') + '</div>';
+  h += dietBar(o);
   // ต้องทำสำหรับคนนี้ = รายการในแถวหน้าแรกที่เป็นชื่อนี้
   var todo = [];
   DEFS.filter(shows).forEach(function(d){ var r = ROWS[d[0]]; if (!r || !r.items || d[1] === 'supply') return;
@@ -727,6 +823,7 @@ function drawP(){
     + (todo.length ? todo.map(function(z){ return '<a class="it" href="' + z[0][4] + '" style="text-decoration:none;color:inherit"><span class="dot c-' + z[0][2] + '"></span><div class="tx">' + esc(z[0][3]) + '<small>' + esc((String(z[1][0]).split(' · ').slice(1).join(' · ') + ' ' + (z[1][1] || '')).trim()) + '</small></div><span class="chev">›</span></a>'; }).join('')
       : '<p class="pm">ไม่มีเรื่องค้างในหน้า "ต้องทำวันนี้"</p>') + '</div>';
   var wait = '<p class="pm"><span class="sk"></span> กำลังโหลด…</p>', errP = function(e){ return '<p class="pm">ดึงข้อมูลไม่ได้: ' + esc(e) + '</p>'; };
+  h += dietCards(o);
   if (t.med) {
     var V = S && S.vitals, lim = (S && S.limits) || {sys:[90,160], dia:[50,90], pr:[60,100], rr:[12,24], o2:[95,101], t:[35.5,37.5], dtx:[70,250]};
     var rows = V ? V.rows.filter(function(x){ return x.at.slice(0, 10) >= ymd(new Date(Date.now() - (PDAYS - 1) * 864e5)); }) : [];
