@@ -1703,7 +1703,7 @@ function naDraw(){
       ['hyg', '8', L2('hyg'), gN == null ? '…' : gN + '/' + ps.length, gN ? 'in' : 'wa', 'c3', L2('todayL')],
       ['sup', '9', L2('sup'), '', '', 'c2', ''],
       ['bed', '10', L3('bed'), '', '', 'c3', 'Kardex']];
-    var M = naMo(), alW = M ? M.al.filter(function(a){ return a.st === 'รอพยาบาล'; }).length : null, bmN = M ? naAll().filter(function(p){ var b = naPP(p.n).bm; return b && b[1] >= 2; }).length : null, cdN = M ? M.cs.filter(function(c){ return c.due && !M.ctl[c.id]; }).length : null;
+    var M = naMo(), alW = M ? M.al.filter(function(a){ return a.st === 'รอพยาบาล'; }).length : null, bmN = M ? naAll().filter(function(p){ var b = naPP(p.n).bm; return b && b[1] >= 2; }).length : null, cdN = M ? M.cs.filter(function(c){ return c.due && !M.ctl[c.id] && ps.some(function(p){ return p.n === c.n; }); }).length : null;
     var tl2 = [['wt', '⚖️', L4('wt').replace('⚖️ ', ''), '', '', 'c4', L4('hygW')], ['alert', '📣', L4('al').replace('📣 ', ''), alW ? alW + ' ' + L4('alWait') : '', 'er', 'c5', M ? M.al.length + ' · 3 วัน' : ''],
       ['out', '🚑', L4('out').replace('🚑 ', ''), M ? (M.out.length ? M.out.length + ' ' + L('people') : '0') : '…', M && M.out.length ? 'wa' : 'ok', 'c4', L4('outNow')], ['more', '➕', L4('more').replace('➕ ', ''), cdN || bmN ? (cdN ? cdN + ' งาน' : '') + (cdN && bmN ? ' · ' : '') + (bmN ? '🚽' + bmN : '') : '', 'in', 'c5', L4('care').replace('📅 ', '') + ' · ' + L4('bm').replace('🚽 ', '')]];
     tl = tl.concat(tl2);
