@@ -247,7 +247,9 @@ body.ptmode #seg,body.ptmode #view,body.ptmode #brush,body.ptmode #grid,body.ptm
 .ptm td.wc span em{display:block;font-style:normal;font-size:9.5px;font-weight:700;border-radius:3px;color:#fff;padding:0 2px}
 .ptm .nm{position:sticky;left:0;z-index:1;background:#fff;text-align:left;font-weight:700;min-width:86px;max-width:120px;overflow:hidden;text-overflow:ellipsis}
 .ptm .ptcut{display:block;color:#64748b;font-weight:600;font-size:10.5px;white-space:nowrap}.ptm thead .nm{z-index:3;background:#0e6b62}.ptm .sm{font-size:11px;color:#4b5b6b;background:#f7f9fb;min-width:38px}
-.ptm td.pl{background:#f5f3ff;text-align:left;min-width:62px;line-height:1.3;color:#4c1d95}.ptm td.pl .pe{color:#c2410c}.ptm td.pl small{font-size:9.5px;color:#64748b}.ptm td.pl .pd{display:block;color:#166534}.ptm thead th.pl{background:#6d28d9;color:#fff}.ptplt{margin:6px 12px;padding:8px 12px;border-radius:12px;background:#f5f3ff;color:#4c1d95;font-size:13.5px}
+.ptm td.pl{background:#f5f3ff;text-align:left;min-width:62px;line-height:1.3;color:#4c1d95}.ptm td.pl .pe{color:#c2410c}.ptm td.pl small{font-size:9.5px;color:#64748b}.ptm td.pl .pd{display:block;color:#166534}.ptm thead th.pl{background:#6d28d9;color:#fff}/* จอกว้าง: ตรึงช่อง "วางไว้" ข้างชื่อ (เดือนปัจจุบันเลื่อนไปวันนี้เอง ช่องจะได้ไม่หาย) */
+@media(min-width:800px){.ptm .nm{box-sizing:border-box;width:128px;min-width:128px;max-width:128px}.ptm .pl{position:sticky;left:128px;z-index:1}.ptm thead th.pl{z-index:3}}
+.ptplt{margin:6px 12px;padding:8px 12px;border-radius:12px;background:#f5f3ff;color:#4c1d95;font-size:13.5px}
 .ptm tr.pzr td{background:#eef2ff;color:#3730a3;font-size:11.5px;font-weight:700;height:20px;padding:1px 4px;text-align:left}.ptm thead th.we{background:#13867c}.ptm tr.lvr td{background:#fdf2f2;color:#b91c1c;font-size:10.5px}
 .ptwh{font-size:12px;color:var(--muted);padding:6px 12px;text-align:center}
 .ptpick{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:30;display:flex;align-items:flex-end;justify-content:center}
@@ -1256,7 +1258,7 @@ function ptMonthView(all){const ym=ptDate.slice(0,7),[y,mo]=ym.split("-").map(Nu
     '<span style="background:#dcfce7;padding:0 4px;border-radius:4px">ทำแล้ว</span><span style="background:#ffedd5;padding:0 4px;border-radius:4px">Extra</span></div>';
   return h+'<div class="ptwh">'+(ed?'แตะช่องว่างเพื่อใส่ (เลือก 🔁 ซ้ำทุกสัปดาห์ได้) · แตะเวลาเพื่อแก้ · แตะชื่อคนไข้เพื่อดูทั้งเดือน · คนสำรองไว้เรียกแทน ดูที่หน้ารายวันหรือสัปดาห์':'แตะชื่อเพื่อดูรายละเอียด · ทำเสร็จแล้วกด ✓ ทำแล้ว')+'</div>'}
 function ptBindW(){const v=$("ptv");v.querySelectorAll("[data-hp]").forEach(t=>t.onclick=e=>{e.stopPropagation();const i=t.dataset.hp.indexOf("|");ptHeadMenu(t.dataset.hp.slice(0,i),t.dataset.hp.slice(i+1))});
-  const sc=v.querySelector(".ptw"),th=sc&&sc.querySelector("thead th.tdy");if(sc&&th&&!sc._s){sc._s=1;const tm=sc.querySelector("thead .tm,thead .nm");sc.scrollLeft=Math.max(0,th.offsetLeft-(tm?tm.offsetWidth:0)-4)}
+  const sc=v.querySelector(".ptw"),th=sc&&sc.querySelector("thead th.tdy");if(sc&&th&&!sc._s){sc._s=1;const tm=sc.querySelector("thead .tm,thead .nm"),pl=sc.querySelector("thead .pl"),pw=pl&&getComputedStyle(pl).left!=="auto"?pl.offsetWidth:0;sc.scrollLeft=Math.max(0,th.offsetLeft-(tm?tm.offsetWidth:0)-pw-4)}
   const nav=(id,f)=>{if($(id))$(id).onclick=f};
   nav("ptWP",()=>{ptDate=ptAdd(ptDate,-7);ptLoad()});nav("ptWN",()=>{ptDate=ptAdd(ptDate,7);ptLoad()});
   const mm=k=>{const y=+ptDate.slice(0,4),m=+ptDate.slice(5,7)+k,d=new Date(Date.UTC(y,m-1,1));ptDate=ptIso(d);ptLoad()};nav("ptMP",()=>mm(-1));nav("ptMN",()=>mm(1));
