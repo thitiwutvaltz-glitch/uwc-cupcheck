@@ -2112,7 +2112,9 @@ function dvFlags(d){ const s = d.vitals.stats, L = d.limits, out = [];
   return out; }
 function dvIO(d){ const ds = Object.values(d.vitals.days).filter(x=>x.io); if (!ds.length) return null; const wi = ds.filter(x=>x.win>0), wo = ds.filter(x=>x.wout>0);
   return {inn: wi.length ? Math.round(wi.reduce((a,x)=>a+x.win,0)/wi.length) : 0, out: wo.length ? Math.round(wo.reduce((a,x)=>a+x.wout,0)/wo.length) : 0, inDays:wi.length, outDays:wo.length}; }
-function dvAllergy(d){ const p = d.person, it = d.intake || {}; const a = [p.allergy, it.allergy].map(x=>String(x||'').trim()).filter(x=>x && x!=='-' && x!=='ใช้ข้อมูลระบบเก่า'); return a.length ? [...new Set(a)].join(', ') : (it.noAllergy ? 'ปฏิเสธการแพ้ยา' : ''); }
+function dvAllergy(d){ if (d.alg){ const a = d.alg, q = a.notes.map(x=>`“${x.v}” (${x.src})`);   // 22/12/69 รวมแอปสาขา + ใบแรกรับ + ข้อความแรกรับ
+    return a.drug.length || q.length ? [a.drug.map(x=>x.v).join(', '), q.length ? 'รอยืนยัน: ' + q.join(', ') : ''].filter(Boolean).join(' · ') : (a.deny ? 'ปฏิเสธการแพ้ยา' : ''); }
+  const p = d.person, it = d.intake || {}; const a = [p.allergy, it.allergy].map(x=>String(x||'').trim()).filter(x=>x && x!=='-' && x!=='ใช้ข้อมูลระบบเก่า'); return a.length ? [...new Set(a)].join(', ') : (it.noAllergy ? 'ปฏิเสธการแพ้ยา' : ''); }
 function dvChart(d){ const days = []; for (let k = d.days-1; k >= 0; k--){ const dt = new Date(d.today + 'T00:00:00'); dt.setDate(dt.getDate() - k); days.push(dt.getFullYear() + '-' + String(dt.getMonth()+1).padStart(2,'0') + '-' + String(dt.getDate()).padStart(2,'0')); }
   const avg = (k, day) => { const a = d.vitals.rows.filter(r=>r.at.slice(0,10)===day && r[k]>0).map(r=>r[k]); return a.length ? a.reduce((s,v)=>s+v,0)/a.length : null; };
   const S = [['sys','#c0362c'],['dia','#e08a2c'],['pr','#2457c5']], W = 340, H = 150, x0 = 26, y0 = 8, w = W - x0 - 6, h = H - y0 - 20, lo = 40, hi = 200;
