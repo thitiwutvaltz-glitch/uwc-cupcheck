@@ -1290,10 +1290,12 @@ function ptPlan_(b) {
     if (!bs) { days.forEach(function (s) { if (!bs && extraP(s).length) bs = s; }); if (!bs) break; }
     var ap = extraP(bs)[0]; onD[bs] = onD[bs].concat([ap]); capD[bs] += frN(bs, ap); solve(3);
   }
-  /* วันที่ยังไม่ถึง 13 ต่อคน: ดึงครั้งของรอบบิลใหม่มาทำก่อน (ไม่เกิน 12 ต่อรอบ) */
-  for (var up = 0; up < 5; up++) {
+  /* วันที่ยังไม่ถึง 13 ต่อคน: ดึงครั้งของรอบบิลใหม่มาทำก่อนได้ไม่เกิน b.pull ครั้งต่อคน (ปกติ 0)
+     กฎ Note 22/12/2569 22:55: รอบใหม่ต้องกระจายทั้งรอบ ถ้าทำเกือบครบตั้งแต่เดือนนี้ ต้นเดือนหน้าจะเหลือครั้งเดียวและห่างเกินไป */
+  JOB.forEach(function (j) { j.K0 = j.K2; }); var pull = Math.max(0, Math.min(3, +b.pull || 0));
+  for (var up = 0; pull && up < 5; up++) {
     var lack = days.reduce(function (a, s) { return a + Math.max(0, capD[s] - onD[s].length - cntD[s]); }, 0); if (!lack) break;
-    var UQ = JOB.filter(function (j) { return !j.big && j.cs && !j.lock && j.K2 < j.T && j.JZ === JZ && (j.K2 + 1) / Math.max(1, j.set.length - j.i1) <= 0.62; }).sort(function (x, y) { return x.K2 / (x.set.length - x.i1) - y.K2 / (y.set.length - y.i1); }).slice(0, Math.ceil(lack * 0.8)); if (!UQ.length) break;
+    var UQ = JOB.filter(function (j) { return !j.big && j.cs && !j.lock && j.K2 < j.T && j.K2 < j.K0 + pull && j.JZ === JZ && (j.K2 + 1) / Math.max(1, j.set.length - j.i1) <= 0.62; }).sort(function (x, y) { return x.K2 / (x.set.length - x.i1) - y.K2 / (y.set.length - y.i1); }).slice(0, Math.ceil(lack * 0.8)); if (!UQ.length) break;
     UQ.forEach(function (j) { j.K2++; j.K++; }); solve(4);
   }
   solve(8);
