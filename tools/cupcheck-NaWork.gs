@@ -304,7 +304,7 @@ function naSaveHyg_(me, req){
   var items = naList_(req.items, NA_HYG); if (!items.length) throw new Error('ยังไม่ได้เลือกงาน');
   var now = new Date(), H = Number(Utilities.formatDate(now, TZ, 'H')), note = naNote_(req.note), id = naId_(req);
   return naAppend_('Hygiene_Checklist', function(put){ put('ID', id); put('วันที่', Utilities.formatDate(now, TZ, 'M/d/yyyy')); put('เวร', H >= 7 && H < 19 ? 'D' : 'N'); put('ชื่อคนไข้', name);
-    items.forEach(function(k){ put(k, true); }); put('ผู้ทำ', naWho_(me)); put('หมายเหตุ', note); put('เวลาบันทึก', srNow_()); }, id, ['nast1:']);
+    NA_HYG.forEach(function(k){ put(k, items.indexOf(k) >= 0); }); put('ผู้ทำ', naWho_(me)); put('หมายเหตุ', note); put('เวลาบันทึก', srNow_()); }, id, ['nast1:']);
 }
 /* ① เริ่มเวร → Shift_Checkin (ยอดคนไข้/ไม่อยู่ศูนย์/ยอดดูแล คำนวณแบบสูตรแอป · ผู้ดูแลห้องN ตามกลุ่มห้องเรียง ก-ฮ) */
 function naSaveShift_(me, req){
@@ -320,7 +320,7 @@ function naSaveShift_(me, req){
   return naAppend_('Shift_Checkin', function(put){ put('ID', id); put('เวลาบันทึก', srNow_()); put('เวร', shift); put('Zone', zone); put('ยอดคนไข้', tot); put('ไม่อยู่ศูนย์', away); put('ยอดดูแล', tot - away);
     put('อุปกรณ์ครบ', eq.join(' , ')); put('ถังออกซิเจน', o2); put('ผู้รับเวร', recv.join(' , ')); put('หมายเหตุ', note); put('คนไข้ใช้ O2', o2p.join(' , ')); put('Ambu bag ครบ', ambu);
     Object.keys(ph).forEach(function(k){ put(k, ph[k]); });
-    groups.slice(0, 8).forEach(function(g, i){ var n = naNames_(rooms[g]); put('ผู้ดูแลห้อง' + (i + 1), (n.length ? n : recv).join(' , ')); }); }, id, ['nast1:']);
+    var sum = []; groups.slice(0, 8).forEach(function(g, i){ var n = naNames_(rooms[g]), v = (n.length ? n : recv).join(' , '); put('ผู้ดูแลห้อง' + (i + 1), v); sum.push(g + ': ' + v); }); if (sum.length) put('สรุปผู้ดูแลห้อง', sum.join(' · ')); }, id, ['nast1:']);
 }
 /* ⑩ ส่งเวรทั้งโซน → Handover_Round (แยกแล้ว เว้นว่าง → สคริปต์สาขาแยกเป็นรายคนลง Handover_Report) */
 function naSaveHand_(me, req){
