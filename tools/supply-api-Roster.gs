@@ -234,7 +234,7 @@ function ptStaffTab_() {
   return sh;
 }
 function ptStaff_(br) {
-  var o = {}; ptStaffTab_().getDataRange().getDisplayValues().slice(1).forEach(function (r) { if (r[0] && (!br || r[1] === br)) o[String(r[0]).trim()] = String(r[2]).trim().toLowerCase() === 'p' ? 'p' : 'f'; });
+  var o = {}; ptVals_(PT_STAFF, ptStaffTab_).slice(1).forEach(function (r) { if (r[0] && (!br || r[1] === br)) o[String(r[0]).trim()] = String(r[2]).trim().toLowerCase() === 'p' ? 'p' : 'f'; });
   return o;
 }
 /* 👥 นักกายภาพ (18/12/2569, Note "ทำเลย" mockup physio-staff-v1): แท็บ กายภาพ_คน ขยายคอลัมน์
@@ -279,8 +279,8 @@ function ptHrMatch_(nick, br, L) {
 }
 function ptHrNew_(br, info) { var L = ptHrPhys_(); return L.filter(function (h) { return String(h.br).slice(0, 4) === String(br).slice(0, 4) && !info.some(function (s) { return ptHrMatch_(s.p, br, [h]); }); }); }
 function ptStaffInfo_(br) {
-  var sh = ptStaffTab_(), v = sh.getDataRange().getDisplayValues(), out = [], HRL = ptHrPhys_();
-  if (v[0].length < PT_STAFF_H.length || v[0][3] !== PT_STAFF_H[3] || v[0][8] !== PT_STAFF_H[8]) { sh.getRange(1, 1, 1, PT_STAFF_H.length).setValues([PT_STAFF_H]); sh.getRange('A:I').setNumberFormat('@'); }
+  var v = ptVals_(PT_STAFF, ptStaffTab_), out = [], HRL = ptHrPhys_();
+  if (v[0].length < PT_STAFF_H.length || v[0][3] !== PT_STAFF_H[3] || v[0][8] !== PT_STAFF_H[8]) { var sh = ptStaffTab_(); sh.getRange(1, 1, 1, PT_STAFF_H.length).setValues([PT_STAFF_H]); sh.getRange('A:I').setNumberFormat('@'); }
   v.slice(1).forEach(function (r) {
     if (!r[0] || (br && r[1] !== br)) return;
     var hm = ptHrMatch_(r[0], r[1], HRL);
@@ -294,8 +294,30 @@ function ptRoom_(sh, n) { var need = sh.getLastRow() + n - sh.getMaxRows(); if (
 function ptMin_(t) { var m = String(t || '').match(/^(\d{2})\.(\d{2})$/); return m ? +m[1] * 60 + +m[2] : -1; }
 /* ช่องเวลาที่คิวกินจริง: 1 ชม. และกิจกรรมกลุ่ม = เต็มชั่วโมง (2 ช่อง) · อื่นๆ = 1 ช่อง 30 นาที (หัวหน้ากายภาพ 20/12) */
 function ptDur_(s, m) { return (s === 'กลุ่ม' || +m >= 60) ? 60 : 30; }
+/* 22/12/2569 (Note: โหลดเกิน 8 วิ = ไม่ผ่าน): หน้าเดือนอ่านทุกแท็บที่ใช้พร้อมกันผ่าน Sheets API ในคำขอเดียว แทนการอ่านทีละแท็บด้วย SpreadsheetApp
+   ใช้เฉพาะตอนดู (rosterPt) · การแก้/ลงตารางยังอ่านแบบเดิม · อ่านแบบเร็วไม่ได้ = PT_PRE ว่าง แล้วกลับไปอ่านแบบเดิมเอง */
+var PT_PRE = null;
+function ptPreload_() {
+  PT_PRE = null;
+  try {
+    var q = function (id, L) { return { url: 'https://sheets.googleapis.com/v4/spreadsheets/' + id + '/values:batchGet?majorDimension=ROWS&valueRenderOption=FORMATTED_VALUE&fields=valueRanges(values)&' + L.map(function (r) { return 'ranges=' + encodeURIComponent(r); }).join('&'), headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, muteHttpExceptions: true }; };
+    var tabs = [[PT_COURSE, 'A:H', 8], [PT_STAFF, 'A:K', 11], [PT_ROUND, 'A:I', 9], [PT_APT, 'A:L', 12], [PT_AUTO, 'A:H', 8]], qn = function (t) { return "'" + t + "'!"; };
+    var res = UrlFetchApp.fetchAll([
+      q(ROSTER_ID, [qn(PT_TAB) + 'A:J']), q(ROSTER_ID, tabs.map(function (t) { return qn(t[0]) + t[1]; })),
+      q(PT_USERS_ID, [qn(PT_LOG_T) + 'B2:D', qn(PT_LOG_T) + 'S2:S']), q(PT_USERS_ID, [qn(PT_LOG_T) + 'J2:K'])]);
+    var J = res.map(function (r) { if (r.getResponseCode() !== 200) throw new Error('Sheets API ' + r.getResponseCode() + ' ' + r.getContentText().slice(0, 200)); return JSON.parse(r.getContentText()).valueRanges; });
+    var pad = function (vr, w, n) { var v = (vr && vr.values) || []; for (var i = 0; i < v.length; i++) while (v[i].length < w) v[i].push(''); while (v.length < (n || 0)) { var e = []; for (var k = 0; k < w; k++) e.push(''); v.push(e); } return v; };
+    var P = {}; P[PT_TAB] = pad(J[0][0], 10); tabs.forEach(function (t, i) { P[t[0]] = pad(J[1][i], t[2]); });
+    if (P[PT_TAB].length < 2) throw new Error('แท็บ กายภาพ ว่าง');
+    var n = Math.max(((J[2][0] || {}).values || []).length, ((J[2][1] || {}).values || []).length);
+    PT_LGC = { A: pad(J[2][0], 3, n), F: pad(J[2][1], 1, n), JK: pad(J[3][0], 2, n) };
+    PT_PRE = P;
+  } catch (e) { PT_PRE = null; PT_LGC = null; console.error('ptPreload ' + (e && e.message || e)); }
+}
+/* ค่าทั้งแท็บ: จากที่อ่านไว้แล้ว หรืออ่านจากชีต */
+function ptVals_(name, tab) { return PT_PRE && PT_PRE[name] ? PT_PRE[name].map(function (r) { return r.slice(); }) : tab().getDataRange().getDisplayValues(); }
 function ptRows_() {
-  var sh = ptTab_(), v = sh.getDataRange().getDisplayValues(), out = [];
+  var sh = PT_PRE ? null : ptTab_(), v = PT_PRE ? PT_PRE[PT_TAB] : sh.getDataRange().getDisplayValues(), out = [];
   for (var i = 1; i < v.length; i++) { var r = v[i]; if (!r[0]) continue; r[3] = ptT_(r[3]); r[5] = String(r[5]).normalize('NFC'); /* ุ้ กับ ุ้ หน้าตาเหมือนกันแต่คนละรหัส = คนเดียวกัน */ out.push({ row: i + 1, r: r }); }
   return { sh: sh, rows: out };
 }
@@ -313,14 +335,14 @@ function ptCourseTab_() {
    สาขา | ชื่อใน apartmentery | ชื่อจริง | นามสกุล | ห้อง | วันตัดรอบ | เริ่มพัก | สิ้นสุดสัญญา | อัปเดต  → ส่ง [ชื่อจริง, นามสกุล, วันตัดรอบ, ห้อง] */
 var PT_ROUND = 'กายภาพ_รอบบิล';
 function ptRounds_(br) {
-  var sh = rosSs_().getSheetByName(PT_ROUND); if (!sh) return [];
-  return sh.getDataRange().getDisplayValues().slice(1).filter(function (r) { return r[0] === br && r[2] && +r[5] >= 1 && +r[5] <= 31; })
+  var sh = PT_PRE ? null : rosSs_().getSheetByName(PT_ROUND); if (!PT_PRE && !sh) return [];
+  return ptVals_(PT_ROUND, function () { return sh; }).slice(1).filter(function (r) { return r[0] === br && r[2] && +r[5] >= 1 && +r[5] <= 31; })
     .map(function (r) { return [r[2], r[3], +r[5], r[4]]; });
 }
 function ptNk_(n) { return String(n || '').replace(/[\u200b-\u200d\u2060\ufeff]/g, '').replace(/\s+/g, '').toLowerCase(); }
 function ptCourse_(br, rows, ld) {
   var o = {};
-  ptCourseTab_().getDataRange().getDisplayValues().slice(1).forEach(function (r) {
+  ptVals_(PT_COURSE, ptCourseTab_).slice(1).forEach(function (r) {
     if (!r[0] || r[1] !== br) return; var k = ptNk_(r[2]);
     var c = o[k] = o[k] || { n: r[2], paid: [], start: r[3], min: 0, used: 0 };
     c.paid.push({ id: r[0], d: r[3], min: +r[4] || 0, note: r[5] }); c.min += +r[4] || 0; if (r[3] < c.start) c.start = r[3];
@@ -376,8 +398,8 @@ function ptAddD_(s, k) { var t = new Date(s + 'T00:00:00Z'); t.setUTCDate(t.getU
    Note: 900 บาท = 60 นาที · 10,000 บาท = 720 นาที · หักตามที่ทำจริง 20/30/60 นาที · จับคู่ชื่อกับคนไข้ในตารางสาขาเดียวกัน (ptSame_) */
 var PT_APT = 'กายภาพ_คอร์ส_apt';
 function ptAptRows_(br) {
-  var sh = rosSs_().getSheetByName(PT_APT); if (!sh) return [];
-  return sh.getDataRange().getDisplayValues().slice(1).filter(function (r) { return r[0] && r[1] === br && r[8] === 'Extra' && +r[7] > 0; });
+  var sh = PT_PRE ? null : rosSs_().getSheetByName(PT_APT); if (!PT_PRE && !sh) return [];
+  return ptVals_(PT_APT, function () { return sh; }).slice(1).filter(function (r) { return r[0] && r[1] === br && r[8] === 'Extra' && +r[7] > 0; });
 }
 function ptCourseApt_(br, rows, o) {
   var A = ptAptRows_(br); if (!A.length) return;
@@ -731,7 +753,7 @@ function ptLogDone_(br, from, to, rows) {
   if (any) {
     var G = ptLogCols_(), logs = {}, nlogs = {}, no = [], JK = null;
     G.A.forEach(function (a, i) { if (String(G.F[i][0]).trim() === 'ไม่ได้ทำ') no.push(i); });
-    if (no.length) JK = G.sh.getRange(no[0] + 2, 10, no[no.length - 1] - no[0] + 1, 2).getDisplayValues(); // เหตุผล อ่านเฉพาะช่วงที่มี "ไม่ได้ทำ"
+    if (no.length) JK = G.JK ? G.JK.slice(no[0], no[no.length - 1] + 1) : G.sh.getRange(no[0] + 2, 10, no[no.length - 1] - no[0] + 1, 2).getDisplayValues(); // เหตุผล อ่านเฉพาะช่วงที่มี "ไม่ได้ทำ"
     G.A.forEach(function (a, i) {
       var r = [null, a[0], a[1], a[2]]; r[18] = G.F[i][0]; if (JK && JK[i - no[0]]) { r[9] = JK[i - no[0]][0]; r[10] = JK[i - no[0]][1]; }
       var m = String(r[1]).match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/); if (!m || ptLb_(r[3]) !== br) return;
@@ -753,7 +775,6 @@ function ptLogDone_(br, from, to, rows) {
   return done;
 }
 function pt_(b, who) {
-  var t = {}; try { t = tabsOf_(who.sub) || {}; } catch (e) {}
   if (!ptCanView_(who.sub)) return { ok: false, error: 'ตารางกายภาพดูได้เฉพาะนักกายภาพ', code: 'denied' };
   var edit = ptCanEdit_(who.sub), only = ptOnly_(who.sub);
   if (only) { b.br = only; if (b.f) b.f.br = only; }
@@ -766,12 +787,12 @@ function pt_(b, who) {
   }
   if (b.action === 'rosterPtPlan') return edit ? ptPlan_(b) : { ok: false, error: 'จัดตารางอัตโนมัติได้เฉพาะหัวหน้ากายภาพ/แอดมิน' };
   if (b.action === 'rosterPt') {
-    var ym = rosYm_(b.ym), br = rosBr_(b.br || 'พระราม 3'), D = ptRows_(), list = D.rows.filter(function (x) { return x.r[2] === br && x.r[1].slice(0, 7) === ym; });
+    var ym = rosYm_(b.ym), br = rosBr_(b.br || 'พระราม 3'), t0 = Date.now(); ptPreload_(); var t1 = Date.now(), D = ptRows_(), list = D.rows.filter(function (x) { return x.r[2] === br && x.r[1].slice(0, 7) === ym; });
     var imported = 0;
     if (!list.length && ym <= PT_IMPORT_UNTIL && (PT_SRC[br] || PT_SRC2[br])) {
       var lock = LockService.getScriptLock(); lock.waitLock(30000);
       try {
-        D = ptRows_(); list = D.rows.filter(function (x) { return x.r[2] === br && x.r[1].slice(0, 7) === ym; });
+        PT_PRE = null; D = ptRows_(); list = D.rows.filter(function (x) { return x.r[2] === br && x.r[1].slice(0, 7) === ym; });
         if (!list.length) {
           var add = ptParse_(ym, br);
           if (add.length) { D.sh.getRange(D.sh.getLastRow() + 1, 1, add.length, PT_H.length).setNumberFormat('@').setValues(add); SpreadsheetApp.flush(); imported = add.length; rosLog_(who, 'นำเข้าตารางกายภาพ', br + ' ' + ym + ' ' + add.length + ' แถว'); }
@@ -779,10 +800,11 @@ function pt_(b, who) {
         }
       } finally { lock.releaseLock(); }
     }
-    var cs = ptCourseTab_().getDataRange().getDisplayValues().slice(1).reduce(function (a, r) { return r[1] === br && r[3] && r[3] < a ? r[3] : a; }, ym + '-01');
+    var cs = ptVals_(PT_COURSE, ptCourseTab_).slice(1).reduce(function (a, r) { return r[1] === br && r[3] && r[3] < a ? r[3] : a; }, ym + '-01');
     var lf = Utilities.formatDate(new Date(new Date(ym + '-01T00:00:00Z').getTime() - 92 * 864e5), 'UTC', 'yyyy-MM-dd'), ld = {};
     try { ld = ptLogDone_(br, cs < lf ? lf : cs, ym + '-31', D.rows); } catch (e) {}
-    return { ok: true, only: only, canEdit: edit, ro: ptRole_(who.sub) === 'CS', imported: imported, br: br, ym: ym, auto: ptAutoList_(br), staff: ptStaff_(br), staffInfo: ptStaffInfo_(br), hrNew: ptHrNew_(br, ptStaffInfo_(br)), course: ptCourse_(br, D.rows, ld), rounds: ptRounds_(br), hol: PT_HOL, holUsed: ptHolUsed_(br, ym.slice(0, 4), D.rows), list: list.map(function (x) { var o = ptObj_(x.r); if (!o.x && ld[o.id]) { o.x = 'ทำแล้ว'; o.lg = 1; } else if (!o.x && ld['nd:' + o.id]) { o.ln = 1; if (ld['nd:' + o.id] === 2) o.lr = 1; } return o; }) };
+    var SI = ptStaffInfo_(br);
+    return { ok: true, only: only, canEdit: edit, ro: ptRole_(who.sub) === 'CS', imported: imported, br: br, ym: ym, auto: ptAutoList_(br), staff: ptStaff_(br), staffInfo: SI, hrNew: ptHrNew_(br, SI), course: ptCourse_(br, D.rows, ld), rounds: ptRounds_(br), hol: PT_HOL, holUsed: ptHolUsed_(br, ym.slice(0, 4), D.rows), list: list.map(function (x) { var o = ptObj_(x.r); if (!o.x && ld[o.id]) { o.x = 'ทำแล้ว'; o.lg = 1; } else if (!o.x && ld['nd:' + o.id]) { o.ln = 1; if (ld['nd:' + o.id] === 2) o.lr = 1; } return o; }), tm: { fast: !!PT_PRE, read: t1 - t0, all: Date.now() - t0 } };
   }
   var lk = LockService.getScriptLock(); lk.waitLock(20000);
   try {
@@ -894,7 +916,7 @@ function ptAutoTab_() {
   return sh;
 }
 function ptNk_(s) { return String(s || '').replace(/\s+/g, '').replace(/^(คุณ|นาย|นางสาว|นาง)/, ''); }
-function ptAutoList_(br) { try { return ptAutoTab_().getDataRange().getDisplayValues().slice(1).filter(function (r) { return r[0] === br && r[2] === 'เปิด'; }).map(function (r) { return r[1]; }); } catch (e) { return []; } }
+function ptAutoList_(br) { try { return ptVals_(PT_AUTO, ptAutoTab_).slice(1).filter(function (r) { return r[0] === br && r[2] === 'เปิด'; }).map(function (r) { return r[1]; }); } catch (e) { return []; } }
 function ptMonday_(d) { var t = new Date(String(d).slice(0, 10) + 'T00:00:00Z'); if (isNaN(t)) t = new Date(Utilities.formatDate(new Date(), 'Asia/Bangkok', 'yyyy-MM-dd') + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() - (t.getUTCDay() + 6) % 7); return t; }
 function ptIsoU_(t) { return Utilities.formatDate(t, 'UTC', 'yyyy-MM-dd'); }
 function ptWeekItems_(br, n, mon) {
