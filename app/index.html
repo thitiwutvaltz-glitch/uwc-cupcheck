@@ -702,7 +702,10 @@ function dietOn(){ return !!((TABS || {}).med && MED); }
 function dietLoad(p, force){
   if (!dietOn()) return; var o = PD[pKey(p)] = PD[pKey(p)] || {}, h = BR + '|' + p.app; o.dk = h;
   var D = DIET[h] = DIET[h] || {}; if (D.p || (D.d && !force && Date.now() - D.at < 60000)) return;
-  D.p = post(MED, {action:'doctor', op:'diet', sub:'get', name: p.app, branch: BRS[BR].med})
+  var bm = BRS[BR].med, ask = function(){ return post(MED, {action:'doctor', op:'diet', sub:'get', name: p.app, branch: bm}); };
+  // อ่านอย่างเดียว: ถ้า 4 วิยังไม่ตอบ ส่งซ้ำ 1 ครั้ง ใช้คำตอบที่มาก่อน
+  D.p = new Promise(function(ok, no){ var left = 1, tm, bad = function(e){ if (--left <= 0) { clearTimeout(tm); no(e); } }, good = function(j){ clearTimeout(tm); ok(j); };
+      tm = setTimeout(function(){ left++; ask().then(good, bad); }, 4000); ask().then(good, bad); })
     .then(function(j){ D.d = j; D.at = Date.now(); D.err = ''; }, function(e){ D.err = (e && e.message) || 'ลองใหม่'; }).then(function(){ D.p = null; if (PCUR === p && !DF) drawP(); });
 }
 var DIET = {};
@@ -732,7 +735,7 @@ function dietCards(){
     else h += '<div class="dbig" style="color:var(--warn)">ยังไม่มีสูตรในหน้าอาหาร</div>' + (a.formula ? kv('แอปสาขา', esc(a.formula)) : '');
     if (a.after) h += kv('น้ำตาม (แอปสาขา)', esc(a.after) + ' ml');
     var nm = function(s){ return String(s || '').toLowerCase().replace(/[\s.\-()]/g, ''); };
-    if (pl.length === 1 && pl[0].f && a.formula && nm(pl[0].f) !== nm(a.formula)) h += '<div class="dbar a" style="margin:8px 0;font-size:14.5px">⚠️ สูตรไม่ตรงกับแอปสาขา<small>หน้าอาหาร: ' + esc(pl[0].f) + '<br>แอปสาขา: ' + esc(a.formula) + '<br>ให้พยาบาลหรือนักโภชนาการตรวจว่าอันไหนถูก</small></div>';
+    if (pl.length === 1 && pl[0].f && a.formula && nm(pl[0].f) !== nm(a.formula)) h += '<p class="pm">ใช้สูตรจากหน้าอาหาร (โภชนาการอัปเดตล่าสุด) · แอปสาขายังเขียนว่า ' + esc(a.formula) + '</p>';   // 22/12/69 Note: สูตรไม่ตรงให้ยึดหน้าอาหาร
   } else {
     var ft = (f && f.diet) || a.food;
     h += '<span class="dk o">ทานทางปาก</span><div class="dbig">' + (ft ? esc(ft) : '<span style="color:var(--warn)">ยังไม่มีข้อมูลประเภทอาหาร</span>') + '</div>';
