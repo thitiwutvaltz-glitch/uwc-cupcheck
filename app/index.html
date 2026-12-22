@@ -842,7 +842,12 @@ var PF_CARE = {'Full': 'ช่วยชีวิตเต็มที่', 'No C
 function pfLoad(p, force){
   if (!dietOn()) return; var h = BR + '|' + p.app, D = PFD[h] = PFD[h] || {}; if (D.p || (D.d && !force && Date.now() - D.at < 60000)) return;
   D.p = post(MED, {action:'doctor', op:'pfile', sub:'get', name: p.app, branch: BRS[BR].med})
-    .then(function(j){ D.d = j; D.at = Date.now(); D.err = ''; }, function(e){ D.err = (e && e.message) || 'ลองใหม่'; }).then(function(){ D.p = null; if (PCUR === p && !PF && !DF) drawP(); });
+    .then(function(j){ D.d = j; D.at = Date.now(); D.err = ''; }, function(e){ D.err = (e && e.message) || 'ลองใหม่'; }).then(function(){ D.p = null; if (PCUR === p && !PF && !DF) { pfBack(p); drawP(); } });
+}
+/* LINE หมดอายุระหว่างกรอก: เก็บที่พิมพ์ไว้ 10 นาที เข้าสู่ระบบใหม่แล้วเปิดฟอร์มเดิมให้ */
+function pfBack(p){
+  var x = null; try{ x = JSON.parse(ls('uwc_pf_draft') || 'null'); }catch(e){} if (!x || !pfD().d || x.n !== p.app || x.b !== BR) return; ls('uwc_pf_draft', '');
+  if (Date.now() - x.t < 6e5) PF = {k: x.k, v: x.v, msg: 'เข้าสู่ระบบ LINE ใหม่แล้ว ตรวจข้อมูลแล้วกดบันทึกอีกครั้ง', busy: false};
 }
 function pfD(){ return PCUR ? PFD[BR + '|' + PCUR.app] || {} : {}; }
 function pfTab(k){ PTAB = k; PF = null; DF = null; PFM = ''; PFDEL = ''; dietDraw(); window.scrollTo(0, 0); }
@@ -995,7 +1000,7 @@ function pfSave(){
   if (k === 'inc') { m = !v.date ? 'เลือกวันที่' : !v.type ? 'เลือกว่าเกิดอะไร' : !T(v.detail) ? 'เล่าสั้น ๆ ว่าเกิดอะไรขึ้น' : !v.inj ? 'เลือกว่าบาดเจ็บไหม' : !v.told ? 'เลือกว่าแจ้งญาติหรือยัง' : ''; out = v; }
   if (k === 'restrain' || k === 'lw') { m = v.st ? '' : 'เลือกก่อนว่ามีหรือไม่มี'; out = v; }
   F.msg = m; if (m) return dietDraw();
-  F.busy = true; dietDraw();
+  F.busy = true; dietDraw(); if (tokLeft() <= 90000) ls('uwc_pf_draft', JSON.stringify({t: Date.now(), n: p.app, b: br, k: k, v: v}));
   post(MED, {action:'doctor', op:'pfile', sub:'save', name: p.app, branch: BRS[br].med, kind: k, v: out}).then(function(){
     var D = PFD[br + '|' + p.app] || {}; D.at = 0; if (PF === F) PF = null; if (PCUR !== p || BR !== br) return;
     PFM = 'บันทึก' + PF_T[k] + 'แล้ว'; var o = PD[pKey(p)] || {}; if (k === 'alg' || k === 'hist') { o.sum = null; loadP(p); } pfLoad(p, 1); dietDraw(); window.scrollTo(0, 0);
