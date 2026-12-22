@@ -195,13 +195,15 @@ function ptTab_() {
 }
 /* สิทธิ์จากแท็บ Web_Users ของระบบกายภาพ (หน้า /physio/): approved = ดูได้ · บทบาท หัวหน้า/แอดมิน = แก้ได้ (จำ 2 นาที) */
 var PT_USERS_ID = '1B6Jp5mdbg1JWoxENrqsNjDl_GKjnwnvK9RJQzt_oYOQ';
+var PT_UV = null; // ผู้ใช้กายภาพ อ่านครั้งเดียวต่อคำขอ
+function ptUsersV_() { return PT_UV || (PT_UV = SpreadsheetApp.openById(PT_USERS_ID).getSheetByName('Web_Users').getDataRange().getValues()); }
 function ptRole_(sub) {
   if (ADMINS.indexOf(sub) >= 0) return 'แอดมิน';
   var c = CacheService.getScriptCache(), k = 'ptr:' + sub, h = c.get(k);
   if (h != null) return h;
   var role = '';
   try {
-    var v = SpreadsheetApp.openById(PT_USERS_ID).getSheetByName('Web_Users').getDataRange().getValues();
+    var v = ptUsersV_();
     for (var i = 1; i < v.length; i++) if (String(v[i][0]).trim() === sub && String(v[i][5]).trim() === 'approved') role = String(v[i][3]).trim() || 'นักกายภาพ';
   } catch (e) {}
   /* 18/12/69 (Note): CS ต้องเห็นตารางกายภาพ เพราะญาติถามบ่อย · CS ที่อนุมัติในระบบเบิกของ (หรือ CS ของหัตถการ) = ดูอย่างเดียว */
@@ -216,7 +218,7 @@ function ptOnly_(sub) {
   if (ADMINS.indexOf(sub) >= 0) return '';
   var c = CacheService.getScriptCache(), k = 'pto:' + sub, h = c.get(k);
   if (h != null) return h;
-  var v = SpreadsheetApp.openById(PT_USERS_ID).getSheetByName('Web_Users').getDataRange().getValues(), only = '';
+  var v = ptUsersV_(), only = '';
   var col = v[0].map(function (x) { return String(x).trim(); }).indexOf(PT_ONLY_H);
   if (col >= 0) for (var i = 1; i < v.length; i++) if (String(v[i][0]).trim() === sub) only = String(v[i][col] || '').trim();
   if (only === 'Victory') only = 'อนุสาวรีย์';
@@ -252,13 +254,15 @@ function ptWorkDays_(x) {
 /* ชื่อจริง + วันเริ่มงาน จากทะเบียนพนักงาน (HR_ID แท็บ ฟอร์มข้อมูลพนักงาน, Note 18/12 "ชื่อจริงดึงจากตารางเงินเดือนได้")
    อ่านเฉพาะ คำนำหน้า/ชื่อ/นามสกุล/ชื่อเล่น (D:G) และ ตำแหน่ง/สาขา/วันเริ่มงาน (U:W) · ไม่แตะเงินเดือน/บัญชี/เลขบัตร */
 function ptNick_(x) { return String(x || '').replace(/ร(?=์)/g, '').replace(/[\u0e47-\u0e4e\s]/g, '').toLowerCase(); }
-function ptHrPhys_() {
-  var c = CacheService.getScriptCache(), h = c.get('pthr1'); if (h) return JSON.parse(h);
+var PT_HRM = null, PT_HR_T = 'ฟอร์มข้อมูลพนักงาน'; // PT_HRM = ค่าที่ได้แล้วในคำขอนี้
+function ptHrPhys_(pre) {
+  if (PT_HRM && !pre) return PT_HRM;
+  var c = CacheService.getScriptCache(), h = pre ? null : c.get('pthr1'); if (h) return (PT_HRM = JSON.parse(h));
   var out = [];
   try {
-    var sh = SpreadsheetApp.openById(HR_ID).getSheetByName('ฟอร์มข้อมูลพนักงาน'), n = sh.getLastRow();
+    var sh = pre ? null : SpreadsheetApp.openById(HR_ID).getSheetByName(PT_HR_T), n = pre ? pre.A.length + 1 : sh.getLastRow();
     if (n >= 2) {
-      var A = sh.getRange(2, 4, n - 1, 4).getDisplayValues(), B = sh.getRange(2, 21, n - 1, 3).getDisplayValues();
+      var A = pre ? pre.A : sh.getRange(2, 4, n - 1, 4).getDisplayValues(), B = pre ? pre.B : sh.getRange(2, 21, n - 1, 3).getDisplayValues();
       for (var i = 0; i < A.length; i++) {
         if (!/กายภาพ/.test(B[i][0]) || !A[i][3]) continue;
         var m = String(B[i][2]).match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/), y = m ? +m[3] : 0; if (y > 2400) y -= 543;
@@ -269,7 +273,7 @@ function ptHrPhys_() {
     }
   } catch (e) {}
   try { c.put('pthr1', JSON.stringify(out), 600); } catch (e) {}
-  return out;
+  return (PT_HRM = out);
 }
 function ptHrMatch_(nick, br, L) {
   var k = ptNick_(nick), sb = function (x) { return String(x || '').slice(0, 4) === String(br || '').slice(0, 4); }, best = null;
@@ -296,22 +300,26 @@ function ptMin_(t) { var m = String(t || '').match(/^(\d{2})\.(\d{2})$/); return
 function ptDur_(s, m) { return (s === 'กลุ่ม' || +m >= 60) ? 60 : 30; }
 /* 22/12/2569 (Note: โหลดเกิน 8 วิ = ไม่ผ่าน): หน้าเดือนอ่านทุกแท็บที่ใช้พร้อมกันผ่าน Sheets API ในคำขอเดียว แทนการอ่านทีละแท็บด้วย SpreadsheetApp
    ใช้เฉพาะตอนดู (rosterPt) · การแก้/ลงตารางยังอ่านแบบเดิม · อ่านแบบเร็วไม่ได้ = PT_PRE ว่าง แล้วกลับไปอ่านแบบเดิมเอง */
-var PT_PRE = null;
+var PT_PRE = null, PT_PRE_HR = 0; // PT_PRE_HR = 1 เมื่อรอบนี้ต้องอ่านชีต HR ใหม่
 function ptPreload_(plan) {
   PT_PRE = null;
   try {
     var q = function (id, L) { return { url: 'https://sheets.googleapis.com/v4/spreadsheets/' + id + '/values:batchGet?majorDimension=ROWS&valueRenderOption=FORMATTED_VALUE&fields=valueRanges(values)&' + L.map(function (r) { return 'ranges=' + encodeURIComponent(r); }).join('&'), headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, muteHttpExceptions: true }; };
     var tabs = [[PT_COURSE, 'A:H', 8], [PT_STAFF, 'A:K', 11], [PT_ROUND, 'A:I', 9], [PT_APT, 'A:L', 12], [PT_AUTO, 'A:H', 8]].concat(plan ? [[PT_RULE, 'A:I', 9], [PT_IMP, 'A:H', 8]] : []), pc = plan ? 13 : 10, qn = function (t) { return "'" + t + "'!"; };
+    /* รายชื่อจากชีต HR จำไว้ 10 นาที · หมดอายุ = อ่านพร้อมแท็บอื่นในรอบเดียว (เดิมเปิดไฟล์ HR แยก บางครั้งช้า 7–8 วินาที) · เฉพาะคอลัมน์ชื่อ D:G และ U:W */
+    var hc = CacheService.getScriptCache().get('pthr1'), hrq = []; if (hc) PT_HRM = JSON.parse(hc); else hrq = [q(HR_ID, [qn(PT_HR_T) + 'D2:G', qn(PT_HR_T) + 'U2:W'])];
+    PT_PRE_HR = hrq.length;
     var res = UrlFetchApp.fetchAll([
       q(ROSTER_ID, [qn(PT_TAB) + (plan ? 'A:M' : 'A:J')].concat(tabs.map(function (t) { return qn(t[0]) + t[1]; }))),
-      q(PT_USERS_ID, [qn(PT_LOG_T) + 'B2:D', qn(PT_LOG_T) + 'S2:S', qn(PT_LOG_T) + 'J2:K'])]); // โควตา Sheets API 60 คำขอ/นาที → 1 คำขอต่อไฟล์
-    var J = res.map(function (r) { if (r.getResponseCode() !== 200) throw new Error('Sheets API ' + r.getResponseCode() + ' ' + r.getContentText().slice(0, 200)); return JSON.parse(r.getContentText()).valueRanges; });
+      q(PT_USERS_ID, [qn(PT_LOG_T) + 'B2:D', qn(PT_LOG_T) + 'S2:S', qn(PT_LOG_T) + 'J2:K'])].concat(hrq)); // โควตา Sheets API 60 คำขอ/นาที → 1 คำขอต่อไฟล์
+    var hres = res.splice(2)[0], J = res.map(function (r) { if (r.getResponseCode() !== 200) throw new Error('Sheets API ' + r.getResponseCode() + ' ' + r.getContentText().slice(0, 200)); return JSON.parse(r.getContentText()).valueRanges; });
     var pad = function (vr, w, n) { var v = (vr && vr.values) || []; for (var i = 0; i < v.length; i++) while (v[i].length < w) v[i].push(''); while (v.length < (n || 0)) { var e = []; for (var k = 0; k < w; k++) e.push(''); v.push(e); } return v; };
     var P = {}; P[PT_TAB] = pad(J[0][0], pc); tabs.forEach(function (t, i) { P[t[0]] = pad(J[0][i + 1], t[2]); });
     if (P[PT_TAB].length < 2) throw new Error('แท็บ กายภาพ ว่าง');
     var n = Math.max(((J[1][0] || {}).values || []).length, ((J[1][1] || {}).values || []).length);
     PT_LGC = { A: pad(J[1][0], 3, n), F: pad(J[1][1], 1, n), JK: pad(J[1][2], 2, n) };
     PT_PRE = P;
+    if (hres && hres.getResponseCode() === 200) try { var hv = JSON.parse(hres.getContentText()).valueRanges, hn = Math.max(((hv[0] || {}).values || []).length, ((hv[1] || {}).values || []).length); if (hn) ptHrPhys_({ A: pad(hv[0], 4, hn), B: pad(hv[1], 3, hn) }); } catch (e) { PT_HRM = null; }
   } catch (e) { PT_PRE = null; PT_LGC = null; console.error('ptPreload ' + (e && e.message || e)); }
 }
 /* ค่าทั้งแท็บ: จากที่อ่านไว้แล้ว หรืออ่านจากชีต */
@@ -811,11 +819,11 @@ function pt_(b, who) {
     if (edit || ptRole_(who.sub) === 'CS') { try { ck0.course = ptSoonC_(rosBr_(b.br || 'พระราม 3'), b.fresh); } catch (e) {} }
     return ck0;
   }
-  if (b.action === 'rosterPtPlan') { if (edit) { var tp = Date.now(); PT_MEMO = {}; ptPreload_(1); var tr = Date.now() - tp, pf = !!PT_PRE, po = ptPlan_(b); po.tm = { fast: pf, read: tr, all: Date.now() - tp }; return po; } return { ok: false, error: 'จัดตารางอัตโนมัติได้เฉพาะหัวหน้ากายภาพ/แอดมิน' }; }
+  if (b.action === 'rosterPtPlan') { if (edit) { var tp = Date.now(); PT_MEMO = {}; ptPreload_(1); var tr = Date.now() - tp, pf = !!PT_PRE, po = ptPlan_(b); po.tm = { fast: pf, read: tr, all: Date.now() - tp, hr: PT_PRE_HR }; return po; } return { ok: false, error: 'จัดตารางอัตโนมัติได้เฉพาะหัวหน้ากายภาพ/แอดมิน' }; }
   if (b.action === 'rosterPt') {
     /* yms = หลายเดือนในคำขอเดียว (เดือนที่ดู + ก่อนหน้า + ถัดไป) อ่านชีตรอบเดียวใช้ร่วมกัน */
     var br0 = rosBr_(b.br || 'พระราม 3'), t0 = Date.now(), yms = (Array.isArray(b.yms) && b.yms.length ? b.yms.slice(0, 4) : [b.ym]).map(rosYm_); PT_MEMO = {}; ptPreload_();
-    var tm = { fast: !!PT_PRE, read: Date.now() - t0 }, S = { D: ptRows_() }, M = yms.map(function (m) { return ptMonth_(m, br0, who, edit, only, S); }); tm.all = Date.now() - t0; M[0].tm = tm;
+    var tm = { fast: !!PT_PRE, read: Date.now() - t0, hr: PT_PRE_HR }, S = { D: ptRows_() }, M = yms.map(function (m) { return ptMonth_(m, br0, who, edit, only, S); }); tm.all = Date.now() - t0; M[0].tm = tm;
     return b.yms ? { ok: true, only: only, months: M, tm: tm } : M[0];
   }
   var lk = LockService.getScriptLock(); lk.waitLock(20000);
