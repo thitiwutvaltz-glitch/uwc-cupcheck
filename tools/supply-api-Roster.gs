@@ -1086,7 +1086,7 @@ function ptPlan_(b) {
   PP = PP.concat(FT.filter(function (n) { return onlyD[n] || ov[n]; })); FT = FT.filter(function (n) { return !onlyD[n] && !ov[n]; });
   var byRk = function (L) { return L.map(function (p, i) { return [p, ov[p] ? 99 : rk[p] || 98, i]; }).sort(function (a, c) { return a[1] - c[1] || a[2] - c[2]; }).map(function (a) { return a[0]; }); };
   var ranked = FT.concat(PP).some(function (p) { return rk[p]; }), core = function (p) { return FT.indexOf(p) >= 0 || !!rk[p]; };
-  var warn = []; if (!FT.length) return { ok: false, error: 'ตาราง ' + br + ' เดือน ' + pm + ' ยังไม่มีชื่อนักกายภาพประจำ จึงใช้เป็นต้นแบบไม่ได้' };
+  var warn = []; if (!FT.length && !PP.length) return { ok: false, error: 'ตาราง ' + br + ' เดือน ' + pm + ' ยังไม่มีชื่อนักกายภาพประจำ จึงใช้เป็นต้นแบบไม่ได้' };
   var days = []; for (var d = 1; d <= nd; d++) if (wd(ds(d)) < 6 || FT.concat(PP).some(function (p) { return (onlyD[p] || []).indexOf(ds(d)) >= 0; })) days.push(ds(d));
   var leave = {}, grid = {}, pg = {}, items = [], seq = 0;
   cur.forEach(function (r) { if (r[8] === 'ลา') (leave[r[1]] = leave[r[1]] || {})[r[4]] = r[5]; });
@@ -1101,7 +1101,7 @@ function ptPlan_(b) {
   var sat = {}, wkOf = function (s) { var t = new Date(s + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() - wd(s)); return Utilities.formatDate(t, 'UTC', 'yyyy-MM-dd'); }, wi = 0, newLeave = [];
   days.filter(function (s) { return wd(s) === 5; }).forEach(function (s) {
     var who = null; for (var k = 0; k < FT.length && !who; k++) { var c = FT[(wi + k) % FT.length]; if (!onlyD[c] && !(leave[s] || {})[c] && !(begOf[c] && s < begOf[c])) who = c; }
-    wi++; if (!who) { warn.push('เสาร์ ' + s.slice(8) + ' ไม่มี full-time ว่าง'); return; }
+    wi++; if (!who) { if (FT.length) warn.push('เสาร์ ' + s.slice(8) + ' ไม่มี full-time ว่าง'); return; }
     sat[s] = who; var w0 = wkOf(s), wk = days.filter(function (x) { return wkOf(x) === w0 && wd(x) < 5; });
     if (wk.some(function (x) { return (leave[x] || {})[who]; })) return;
     wk = wk.filter(function (x) { return !PT_HOL[x] && !(busy[x] || {})[who] && !FT.some(function (p) { return (leave[x] || {})[p]; }); }); /* คนไข้ส่วนใหญ่ทำ จ.พ.ศ. → หยุดแทนเสาร์ในวันอังคาร/พฤหัสก่อน */ var wk2 = wk.filter(function (x) { return wd(x) === 1 || wd(x) === 3; }); if (wk2.length) wk = wk2; var off = wk[(wi - 1) % Math.max(1, wk.length)]; if (!off) { warn.push(who + ' ขึ้นเสาร์ ' + +s.slice(8) + ' ยังไม่ได้วันหยุดแทน'); return; }
@@ -1124,9 +1124,9 @@ function ptPlan_(b) {
   }); });
   var inJob = function (p, s) { return !(endOf[p] && s > endOf[p]) && !(begOf[p] && s < begOf[p]); };
   var turn = function (p, s, ok) { return onlyD[p] ? onlyD[p].indexOf(s) >= 0 : ok; };
-  var avail = function (s) { var L = leave[s] || {}, f = FT.filter(function (p) { return !L[p] && inJob(p, s) && turn(p, s, wd(s) < 5 || sat[s] === p); }), q = PP.filter(function (p) { return !L[p] && inJob(p, s) && turn(p, s, wd(s) < 5); }); return byRk(f.concat(q)).filter(function (p) { return useOv || !ov[p]; }); };
+  var avail = function (s) { var L = leave[s] || {}, f = FT.filter(function (p) { return !L[p] && inJob(p, s) && turn(p, s, wd(s) < 5 || sat[s] === p); }), q = PP.filter(function (p) { return !L[p] && inJob(p, s) && turn(p, s, wd(s) < 5 || (ov[p] && wd(s) < 6)); }); return byRk(f.concat(q)).filter(function (p) { return useOv || !ov[p]; }); };
   // กิจกรรมกลุ่ม 10.30–11.30 สองคน (ถ้าวันนั้นยังไม่มี)
-  days.forEach(function (s, i) { if (wd(s) > 4) return; var A = avail(s).filter(core); if (cur.some(function (r) { return r[1] === s && r[8] === 'กลุ่ม'; })) return; var g = ranked ? A.slice(0, 1) : A.slice(i % Math.max(1, A.length)).concat(A).slice(0, 2); g.forEach(function (p) { if (free(s, p, '10.30', 2)) put(s, p, '10.30', { n: 'กิจกรรมกลุ่ม', s: 'กลุ่ม', m: 60, k: 'PT', e: false, x: '' }, 2); }); });
+  days.forEach(function (s, i) { if (wd(s) > 4) return; var A = avail(s).filter(core); if (!A.length) { useOv = true; A = avail(s); useOv = false; } /* วันที่ไม่มีคนหลัก/รอง = ให้คนสำรอง (TMP) นำกลุ่ม */ if (cur.some(function (r) { return r[1] === s && r[8] === 'กลุ่ม'; })) return; var g = ranked ? A.slice(0, 1) : A.slice(i % Math.max(1, A.length)).concat(A).slice(0, 2); g.forEach(function (p) { if (free(s, p, '10.30', 2)) put(s, p, '10.30', { n: 'กิจกรรมกลุ่ม', s: 'กลุ่ม', m: 60, k: 'PT', e: false, x: '' }, 2); }); });
   var place = function (s, pp, pt, it, n) {
     var ru = ruleOf(it.n), A = avail(s), lk = ru.p; if (ru.off.indexOf(wd(s)) >= 0 || (ru.end && s > ru.end)) return false; if (lk) { pp = lk; A = A.filter(function (p) { return p === lk; }); }
     var order = (A.indexOf(pp) >= 0 ? [pp] : []).concat(A.filter(function (p) { return p !== pp; }));
