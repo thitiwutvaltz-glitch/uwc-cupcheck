@@ -820,9 +820,9 @@ function algBox(S, err){
   if (!S) return err ? bx('w', '⚠️ โหลดข้อมูลแพ้ยาไม่ได้', 'ยังไม่รู้ว่าแพ้ยาหรือไม่ เปิดหน้านี้ใหม่อีกครั้ง') : bx('l', 'กำลังเช็กข้อมูลแพ้ยา…', '');
   var a = algOf(S), h = '', src = function(x){ return x.src ? ' <i>(จาก' + esc(x.src) + ')</i>' : ''; };
   if (a.drug.length) h += bx('r', '⚠️ แพ้ยา: ' + a.drug.map(function(x){ return esc(x.v) + src(x); }).join(' · '),
-    a.notes.map(function(x){ return esc(x.src) + 'เขียนว่า “' + esc(x.v) + '”'; }).concat(a.conflict ? ['แต่' + esc(a.deny) + 'เขียนว่าปฏิเสธแพ้ยา ให้พยาบาลยืนยันกับญาติ'] : []).join('<br>'));
-  else if (a.notes.length) h += bx('r', '⚠️ อาจแพ้ยา ให้พยาบาลยืนยัน', a.notes.map(function(x){ return esc(x.src) + 'เขียนว่า “' + esc(x.v) + '”'; }).join('<br>')
-    + '<br>' + (a.conflict ? 'แต่' + esc(a.deny) + 'เขียนว่าปฏิเสธแพ้ยาด้วย' : 'ยังไม่ได้ลงในช่องยาที่แพ้'));
+    a.notes.map(function(x){ return esc(x.src) + 'เขียนว่า “' + esc(x.v) + '”'; }).concat(a.conflict && a.deny === 'ใบแรกรับ' ? ['แต่ใบแรกรับเขียนว่าปฏิเสธแพ้ยา'] : [])   /* Note 22/12/69: เชื่อใบแรกรับ พยาบาลเช็กมาแล้ว */.join('<br>'));
+  else if (a.notes.length) h += bx('r', a.notes.every(function(x){ return /สงสัย|อาจ|\?/.test(x.v); }) ? '⚠️ สงสัยแพ้ยา (ตามใบแรกรับ)' : '⚠️ แพ้ยา (ตามใบแรกรับ)', a.notes.map(function(x){ return esc(x.src) + 'เขียนว่า “' + esc(x.v) + '”'; }).join('<br>')
+    + (a.conflict ? '<br>แต่' + esc(a.deny) + 'เขียนว่าปฏิเสธแพ้ยาด้วย' : ''));
   else if (a.deny) h += bx('g', '✓ ปฏิเสธแพ้ยา', 'จาก' + esc(a.deny));
   else h += bx('w', 'ยังไม่มีข้อมูลแพ้ยา', 'ไม่ได้แปลว่าไม่แพ้ ให้ถามญาติก่อนให้ยาใหม่');
   var DR = (dietD().d || {}).rec; if (a.food.length && !(DR && DR.al === 'yes')) h += bx('r', '⚠️ แพ้อาหาร: ' + a.food.map(function(x){ return esc(x.v) + src(x); }).join(' · '), '').replace(' id="palg"', '');
@@ -867,7 +867,7 @@ function drawP(){
     var lowRows = (ROWS.low && ROWS.low.items || []).filter(function(x){ var n = String(x[0]).split(' · ')[0]; return samePerson(n, p.app); });
     h += '<div class="card" id="pmed"><div class="ct">💊 ยาที่ใช้อยู่ <small>' + (S ? S.meds.length + ' รายการ · ' : '') + '<a href="/app/med/" style="color:var(--pri)">หน้ายา ›</a></small></div>';
     if (S) {
-      var AL = algOf(S); if (AL.drug.length || AL.notes.length) h += '<div class="warnb">⚠️ ' + (AL.drug.length ? 'แพ้ยา: ' + AL.drug.map(function(x){ return esc(x.v); }).join(' · ') : 'อาจแพ้ยา ดูด้านบนของแฟ้ม') + '</div>';
+      var AL = algOf(S); if (AL.drug.length || AL.notes.length) h += '<div class="warnb">⚠️ ' + (AL.drug.length ? 'แพ้ยา: ' + AL.drug.map(function(x){ return esc(x.v); }).join(' · ') : 'มีบันทึกแพ้ยา ดูด้านบนของแฟ้ม') + '</div>';
       h += S.meds.length ? S.meds.map(function(m){ var lo = lowRows.filter(function(x){ return String(x[1] || '').indexOf(m.name) === 0; })[0];
           return '<div class="vr"><span>' + esc(m.name) + '<small style="display:block">' + esc([m.dose, m.type].filter(String).join(' · ')) + '</small></span>' + (lo ? '<span class="pill bad">' + esc(String(lo[1]).split(' · ').slice(1).join(' · ')) + '</span>' : '') + '</div>'; }).join('')
         : '<p class="pm">ไม่พบรายการยาในระบบยา</p>';
