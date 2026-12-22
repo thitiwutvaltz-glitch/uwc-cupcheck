@@ -15,7 +15,14 @@ var NA_TAB = 'NA_Users', NA_HEAD = ['LineUserId', 'LineName', 'สาขา', '�
 var NA_IDLE_DAYS = 15, NA_SUP_ID = '1XdgallcOA_lAlMei3UJ_DOza8yjYMmwI2hbs-WIIFg4';
 var NA_POSE = ['นอนหงาย (On back / ပက်လက်)', 'ตะแคงซ้าย (Left side / ဘယ်ဘက်စောင်း)', 'ตะแคงขวา (Right side / ညာဘက်စောင်း)', 'ศีรษะสูง/นั่ง (Head up, sitting / ခေါင်းမြင့်၊ ထိုင်)', '🚫 ปฏิเสธพลิกตัว (Refused / ငြင်းဆို)', '🏠 ไม่อยู่ในห้อง (Not here / မရှိ)'];
 var NA_IO = ['เวรเช้า (Day)', 'เวรดึก (Night)'];
-var NA_IMG = {Vitals_Log:['รูป', 'รูปชีพจร', 'รูปออกซิเจน', 'รูปอุณหภูมิ', 'รูป DTX'], Turning_Round:['รูป']};
+var NA_IMG = {Vitals_Log:['รูป', 'รูปชีพจร', 'รูปออกซิเจน', 'รูปอุณหภูมิ', 'รูป DTX'], Turning_Round:['รูป'], Meal_Log:['รูป', 'รูปหลังทาน'],
+  Med_Log:['รูปก่อนอาหาร', 'รูปหลังอาหาร', 'รูปพ่นยา/หยอดตา'], Shift_Checkin:['รูปอุปกรณ์', 'รูปอุปกรณ์ 2', 'รูปอุปกรณ์ 3']};
+/* 22/12/69 ชุดที่ 2: ค่า enum ตรงกับแอปสาขา (อ่านจาก app def VICTORY) */
+var NA_MEAL = ['เช้า', 'กลางวัน', 'ของว่าง', 'เย็น', 'ดึก'], NA_EAT = ['หมด', 'เกินครึ่ง', 'ครึ่งหนึ่ง', 'น้อยกว่าครึ่ง', 'ไม่ทาน'], NA_FEED = ['ฟีดครบ', 'ฟีดไม่ครบ', 'งดฟีด'];
+var NA_MEDM = ['เช้า', 'กลางวัน', 'เย็น', 'ก่อนนอน'], NA_MEDS = ['ก่อนอาหาร (Before meal)', 'หลังอาหาร (After meal)', 'พ่นยา/หยอดตา (Inhaler/eye drops)', 'ไม่เกี่ยวกับอาหาร (Not meal-related)'];
+var NA_HYG = ['แปรงฟัน', 'เช็ดตัว', 'อาบน้ำ', 'สระผม', 'ตัดเล็บ', 'เปลี่ยนผ้าปู', 'เปลี่ยนผ้าห่ม', 'ทาโลชั่น/ครีม'];
+var NA_SHIFT = ['🌞 เวรเช้า', '🌙 เวรดึก'], NA_EQ = ['เครื่องวัดความดัน', 'ปรอทวัดไข้', 'เครื่องวัด O2 ปลายนิ้ว', 'ไฟฉาย', 'เครื่องดูดเสมหะ แรงดันปกติ', 'Ambu bag', 'รีโมทแอร์'];
+var NA_O2 = ['เต็ม', 'มากกว่าครึ่ง', 'น้อยกว่าครึ่ง ⚠️', 'ต้องเปลี่ยน 🔴', 'ไม่มีในโซน'], NA_AMBU = ['ครบทุกคน', 'ไม่ครบ ⚠️'], NA_HAND = ['ดึก→เช้า', 'เช้า→ดึก'];
 
 function na_(who, req){
   var sub = String(req.sub || 'me');
@@ -30,6 +37,12 @@ function na_(who, req){
   if (sub === 'photo') return naPhoto_(req);
   if (sub === 'savevs') return naSaveVs_(me, req);
   if (sub === 'saveturn') return naSaveTurn_(me, req);
+  if (sub === 'stat') return naStat_();
+  if (sub === 'savemeal') return naSaveMeal_(me, req);
+  if (sub === 'savemed') return naSaveMed_(me, req);
+  if (sub === 'savehyg') return naSaveHyg_(me, req);
+  if (sub === 'saveshift') return naSaveShift_(me, req);
+  if (sub === 'savehand') return naSaveHand_(me, req);
   return {ok:false, error:'ไม่รู้จักคำสั่ง ' + sub};
 }
 
@@ -127,17 +140,18 @@ function naZone_(req){
   var ss = dvSS_(), now = new Date(), nowS = Utilities.formatDate(now, TZ, 'yyyy-MM-dd HH:mm'), today = nowS.slice(0, 10), H = Number(nowS.slice(11, 13));
   var shift = H >= 7 && H < 19 ? 'D' : 'N', sStart = shift === 'D' ? today + ' 07:00' : (H >= 19 ? today + ' 19:00' : dvAddDay_(today, -1) + ' 19:00');
   // ข้อมูลที่อ่านช้า (Customer_Profile + Turning_Log 7 วัน + Turning_Round 24 ชม.) แคช 3 นาที · ล้างเมื่อบันทึกพลิกตัวจากเว็บ
-  var ck = 'naz1:' + BRANCH, cache = CacheService.getScriptCache(), base = null;
+  var ck = 'naz2:' + BRANCH, cache = CacheService.getScriptCache(), base = null;
   try{ base = JSON.parse(cache.get(ck) || 'null'); }catch(e){}
   if (!base){
     var pv = ss.getSheetByName('Customer_Profile').getDataRange().getValues(), ph = pv[0].map(function(x){ return String(x).trim(); });
-    var iN = dvIdx_(ph, ['ชื่อคนไข้']), iA = dvIdx_(ph, ['Active/Not']), iZ = ph.indexOf('Zone'), iR = dvIdx_(ph, ['เลขห้อง']), iO = ph.indexOf('ไม่อยู่ศูนย์'), iG = ph.indexOf('กลุ่มห้อง'), iC = dvIdx_(ph, ['ข้อควรระวัง']);
+    var iN = dvIdx_(ph, ['ชื่อคนไข้']), iA = dvIdx_(ph, ['Active/Not']), iZ = ph.indexOf('Zone'), iR = dvIdx_(ph, ['เลขห้อง']), iO = ph.indexOf('ไม่อยู่ศูนย์'), iG = ph.indexOf('กลุ่มห้อง'), iC = dvIdx_(ph, ['ข้อควรระวัง']), iF = ph.indexOf('ประเภทอาหาร'), iB = ph.indexOf('รูปก่อนหลังทาน');
     var people = [];
     for (var i = 1; i < pv.length; i++){
       var n = String(pv[i][iN] || '').trim(); if (!n || String(pv[i][iA]) !== 'Active') continue;
       if (/^(center|ส่วนกลาง)/i.test(n) || (iZ >= 0 && n === String(pv[i][iZ] || '').trim())) continue;
       people.push({n:n, z: iZ >= 0 ? String(pv[i][iZ] || '').trim() : '', r: iR >= 0 ? String(pv[i][iR] || '').trim() : '', g: iG >= 0 ? String(pv[i][iG] || '').trim() : '',
-        away: iO >= 0 && /true/i.test(String(pv[i][iO])) ? 1 : 0, tf: iC >= 0 && String(pv[i][iC] || '').indexOf('พลิกตัว') >= 0 ? 1 : 0});
+        away: iO >= 0 && /true/i.test(String(pv[i][iO])) ? 1 : 0, tf: iC >= 0 && String(pv[i][iC] || '').indexOf('พลิกตัว') >= 0 ? 1 : 0,
+        tube: iF >= 0 && String(pv[i][iF] || '').trim() === 'อาหารทางสายยาง' ? 1 : 0, ba: iB >= 0 && /true/i.test(String(pv[i][iB])) ? 1 : 0, skip: iC >= 0 && String(pv[i][iC] || '').indexOf('⛔ ไม่ต้องลงระบบ') >= 0 ? 1 : 0});
     }
     people.sort(function(a, b){ return a.z.localeCompare(b.z) || a.r.localeCompare(b.r, 'th', {numeric:true}); });
     var find = function(nm){ for (var j = 0; j < people.length; j++) if (people[j].n === nm || dvSame_(people[j].n, nm)) return people[j]; return null; };
@@ -152,7 +166,7 @@ function naZone_(req){
       dvTail_(tr, rT, cut1, 400).forEach(function(r){ var d = dvDate_(r[rT]); if (!d || d.getTime() < cut1) return; var z = String(r[rZ] || '').trim(), at = Utilities.formatDate(d, DVTZ, 'yyyy-MM-dd HH:mm');
         if (!rounds[z] || at > rounds[z][0]) rounds[z] = [at, String(r[rB] || '')]; }); }
 
-    base = {people: people, rounds: rounds};
+    base = {people: people, rounds: rounds, staff: naStaffAll_()};
     try{ cache.put(ck, JSON.stringify(base), 180); }catch(e){}
   }
   var people = base.people, rounds = base.rounds;
@@ -164,7 +178,8 @@ function naZone_(req){
     if (a[8] != null && a[0].slice(0, 10) === today) p.dtx = (p.dtx || []).concat([[a[0].slice(11), a[8]]]);
     if ((a[9] != null || a[10] != null) && a[0] >= sStart) p.io = [(p.io ? p.io[0] : 0) + (a[9] || 0), (p.io ? p.io[1] : 0) + (a[10] || 0)]; });
   var zones = dcUniq_(people.map(function(p){ return p.z; }).filter(String));
-  return {ok:true, at:nowS, today:today, shift:shift, sStart:sStart, zones:zones, people:people, rounds:rounds, pose:NA_POSE, io:NA_IO, branchTh:BRANCHES[BRANCH].th};
+  return {ok:true, at:nowS, today:today, shift:shift, sStart:sStart, zones:zones, people:people, rounds:rounds, pose:NA_POSE, io:NA_IO, branchTh:BRANCHES[BRANCH].th,
+    staff: base.staff || [], E:{meal:NA_MEAL, eat:NA_EAT, feed:NA_FEED, medm:NA_MEDM, meds:NA_MEDS, hyg:NA_HYG, shift:NA_SHIFT, eq:NA_EQ, o2:NA_O2, ambu:NA_AMBU, hand:NA_HAND}};
 }
 
 /* ---------- รูป: เก็บในโฟลเดอร์ <แท็บ>_Images ของแอปสาขา (หาจากรูปที่แอปเคยบันทึก แล้วจำไว้) ---------- */
@@ -180,7 +195,7 @@ function naImgFolder_(tab){
   return null;
 }
 function naPhoto_(req){
-  var tab = req.tab === 'Turning_Round' ? 'Turning_Round' : 'Vitals_Log', col = String(req.col || 'รูป').replace(/[^\wก-๙ ]/g, '').slice(0, 20);
+  var tab = NA_IMG[req.tab] ? String(req.tab) : 'Vitals_Log', col = String(req.col || 'รูป').replace(/\//g, '-').replace(/[^\wก-๙ \-]/g, '').slice(0, 24);
   var m = String(req.photo || '').match(/^data:image\/(jpeg|jpg|png);base64,(.+)$/); if (!m) throw new Error('รูปไม่ถูกต้อง');
   var fo = naImgFolder_(tab); if (!fo) throw new Error('ยังหาโฟลเดอร์รูปของสาขานี้ไม่เจอ');
   var id = String(req.id || '').replace(/[^\w]/g, '').slice(0, 12) || srId_(), name = id + '.' + col + '.' + Utilities.formatDate(new Date(), TZ, 'HHmmss') + '.jpg';
@@ -232,7 +247,106 @@ function naSaveTurn_(me, req){
     items.forEach(function(x, i){ put('ผู้ป่วย' + (i + 1), String(x.name).trim()); put('ท่า' + (i + 1), x.pose); put('รูป' + (i + 1), x.photo || ''); });
     var idc = h.indexOf('ID'); if (idc >= 0 && naHasId_(sh, idc, id)) return {ok:true, id:id, dup:1};
     sh.getRange(sh.getLastRow() + 1, 1, 1, row.length).setValues([row]);
-    dvCDel_('dcc1:' + BRANCH); try{ CacheService.getScriptCache().remove('naz1:' + BRANCH); }catch(e){}
+    dvCDel_('dcc1:' + BRANCH); try{ CacheService.getScriptCache().remove('naz2:' + BRANCH); }catch(e){}
     return {ok:true, id:id, noPhoto: items.filter(function(x){ return !x.photo; }).length};
   } finally { lock.releaseLock(); }
+}
+
+
+/* ---------- ชุดที่ 2 (22/12/69 Note: อยากได้ครบ 10 ข้อเหมือน mockup) ①⑤⑥⑧⑩ ----------
+   เขียนลงแท็บเดียวกับแอปสาขา คอลัมน์/ค่า enum ตามแอป · การส่งญาติ (sendMealPhotos/sendMedPhotos_) และการแยกส่งเวรเป็นรายคน (naExplodeHandover_) เป็นสคริปต์สาขาที่อ่านชีททุก 5 นาที จึงทำงานกับแถวจากเว็บเหมือนกัน */
+function naStaffAll_(){   // รายชื่อพนักงานที่ยังทำงาน (Valid_If ผู้รับเวร/ผู้ส่งเวรของแอป)
+  try{ var v = dvSS_().getSheetByName('Staff').getDataRange().getValues(), h = v[0].map(String), iN = h.indexOf('ชื่อ'), iA = h.indexOf('ยังทำงานอยู่'), out = [];
+    for (var i = 1; i < v.length; i++){ var n = String(v[i][iN] || '').trim(); if (n && /true/i.test(String(v[i][iA]))) out.push(n); }
+    return dcUniq_(out).sort(function(a, b){ return a.localeCompare(b, 'th'); }); }catch(e){ return []; }
+}
+function naPick_(v, list, def){ v = String(v == null ? '' : v); if (list.indexOf(v) >= 0) return v; if (def !== undefined) return def; throw new Error('ค่าไม่ถูกต้อง: ' + v); }
+function naList_(arr, list){ return (arr || []).map(String).filter(function(x){ return list.indexOf(x) >= 0; }); }
+function naNames_(arr, staff){ return (arr || []).map(function(x){ return String(x).trim().slice(0, 40); }).filter(function(x){ return x && !/[\u1000-\u109F,]/.test(x); }); }
+function naPhotos_(tab, ph){ ph = ph || {}; Object.keys(ph).forEach(function(k){ if ((NA_IMG[tab] || []).indexOf(k) < 0 || !naImgOk_(tab, ph[k])) throw new Error('รูปไม่ถูกต้อง'); }); return ph; }
+function naId_(req){ return String(req.id || '').replace(/[^\w]/g, '').slice(0, 12) || srId_(); }
+function naAppend_(tab, fill, id, clearKeys){
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try{
+    var sh = dvSS_().getSheetByName(tab); if (!sh) throw new Error('ไม่พบแท็บ ' + tab);
+    var h = dvHead_(sh), row = h.map(function(){ return ''; });
+    fill(function(k, v){ var c = h.indexOf(k); if (c >= 0 && v !== '' && v != null) row[c] = v; }, h);
+    var idc = h.indexOf('ID'); if (idc >= 0 && naHasId_(sh, idc, id)) return {ok:true, id:id, dup:1};
+    sh.getRange(sh.getLastRow() + 1, 1, 1, row.length).setValues([row]);
+    (clearKeys || []).forEach(function(k){ try{ CacheService.getScriptCache().remove(k + BRANCH); }catch(e){} });
+    return {ok:true, id:id};
+  } finally { lock.releaseLock(); }
+}
+/* ⑤ อาหาร → Meal_Log (ส่งญาติแล้ว/เวลาส่งญาติ เว้นว่างให้สคริปต์ส่งรูปอาหารเติมเอง เหมือนแถวจากแอป) */
+function naSaveMeal_(me, req){
+  var name = String(req.name || '').trim(); if (!name) throw new Error('เลือกผู้รับบริการก่อน');
+  var ph = naPhotos_('Meal_Log', req.photos); if (!ph['รูป']) throw new Error('ต้องมีรูปอาหาร');
+  var meal = naPick_(req.meal, NA_MEAL), eat = req.eat ? naPick_(req.eat, NA_EAT) : '', feed = req.feed ? naPick_(req.feed, NA_FEED) : '';
+  var ml = req.ml === '' || req.ml == null ? '' : naNum_(req.ml, 0, 3000), note = naNote_(req.note), id = naId_(req);
+  return naAppend_('Meal_Log', function(put){ put('ID', id); put('ชื่อคนไข้', name); put('เวลาบันทึก', srNow_()); put('มื้อ', meal); put('รูป', ph['รูป']); put('รูปหลังทาน', ph['รูปหลังทาน']);
+    put('ทานได้', eat); put('ฟีดได้', feed); put('ปริมาณฟีด (ml)', ml); put('ผู้บันทึก', naWho_(me)); put('หมายเหตุ', note); }, id, ['nast1:']);
+}
+/* ⑥ ให้ยา → Med_Log (ช่วง = EnumList คั่นด้วย " , " เหมือนแอป) */
+function naSaveMed_(me, req){
+  var name = String(req.name || '').trim(); if (!name) throw new Error('เลือกผู้รับบริการก่อน');
+  var slots = naList_(req.slots, NA_MEDS); if (!slots.length) throw new Error('เลือกช่วงให้ยา');
+  var ph = naPhotos_('Med_Log', req.photos), j = slots.join(' , ');
+  if (/ก่อนอาหาร/.test(j) && !ph['รูปก่อนอาหาร']) throw new Error('ต้องมีรูปก่อนอาหาร');
+  if (/หลังอาหาร|ไม่เกี่ยวกับอาหาร/.test(j) && !ph['รูปหลังอาหาร']) throw new Error('ต้องมีรูปหลังอาหาร');
+  if (/พ่นยา/.test(j) && !ph['รูปพ่นยา/หยอดตา']) throw new Error('ต้องมีรูปพ่นยา/หยอดตา');
+  var meal = naPick_(req.meal, NA_MEDM), note = naNote_(req.note), id = naId_(req);
+  return naAppend_('Med_Log', function(put){ put('ID', id); put('ชื่อคนไข้', name); put('เวลาบันทึก', srNow_()); put('มื้อ', meal); put('ช่วง', j);
+    Object.keys(ph).forEach(function(k){ put(k, ph[k]); }); put('ผู้ให้ยา', naWho_(me)); put('หมายเหตุ', note); }, id, ['nast1:']);
+}
+/* ⑧ สุขลักษณะ → Hygiene_Checklist (วันที่ M/d/yyyy · เวร D/N) */
+function naSaveHyg_(me, req){
+  var name = String(req.name || '').trim(); if (!name) throw new Error('เลือกผู้รับบริการก่อน');
+  var items = naList_(req.items, NA_HYG); if (!items.length) throw new Error('ยังไม่ได้เลือกงาน');
+  var now = new Date(), H = Number(Utilities.formatDate(now, TZ, 'H')), note = naNote_(req.note), id = naId_(req);
+  return naAppend_('Hygiene_Checklist', function(put){ put('ID', id); put('วันที่', Utilities.formatDate(now, TZ, 'M/d/yyyy')); put('เวร', H >= 7 && H < 19 ? 'D' : 'N'); put('ชื่อคนไข้', name);
+    NA_HYG.forEach(function(k){ put(k, items.indexOf(k) >= 0); }); put('ผู้ทำ', naWho_(me)); put('หมายเหตุ', note); put('เวลาบันทึก', srNow_()); }, id, ['nast1:']);
+}
+/* ① เริ่มเวร → Shift_Checkin (ยอดคนไข้/ไม่อยู่ศูนย์/ยอดดูแล คำนวณแบบสูตรแอป · ผู้ดูแลห้องN ตามกลุ่มห้องเรียง ก-ฮ) */
+function naSaveShift_(me, req){
+  var zone = String(req.zone || '').trim(); if (!zone) throw new Error('เลือกโซนก่อน');
+  var ph = naPhotos_('Shift_Checkin', req.photos); if (!ph['รูปอุปกรณ์']) throw new Error('ต้องมีรูปอุปกรณ์อย่างน้อย 1 รูป');
+  var shift = naPick_(req.shift, NA_SHIFT), o2 = naPick_(req.o2, NA_O2), ambu = req.ambu ? naPick_(req.ambu, NA_AMBU) : '', eq = naList_(req.eq, NA_EQ);
+  var recv = naNames_(req.recv); if (!recv.length) recv = [naWho_(me)];
+  var z = naZone_({}), ps = z.people.filter(function(p){ return p.z === zone && !p.skip && p.r; });
+  var tot = ps.length, away = ps.filter(function(p){ return p.away; }).length;
+  var groups = dcUniq_(z.people.filter(function(p){ return p.z === zone && p.g; }).map(function(p){ return p.g; })).sort();
+  var rooms = req.rooms || {}, o2p = (req.o2p || []).map(String).filter(function(n){ return z.people.some(function(p){ return p.n === n; }); });
+  var note = naNote_(req.note), id = naId_(req);
+  return naAppend_('Shift_Checkin', function(put){ put('ID', id); put('เวลาบันทึก', srNow_()); put('เวร', shift); put('Zone', zone); put('ยอดคนไข้', tot); put('ไม่อยู่ศูนย์', away); put('ยอดดูแล', tot - away);
+    put('อุปกรณ์ครบ', eq.join(' , ')); put('ถังออกซิเจน', o2); put('ผู้รับเวร', recv.join(' , ')); put('หมายเหตุ', note); put('คนไข้ใช้ O2', o2p.join(' , ')); put('Ambu bag ครบ', ambu);
+    Object.keys(ph).forEach(function(k){ put(k, ph[k]); });
+    var sum = []; groups.slice(0, 8).forEach(function(g, i){ var n = naNames_(rooms[g]), v = (n.length ? n : recv).join(' , '); put('ผู้ดูแลห้อง' + (i + 1), v); sum.push(g + ': ' + v); }); if (sum.length) put('สรุปผู้ดูแลห้อง', sum.join(' · ')); }, id, ['nast1:']);
+}
+/* ⑩ ส่งเวรทั้งโซน → Handover_Round (แยกแล้ว เว้นว่าง → สคริปต์สาขาแยกเป็นรายคนลง Handover_Report) */
+function naSaveHand_(me, req){
+  var zone = String(req.zone || '').trim(); if (!zone) throw new Error('เลือกโซนก่อน');
+  if (req.bedside !== true) throw new Error('ต้องตรวจข้างเตียงร่วมกันก่อน');
+  var recv = String(req.recv || '').trim().slice(0, 40); if (!recv || /[\u1000-\u109F]/.test(recv)) throw new Error('เลือกผู้รับเวร');
+  var shift = naPick_(req.shift, NA_HAND), room = String(req.room || '').trim().slice(0, 40), note = naNote_(req.note), id = naId_(req);
+  var z = naZone_({}), ps = z.people.filter(function(p){ return p.z === zone && !p.away && (!room || p.g === room); });
+  var it = req.items || {};
+  var rows = ps.slice(0, 30).map(function(p){ var x = it[p.n] || {}, bad = x.st === 'มีเรื่อง'; var t = bad ? naNote_(x.t) : ''; if (bad && !t) throw new Error('ใส่เรื่องของ ' + p.n); return [p.n, bad ? 'มีเรื่อง' : 'ปกติ', t]; });
+  return naAppend_('Handover_Round', function(put){ put('ID', id); put('เวลาบันทึก', srNow_()); put('Zone', zone); put('ห้อง', room); put('เวร', shift); put('ผู้ส่งเวร', naWho_(me)); put('ผู้รับเวร', recv);
+    put('ตรวจข้างเตียงร่วมกันแล้ว', true); put('หมายเหตุ', note); rows.forEach(function(r, i){ put('ผู้ป่วย' + (i + 1), r[0]); put('สถานะ' + (i + 1), r[1]); put('เรื่อง' + (i + 1), r[2]); }); }, id, ['nast1:', 'dcc1:']);
+}
+/* สถานะวันนี้: อาหาร/ยา/สุขลักษณะรายคน + เริ่มเวร/ส่งเวรรายโซน (แคช 60 วิ ล้างเมื่อบันทึกจากเว็บ) */
+function naStat_(){
+  var ck = 'nast1:' + BRANCH, c = CacheService.getScriptCache(); try{ var hit = c.get(ck); if (hit) return JSON.parse(hit); }catch(e){}
+  var ss = dvSS_(), now = new Date(), today = Utilities.formatDate(now, TZ, 'yyyy-MM-dd'), H = Number(Utilities.formatDate(now, TZ, 'H'));
+  var sStartMs = (function(){ var d = new Date(now.getTime()); var st = H >= 7 && H < 19 ? 7 : 19; var base = Utilities.formatDate(H < 7 ? new Date(now.getTime() - 86400e3) : now, TZ, 'yyyy-MM-dd'); return new Date(base + 'T' + (st < 10 ? '0' : '') + st + ':00:00+07:00').getTime(); })();
+  var dayMs = new Date(today + 'T00:00:00+07:00').getTime(), out = {ok:true, meal:{}, med:{}, hyg:{}, shift:{}, hand:{}};
+  var rd = function(tab, tcol, cut, fn){ var sh = ss.getSheetByName(tab); if (!sh || sh.getLastRow() < 2) return; var h = dvHead_(sh), ti = h.indexOf(tcol);
+    dvTail_(sh, ti, cut, 1500).forEach(function(r){ var d = dvDate_(r[ti]); if (!d || d.getTime() < cut) return; fn(r, h, Utilities.formatDate(d, DVTZ, 'HH:mm')); }); };
+  rd('Meal_Log', 'เวลาบันทึก', dayMs, function(r, h, t){ var n = String(r[h.indexOf('ชื่อคนไข้')] || '').trim(); (out.meal[n] = out.meal[n] || []).push([String(r[h.indexOf('มื้อ')] || ''), t]); });
+  rd('Med_Log', 'เวลาบันทึก', dayMs, function(r, h, t){ var n = String(r[h.indexOf('ชื่อคนไข้')] || '').trim(); (out.med[n] = out.med[n] || []).push([String(r[h.indexOf('มื้อ')] || ''), t]); });
+  rd('Hygiene_Checklist', 'เวลาบันทึก', dayMs, function(r, h, t){ var n = String(r[h.indexOf('ชื่อคนไข้')] || '').trim(), got = NA_HYG.filter(function(k){ var i = h.indexOf(k); return i >= 0 && /true/i.test(String(r[i])); }); out.hyg[n] = dcUniq_((out.hyg[n] || []).concat(got)); });
+  rd('Shift_Checkin', 'เวลาบันทึก', sStartMs, function(r, h, t){ out.shift[String(r[h.indexOf('Zone')] || '').trim()] = [t, String(r[h.indexOf('ผู้รับเวร')] || '')]; });
+  rd('Handover_Round', 'เวลาบันทึก', sStartMs - 3 * 3600e3, function(r, h, t){ var z = String(r[h.indexOf('Zone')] || '').trim(), g = String(r[h.indexOf('ห้อง')] || '').trim(); (out.hand[z] = out.hand[z] || []).push([t, g, String(r[h.indexOf('ผู้ส่งเวร')] || '')]); });
+  try{ c.put(ck, JSON.stringify(out), 60); }catch(e){}
+  return out;
 }
