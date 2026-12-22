@@ -898,10 +898,12 @@ const PTF={},PT_TO=30000;
 function ptFetch(br,m){const k=br+"|"+m;if(PTF[k])return PTF[k];
   const p=Promise.race([api("rosterPt",{ym:m,br}),new Promise((_,no)=>setTimeout(()=>no(new Error("โหลดนานเกิน 30 วินาที")),PT_TO))]);
   PTF[k]=p;p.then(()=>{delete PTF[k]},()=>{delete PTF[k]});return p}
-function ptApply(br,m,j){PT[br+"|"+m]=ptNorm(j.list);if(j.staff)PTS[br]=j.staff;if(j.staffInfo)PTI[br]=j.staffInfo;if(j.hrNew)PTH[br]=j.hrNew;if(j.auto)PTA[br]=j.auto;if(j.course)PTC[br]=j.course;if(j.hol){Object.assign(PTHOL,j.hol);PTHU[br+"|"+m.slice(0,4)]=j.holUsed||{}}if(j.rounds){PTR[br]=j.rounds;PTR["_m"+br]=null}ME.ptEdit=!!j.canEdit;ME.ptRo=!!j.ro;if(j.imported)toast("ดึงจากชีตเดิมแล้ว "+j.imported+" รายการ")}
+/* 22/12/2569: เดือนที่มาจากสำเนาในเครื่องต้องดึงใหม่ครั้งแรกที่เปิด ไม่งั้นเดือนหน้าค้างของเก่า (PTOK = ได้จากหลังบ้านแล้วในรอบนี้) */
+var PTOK={};
+function ptApply(br,m,j){PTOK[br+"|"+m]=1;PT[br+"|"+m]=ptNorm(j.list);if(j.staff)PTS[br]=j.staff;if(j.staffInfo)PTI[br]=j.staffInfo;if(j.hrNew)PTH[br]=j.hrNew;if(j.auto)PTA[br]=j.auto;if(j.course)PTC[br]=j.course;if(j.hol){Object.assign(PTHOL,j.hol);PTHU[br+"|"+m.slice(0,4)]=j.holUsed||{}}if(j.rounds){PTR[br]=j.rounds;PTR["_m"+br]=null}ME.ptEdit=!!j.canEdit;ME.ptRo=!!j.ro;if(j.imported)toast("ดึงจากชีตเดิมแล้ว "+j.imported+" รายการ")}
 function ptNextYm(d){const y=+d.slice(0,4),m=+d.slice(5,7);return m===12?(y+1)+"-01":y+"-"+String(m+1).padStart(2,"0")}
-function ptPrefetch(){const br=ptBr,m=ptNextYm(ptDate);if(PT[br+"|"+m]||PTF[br+"|"+m])return;
-  setTimeout(()=>{if(br!==ptBr||PT[br+"|"+m])return;ptFetch(br,m).then(j=>{if(PT[br+"|"+m])return;ptApply(br,m,j);ptCacheSave()},()=>{})},1500)}
+function ptPrefetch(){const br=ptBr,m=ptNextYm(ptDate);if(PTOK[br+"|"+m]||PTF[br+"|"+m])return;
+  setTimeout(()=>{if(br!==ptBr||PTOK[br+"|"+m])return;ptFetch(br,m).then(j=>{if(PTOK[br+"|"+m])return;ptApply(br,m,j);ptCacheSave()},()=>{})},1500)}
 function ptWaitBox(m){const [y,mo]=m.split("-").map(Number),t0=Date.now();clearInterval(ptLoad._t);
   const bar=$("ptv").querySelector(".ptbar"),vw=$("ptv").querySelector("#ptVw");
   $("ptv").innerHTML=(bar?bar.outerHTML:"")+(vw?vw.outerHTML:"")+'<div class="ptempty">⏳ กำลังโหลด '+TH[mo-1]+' '+(y+543)+' · <span id="ptWs">0</span> วินาที</div>';
@@ -909,8 +911,8 @@ function ptWaitBox(m){const [y,mo]=m.split("-").map(Number),t0=Date.now();clearI
 
 async function ptLoad(force){
   const yms=[...new Set(ptWeek(ptDate).concat([ptDate,ptPrevYm(ptDate)+"-01"]).map(x=>x.slice(0,7)))];
-  let need=yms.filter(m=>force||!PT[ptBr+"|"+m]),fresh=need.slice();
-  if(need.length&&!force&&ptCacheLoad(ptBr)){need=yms.filter(m=>!PT[ptBr+"|"+m]);if(!need.length){ptRender();ptNote("🔄 กำลังอัปเดต…")}}
+  let need=yms.filter(m=>force||!PT[ptBr+"|"+m]),fresh=yms.filter(m=>force||!PTOK[ptBr+"|"+m]);
+  if(!force){if(need.length&&ptCacheLoad(ptBr))need=yms.filter(m=>!PT[ptBr+"|"+m]);if(!need.length&&fresh.length){ptRender();ptNote("🔄 กำลังอัปเดต…")}}
   if(need.length&&!Object.keys(PT).some(k=>k.indexOf(ptBr+"|")===0))$("ptv").innerHTML='<div class="ptempty">กำลังโหลดตารางกายภาพ… (ครั้งแรกของเดือนจะดึงจากชีตเดิม อาจนานสักครู่)</div>';
   else if(need.indexOf(ptDate.slice(0,7))>=0)ptWaitBox(ptDate.slice(0,7));
   if(!fresh.length){ptRender();ptPrefetch();return}
