@@ -183,6 +183,14 @@ body{background:radial-gradient(120% 50% at 0% 0%,rgba(138,98,150,.16),transpare
 .psub .apr,.psub .chips a{background:rgba(255,255,255,.78);border:1px solid rgba(255,255,255,.95);box-shadow:0 6px 16px rgba(47,84,128,.07)}
 .psub .aseg button{background:rgba(255,255,255,.78);border-color:rgba(255,255,255,.95)}.psub .aseg button.on{background:linear-gradient(120deg,#2f5480,#6575b0);border-color:transparent;color:#fff}
 .psub .srch input{border:1px solid rgba(47,84,128,.25);background:rgba(255,255,255,.85)}
+.flv{display:flex;margin:0 14px 10px;background:#e6eaf3;border-radius:14px;padding:3px}.flv button{flex:1;border:0;background:none;font:inherit;font-size:14px;padding:6px;color:#5b6680;border-radius:12px}.flv button.on{background:#fff;color:#2f5480;font-weight:700;box-shadow:0 2px 6px rgba(47,84,128,.12)}
+.flb{display:flex;gap:7px;padding:8px 14px 10px;flex-wrap:wrap}.flb button{position:relative;flex:1 1 52px;border:0;border-radius:14px;background:var(--c);color:#fff;font:inherit;padding:8px 2px 6px;line-height:1.25;cursor:pointer}.flb b{display:block;font-size:15px;white-space:nowrap}.flb small{font-size:12px}.flb button.on{outline:3px solid #1f2a44;outline-offset:2px;box-shadow:0 8px 18px rgba(31,42,68,.25)}
+.flb s{position:absolute;top:-7px;right:-4px;min-width:21px;height:21px;padding:0 3px;border-radius:11px;border:2px solid #fff;font-size:12px;font-weight:700;text-decoration:none;display:flex;align-items:center;justify-content:center;background:#d0313f}.flb s.a{background:#f0a020;color:#3a2600}.flb s.k{background:#1f8a5b}
+.flp{display:flex;align-items:center;gap:14px;margin:0 14px 12px;background:#fff;border-radius:20px;padding:8px 12px;box-shadow:0 6px 16px rgba(47,84,128,.1)}.flp svg{flex:none;width:46%;max-width:190px;height:auto}.flp path,.flp circle{cursor:pointer}.flp text{pointer-events:none}.flp small{display:block;color:#667085;font-size:13px}.flp b{font-size:22px;color:var(--fc);display:block;line-height:1.3}.flp strong{font-size:19px}.flp p{font-size:14px;display:flex;align-items:center;gap:6px;margin:3px 0 0}
+.fld{display:inline-block;width:12px;height:12px;border-radius:50%;flex:none;background:#d0313f}.fld.a{background:#f0a020}
+.flz{display:flex;justify-content:space-between;align-items:center;border-radius:12px;padding:5px 12px;margin:0 14px 8px;background:var(--fc);color:#fff;font-size:15px;font-weight:700}.flz span{font-size:13px;font-weight:400}
+.flg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:start;margin:0 14px 6px}.flr{background:#fff;border-radius:14px;margin-bottom:8px;overflow:hidden;box-shadow:0 5px 14px rgba(47,84,128,.09)}.flh{display:flex;justify-content:space-between;align-items:center;padding:3px 10px;background:#eaf0f8;color:var(--fc);font-size:15px;font-weight:700}.flh span{font-size:12px;font-weight:400;color:#667085}
+.flm{display:flex;align-items:center;gap:6px;padding:6px 7px;min-height:44px;border-top:1px solid #eef1f6;cursor:pointer}.flm:active{background:#eef2fa}.flm i{font-style:normal;font-size:11px;font-weight:600;color:#667085;width:36px;flex:none;overflow-wrap:anywhere;line-height:1.15}.flm div{flex:1;min-width:0;line-height:1.2}.flm div b{font-size:14.5px;color:#1f2a44;display:block;overflow-wrap:anywhere}.flm div small{font-size:11.5px;color:#667085;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* 22/12/69 งาน NA */
 .na .nal{display:flex;gap:4px}.na .nal button{border:1px solid rgba(47,84,128,.25);background:rgba(255,255,255,.85);border-radius:12px;padding:3px 9px;font:inherit;font-size:12.5px;color:#2f5480}.na .nal button.on{background:linear-gradient(120deg,#4f5fa3,#2f5480);color:#fff;border-color:transparent;font-weight:700}
 .natl{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:12px 16px}.natl a{position:relative;display:block;border-radius:16px;padding:11px 12px;color:#fff;font-weight:700;font-size:15px;text-decoration:none;min-height:70px;box-shadow:0 8px 18px rgba(79,95,163,.22)}
@@ -546,31 +554,118 @@ function allTags(){
       ps.forEach(function(p, i){ if (samePerson(n, p.app) || samePerson(n, p.name)) { var a = m[i] = m[i] || []; if (!a.some(function(z){ return z[0] === lab; })) a.push([lab, c]); } }); }); });
   return m;
 }
-function zoneOf(p){ return String(p.zone || '').trim() || 'ไม่ระบุโซน'; }
+function zoneOf(p){ return posOf(p).z || 'ไม่ระบุโซน'; }
 function allF(v){ PALLF = v; draw(); }
-function allQ(v){ PALLQ = String(v || '').trim().toLowerCase(); var el = $('al'); if (el) el.innerHTML = allList(); }
+function allQ(v){ PALLQ = String(v || '').trim().toLowerCase(); var el = $('al'); if (el) el.innerHTML = ls('uwc_allv') !== 'list' && !PALLQ ? flMap() : allList(); }
 function allList(){
   var ps = brPats(), tg = allTags(), q = PALLQ;
   var idx = ps.map(function(p, i){ return i; }).filter(function(i){ var p = ps[i];
     if (PALLF === 'iss' && !(tg[i] && tg[i].length)) return false;
     if (PALLF.indexOf('z:') === 0 && zoneOf(p) !== PALLF.slice(2)) return false;
-    return !q || (p.app + ' ' + p.name + ' ' + (p.room || '')).toLowerCase().indexOf(q) >= 0; });
+    return !q || (p.app + ' ' + p.name + ' ' + posOf(p).r).toLowerCase().indexOf(q) >= 0; });
   if (!idx.length) return '<p class="pm" style="text-align:center">' + (ps.length ? 'ไม่พบชื่อที่ค้น' : 'ยังไม่มีรายชื่อของสาขานี้') + '</p>';
   var byZ = {}; idx.forEach(function(i){ var z = zoneOf(ps[i]); (byZ[z] = byZ[z] || []).push(i); });
   return Object.keys(byZ).sort(function(a, b){ return a.localeCompare(b, 'th', {numeric: true}); }).map(function(z){
-    var L = byZ[z].sort(function(a, b){ return String(ps[a].room || '').localeCompare(String(ps[b].room || ''), 'th', {numeric: true}); });
+    var L = byZ[z].sort(function(a, b){ return posOf(ps[a]).r.localeCompare(posOf(ps[b]).r, 'th', {numeric: true}); });
     return '<div class="azh">' + (/^[A-Za-z0-9]{1,3}$/.test(z) ? 'Zone ' : '') + esc(z) + ' · ' + L.length + ' คน</div>' + L.map(function(i){ var p = ps[i], t = tg[i] || [];
-      return '<div class="apr" onclick="openP(\'' + esc(p.app) + '\')"><div class="arm">' + esc(p.room || '-') + '</div><div class="anm">' + esc(p.app) + (p.name && nn(p.name) !== nn(p.app) ? '<small>' + esc(p.name) + '</small>' : '') + '</div><div class="atg">' + t.map(function(z){ return '<span class="n-' + (z[1] === 'pu' ? 'info' : z[1] === 'ok' ? 'warn' : z[1]) + '">' + esc(z[0]) + '</span>'; }).join('') + '</div><span class="chev">›</span></div>'; }).join(''); }).join('');
+      return '<div class="apr" onclick="openP(\'' + esc(p.app) + '\')"><div class="arm">' + esc(posOf(p).r || '-') + '</div><div class="anm">' + esc(p.app) + (p.name && nn(p.name) !== nn(p.app) ? '<small>' + esc(p.name) + '</small>' : '') + '</div><div class="atg">' + t.map(function(z){ return '<span class="n-' + (z[1] === 'pu' ? 'info' : z[1] === 'ok' ? 'warn' : z[1]) + '">' + esc(z[0]) + '</span>'; }).join('') + '</div><span class="chev">›</span></div>'; }).join(''); }).join('');
+}
+/* 22/12/69 (Note, mockup v4) ผังชั้น / ห้อง: ปุ่มชั้นสี + กราฟ pie สีเดียวกัน → โซน → ห้อง → แตะชื่อเปิดแฟ้มรายคน
+   ชื่อคนไข้มาจากทะเบียนกลางเสมอ · ห้อง/โซนใช้ค่าล่าสุดจากแอปสาขา (na zone อ่าน Customer_Profile) เพราะทะเบียนกลางไม่ตามตอนย้ายห้อง · ดึงไม่ได้ใช้ของทะเบียนกลาง
+   ศรีนครินทร์มีแค่โซน A/B/C ไม่มีข้อมูลชั้น (E101 = ห้อง E1 เตียง 01 ไม่ใช่ชั้น 1) */
+var POS = {}, FLSEL = {}, FLCOL = {'1':'#2389cf','2':'#c2508c','3':'#7d5aa6','4':'#14848f','5':'#3f56a8','A':'#7d5aa6','B':'#2389cf','C':'#c2508c','VIP':'#a67c1a'};
+function posSet(br, j){ var o = POS[br] = POS[br] || {}; o.x = {}; o.l = j.people.map(function(q){ var k = nn(q.n); o.x[k] = q; return q; }); o.m = {}; }
+function posLoad(){
+  var br = BR, o = POS[br] = POS[br] || {}, key = 'uwc_pos_' + br;
+  if (!o.l) { try{ var c = JSON.parse(ls(key) || ls('uwc_na_z_' + br) || 'null'); if (c && c.ok && c.people) posSet(br, c); }catch(e){} o = POS[br]; }
+  if (o.p || (o.t && Date.now() - o.t < 120000)) return;
+  if (!(TABS || {}).med || !MED) return;
+  var got = function(j){ if (!j || !j.people) return; posSet(br, j); POS[br].err = ''; try{ ls(key, JSON.stringify({ok: true, people: j.people.map(function(p){ return {n: p.n, z: p.z, r: p.r}; })})); }catch(e){} if (br === BR && PALL && !PCUR) draw(); };
+  var ask = function(sub, fresh){ return post(MED, {action: 'na', branch: BRS[br].med, sub: sub, fresh: fresh}); };
+  o.t = Date.now();
+  /* pos = อ่านแค่ชื่อ/โซน/ห้องจากแอปสาขา (~3 วิ) · ถ้าระบบยังไม่มีคำสั่งนี้ ใช้ zone ซึ่งอ่านสัญญาณชีพ+พลิกตัวด้วย (~10 วิ) */
+  o.p = ask('pos', 0).catch(function(e){ if (!/ไม่รู้จักคำสั่ง/.test((e && e.message) || '')) throw e; return ask('zone', 0); })
+    .then(function(j){ got(j); if (j.stale) return ask('zone', 1).then(got, function(){}); })
+    .catch(function(e){ POS[br].err = (e && e.message) || 'ลองใหม่'; if (br === BR && PALL && !PCUR) draw(); })
+    .then(function(){ POS[br].p = null; });
+}
+function posOf(p){
+  var o = POS[BR], z = String(p.zone || '').trim(), r = String(p.room || '').trim(); if (!o || !o.l) return {z: z, r: r};
+  var k = p.app + '|' + p.name, q = o.m[k];
+  if (q === undefined) { q = o.x[nn(p.app)] || o.x[nn(p.name)] || o.l.filter(function(x){ return samePerson(x.n, p.app) || samePerson(x.n, p.name); })[0] || null; o.m[k] = q; }
+  return q ? {z: q.z || z, r: q.r || r} : {z: z, r: r};
+}
+function flOf(z){
+  var m = /^Floor\s*(\d+)\s*-?\s*(.*)$/i.exec(z); if (m) return {k: m[1], t: 'ชั้น ' + m[1], s: m[1], sub: m[2]};
+  m = /^Zone\s*(.+)$/i.exec(z); if (m) return {k: m[1], t: 'โซน ' + m[1], s: 'โซน ' + m[1], sub: ''};
+  return z ? {k: z, t: z, s: z, sub: ''} : {k: '~', t: 'ไม่ระบุ', s: 'ไม่ระบุ', sub: ''};
+}
+function rmOf(r){
+  var c = String(r || '').trim().split(/\s+/)[0], m; if (!c) return {g: '', b: ''};
+  if ((m = /^([A-Za-z]+\d+)-(.+)$/.exec(c))) return {g: m[1], b: m[2]};
+  if ((m = /^([A-Za-z]+\d+)(\d{2})$/.exec(c))) return {g: m[1], b: c};
+  return {g: c, b: ''};
+}
+function flGroups(){
+  var tg = allTags(), by = {};
+  brPats().forEach(function(p, i){ var q = posOf(p), f = flOf(q.z), rm = rmOf(q.r), lv = (tg[i] || []).filter(function(t){ return t[0] !== 'เฝ้าระวัง'; }).map(function(t){ return t[1]; });   // เฝ้าระวัง = บันทึกติดตาม ไม่ใช่งานค้าง (ศรีนครินทร์มีเกือบทุกคน)
+    var G = by[f.k] = by[f.k] || {k: f.k, t: f.t, s: f.s, n: 0, r: 0, a: 0, subs: {}}, st = lv.indexOf('bad') >= 0 ? 'r' : lv.indexOf('warn') >= 0 ? 'a' : '';
+    G.n++; if (st) G[st]++; (G.subs[f.sub] = G.subs[f.sub] || []).push({i: i, p: p, g: rm.g, b: rm.b, st: st}); });
+  // ชั้นตามเลขก่อน แล้วโซนอื่น (VIP) · ไม่ระบุอยู่ท้าย
+  var w = function(k){ return /^\d+$/.test(k) ? '0' : k === '~' ? '2' : '1'; };
+  return Object.keys(by).sort(function(a, b){ return w(a).localeCompare(w(b)) || a.localeCompare(b, 'th', {numeric: true}); }).map(function(k){ return by[k]; });
+}
+function flSubs(g){ var w = ['', 'VIP', 'Share', 'Phase2'], i = function(s){ var x = w.indexOf(s); return x < 0 ? 9 : x; }; return Object.keys(g.subs).sort(function(a, b){ return i(a) - i(b) || a.localeCompare(b, 'th', {numeric: true}); }); }
+function flCol(k){ return FLCOL[k] || '#667085'; }
+function flReady(){ return DEFS.filter(shows).every(function(d){ return d[1] === 'supply' || (ROWS[d[0]] && !ROWS[d[0]].err); }); }
+function flPick(j){ var g = flGroups()[j]; if (!g) return; FLSEL[BR] = g.k; ls('uwc_floor_' + BR, g.k); draw(); }
+function flOpen(i){ var p = brPats()[i]; if (p) openP(p.app); }
+function allView(v){ ls('uwc_allv', v); PALLF = 'all'; draw(); }
+function flPie(G, sel){
+  var T = 0, a = -Math.PI / 2, o = '', S = []; G.forEach(function(g, j){ T += g.n; var ks = flSubs(g); ks.forEach(function(s, x){ S.push({j: j, n: g.subs[s].length, l: s || g.s, c: flCol(g.k), d: x * .16}); }); });
+  if (!T) return '';
+  S.forEach(function(s){
+    var on = G[s.j] === sel, e = a + 2 * Math.PI * s.n / T, m = (a + e) / 2, one = S.length === 1, k = on && !one ? 8 : 0, X = 100 + k * Math.cos(m), Y = 100 + k * Math.sin(m), R = 88;
+    var at = ' fill="' + s.c + '" fill-opacity="' + ((on ? 1 : .62) - s.d) + '" stroke="#fff" stroke-width="2.5" onclick="flPick(' + s.j + ')"';
+    o += one ? '<circle cx="100" cy="100" r="88"' + at + '/>' : '<path d="M' + X.toFixed(1) + ' ' + Y.toFixed(1) + 'L' + (X + R * Math.cos(a)).toFixed(1) + ' ' + (Y + R * Math.sin(a)).toFixed(1) + 'A88 88 0 ' + (e - a > Math.PI ? 1 : 0) + ' 1 ' + (X + R * Math.cos(e)).toFixed(1) + ' ' + (Y + R * Math.sin(e)).toFixed(1) + 'Z"' + at + '/>';
+    if (e - a > .3) { var x = one ? 100 : X + R * .68 * Math.cos(m), y = one ? 100 : Y + R * .68 * Math.sin(m);
+      o += '<text x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" text-anchor="middle" fill="#fff" font-weight="700" font-size="' + (s.l.length < 3 ? 19 : 13) + '">' + esc(s.l) + '</text><text x="' + x.toFixed(1) + '" y="' + (y + 14).toFixed(1) + '" text-anchor="middle" fill="#fff" font-size="12">' + s.n + '</text>'; }
+    a = e; });
+  return '<svg viewBox="0 0 200 200" role="img" aria-label="จำนวนคนไข้แต่ละชั้น">' + o + '</svg>';
+}
+function flRooms(L){
+  var by = {}; L.forEach(function(x){ (by[x.g] = by[x.g] || []).push(x); });
+  var cols = ['', ''], ht = [0, 0];
+  Object.keys(by).sort(function(a, b){ return !a - !b || a.localeCompare(b, 'th', {numeric: true}); }).forEach(function(g){
+    var R = by[g].sort(function(a, b){ return !a.b - !b.b || a.b.localeCompare(b.b, 'th', {numeric: true}) || a.p.app.localeCompare(b.p.app, 'th'); }), c = ht[0] <= ht[1] ? 0 : 1; ht[c] += R.length + .75;
+    cols[c] += '<div class="flr"><div class="flh">' + esc(g || 'ยังไม่ระบุห้อง') + '<span>' + R.length + ' คน</span></div>' + R.map(function(x){
+      var w = String(x.p.app).replace(/^(คุณ|นางสาว|นาง|นาย)\s*/, '').trim().split(/\s+/), sn = w.slice(1).join(' ');
+      return '<div class="flm" onclick="flOpen(' + x.i + ')">' + (x.b ? '<i>' + esc(x.b) + '</i>' : '') + '<div><b>' + esc(w[0]) + '</b>' + (sn ? '<small>' + esc(sn) + '</small>' : '') + '</div>' + (x.st ? '<span class="fld' + (x.st === 'a' ? ' a' : '') + '"></span>' : '') + '<span class="chev">›</span></div>'; }).join('') + '</div>'; });
+  return '<div class="flg"><div>' + cols[0] + '</div><div>' + cols[1] + '</div></div>';
+}
+function flMap(){
+  var G = flGroups(); if (!G.length) return '<p class="pm" style="text-align:center">ยังไม่มีรายชื่อของสาขานี้</p>';
+  var k = FLSEL[BR] || ls('uwc_floor_' + BR), g = G.filter(function(x){ return x.k === k; })[0] || G[0], T = G.reduce(function(a, x){ return a + x.n; }, 0), ok = flReady(), o = POS[BR] || {};
+  var h = '<div style="--fc:' + flCol(g.k) + '"><div class="flb">' + G.map(function(x, j){ var n = x.r + x.a;
+      return '<button class="' + (x === g ? 'on' : '') + '" style="--c:' + flCol(x.k) + '" onclick="flPick(' + j + ')"><b>' + esc(x.t) + '</b><small>' + x.n + ' คน</small>' + (n ? '<s class="' + (x.r ? '' : 'a') + '">' + n + '</s>' : ok ? '<s class="k">✓</s>' : '') + '</button>'; }).join('') + '</div>'
+    + '<div class="flp">' + flPie(G, g) + '<div><small>กำลังดู</small><b>' + esc(g.t) + '</b><strong>' + g.n + ' คน</strong><small>จากทั้งสาขา ' + T + ' คน</small>'
+    + (ok || g.r + g.a ? '<p><span class="fld"></span>ด่วน ' + g.r + ' คน</p><p><span class="fld a"></span>ต้องทำ ' + g.a + ' คน</p>' : '<p><span class="sk"></span> กำลังดูเรื่องค้าง</p>') + '</div></div>';
+  if (!o.l) h += '<p class="pm" style="text-align:center">' + (o.err ? 'ดึงห้องล่าสุดจากแอปสาขาไม่ได้ ตอนนี้ใช้ห้องจากทะเบียนกลาง' : 'กำลังดึงห้องล่าสุดจากแอปสาขา…') + '</p>';
+  h += flSubs(g).map(function(s){ var L = g.subs[s]; return '<div class="flz">' + esc(s || g.t) + '<span>' + L.length + ' คน</span></div>' + flRooms(L); }).join('') + '</div>';
+  return h;
 }
 function drawAll(){
+  posLoad();
+  var map = ls('uwc_allv') !== 'list';
   var ps = brPats(), tg = allTags(), nIss = tg.filter(function(a){ return a && a.length; }).length, zs = {};
   ps.forEach(function(p){ zs[zoneOf(p)] = 1; });
   var seg = [['all', 'ทั้งหมด'], ['iss', 'มีเรื่อง ' + nIss]].concat(Object.keys(zs).sort(function(a, b){ return a.localeCompare(b, 'th', {numeric: true}); }).map(function(z){ return ['z:' + z, z]; }));
   var fo = document.activeElement && document.activeElement.id === 'aq';
-  $('root').innerHTML = '<div class="wrap psub"><header class="ph">' + HOMEP + '<div style="flex:1;min-width:0"><h1>รายชื่อทุกคน</h1><div class="sub">' + esc(BRS[BR].th) + ' · ' + ps.length + ' คน</div></div></header>'
+  $('root').innerHTML = '<div class="wrap psub"><header class="ph">' + HOMEP + '<div style="flex:1;min-width:0"><h1>แฟ้มคนไข้</h1><div class="sub">' + esc(BRS[BR].th) + ' · ' + ps.length + ' คน · <a href="#" onclick="pickBr();return false" style="color:var(--pri);font-weight:700">เปลี่ยนสาขา ▾</a></div></div></header>'
     + '<div class="srch" style="margin-top:12px"><input id="aq" type="search" placeholder="🔎 ค้นชื่อหรือเลขห้อง" value="' + esc(PALLQ) + '" oninput="allQ(this.value)" autocomplete="off"></div>'
-    + '<div class="aseg">' + seg.map(function(x){ return '<button class="' + (PALLF === x[0] ? 'on' : '') + '" onclick="allF(\'' + esc(x[0]) + '\')">' + esc(x[1]) + '</button>'; }).join('') + '</div>'
-    + '<div id="al" style="padding:0 12px">' + allList() + '</div><p class="pm" style="text-align:center;margin:14px 0 30px">แตะชื่อเพื่อเปิดแฟ้มรายคน</p></div>';
+    + '<div class="flv"><button class="' + (map ? 'on' : '') + '" onclick="allView(\'map\')">ผังชั้น / ห้อง</button><button class="' + (map ? '' : 'on') + '" onclick="allView(\'list\')">รายชื่อ</button></div>'
+    + (map ? '' : '<div class="aseg">' + seg.map(function(x){ return '<button class="' + (PALLF === x[0] ? 'on' : '') + '" onclick="allF(\'' + esc(x[0]) + '\')">' + esc(x[1]) + '</button>'; }).join('') + '</div>')
+    + '<div id="al"' + (map && !PALLQ ? '>' + flMap() : ' style="padding:0 12px">' + allList()) + '</div><p class="pm" style="text-align:center;margin:14px 0 30px">แตะชื่อเพื่อเปิดแฟ้มรายคน</p></div>';
   if (fo) { var q = $('aq'); q.focus(); try{ q.setSelectionRange(q.value.length, q.value.length); }catch(e){} }
 }
 /* อุ่นข้อมูลแฟ้มรายคนล่วงหน้า: ระบบยาเก็บข้อมูลสาขา (สัญญาณชีพ 61 วัน, โปรไฟล์, นัด, ADL) ไว้ ~25 นาที ครั้งแรกของสาขาใช้ ~10 วิ
