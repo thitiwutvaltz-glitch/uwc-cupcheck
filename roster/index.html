@@ -165,7 +165,7 @@ body.sum .view,body.sum .brush,body.sum #seg{display:none!important}
 .ptg .c2{display:block;border-radius:8px;padding:5px 2px;line-height:1.2;cursor:pointer;word-break:break-word}
 .ptg .c2 i{display:block;font-style:normal;font-size:10px;font-weight:700;color:#c2410c}
 .ptg .c2.ot i{color:#6d28d9}
-.ptg .c2.y{background:#dcfce7;color:#166534}.ptg .c2.y:after{content:" ✓";font-weight:700}.c2.xn{background:#fee2e2;color:#b91c1c}.c2.xn:after{content:" ✕";font-weight:800;color:#dc2626}
+.ptg .c2.y{background:#dcfce7;color:#166534}.ptg .c2.y:after{content:" ✓";font-weight:700}.c2.xn{background:#fee2e2;color:#b91c1c}.c2.xn:after{content:" ✕";font-weight:800;color:#dc2626}.c2.xr:after{content:" ✋ ปฏิเสธ"}
 .ptg .c2.no{background:#f1f5f9;color:#94a3b8;text-decoration:line-through}
 .ptg .c2.g{background:#eef7f1;color:#166534;font-size:12px}
 .ptg .c2.e{color:#cbd5e1}
@@ -957,7 +957,7 @@ function ptRow(x,showP,showD){
   const sub=[showD?ptDow(x.d):"",showP?x.p+ptFP(x.p)+(ptOtTag(x.p,x.d)?" ⭐"+ptOtTag(x.p,x.d):""):""].filter(Boolean).join(" · ");
   if(x.s==="ลา")return '<div class="ptr lv" data-id="'+x.id+'"><span class="tm">🏖️</span><span class="nm">'+esc(x.p)+' <small>'+esc(x.n)+(showD?" · "+ptDow(x.d):"")+'</small></span></div>';
   /* 21/12/2569 Note "เอาออกเลย": ไม่ต้องติ๊กเอง ✓ ขึ้นจากบันทึกกายภาพจริง → วงกลมเป็นแค่สถานะ กดไม่ได้ */
-  const ck=x.s==="กลุ่ม"||!(x.x==="ทำแล้ว"||x.x==="งด"||x.ln)?"":'<span class="ck'+(x.x==="ทำแล้ว"?" y":x.x==="งด"?" n":" x")+'" title="'+(x.x==="ทำแล้ว"?(x.lg?"ทำแล้ว (จากบันทึกกายภาพ)":"ทำแล้ว"):x.x==="งด"?"งด":"ไม่ได้ทำ (จากบันทึกกายภาพ)")+'">'+(x.x==="ทำแล้ว"?"✓":x.x==="งด"?"งด":"✕")+'</span>';
+  const ck=x.s==="กลุ่ม"||!(x.x==="ทำแล้ว"||x.x==="งด"||x.ln)?"":'<span class="ck'+(x.x==="ทำแล้ว"?" y":x.x==="งด"?" n":" x")+'" title="'+(x.x==="ทำแล้ว"?(x.lg?"ทำแล้ว (จากบันทึกกายภาพ)":"ทำแล้ว"):x.x==="งด"?"งด":(x.lr?"คนไข้ปฏิเสธ":"ไม่ได้ทำ")+" (จากบันทึกกายภาพ)")+'">'+(x.x==="ทำแล้ว"?"✓":x.x==="งด"?"งด":x.lr?"✋":"✕")+'</span>';
   return '<div class="ptr '+cls+no+'" data-id="'+x.id+'"><span class="tm">'+(x.s==="สำรอง"?"🔄":esc(x.t))+'</span><span class="nm">'+(x.s==="กลุ่ม"?"👥 ":"")+esc(x.n)+ptStdTag(x,ptStdCnt(x.d))+(sub?'<small>'+esc(sub)+'</small>':"")+'</span>'+ptBadge(x)+ck+'</div>'}
 /* 👥 นักกายภาพ (18/12/2569 Note "ทำเลย" · mockup physio-staff-v1) */
 const DOWS=["อา","จ","อ","พ","พฤ","ศ","ส"];
@@ -1110,7 +1110,7 @@ function ptGrid(day){
   const sub=x=>{const a=x.s==="คิว"&&cnt[nk(x)];return a&&a.length>1?'<sub class="ptn">'+(a.indexOf(x.id)+1)+'/'+a.length+'</sub>':''};
   const cell=L=>L.length?L.map(x=>{if(x.s==="กลุ่ม")return '<span class="c2 g" data-g2="'+x.id+'">👥 '+esc(x.n)+'</span>';
     const tag=(x.k==="OT"?"OT ":"")+(x.m==60?"1 ชม.":x.m==30?"30′":ptX(x)?"Ex20′":"");
-    return '<span class="c2'+(x.k==="OT"?" ot":"")+(x.x==="ทำแล้ว"?" y":x.x==="งด"?" no":x.ln?" xn":"")+'" data-c2="'+x.id+'"'+(x.ln&&!x.x?' title="ไม่ได้ทำ (จากบันทึกกายภาพ)"':'')+'>'+esc(x.n)+sub(x)+ptStdTag(x,S12)+(tag?'<i>'+tag+'</i>':'')+'</span>'}).join(""):'<span class="c2 e">·</span>';
+    return '<span class="c2'+(x.k==="OT"?" ot":"")+(x.x==="ทำแล้ว"?" y":x.x==="งด"?" no":x.ln?(x.lr?" xn xr":" xn"):"")+'" data-c2="'+x.id+'"'+(x.ln&&!x.x?' title="'+(x.lr?'คนไข้ปฏิเสธ':'ไม่ได้ทำ')+' (จากบันทึกกายภาพ)"':'')+'>'+esc(x.n)+sub(x)+ptStdTag(x,S12)+(tag?'<i>'+tag+'</i>':'')+'</span>'}).join(""):'<span class="c2 e">·</span>';
   let h='<div class="ptg"><table><thead><tr><th style="width:44px"></th>'+ppl.map(p=>{const nn=day.filter(x=>x.p===p&&((x.s==="คิว"&&x.x!=="งด")||(x.s==="สำรอง"&&x.x==="ทำแล้ว"))).length;return '<th class="'+(lv[p]?(/OT/.test(lv[p])?"lv ot":/หยุด/.test(lv[p])?"lv off":"lv"):"")+'"'+(ME.ptEdit?' data-hp="'+(day.length?day[0].d:ptDate)+'|'+esc(p)+'"':'')+'>'+esc(p+ptFP(p))+(lv[p]?'<small>'+esc(lv[p])+'</small>':'')+(nn?'<small style="display:block;font-weight:600;color:'+(nn>PT_CAP?'#ea580c':'#64748B')+'">'+nn+'/'+PT_CAP+'</small>':'')+'</th>'}).join("")+'</tr></thead><tbody>';
   const T=ME.ptEdit?[...new Set(times.concat(PT_SLOTS))].sort():times;
   T.forEach(t=>{h+='<tr><td class="tm">'+esc(t)+'</td>'+ppl.map(p=>{const L=q.filter(x=>x.t===t&&x.p===p),C=ptCont(q,q.length?q[0].d:ptDate,p,t);return '<td'+(L.length||C.length?'':' data-new="'+esc(p)+'|'+esc(t)+'"')+'>'+ptContSp(C)+(L.length||!C.length?cell(L):'')+'</td>'}).join("")+'</tr>'});
@@ -1125,7 +1125,7 @@ function ptPhyAll(){const S=PTS[ptBr]||{},a=Object.keys(S).filter(p=>S[p]==="f")
 function ptPC(p){const i=ptPhyAll().indexOf(p);return PT_PC[(i<0?6:i)%PT_PC.length]}
 function ptSp(x,short){if(x.s==="กลุ่ม")return '<span class="wg" data-wi="'+x.id+'">👥'+(short?"":" "+esc(x.n))+'</span>';
   const tag=x.m==60?"1ชม.":x.m==30?"30′":ptX(x)?"Ex20":"";
-  return '<span data-wi="'+x.id+'" class="'+(ptX(x)?"wx ":"")+(x.x==="ทำแล้ว"?"wy":x.x==="งด"?"wno":x.ln?"wn":"")+'"'+(x.ln&&!x.x?' title="ไม่ได้ทำ (จากบันทึกกายภาพ)"':'')+'>'+(short?(x.ln&&!x.x?'<b class="wnx">✕</b>':'')+esc(x.t||"สำรอง")+'<em style="background:'+ptPC(x.p)+'">'+esc(x.p)+(ptOtTag(x.p,x.d)?'<sup class="pot">'+ptOtTag(x.p,x.d)+'</sup>':'')+'</em>':esc(x.n)+(tag?'<i>'+tag+'</i>':'')+(x.x==="ทำแล้ว"?" ✓":x.ln&&!x.x?' <b class="wnx">✕</b>':""))+'</span>'}
+  return '<span data-wi="'+x.id+'" class="'+(ptX(x)?"wx ":"")+(x.x==="ทำแล้ว"?"wy":x.x==="งด"?"wno":x.ln?"wn":"")+'"'+(x.ln&&!x.x?' title="'+(x.lr?'คนไข้ปฏิเสธ':'ไม่ได้ทำ')+' (จากบันทึกกายภาพ)"':'')+'>'+(short?(x.ln&&!x.x?'<b class="wnx">'+(x.lr?'✋':'✕')+'</b>':'')+esc(x.t||"สำรอง")+'<em style="background:'+ptPC(x.p)+'">'+esc(x.p)+(ptOtTag(x.p,x.d)?'<sup class="pot">'+ptOtTag(x.p,x.d)+'</sup>':'')+'</em>':esc(x.n)+(tag?'<i>'+tag+'</i>':'')+(x.x==="ทำแล้ว"?" ✓":x.ln&&!x.x?' <b class="wnx">'+(x.lr?'✋ ปฏิเสธ':'✕')+'</b>':""))+'</span>'}
 function ptWeekView(all){const wk=ptWeek(ptDate),td=ptToday(),ed=ME.ptEdit,W=all.filter(x=>wk.indexOf(x.d)>=0);
   const used=[...new Set(W.filter(x=>x.s!=="ลา").map(x=>x.p))],fts=ed?Object.keys(PTS[ptBr]||{}).filter(p=>(PTS[ptBr]||{})[p]==="f"):[];
   const cols=[];wk.forEach(d=>{const lv={};W.filter(x=>x.d===d&&x.s==="ลา").forEach(x=>lv[x.p]=x.n);
@@ -1255,7 +1255,7 @@ function ptSumPat(all){const ym=ptDate.slice(0,7),[y,mo]=ym.split("-").map(Numbe
   L.forEach(x=>{const k=uwcNm(x.n),p=P[k]=P[k]||{n:x.n,by:{},d:{},std:0,ex:0,exm:0,dn:0};p.by[x.p]=(p.by[x.p]||0)+1;(p.d[+x.d.slice(8)]=p.d[+x.d.slice(8)]||[]).push(x);
     if(x.x==="ทำแล้ว"){p.dn++;if(ptX(x)){p.ex++;p.exm+=x.m}else p.std++}});
   const dw=d=>new Date(Date.UTC(y,mo-1,d)).getUTCDay();
-  const cell=(p,d)=>{const A=p.d[d]||[];if(!A.length)return '';return A.sort((a,b)=>a.t.localeCompare(b.t)).map(x=>{const cls=x.x==="งด"?"n":x.x==="ทำแล้ว"?(x.s==="สำรอง"?"c":ptX(x)?"e":"d"):x.ln?"x":"p";const lab=x.x==="งด"||cls==="x"?"✕":x.s==="สำรอง"&&x.x==="ทำแล้ว"?"ช":cls==="e"||(cls==="p"&&ptX(x))?x.m:"";return '<u class="'+cls+'">'+lab+'</u>'}).join("")};
+  const cell=(p,d)=>{const A=p.d[d]||[];if(!A.length)return '';return A.sort((a,b)=>a.t.localeCompare(b.t)).map(x=>{const cls=x.x==="งด"?"n":x.x==="ทำแล้ว"?(x.s==="สำรอง"?"c":ptX(x)?"e":"d"):x.ln?"x":"p";const lab=cls==="x"&&x.lr?"✋":x.x==="งด"||cls==="x"?"✕":x.s==="สำรอง"&&x.x==="ทำแล้ว"?"ช":cls==="e"||(cls==="p"&&ptX(x))?x.m:"";return '<u class="'+cls+'">'+lab+'</u>'}).join("")};
   const A=ptCourseAlerts(),SR=ptStdCnt(ptDate);let h='';
   if(A.low.length||A.out.length)h+='<div class="ptalert">⚠️ คอร์ส Extra '+(A.low.length?'ใกล้หมด '+A.low.length+' คน ('+A.low.map(c=>esc(c.n)).join(", ")+')':'')+(A.low.length&&A.out.length?' · ':'')+(A.out.length?'หมดแล้ว '+A.out.length+' คน ('+A.out.map(c=>esc(c.n)).join(", ")+')':'')+'</div>';
   h+='<div class="pth">สรุปรายคนไข้ '+TH[mo-1]+' '+(y+543)+' · '+esc(ptBr)+' · เรียงชื่อ ก-ฮ · เลื่อนซ้าย-ขวาดูวันที่</div><div class="ptpm"><table><thead><tr><th class="nm">ชื่อ</th>';
@@ -1266,7 +1266,7 @@ function ptSumPat(all){const ym=ptDate.slice(0,7),[y,mo]=ym.split("-").map(Numbe
       for(let d=1;d<=nd;d++){const ds=ym+"-"+String(d).padStart(2,"0");h+='<td class="'+(dw(d)===0?"sun":"")+(ds===td?" td":"")+'">'+cell(p,d)+'</td>'}
       const sc=SR[uwcNm(p.n)]||0,rr=ptRound(p.n,ptDate);h+='<td class="sm'+(sc>=PT_STD_FREE?" out":"")+'" title="'+esc(ptRoundTxt(p.n,ptDate))+'">'+sc+(rr.cal?'<br><small style="font-weight:400">เดือน</small>':'<br><small style="font-weight:400">รอบ '+(+rr.s.slice(8))+'</small>')+'</td><td class="sm">'+(p.exm?ptHM(p.exm):"")+'</td><td class="sm '+(co?(co.left<=0?"out":co.left<=PT_LOW?"low":"ok"):"")+'">'+(co?(co.left<=0?"หมด":ptHM(co.left)):"-")+'</td></tr>'});
   h+='</tbody></table></div>';
-  h+='<div class="ptleg"><u class="d"></u> ทำแล้ว <u class="e">30</u> Extra (เลข = นาที) <u class="c">ช</u> ชดเชย <u class="n">✕</u> งด <u class="x">✕</u> ไม่ได้ทำ (มีบันทึกว่าไม่ได้ทำ) <u class="p"></u> นัดไว้ ยังไม่มีบันทึก · ช่องดำ = อาทิตย์ · Std = Standard 20′ ที่ทำแล้วในรอบบิลปัจจุบันของแต่ละคน (แถม '+PT_STD_FREE+' ครั้ง/รอบ · "รอบ 11" = รอบเริ่มวันที่ 11 ตาม apartmentery · "เดือน" = หาชื่อใน apartmentery ไม่เจอ นับ 1–สิ้นเดือน) · <b class="pt12">12/12</b> = Standard ครบแล้ว ทำเพิ่มควรเป็น Extra · แตะชื่อ = ดูรายคน</div>';
+  h+='<div class="ptleg"><u class="d"></u> ทำแล้ว <u class="e">30</u> Extra (เลข = นาที) <u class="c">ช</u> ชดเชย <u class="n">✕</u> งด <u class="x">✕</u> ไม่ได้ทำ (มีบันทึกว่าไม่ได้ทำ) <u class="x">✋</u> คนไข้ปฏิเสธ <u class="p"></u> นัดไว้ ยังไม่มีบันทึก · ช่องดำ = อาทิตย์ · Std = Standard 20′ ที่ทำแล้วในรอบบิลปัจจุบันของแต่ละคน (แถม '+PT_STD_FREE+' ครั้ง/รอบ · "รอบ 11" = รอบเริ่มวันที่ 11 ตาม apartmentery · "เดือน" = หาชื่อใน apartmentery ไม่เจอ นับ 1–สิ้นเดือน) · <b class="pt12">12/12</b> = Standard ครบแล้ว ทำเพิ่มควรเป็น Extra · แตะชื่อ = ดูรายคน</div>';
   h+=ptCourseTable();return h}
 function ptCourseTable(){const C=PTC[ptBr]||{},ks=Object.keys(C).sort((a,b)=>C[a].left-C[b].left);
   let h='<div class="pth" style="font-weight:700;color:var(--ink,#17302c)">⏱️ คอร์ส Extra (10,000 บาท = 12 ชั่วโมง)</div>';
@@ -1415,7 +1415,7 @@ async function ptDone(id){if(ME.ptRo)return toast("👀 CS ดูตาราง
 /* แตะชื่อ = ดูรายละเอียดก่อน (ไม่ติ๊กทันที) · Note 18 Dec */
 function ptInfo(x){if(!x)return;if(ME.ptEdit)return ptEdit(x);ptEd=null;const done=x.x==="ทำแล้ว";
   $("ptsT").textContent=(x.t||"สำรอง")+" · "+x.n;$("ptsS").textContent=x.p+" · "+ptDow(x.d);
-  const st=done?'<b style="color:#166534">✓ ทำแล้ว</b>'+(x.lg?' <small>(จากบันทึกกายภาพ)</small>':''):x.x==="งด"?'<b style="color:#b91c1c">งด (หัวหน้างดไว้)</b>':x.ln?'<b style="color:#dc2626">✕ ไม่ได้ทำ</b> <small>(จากบันทึกกายภาพ)</small>':'ยังไม่ได้ทำ';
+  const st=done?'<b style="color:#166534">✓ ทำแล้ว</b>'+(x.lg?' <small>(จากบันทึกกายภาพ)</small>':''):x.x==="งด"?'<b style="color:#b91c1c">งด (หัวหน้างดไว้)</b>':x.ln?'<b style="color:#dc2626">'+(x.lr?'✋ คนไข้ปฏิเสธ':'✕ ไม่ได้ทำ')+'</b> <small>(จากบันทึกกายภาพ)</small>':'ยังไม่ได้ทำ';
   let h='<div style="line-height:1.9;font-size:15px">คนไข้: <b>'+esc(x.n)+'</b><br>เวลา: '+esc(x.t||"สำรอง")+'<br>นักกายภาพ: '+esc(x.p)+'<br>ประเภท: '+esc(x.k||"PT")+' · '+(ptX(x)?"Extra ":"Standard ")+(x.m||20)+'′'+(x.s==="กลุ่ม"?" (กลุ่ม)":"")+'<br>สถานะ: '+st+'</div>';
   if(!ME.ptRo&&!x.lg&&x.s!=="กลุ่ม"&&done)h+='<div class="ptqa" style="margin-top:12px"><button data-qi class="red">↩️ ยกเลิก ✓ (ยังไม่ได้ทำ)</button></div>';
   if(!done&&x.s!=="กลุ่ม"&&x.x!=="งด")h+='<div class="pth" style="padding:8px 0 0;color:var(--muted);font-size:13px">✓ ทำแล้ว จะขึ้นเองเมื่อมีบันทึกกายภาพของคนไข้คนนี้ในวันนั้น</div>';
@@ -1429,7 +1429,7 @@ function ptEdit(x,pre){ptEd=x?Object.assign({},x):Object.assign({id:"",d:ptDate,
   let h='';
   if(x&&x.lg)h+='<div class="pth" style="padding:0 0 6px;color:#166534">✓ ทำแล้ว (มีบันทึกในหน้าบันทึกกายภาพ)</div>';
   else if(x&&x.s!=="ลา"&&x.s!=="กลุ่ม")h+='<div class="ptqa"><button data-qa="no" class="red">✕ งดวันนี้</button>'+(x.x==="ทำแล้ว"?'<button data-qa="ok" class="red">↩️ ยกเลิก ✓ (ยังไม่ได้ทำ)</button>':'')+'</div>'+(x.x==="ทำแล้ว"?'':'<div class="pth" style="padding:0 0 6px;color:var(--muted);font-size:13px">✓ ทำแล้ว จะขึ้นเองเมื่อมีบันทึกกายภาพของคนไข้คนนี้ในวันนั้น</div>');
-  if(x&&x.ln&&!x.x)h+='<div class="pth" style="padding:0 0 6px;color:#dc2626">✕ ไม่ได้ทำ (บันทึกกายภาพลงว่าไม่ได้ทำ)</div>';
+  if(x&&x.ln&&!x.x)h+='<div class="pth" style="padding:0 0 6px;color:#dc2626">'+(x.lr?'✋ คนไข้ปฏิเสธ':'✕ ไม่ได้ทำ')+' (บันทึกกายภาพลงว่าไม่ได้ทำ)</div>';
   /* 21/12/2569 Note: "แบบ" ไม่สื่อ + iPhone ขึ้น "–" → ชื่อช่อง "ลงเป็น" ป้ายชัด ค่าที่บันทึกเหมือนเดิม และตั้งค่าที่เลือกหลังวาดฟอร์ม */
   const KL={"คิว":"คิวคนไข้ (มีเวลา)","สำรอง":"สำรอง (ทำชดเชย ไม่มีเวลา)","กลุ่ม":"กิจกรรมกลุ่ม"};
   h+='<label>ลงเป็น</label><select id="pfS">'+["คิว","สำรอง","กลุ่ม"].concat(PT_LVA).map(k=>'<option value="'+esc(k)+'"'+(k===kind?" selected":"")+'>'+esc(KL[k]||k)+'</option>').join("")+'</select>';
