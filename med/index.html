@@ -463,7 +463,7 @@ function modeBar(){ if (WEB) return ''; const T = (on, m, n, t, c) => `<button c
    หน้าระดับบนใส่ navMark('แท็บ') ไว้ใน HTML · หน้าย่อย/ฟอร์มที่มีปุ่มบันทึกด้านล่างไม่มี mark แถบจึงซ่อนเอง
    ลิงก์จากแอปยา (WEB · เครื่องเวร) ไม่มีแถบ ทำได้แค่ ①②③ เหมือนเดิม · บัญชี LINE หน้านี้ลงทะเบียนได้เฉพาะพยาบาล (+แอดมิน) NA ใช้ ③ โดยเลือกชื่อตัวเอง */
 let NAVT = '', NAVK = '';
-const navMark = t => WEB ? '' : `<i data-nav="${t}" hidden></i>`;
+const navMark = t => WEB || SR_NA ? '' : `<i data-nav="${t}" hidden></i>`;
 /* 15/12/2569 (Note: กดงานพยาบาลแล้วแถบหายบางหน้า): หน้าย่อยที่ไม่มีปุ่มบันทึกด้านล่าง (.bottom) ก็แสดงแถบต่อ โดยใช้แท็บล่าสุด · ซ่อนเฉพาะหน้าที่มีปุ่มด้านล่าง/หน้าเลือกสาขา */
 let NAVL = '';
 function navPaint(){ const el = $('nav'); if (!el) return; const m = document.querySelector('#app [data-nav]');
@@ -1031,6 +1031,7 @@ async function start(){
       meP.then(m => { if (m.status === 'approved'){ lsSet(mk, JSON.stringify({status:'approved', name:m.name})); if (m.name !== cm.name){ NURSE = m.name; if (ME === cm.name) ME = m.name; } } else { lsSet(mk, ''); location.reload(); } }).catch(()=>{}); }
     else { me = await meP; if (sub && me.status === 'approved') lsSet(mk, JSON.stringify({status:'approved', name:me.name})); }
     if (me.status === 'approved'){ ME = NURSE = me.name; if (!QS.get('m')) return QS.get('go')==='appt' ? (NAVL = 'nurse', apList()) : QS.get('go')==='vit' ? (NAVL = 'nurse', apVit()) : QS.get('go')==='assess' ? (NAVL = 'nurse', paDueList()) : QS.get('go')==='supply' ? (NAVL = 'nurse', srHome('new')) : QS.get('go')==='sum' && QS.get('n') ? (NAVL = 'nurse', dvOpen(QS.get('n'), 'home')) : QS.get('go')==='log' ? (NAVL = 'more', elList({})) : QS.get('go')==='as' && AS_T[QS.get('t')] ? (NAVL = 'more', asOpen(QS.get('t'))) : pickMode(); view = {screen:'list', tab: PREP?'รอจัด':RECV?'ตรวจแล้ว':'รอตรวจ'}; if (RECV){ NA = lsGet('uwc_na_' + BRANCH); ME = NA || 'เลือกชื่อ'; } await loadList(); if (RECV && !NA) pickNA(); }
+    else if (QS.get('go')==='supply' && await srNaTry()) return;
     else if (me.status === 'pending') showPending(me.name);
     else if (me.status === 'new' && Array.isArray(me.nurses)) showRegister(me);
     else throw new Error('สถานะบัญชี LINE ไม่ถูกต้อง (' + JSON.stringify(me).slice(0,160) + ') กรุณาแคปหน้านี้ส่งแอดมิน');
@@ -1689,12 +1690,17 @@ async function nfAdlSave(){ const w = nfw, f = w.adl; if (busy) return; let st; 
 
 /* ---------- 📦 ขอเบิกของ (สาขา) · 18/12/2569 ลอกเมนู "9️⃣ ขอเบิกของ" ในแอปสาขา · เขียนลง Supply_Order / Supply_Request ของชีตสาขาเดิม
    CS ยังจัดของในแอปได้เหมือนเดิม · backend: doctor op 'supreq' (SupplyReq.gs) ---------- */
-const srApi = (sub, data, ms) => api('doctor', Object.assign({op:'supreq', sub}, data||{}), ms);
+/* 23/12/69 (Note: "NA สามารถกดเบิกของได้ ดังนั้น NA ก็จะเห็นหน้าเบิกของเหมือนพยาบาล") NA ที่อนุมัติแล้วใช้หน้านี้ได้ ส่งผ่านสิทธิ์งาน NA (na sub supreq) */
+let SR_NA = false;
+const srApi = (sub, data, ms) => SR_NA ? api('na', Object.assign({sub:'supreq', ssub:sub}, data||{}), ms) : api('doctor', Object.assign({op:'supreq', sub}, data||{}), ms);
 const SRC = {};   // ต่อสาขา: {defs, list, t}
 let SR = {tab:'new', from:'ห้องพยาบาล (RN)', sel:{}, size:'', batt:'', patient:'', pq:'', other:'', otherQty:1, note:'', q:'', step:1, seg:'c', rcv:null, up:0};
 const SR_TONE = s => /^✅/.test(s) ? 'ok' : /^⚪/.test(s) ? '' : /^📤/.test(s) ? 'ok' : /^🟠/.test(s) ? 'warn' : 'warn';
 const srOpen = x => !/^(✅|⚪)/.test(x.st);
 const srC = () => SRC[BRANCH] || (SRC[BRANCH] = {});
+async function srNaTry(){ try{ const m = await api('na', {sub:'me'}); if (!m.canWork) return false;
+    if (m.br && m.br !== BRANCH && BR_TH[m.br]){ BRANCH = m.br; lsSet('uwc_branch', m.br); }
+    SR_NA = true; ME = NURSE = m.name || 'NA'; SR.from = 'ของใช้ประจำโซน (NA)'; srHome('new'); return true; }catch(e){ return false; } }
 function srReset(){ Object.assign(SR, {sel:{}, size:'', batt:'', patient:'', pq:'', other:'', otherQty:1, note:'', q:'', step:1}); }
 /* 18/12/69 Note: iPhone หมุนค้าง "กำลังโหลดรายการเบิกของ…" นาน → จำรายการของ/รายชื่อไว้ในเครื่อง เปิดแล้วโชว์ทันที โหลดใหม่เบื้องหลัง
    + จำกัดเวลารอ 15 วิ (ช้าลองซ้ำอีกครั้ง) เกินแล้วขึ้นข้อความ + ปุ่มลองใหม่ ไม่หมุนค้าง */
@@ -1725,7 +1731,7 @@ function srRender(){ const d = srC().defs;
   if (!d) body = lastErr ? `<div class="sec"><button class="btn main" style="width:100%" onclick="srHome(null,1)">↻ ลองใหม่</button></div>` : '';
   else if (SR.tab === 'new') body = srStep1();
   else body = srListView(SR.tab === 'hist');
-  $('app').innerHTML = vHead('📦 ขอเบิกของ', BTH() + ' · ส่งถึง CS สาขา', 'nurseHome()') + (SR.tab==='new' && srCount() ? '' : navMark('nurse')) + nfBr('srHome') + errBox() + srTabs() + body + '<span id="srMark" hidden></span>'; }
+  $('app').innerHTML = vHead('📦 ขอเบิกของ', BTH() + ' · ส่งถึง CS สาขา', SR_NA ? "location.href='/app/?na=home'" : 'nurseHome()') + (SR.tab==='new' && srCount() ? '' : navMark('nurse')) + nfBr('srHome') + errBox() + srTabs() + body + '<span id="srMark" hidden></span>'; }
 /* ----- ➕ ขอใหม่: เลือก ขอให้ + ติ๊กของ + จำนวน ----- */
 function srCat(){ const d = srC().defs; return d ? (d.cats.find(c=>c.k===SR.from) || d.cats[0]) : {k:'', items:[]}; }
 function srCount(){ return Object.keys(SR.sel).filter(k=>SR.sel[k]>0).length; }

@@ -2051,6 +2051,8 @@ function naDraw(){
     tl = tl.concat(tl2);
     h += '<div class="natl">' + tl.map(function(x){ var go = /^(vs|dtx|io)$/.test(x[0]) ? 'NA.tab=\'all\';NA.open=\'\';openNa(\'vs\')' : 'NA.form={};NA.open=\'\';openNa(\'' + x[0] + '\')';
       return '<a href="#" class="' + x[5] + '" onclick="' + go + ';return false"><span class="nn"' + (/^\d+$/.test(x[1]) ? '' : ' style="background:none;width:auto"') + '>' + x[1] + '</span>' + esc(x[2]) + '<small>' + esc(x[6] || '') + '</small>' + (x[3] ? '<i class="' + x[4] + '">' + esc(x[3]) + '</i>' : '') + '</a>'; }).join('') + '</div>';
+    /* ขอเบิกของ แยกจากงาน NA เปิดหน้าเดียวกับพยาบาล (Note 23/12/69) */
+    h += '<a class="b" style="display:block;margin:10px 16px 0;text-align:center;background:#b45309;color:#fff;border-color:#b45309" href="/app/med/?go=supply&b=' + encodeURIComponent(BR) + '">📦 ' + esc(L2('sup')) + '</a>';
     var miss = ps.filter(function(p){ return !(p.vs && p.vs[0] >= sS); });
     if (miss.length) h += '<div class="card"><div class="ct">⚠️ ' + esc(L('vs')) + ' · ' + esc(L('need')) + ' <small>' + miss.length + '</small></div>' + miss.slice(0, 30).map(function(p){ return '<div class="it" onclick="NA.tab=\'all\';NA.open=\'' + esc(p.n) + '\';openNa(\'vs\')"><div class="tx">' + naN(p.n) + '<small>' + esc(p.r || '') + (p.vs ? ' · ' + L('last') + ' ' + esc(naDm(p.vs[0])) : '') + '</small></div><span class="chev">›</span></div>'; }).join('') + '</div>';
     h += '<p class="foot">' + esc(L('appNote')) + '<br><a href="#" onclick="naZone(1);naStatLoad(1);return false" style="color:var(--pri)">↻ ' + esc(L('refresh')) + '</a></p></div>';
