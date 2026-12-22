@@ -1869,7 +1869,7 @@ function naDrawTGrid(){
     for (var s = 0; s < 12; s++) {
       var a = d0 + s * 7200e3, b = a + 7200e3, ev = hs.filter(function(e){ var m = naTHMs(e[0]); return m >= a && m < b; }), e = ev[ev.length - 1];
       if (e) { var k = naPoseIdx(e[2]), cl = naSkinBad(e[3]) ? 'y' : k >= 4 ? 'o' : 'g'; cells += '<td><i class="' + cl + '" title="' + esc(e[0].slice(11) + ' ' + e[2] + (e[5] ? ' · ' + e[5] : '')) + '" onclick="NA.hp=\'' + esc(p.n) + '\';NA.hb=\'tgrid\';NA.thr=' + (day === dd[0] ? 1 : 7) + ';openNa(\'thist\')">' + esc(naPoseLbl(e[2], 1)) + '</i></td>'; }
-      else if (b <= nowMs && p.tf && !p.away) cells += '<td><i class="r" onclick="NA.hp=\'' + esc(p.n) + '\';NA.hb=\'tgrid\';openNa(\'thist\')">!</i></td>';
+      else if (b <= nowMs && p.tf && !p.away && (function(){ var pr = hs.filter(function(e){ return naTHMs(e[0]) < b; }); return !pr.length || b - naTHMs(pr[pr.length - 1][0]) > 135 * 60000; })()) cells += '<td><i class="r" onclick="NA.hp=\'' + esc(p.n) + '\';NA.hb=\'tgrid\';openNa(\'thist\')">!</i></td>';
       else cells += '<td><i class="e"></i></td>';
     }
     h += '<tr><td class="n" onclick="NA.hp=\'' + esc(p.n) + '\';NA.hb=\'tgrid\';openNa(\'thist\')">' + esc(p.n.replace(/^คุณ/, '')) + '</td>' + cells + '</tr>';
