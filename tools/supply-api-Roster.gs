@@ -564,6 +564,8 @@ function ptImport_(b, who, D2) {
    ตรง = วันเดียวกัน + คนไข้คนเดียวกัน + ชนิด (PT/OT) + รูปแบบเวลา · คิวที่ งด / วันลา / กลุ่ม ไม่นับ · สำรองนับเมื่อติ๊ก ✓ · บันทึก "ไม่ได้ทำ" ถือว่าครบคิวนั้น
    วันนี้: คิวที่ยังไม่ถึงเวลา ยังไม่เตือน · เช็คเฉพาะวัน+สาขาที่มีตาราง (Victory ยังไม่มีตาราง) */
 var PT_LOG_T = 'บันทึกกายภาพ';
+/* 22/12/69 Note "แก้อนุฯ": บันทึกกายภาพลงสาขาว่า Victory แต่ตารางใช้ อนุสาวรีย์ → เทียบเป็นชื่อเดียวกัน */
+function ptLb_(x) { x = String(x || '').trim(); return /^victory$/i.test(x) ? 'อนุสาวรีย์' : x; }
 var PT_PFX_RE = /^(คุณ|นางสาว|นาง|นาย|น\.ส\.|ด\.ญ\.|ด\.ช\.|mrs?\.?|ms\.?|miss|พระ)\s*/i;
 function ptNm2_(n) { var s = String(n || '').split(' · ')[0].replace(/[\u200b-\u200d\u2060\ufeff]/g, '').replace(/([\u0e48-\u0e4c])([\u0e31\u0e34-\u0e3a\u0e47])/g, '$2$1').replace(/\s+/g, ' ').trim().toLowerCase().replace(PT_PFX_RE, '').trim(); var i = s.indexOf(' '); return i < 0 ? { f: s, l: '' } : { f: s.slice(0, i), l: s.slice(i + 1).replace(/\s+/g, '') }; }
 /* ชื่อพิมพ์สลับตัวอักษร (เช่น เฉลิมเกียรติ/เฉลิมเกีรยติ) ถือว่าคนเดียวกันถ้ายาว ≥ 5 ตัวและใช้ตัวอักษรชุดเดียวกัน */
@@ -587,7 +589,7 @@ function ptCheck_(b) {
   var sh = SpreadsheetApp.openById(PT_USERS_ID).getSheetByName(PT_LOG_T), last = sh.getLastRow(), n0 = Math.max(2, last - 3000);
   var v = last >= 2 ? sh.getRange(n0, 1, last - n0 + 1, 19).getDisplayValues() : [], logs = {};
   v.forEach(function (r) {
-    var m = String(r[1]).match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/); if (!m || String(r[3]).trim() !== br) return;
+    var m = String(r[1]).match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/); if (!m || ptLb_(r[3]) !== br) return;
     var d = m[3] + '-' + ('0' + m[1]).slice(-2) + '-' + ('0' + m[2]).slice(-2); if (!sch[d]) return;
     (logs[d] = logs[d] || []).push({ id: r[0], d: d, n: String(r[2]).split(' · ')[0].trim(), nm: ptNm2_(r[2]), k: String(r[17]).trim() || 'PT', f: String(r[18]).trim() || 'Standard', at: String(r[16]).slice(-8, -3) });
   });
@@ -624,9 +626,9 @@ function ptLogDone_(br, from, to) {
     var sh = SpreadsheetApp.openById(PT_USERS_ID).getSheetByName(PT_LOG_T), last = sh.getLastRow(), n0 = Math.max(2, last - 4000);
     var v = last >= 2 ? sh.getRange(n0, 1, last - n0 + 1, 19).getDisplayValues() : [], logs = {}, nlogs = {};
     v.forEach(function (r) {
-      var m = String(r[1]).match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/); if (!m || String(r[3]).trim() !== br) return;
+      var m = String(r[1]).match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/); if (!m || ptLb_(r[3]) !== br) return;
       var d = m[3] + '-' + ('0' + m[1]).slice(-2) + '-' + ('0' + m[2]).slice(-2); if (!sch[d]) return;
-      if (String(r[18]).trim() === 'ไม่ได้ทำ') { (nlogs[d] = nlogs[d] || []).push(ptNm2_(r[2])); return; } // 21/12/69 Note: ไม่ได้ทำ ต้องฟ้อง ✕
+      if (String(r[18]).trim() === 'ไม่ได้ทำ') { (nlogs[d] = nlogs[d] || []).push({ nm: ptNm2_(r[2]), rf: /ปฏิเสธ/.test(String(r[9]) + ' ' + String(r[10])) }); return; } // 21/12/69 Note: ไม่ได้ทำ ต้องฟ้อง ✕ · 22/12 คนไข้ปฏิเสธ แยกสัญลักษณ์
       (logs[d] = logs[d] || []).push(ptNm2_(r[2]));
     });
     Object.keys(sch).forEach(function (d) {
@@ -635,7 +637,7 @@ function ptLogDone_(br, from, to) {
         for (var i = 0; i < L.length; i++) if (!used[i] && ptSame_(s.nm, L[i])) { used[i] = 1; done[s.id] = 1; return; }
         /* ไม่มีบันทึกว่าทำ แต่มีบันทึก "ไม่ได้ทำ" คนไข้เดียวกัน วันเดียวกัน → nd:id (คีย์แยก ไม่นับเป็นทำแล้ว) */
         var N = nlogs[d] || [];
-        for (var j = 0; j < N.length; j++) if (ptSame_(s.nm, N[j])) { done['nd:' + s.id] = 1; return; }
+        for (var j = 0; j < N.length; j++) if (ptSame_(s.nm, N[j].nm)) { done['nd:' + s.id] = N[j].rf ? 2 : 1; return; }
       });
     });
   }
@@ -666,7 +668,7 @@ function pt_(b, who) {
     var cs = ptCourseTab_().getDataRange().getDisplayValues().slice(1).reduce(function (a, r) { return r[1] === br && r[3] && r[3] < a ? r[3] : a; }, ym + '-01');
     var lf = Utilities.formatDate(new Date(new Date(ym + '-01T00:00:00Z').getTime() - 92 * 864e5), 'UTC', 'yyyy-MM-dd'), ld = {};
     try { ld = ptLogDone_(br, cs < lf ? lf : cs, ym + '-31'); } catch (e) {}
-    return { ok: true, canEdit: edit, ro: ptRole_(who.sub) === 'CS', imported: imported, br: br, ym: ym, auto: ptAutoList_(br), staff: ptStaff_(br), staffInfo: ptStaffInfo_(br), hrNew: ptHrNew_(br, ptStaffInfo_(br)), course: ptCourse_(br, D.rows, ld), rounds: ptRounds_(br), list: list.map(function (x) { var o = ptObj_(x.r); if (!o.x && ld[o.id]) { o.x = 'ทำแล้ว'; o.lg = 1; } else if (!o.x && ld['nd:' + o.id]) o.ln = 1; return o; }) };
+    return { ok: true, canEdit: edit, ro: ptRole_(who.sub) === 'CS', imported: imported, br: br, ym: ym, auto: ptAutoList_(br), staff: ptStaff_(br), staffInfo: ptStaffInfo_(br), hrNew: ptHrNew_(br, ptStaffInfo_(br)), course: ptCourse_(br, D.rows, ld), rounds: ptRounds_(br), list: list.map(function (x) { var o = ptObj_(x.r); if (!o.x && ld[o.id]) { o.x = 'ทำแล้ว'; o.lg = 1; } else if (!o.x && ld['nd:' + o.id]) { o.ln = 1; if (ld['nd:' + o.id] === 2) o.lr = 1; } return o; }) };
   }
   var lk = LockService.getScriptLock(); lk.waitLock(20000);
   try {
