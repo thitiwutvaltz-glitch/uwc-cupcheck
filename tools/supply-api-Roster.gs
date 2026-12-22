@@ -319,13 +319,19 @@ function ptCourse_(br, rows, ld) {
   ptCourseEnd_(br, rows, o, ld, XL);
   return o;
 }
+/* บันทึกกายภาพทั้งชีต เฉพาะคอลัมน์ที่ใช้ (วันที่ คนไข้ สาขา · รูปแบบเวลา) อ่านครั้งเดียวต่อคำขอ · เดิมอ่าน 4,000 แถว × 19 คอลัมน์ ช้าและเดือนเก่าไม่ครบ */
+var PT_LGC = null;
+function ptLogCols_() {
+  if (PT_LGC) return PT_LGC;
+  var sh = SpreadsheetApp.openById(PT_USERS_ID).getSheetByName(PT_LOG_T), n = sh.getLastRow() - 1;
+  return (PT_LGC = n < 1 ? { sh: sh, A: [], F: [] } : { sh: sh, A: sh.getRange(2, 2, n, 3).getDisplayValues(), F: sh.getRange(2, 19, n, 1).getDisplayValues() });
+}
 /* บันทึกกายภาพแบบ Extra ของสาขา ทั้งชีต → [[วันที่, คนไข้, นาที]] (จำ 3 นาที) */
 function ptExtraLog_(br) {
   var c = CacheService.getScriptCache(), ck = 'ptxl:' + br, hit = c.get(ck); if (hit) return JSON.parse(hit);
   var out = [];
   try {
-    var sh = SpreadsheetApp.openById(PT_USERS_ID).getSheetByName(PT_LOG_T), n = sh.getLastRow() - 1; if (n < 1) return out;
-    var A = sh.getRange(2, 2, n, 3).getDisplayValues(), F = sh.getRange(2, 19, n, 1).getDisplayValues();
+    var G = ptLogCols_(), A = G.A, F = G.F;
     A.forEach(function (r, i) {
       var f = String(F[i][0]).match(/Extra\s*\((\d+)/i), m = f && String(r[0]).match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/); if (!m || ptLb_(r[2]) !== br) return;
       out.push([m[3] + '-' + ('0' + m[1]).slice(-2) + '-' + ('0' + m[2]).slice(-2), String(r[1]).split(' · ')[0].trim(), +f[1]]);
@@ -697,9 +703,11 @@ function ptLogDone_(br, from, to, rows) {
   });
   var done = {};
   if (any) {
-    var sh = SpreadsheetApp.openById(PT_USERS_ID).getSheetByName(PT_LOG_T), last = sh.getLastRow(), n0 = Math.max(2, last - 4000);
-    var v = last >= 2 ? sh.getRange(n0, 1, last - n0 + 1, 19).getDisplayValues() : [], logs = {}, nlogs = {};
-    v.forEach(function (r) {
+    var G = ptLogCols_(), logs = {}, nlogs = {}, no = [], JK = null;
+    G.A.forEach(function (a, i) { if (String(G.F[i][0]).trim() === 'ไม่ได้ทำ') no.push(i); });
+    if (no.length) JK = G.sh.getRange(no[0] + 2, 10, no[no.length - 1] - no[0] + 1, 2).getDisplayValues(); // เหตุผล อ่านเฉพาะช่วงที่มี "ไม่ได้ทำ"
+    G.A.forEach(function (a, i) {
+      var r = [null, a[0], a[1], a[2]]; r[18] = G.F[i][0]; if (JK && JK[i - no[0]]) { r[9] = JK[i - no[0]][0]; r[10] = JK[i - no[0]][1]; }
       var m = String(r[1]).match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/); if (!m || ptLb_(r[3]) !== br) return;
       var d = m[3] + '-' + ('0' + m[1]).slice(-2) + '-' + ('0' + m[2]).slice(-2); if (!sch[d]) return;
       if (String(r[18]).trim() === 'ไม่ได้ทำ') { (nlogs[d] = nlogs[d] || []).push({ nm: ptNm2_(r[2]), rf: /ปฏิเสธ/.test(String(r[9]) + ' ' + String(r[10])) }); return; } // 21/12/69 Note: ไม่ได้ทำ ต้องฟ้อง ✕ · 22/12 คนไข้ปฏิเสธ แยกสัญลักษณ์
