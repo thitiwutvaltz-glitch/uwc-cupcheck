@@ -1111,7 +1111,7 @@ function ptPlan_(b) {
   var pad = function (n) { return (n < 10 ? '0' : '') + n; }, ds = function (d) { return ym + '-' + pad(d); }, wd = function (s) { return (new Date(s + 'T00:00:00Z').getUTCDay() + 6) % 7; };
   var D = ptRows_(), all = D.rows.filter(function (x) { return x.r[2] === br; }).map(function (x) { return x.r; });
   /* b.redo = ร่างใหม่ของเดือนที่ลงไปแล้ว: มองข้ามแถวจากชุดที่ลงอัตโนมัติ (แถวที่คนแก้หรือลงเองยังล็อกไว้) */
-  var lastB = b.redo ? ptPlanLast_(br, ym) : null; var dropIds = [], wasOn = {}; if (lastB) all = all.filter(function (r) { if (r[10] !== 'แผน ' + lastB.id || r[9] || r[12] !== lastB.at) return true; dropIds.push(r[0]); if (r[8] === 'คิว') (wasOn[r[1]] = wasOn[r[1]] || {})[r[4]] = 1; return false; });
+  var lastB = b.redo ? ptPlanLast_(br, ym) : null; var dropIds = [], wasOn = {}, keepLv = []; /* วันลา/วันหยุดในชุดเดิม = คงไว้ในร่างใหม่ ไม่เลือกวันหยุดให้ใหม่ */ if (lastB) all = all.filter(function (r) { if (r[10] !== 'แผน ' + lastB.id || r[9] || r[12] !== lastB.at) return true; dropIds.push(r[0]); if (r[8] === 'ลา' && r[1].slice(0, 7) === ym) { keepLv.push({ id: 'draftL' + keepLv.length, d: r[1], t: '', p: r[4], n: r[5], k: 'PT', e: false, m: 0, s: 'ลา', x: '', why: 'วันหยุดเดิม' }); return true; } if (r[8] === 'คิว') (wasOn[r[1]] = wasOn[r[1]] || {})[r[4]] = 1; return false; });
   var prev = all.filter(function (r) { return r[1].slice(0, 7) === pm; }), cur = all.filter(function (r) { return r[1].slice(0, 7) === ym; });
   var st = ptStaff_(br), FT = Object.keys(st).filter(function (n) { return st[n] === 'f'; }), PP = Object.keys(st).filter(function (n) { return st[n] === 'p'; });
   var used = {}; prev.forEach(function (r) { if (r[8] === 'คิว') used[r[4]] = (used[r[4]] || 0) + 1; });
@@ -1137,7 +1137,7 @@ function ptPlan_(b) {
   cur.forEach(function (r) { if (r[8] !== 'คิว' && r[8] !== 'กลุ่ม') return; fixedN++; (busy[r[1]] = busy[r[1]] || {})[r[4]] = 1; if (r[8] === 'คิว' && r[9] !== 'งด' && !((+r[7] || 20) > 20 || /Extra/i.test(r[6]))) (fixStd[ptNk_(r[5])] = fixStd[ptNk_(r[5])] || []).push(r[1]);
     var i = SL.indexOf(r[3]); if (i >= 0) mark(r[1], r[4], r[8] === 'กลุ่ม' ? '' : r[5], i, ptDur_(r[8], r[7]) / 30); });
   // เสาร์: full-time วนขึ้นสัปดาห์ละ 1 คน แล้วหยุดแทน 1 วันในสัปดาห์นั้น (ถ้ายังไม่ได้ลงวันหยุดไว้)
-  var sat = {}, wkOf = function (s) { var t = new Date(s + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() - wd(s)); return Utilities.formatDate(t, 'UTC', 'yyyy-MM-dd'); }, wi = 0, newLeave = [];
+  var sat = {}, wkOf = function (s) { var t = new Date(s + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() - wd(s)); return Utilities.formatDate(t, 'UTC', 'yyyy-MM-dd'); }, wi = 0, newLeave = keepLv;
   days.filter(function (s) { return wd(s) === 5; }).forEach(function (s) {
     if (otDay[s]) { wi++; return; } /* เสาร์ที่หัวหน้าจัดคนพร้อม OT ไว้แล้ว = ใช้ทีมเดิม */
     var who = null; for (var k = 0; k < FT.length && !who; k++) { var c = FT[(wi + k) % FT.length]; if (!onlyD[c] && !(leave[s] || {})[c] && !(begOf[c] && s < begOf[c])) who = c; }
