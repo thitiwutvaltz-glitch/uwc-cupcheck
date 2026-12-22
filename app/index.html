@@ -692,9 +692,14 @@ function pWarm(){
     .then(function(j){ o.sum = j; }, function(){ ls(k, ''); }).then(function(){ o.sumP = null; if (PCUR && PCUR.app === p.app) drawP(); });
 }
 function pKey(p){ return BR + '|' + p.app + '|' + PDAYS; }
+// อ่านอย่างเดียว: ถ้า 4 วิยังไม่ตอบ ส่งซ้ำ 1 ครั้ง ใช้คำตอบที่มาก่อน
+function askTwice(ask){
+  return new Promise(function(ok, no){ var left = 1, tm, bad = function(e){ if (--left <= 0) { clearTimeout(tm); no(e); } }, good = function(j){ clearTimeout(tm); ok(j); };
+    tm = setTimeout(function(){ left++; ask().then(good, bad); }, 4000); ask().then(good, bad); });
+}
 function loadP(p){
   var k = pKey(p), o = PD[k] = PD[k] || {}, b = BRS[BR], t = TABS || {};
-  if (t.med && MED && !o.sum && !o.sumP) o.sumP = post(MED, {action:'doctor', op:'sum', name: p.app, days: Math.max(PDAYS, 7), branch: b.med})
+  if (t.med && MED && !o.sum && !o.sumP) o.sumP = askTwice(function(){ return post(MED, {action:'doctor', op:'sum', name: p.app, days: Math.max(PDAYS, 7), branch: b.med}); })
     .then(function(j){ o.sum = j; o.sumErr = ''; }, function(e){ o.sumErr = (e && e.message) || 'ลองใหม่'; }).then(function(){ o.sumP = null; if (PCUR === p) drawP(); });
   dlyLoad(p); dietLoad(p); pfLoad(p);
   if (t.proc && PROC && !o.proc && !o.procP) o.procP = post(PROC, {action:'patient', key: p.app + ' · ' + b.proc})
@@ -845,7 +850,7 @@ var PFT = [['o', 'ภาพรวม'], ['h', 'สุขภาพ'], ['d', 'ด�
 var PF_CARE = {'Full': 'ช่วยชีวิตเต็มที่', 'No CPR': 'ไม่ปั๊มหัวใจ', 'Palliative': 'ดูแลประคับประคอง'};
 function pfLoad(p, force){
   if (!dietOn()) return; var h = BR + '|' + p.app, D = PFD[h] = PFD[h] || {}; if (D.p || (D.d && !force && Date.now() - D.at < 60000)) return;
-  D.p = post(MED, {action:'doctor', op:'pfile', sub:'get', name: p.app, branch: BRS[BR].med})
+  var bm = BRS[BR].med; D.p = askTwice(function(){ return post(MED, {action:'doctor', op:'pfile', sub:'get', name: p.app, branch: bm}); })
     .then(function(j){ D.d = j; D.at = Date.now(); D.err = ''; }, function(e){ D.err = (e && e.message) || 'ลองใหม่'; }).then(function(){ D.p = null; if (PCUR === p && !PF && !DF) { pfBack(p); drawP(); } });
 }
 /* LINE หมดอายุระหว่างกรอก: เก็บที่พิมพ์ไว้ 10 นาที เข้าสู่ระบบใหม่แล้วเปิดฟอร์มเดิมให้ */
