@@ -741,7 +741,8 @@ function dietCards(){
   h += '</div><div class="card"><div class="ct">ข้อห้ามและข้อควรระวัง</div>';
   if (DF) return h + dietForm(d) + '</div>';
   var r = d.rec, rw = function(c, k, t, s){ return '<div class="drw"><i style="background:' + c + '">' + k + '</i><div>' + t + (s ? '<small>' + s + '</small>' : '') + '</div></div>'; }, R = '#c42d3a', A = '#a85f00', G = '#6b7489';
-  if (!r) h += rw(G, 'ไม่มีข้อมูล', 'แพ้อาหาร', 'ยังไม่มีคนบันทึก') + rw(G, 'ไม่มีข้อมูล', 'ข้อห้ามอื่น', 'ยังไม่มีคนบันทึก');
+  var S = (PD[pKey(PCUR)] || {}).sum, F = S ? algOf(S).food : [];   // แพ้อาหารที่เจอในช่องแพ้ของแอปสาขา/ใบแรกรับ
+  if (!r) h += (F.length ? rw(R, 'รอยืนยัน', 'แพ้ ' + esc(F.map(function(x){ return x.v; }).join(' · ')), 'จากแอปสาขาหรือใบแรกรับ') : rw(G, 'ไม่มีข้อมูล', 'แพ้อาหาร', 'ยังไม่มีคนบันทึก')) + rw(G, 'ไม่มีข้อมูล', 'ข้อห้ามอื่น', 'ยังไม่มีคนบันทึก');
   else {
     h += r.al === 'yes' ? rw(R, 'แพ้', esc(r.what)) : r.al === 'no' ? rw('#1f7a55', 'ถามแล้ว', 'ไม่แพ้อาหาร') : rw(G, 'ไม่ทราบ', 'แพ้อาหาร');
     if (r.npo && r.npo !== 'ไม่งด') h += rw(dietNpo(r, d) ? R : G, dietNpo(r, d) ? 'งดทางปาก' : 'ครบกำหนด', 'NPO ' + esc(r.npo) + (r.until ? ' ถึง ' + fmtD(r.until) : ''));
