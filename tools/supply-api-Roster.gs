@@ -296,7 +296,7 @@ function ptMin_(t) { var m = String(t || '').match(/^(\d{2})\.(\d{2})$/); return
 function ptDur_(s, m) { return (s === 'กลุ่ม' || +m >= 60) ? 60 : 30; }
 function ptRows_() {
   var sh = ptTab_(), v = sh.getDataRange().getDisplayValues(), out = [];
-  for (var i = 1; i < v.length; i++) { var r = v[i]; if (!r[0]) continue; r[3] = ptT_(r[3]); out.push({ row: i + 1, r: r }); }
+  for (var i = 1; i < v.length; i++) { var r = v[i]; if (!r[0]) continue; r[3] = ptT_(r[3]); r[5] = String(r[5]).normalize('NFC'); /* ุ้ กับ ุ้ หน้าตาเหมือนกันแต่คนละรหัส = คนเดียวกัน */ out.push({ row: i + 1, r: r }); }
   return { sh: sh, rows: out };
 }
 function ptObj_(r) { var m = +r[7] || 20; return { id: r[0], d: r[1], br: r[2], t: r[3], p: r[4], n: r[5], k: /^OT/.test(r[6]) ? 'OT' : 'PT', e: m > 20 || /Extra/i.test(r[6]), m: m, s: r[8] || 'คิว', x: r[9] || '' }; }
