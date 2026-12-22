@@ -311,31 +311,16 @@ function apiRace(action, data, ms){ return new Promise((ok, bad) => { let done =
   const run = () => api(action, data).then(r => { if (!done){ done = true; clearTimeout(t); ok(r); } }, e => { if (++fails >= n && !done){ done = true; clearTimeout(t); bad(e); } });
   run(); t = setTimeout(() => { if (!done){ n = 2; run(); } }, ms); }); }
 async function apiC(action, data){ return api(action, C.PROXY ? Object.assign({}, data||{}, {cached:1}) : data); }
-/* 14/12/2569 เตรียมหน้าคนไข้ทั้งสาขาไว้ล่วงหน้าในรอบเดียว (warmBranch): Cloudflare เก็บไว้ทั้งสาขา ขึ้นทันทีเมื่อกดชื่อ
-   แล้วหน้าคนไข้ยังขอข้อมูลสดตามเดิมทุกครั้ง · ถ้าเตรียมทั้งสาขาไม่ได้ ใช้วิธีเดิม (ทีละ 2 คน, ไม่เกินทุก 20 นาทีต่อสาขา) */
-let WARMING = '', WARM_P = null, WARM_BR = '';
-function warmBranch(){
-  if (!C.PROXY || !BRANCH) return null;
-  if (WARM_P && WARM_BR === BRANCH) return WARM_P;
-  const br = BRANCH; WARM_BR = br;
-  WARM_P = api('warmBranch', {branch: br}).then(j => {
+/* 22/12/2569 เตรียมบันทึก 7 วันของคนไข้ทั้งสาขาในคำขอเดียว หลังหน้าแรกโหลดเสร็จ (เดิมขอทีละคนเป็นสิบ ๆ ครั้ง แย่งกันช้า)
+   กดชื่อแล้วขึ้นทันที แล้วหน้าคนไข้ยังขอข้อมูลสดทุกครั้ง · เตรียมไม่ได้ก็โหลดรายคนตามปกติ */
+let WARM_P = null, WARM_BR = '', WARM_AT = 0;
+function warmPatients(){
+  if (!BRANCH || (WARM_BR === BRANCH && Date.now() - WARM_AT < 10*60000)) return;
+  const br = BRANCH; WARM_BR = br; WARM_AT = Date.now();
+  WARM_P = api('branchPages', {branch: br, days: PT_DEF}).then(j => {
     const pg = (j && j.pages) || {};
     Object.keys(pg).forEach(k => { const o = pg[k]; if (o && o.key === k && !(PCACHE[k] && PCACHE[k].at)) PCACHE[k] = Object.assign(o, {at: 0}); });
-    lsSet('uwc_physio_wb_' + br, String(Date.now()));
-    return true;
-  }).catch(e => { if (WARM_BR === br) WARM_P = null; return false; });
-  return WARM_P;
-}
-async function warmPatients(){
-  if (!C.PROXY || !DATA || !DATA.patients || WARMING === BRANCH) return;
-  if (await warmBranch()) return;
-  const br = BRANCH, k = 'uwc_physio_warm_' + br;
-  if (Date.now() - (+(lsGet(k) || 0)) < 20*60000) return;
-  WARMING = br; lsSet(k, String(Date.now()));
-  let have = {}; try{ have = JSON.parse(lsGet(PT_LS)||'{}'); }catch(e){}
-  const keys = DATA.patients.filter(p=>!p.future).map(p=>p.key).filter(x=>!PCACHE[x] && !have[x]);
-  const one = async () => { while (keys.length && BRANCH === br){ const key = keys.shift(); try{ await api('patient', {key, warm:1, days:PT_DEF}); }catch(e){ if (/LINE/.test(e.message||'')) { keys.length = 0; } } } };
-  try{ await Promise.all([one(), one()]); } finally { WARMING = ''; }
+  }).catch(() => { if (WARM_BR === br) WARM_AT = 0; });
 }
 /* LINE token มีอายุราว 1 ชั่วโมง: ใกล้หมดให้เข้าใหม่ (ฟอร์มที่กรอกค้างถูกเก็บไว้ในเครื่อง) */
 async function freshToken(){
@@ -521,10 +506,7 @@ function statusOf(p, logs){
   if (p.waiting) return {c:'warn', t:'รอเกิน 3 วัน', sub:'เข้าพัก '+thDate(p.admit)+' ยังไม่เคยทำ'};
   return {c:'', t:'ยังไม่ทำ', sub: p.lastLog ? 'ครั้งล่าสุด '+thDate(p.lastLog) : (p.isNew ? 'ผู้ป่วยใหม่ เข้าพัก '+thDate(p.admit) : 'ยังไม่เคยทำ')};
 }
-// ขอชุดทั้งสาขาทันทีเฉพาะเมื่อเคยได้มาแล้วใน 3 วัน (Cloudflare มีชุดเก็บไว้ ตอบเร็ว) · ครั้งแรกรอให้หน้าแรกโหลดเสร็จก่อน จะได้ไม่แย่งกันช้า
-function warmEarly(){ return Date.now() - (+(lsGet('uwc_physio_wb_' + BRANCH) || 0)) < 3*864e5; }
 async function renderHome(force){
-  if (warmEarly()) warmBranch();
   if (!DATA || DATA.branch !== BRANCH){ const c = bootLocal(); if (c) DATA = c; }
   const fresh = DATA && DATA.branch === BRANCH && Date.now() - DATA.at < 60000;
   if (DATA && DATA.branch === BRANCH){ if (!fresh || force){ DATA.stale = true; } paintHome(''); if (fresh && !force) return; }

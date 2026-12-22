@@ -29,17 +29,18 @@ function doGet() { return json_({ ok: true, service: 'UWC Physio API' }); }
 
 function doPost(e) {
   try {
-    var b = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+    var t0 = Date.now(), b = JSON.parse((e && e.postData && e.postData.contents) || '{}');
     var who = verify_(b.idToken);
     if (b.action === 'me') return json_(me_(who));
     var u = userOf_(who.sub);
     if (!u || u.status !== 'approved') return json_({ ok: false, error: 'ยังไม่ได้รับอนุมัติ', code: 'pending' });
     u.who = who;
     if (u.role === 'CS' && !CS_OK[b.action]) return json_({ ok: false, error: 'บัญชี CS ใช้ได้เฉพาะบิลและราคากายภาพ' });
-    var fn = ACTIONS[b.action];
+    var t1 = Date.now(), fn = ACTIONS[b.action];
     if (!fn) return json_({ ok: false, error: 'ไม่รู้จักคำสั่ง' });
     var out = fn(b, u) || {};
     out.ok = true;
+    if (b.days) out.ms = [t1 - t0, Date.now() - t1];   // เวลาในสคริปต์ (ตรวจสิทธิ์, อ่านข้อมูล) ไว้จับเวลา
     return json_(out);
   } catch (err) {
     console.error(err && err.stack || err);
@@ -229,14 +230,14 @@ function tailRows_(sh, n, cols, dateCol, from, size, guard) {
   var v = sh.getRange(r0, 1, size, cols).getValues();
   return v.slice(0, guard).every(function (r) { return dayOf_(r[dateCol]) < from; }) ? { r0: r0, v: v } : null;
 }
-/* บันทึกของคนไข้คนเดียวตั้งแต่ from: 7 วัน = อ่านครั้งเดียวได้ข้อความมาด้วย · นานกว่านั้น = หาแถวก่อน แล้วอ่านเฉพาะช่วงของคนนี้ */
-function patLogs_(key, days, from) {
-  var sh = ss_().getSheetByName(LOGS), n = sh.getLastRow(), w = sh.getLastColumn();
-  var h = sh.getRange(1, 1, 1, w).getValues()[0].map(function (x) { return String(x).trim(); }), c2 = 4;
+/* บันทึกตั้งแต่ from ของแถวที่ want(ผู้ป่วย) เป็นจริง: 7 วัน = อ่านครั้งเดียวได้ข้อความมาด้วย · นานกว่านั้น = หาแถวก่อน แล้วอ่านเฉพาะช่วงที่ต้องใช้ */
+function logsSince_(want, days, from) {
+  var sh = ss_().getSheetByName(LOGS), n = sh.getLastRow(), c2 = 4;
+  var h = sh.getRange('1:1').getValues()[0].map(function (x) { return String(x).trim(); });
   if (h[0] !== 'ID' || h[1] !== 'วันที่' || h[2] !== 'ผู้ป่วย' || h[3] !== 'สาขา') return null;
   LOG_OUT_COLS_.forEach(function (k) { c2 = Math.max(c2, h.indexOf(k) + 1); });
   var one = days <= 7, t = tailRows_(sh, n, one ? c2 : 4, 1, from, days * 85 + 400, 300); if (!t) return null;
-  var hit = []; t.v.forEach(function (r, i) { if (String(r[2]) === key && dayOf_(r[1]) >= from) hit.push(i); });
+  var hit = []; t.v.forEach(function (r, i) { if (want(String(r[2])) && dayOf_(r[1]) >= from) hit.push(i); });
   if (!hit.length) return [];
   var lo = one ? 0 : hit[0], b = one ? t.v : sh.getRange(t.r0 + lo, 1, hit[hit.length - 1] - lo + 1, c2).getValues();
   return hit.map(function (i) { var o = {}; for (var j = 0; j < c2; j++) if (h[j]) o[h[j]] = b[i - lo][j]; return o; });
@@ -372,7 +373,7 @@ function patient_(b, u) {
     LOG_OUT_COLS_.forEach(function (k) { c2 = Math.max(c2, ix.h.indexOf(k) + 1); });
     return ixRows_(ix, rows, 1, Math.min(c2, ix.w));
   };
-  var logs = ((b.days && patLogs_(key, days, from)) || withIx_(pick)).map(logOut_).sort(function (a, c) { return a.date < c.date ? 1 : a.date > c.date ? -1 : (a.savedAt < c.savedAt ? 1 : -1); });
+  var logs = ((b.days && logsSince_(function (k) { return k === key; }, days, from)) || withIx_(pick)).map(logOut_).sort(function (a, c) { return a.date < c.date ? 1 : a.date > c.date ? -1 : (a.savedAt < c.savedAt ? 1 : -1); });
   var plan = null;
   ctable_('แผนกายภาพ').rows.forEach(function (r) {
     if (String(r['ผู้ป่วย']) === key) { plan = {}; PLAN_FIELDS.forEach(function (k) { plan[k] = String(r[k] == null ? '' : r[k]); }); plan.updated = stamp_(r['อัปเดตล่าสุด']); }
@@ -387,10 +388,11 @@ function patient_(b, u) {
    branch ready at once instead of one patient at a time. "ok" first so the worker can check the reply without reading it all. */
 function branchPages_(b, u) {
   var br = str_(b.branch, 50); needBranch_(u, br);
-  var from = addDays_(today_(), -90), pages = {}, t0 = Date.now(), tm = [], nLog = 0;
-  patients_(br).forEach(function (p) { if (p && p.key) pages[p.key] = { key: p.key, plan: null, logs: [], courses: [], groups: [] }; });
+  var days = Math.max(1, Math.min(90, Math.floor(+b.days) || 90));   // 22/12/2569: days = ช่วงที่ขอ (หน้าเว็บขอ 7) · ไม่ส่งมา = 90
+  var from = addDays_(today_(), -days), pages = {}, t0 = Date.now(), tm = [], nLog = 0;
+  patients_(br).forEach(function (p) { if (p && p.key) pages[p.key] = { key: p.key, days: days, plan: null, logs: [], courses: [], groups: [] }; });
   tm.push('patients ' + (Date.now() - t0));
-  withIx_(function (ix) {
+  ((b.days && logsSince_(function (k) { return !!pages[k]; }, days, from)) || withIx_(function (ix) {
     var rows = [], c2 = 4;
     tm.push('index ' + (Date.now() - t0) + (ix.cached ? ' kept' : ' read'));
     ix.v.forEach(function (r, i) { if (pages[String(r[2])] && dayOf_(r[1]) >= from) rows.push(i + 2); });
@@ -398,7 +400,7 @@ function branchPages_(b, u) {
     LOG_OUT_COLS_.forEach(function (k) { c2 = Math.max(c2, ix.h.indexOf(k) + 1); });
     tm.push('rows ' + rows.length + (rows.length ? ' span ' + (rows[rows.length - 1] - rows[0] + 1) : '') + ' cols ' + c2 + '/' + ix.w);
     return ixRows_(ix, rows, 1, Math.min(c2, ix.w));
-  }).forEach(function (r) { var pg = pages[String(r['ผู้ป่วย'])]; if (pg) { pg.logs.push(logOut_(r)); nLog++; } });
+  })).forEach(function (r) { var pg = pages[String(r['ผู้ป่วย'])]; if (pg) { pg.logs.push(logOut_(r)); nLog++; } });
   tm.push('logs ' + (Date.now() - t0));
   Object.keys(pages).forEach(function (k) {
     pages[k].logs.sort(function (a, c) { return a.date < c.date ? 1 : a.date > c.date ? -1 : (a.savedAt < c.savedAt ? 1 : -1); });
@@ -409,7 +411,7 @@ function branchPages_(b, u) {
   });
   ctable_('คอร์สใกล้หมด').rows.forEach(function (r) { var pg = pages[String(r['ผู้ป่วย'])]; if (pg) pg.courses.push(courseOut_(r)); });
   var keys = Object.keys(pages);
-  ctable_('กิจกรรมกลุ่ม').rows.forEach(function (r) {
+  (b.days ? groupsSince_(from) : ctable_('กิจกรรมกลุ่ม').rows).forEach(function (r) {
     if (dayOf_(r['วันที่']) < from) return;
     var who = String(r['ผู้เข้าร่วม']), g = null;
     keys.forEach(function (k) {
