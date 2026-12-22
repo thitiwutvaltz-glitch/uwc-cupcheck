@@ -2545,10 +2545,11 @@ function naDrawVs(){
   NA.tab = 'all'; var z = NA.z, h = naHead(L5('vsAll'), z ? (z.shift === 'D' ? L('shiftD') : L('shiftN')) : '');
   h += naZoneBar();
   if (!z) { $('root').innerHTML = h + '<div class="card"><p class="pm"><span class="sk"></span> ' + L('loading') + '</p></div></div>'; return; }
+  var hv = !!(NA.vh && NA.vh.br === BR); if (!hv && !NA.vhBusy && !NA.vherr) naVHLoad();
   var all = naPeople(), T = {}; all.forEach(function(p){ T[p.n] = naVTask(p); });
   var live = all.filter(function(p){ return !p.away; }), cnt = function(k){ return live.filter(function(p){ return T[p.n][k]; }).length; };
   h += '<div class="nvhow"><b>' + esc(L5('howB')) + '</b> ' + esc(L5('how')) + '</div>';
-  h += '<div class="nvtk">' + [['v', 'tV', 'sv'], ['d', 'tD', 'sd'], ['i', 'tI', 'si']].map(function(x){ var n = cnt(x[0]);
+  h += '<div class="nvtk">' + [['v', 'tV', 'sv'], ['d', 'tD', 'sd'], ['i', 'tI', 'si']].map(function(x){ var n = x[0] === 'i' && !hv ? '…' : cnt(x[0]);
     return '<a class="' + x[2] + (NA.vf === x[0] ? ' on' : '') + '" onclick="NA.vf=NA.vf===\'' + x[0] + '\'?\'\':\'' + x[0] + '\';naDraw()">' + (x[0] === 'v' ? '❤️ ' : x[0] === 'd' ? '🩸 ' : '💧 ') + esc(L5(x[1])) + '<b>' + n + '</b>' + esc(L5('ppl')) + '</a>'; }).join('') + '</div>';
   h += '<div class="chips" style="padding-top:0"><button onclick="NA.hb=\'vs\';openNa(\'vgrid\')" style="background:#4f46e5;color:#fff;border-color:#4f46e5">' + esc(L5('vhZB')) + '</button>' + (NA.vf ? '<button onclick="NA.vf=\'\';naDraw()">✕ ' + esc(L5('showAll')) + '</button>' : '') + '</div>';
   var ps = live.filter(function(p){ return !T[p.n].all; }).concat(live.filter(function(p){ return T[p.n].all; }), all.filter(function(p){ return p.away; }));
