@@ -347,7 +347,7 @@ function naStat_(){
   var dayMs = new Date(today + 'T00:00:00+07:00').getTime(), out = {ok:true, meal:{}, med:{}, hyg:{}, shift:{}, hand:{}};
   var rd = function(tab, tcol, cut, fn){ var sh = ss.getSheetByName(tab); if (!sh || sh.getLastRow() < 2) return; var h = dvHead_(sh), ti = h.indexOf(tcol);
     dvTail_(sh, ti, cut, 1500).forEach(function(r){ var d = dvDate_(r[ti]); if (!d || d.getTime() < cut) return; fn(r, h, Utilities.formatDate(d, DVTZ, 'HH:mm')); }); };
-  rd('Meal_Log', 'เวลาบันทึก', dayMs, function(r, h, t){ var n = String(r[h.indexOf('ชื่อคนไข้')] || '').trim(); (out.meal[n] = out.meal[n] || []).push([String(r[h.indexOf('มื้อ')] || ''), t]); });
+  rd('Meal_Log', 'เวลาบันทึก', dayMs, function(r, h, t){ var n = String(r[h.indexOf('ชื่อคนไข้')] || '').trim(); (out.meal[n] = out.meal[n] || []).push([String(r[h.indexOf('มื้อ')] || ''), t, r[h.indexOf('รูปหลังทาน')] ? 1 : 0]); });
   rd('Med_Log', 'เวลาบันทึก', dayMs, function(r, h, t){ var n = String(r[h.indexOf('ชื่อคนไข้')] || '').trim(); (out.med[n] = out.med[n] || []).push([String(r[h.indexOf('มื้อ')] || ''), t]); });
   rd('Hygiene_Checklist', 'เวลาบันทึก', dayMs, function(r, h, t){ var n = String(r[h.indexOf('ชื่อคนไข้')] || '').trim(), got = NA_HYG.filter(function(k){ var i = h.indexOf(k); return i >= 0 && /true/i.test(String(r[i])); }); out.hyg[n] = dcUniq_((out.hyg[n] || []).concat(got)); });
   rd('Shift_Checkin', 'เวลาบันทึก', sStartMs, function(r, h, t){ out.shift[String(r[h.indexOf('Zone')] || '').trim()] = [t, String(r[h.indexOf('ผู้รับเวร')] || '')]; });
@@ -422,6 +422,7 @@ function naEdit_(me, req){
       if (!rule && tab === 'Turning_Round' && /^ท่า\d+$/.test(c)) rule = 'pose';
       if (!rule) throw new Error('แก้ช่องนี้ไม่ได้: ' + c0);
       var i = h.indexOf(c); if (i < 0) return;
+      if (String(set[c] == null ? '' : set[c]) === String(v[i] == null ? '' : v[i])) return;   // ไม่ได้แก้ช่องนี้ (ค่าเดิมจากแอปอาจมีภาษาพม่า ไม่ต้องตรวจ)
       var nv = rule === 'pose' ? naPick_(set[c], NA_POSE) : naEditVal_(rule, set[c]);
       if (String(nv) !== String(v[i] == null ? '' : v[i])) ch.push([c, i, v[i], nv]); });
     Object.keys(ph).forEach(function(c){ var ok = (NA_IMG[tab] || []).indexOf(c) >= 0 || (tab === 'Turning_Round' && /^รูป\d+$/.test(c));
