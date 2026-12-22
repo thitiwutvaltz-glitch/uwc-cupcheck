@@ -350,6 +350,49 @@ function boot_(b, u) {
   return out;
 }
 
+/* 22/12/2569 (Note: เกิน 8 วิ = ไม่ผ่าน): อ่านท้ายแท็บบันทึก + แผน + คอร์ส + กลุ่ม พร้อมกันด้วย Sheets API คำขอเดียว แทนการอ่านทีละแท็บ
+   7 วัน = 1 คำขอ (ได้ข้อความมาด้วย) · นานกว่านั้น = หาแถวก่อน แล้วขอเฉพาะแถวของคนนี้ · โควตา 60 คำขอ/นาที
+   อ่านไม่ได้ / ไม่แน่ใจว่าครบ = คืน null แล้วใช้วิธีเดิม · ใช้กับการอ่านเท่านั้น */
+var DATE_COLS_ = { 'วันที่': 1, 'ส่งแล้วเมื่อ': 1, 'บันทึกเมื่อ': 1, 'อัปเดตล่าสุด': 1, 'วันที่แจ้ง': 1, 'วันที่คาดว่าหมด': 1 };
+function sGet_(ranges) {
+  var r = UrlFetchApp.fetch('https://sheets.googleapis.com/v4/spreadsheets/' + SHEET_ID + '/values:batchGet?majorDimension=ROWS&valueRenderOption=UNFORMATTED_VALUE&dateTimeRenderOption=SERIAL_NUMBER&fields=valueRanges(values)&' +
+    ranges.map(function (x) { return 'ranges=' + encodeURIComponent(x); }).join('&'), { headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, muteHttpExceptions: true });
+  if (r.getResponseCode() !== 200) throw new Error('Sheets API ' + r.getResponseCode() + ' ' + r.getContentText().slice(0, 200));
+  return JSON.parse(r.getContentText()).valueRanges.map(function (x) { return x.values || []; });
+}
+function sHead_(row) { return (row || []).map(function (x) { return String(x).trim(); }); }
+function sObj_(h, v) {   // แถวจาก Sheets API → หน้าตาเดียวกับ table_ (เลขวันที่ → Date เวลาไทย)
+  var o = {}; h.forEach(function (k, j) {
+    if (!k) return; var x = v[j] == null ? '' : v[j];
+    if (DATE_COLS_[k] && typeof x === 'number') x = new Date(Math.round((x - 25569) * 86400) * 1000 - 7 * 3600000);
+    o[k] = x;
+  });
+  return o;
+}
+function patFast_(key, days, from) {
+  try {
+    var c = CacheService.getScriptCache(), n = +c.get('lgN') || 0, L = "'" + LOGS + "'!", one = days <= 7;
+    if (!n) n = ss_().getSheetByName(LOGS).getLastRow();
+    var size = days * 85 + 400, r0 = Math.max(2, n - size + 1);
+    var g = sGet_([L + 'A1:W1', L + 'A' + r0 + ':' + (one ? 'W' : 'D'), "'แผนกายภาพ'", "'คอร์สใกล้หมด'", "'กิจกรรมกลุ่ม'"]);
+    var h = sHead_(g[0][0]), v = g[1];
+    if (h[0] !== 'ID' || h[1] !== 'วันที่' || h[2] !== 'ผู้ป่วย' || h[3] !== 'สาขา' || LOG_OUT_COLS_.some(function (k) { return h.indexOf(k) < 0; })) return null;
+    if (v.length) c.put('lgN', String(r0 + v.length - 1), 21600);
+    var day = function (r) { return dayOf_(sObj_(['', 'วันที่'], r)['วันที่']); };
+    if (r0 > 2 && (v.length < 300 || !v.slice(0, 300).every(function (r) { return day(r) < from; }))) return null;
+    var hit = []; v.forEach(function (r, i) { if (String(r[2]) === key && day(r) >= from) hit.push(i); });
+    var rows;
+    if (one) rows = hit.map(function (i) { return v[i]; });
+    else if (!hit.length) rows = [];
+    else {
+      if (hit.length > 100) return null;
+      rows = sGet_(hit.map(function (i) { return L + 'A' + (r0 + i) + ':W' + (r0 + i); })).map(function (x) { return x[0] || []; });
+      if (rows.some(function (x, i) { return String(x[0]) !== String(v[hit[i]][0]); })) return null;   // แถวเลื่อนระหว่างอ่าน
+    }
+    var tab = function (t) { var th = sHead_(t[0]); return t.slice(1).map(function (r) { return sObj_(th, r); }); };
+    return { logs: rows.map(function (r) { return sObj_(h, r); }), plans: tab(g[2]), courses: tab(g[3]), groups: tab(g[4]) };
+  } catch (e) { console.error('patFast ' + (e && e.message || e)); return null; }
+}
 /* 22/12/2569: days = จำนวนวันย้อนหลังที่หน้าเว็บขอ (7/30/60) อ่านเฉพาะช่วงนั้น · ไม่ส่งมา = 90 วันแบบเดิม */
 function patient_(b, u) {
   var key = str_(b.key, 300), br = branchOfKey_(key); needBranch_(u, br);
@@ -361,16 +404,16 @@ function patient_(b, u) {
     LOG_OUT_COLS_.forEach(function (k) { c2 = Math.max(c2, ix.h.indexOf(k) + 1); });
     return ixRows_(ix, rows, 1, Math.min(c2, ix.w));
   };
-  var tail = b.days ? logTail_(from) : null;
-  var logs = (tail ? pick(tail) : withIx_(pick)).map(logOut_).sort(function (a, c) { return a.date < c.date ? 1 : a.date > c.date ? -1 : (a.savedAt < c.savedAt ? 1 : -1); });
+  var F = b.days ? patFast_(key, days, from) : null, tail = b.days && !F ? logTail_(from) : null;
+  var logs = (F ? F.logs : tail ? pick(tail) : withIx_(pick)).map(logOut_).sort(function (a, c) { return a.date < c.date ? 1 : a.date > c.date ? -1 : (a.savedAt < c.savedAt ? 1 : -1); });
   var plan = null;
-  ctable_('แผนกายภาพ').rows.forEach(function (r) {
+  (F ? F.plans : ctable_('แผนกายภาพ').rows).forEach(function (r) {
     if (String(r['ผู้ป่วย']) === key) { plan = {}; PLAN_FIELDS.forEach(function (k) { plan[k] = String(r[k] == null ? '' : r[k]); }); plan.updated = stamp_(r['อัปเดตล่าสุด']); }
   });
-  var courses = ctable_('คอร์สใกล้หมด').rows.filter(function (r) { return String(r['ผู้ป่วย']) === key; }).map(courseOut_);
-  var groups = ctable_('กิจกรรมกลุ่ม').rows.filter(function (r) { return String(r['ผู้เข้าร่วม']).indexOf(key) >= 0 && dayOf_(r['วันที่']) >= from; })
+  var courses = (F ? F.courses : ctable_('คอร์สใกล้หมด').rows).filter(function (r) { return String(r['ผู้ป่วย']) === key; }).map(courseOut_);
+  var groups = (F ? F.groups : ctable_('กิจกรรมกลุ่ม').rows).filter(function (r) { return String(r['ผู้เข้าร่วม']).indexOf(key) >= 0 && dayOf_(r['วันที่']) >= from; })
     .map(function (r) { return { id: String(r.ID), date: dayOf_(r['วันที่']), title: String(r['ชื่อกิจกรรม'] || '') }; });
-  return { key: key, days: days, plan: plan, logs: logs, courses: courses, groups: groups };
+  return { key: key, days: days, plan: plan, logs: logs, courses: courses, groups: groups, fast: F ? 1 : undefined };
 }
 
 /* 14/12/2569: every patient page of one branch in one call (same content as patient_ per key), so the web can get the whole

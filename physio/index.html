@@ -305,6 +305,11 @@ async function api(action, data){
 const isCenter = n => /center|ส่วนกลาง/i.test(String(n || ''));
 const noCenter = o => { if (o && Array.isArray(o.patients)) o.patients = o.patients.filter(p => !isCenter(p && (p.name || p.key))); return o; };
 /* สำเนาล่าสุดของบัญชีนี้ที่เก็บไว้บน Cloudflare (ขึ้นทันที) แล้วหน้าเว็บขอข้อมูลสดต่อเบื้องหลังเสมอ · ถ้าไม่มีที่เก็บ ใช้ข้อมูลสดตามเดิม */
+/* 22/12/69 บางครั้ง Google ส่งคำตอบช้าเกิน 8 วิทั้งที่ทำเสร็จแล้ว: เกิน ms ยังไม่มา ขอซ้ำอีก 1 ครั้ง ใช้คำตอบที่มาก่อน (แบบเดียวกับหน้ายา/ตารางเวร)
+   ใช้กับการอ่านเท่านั้น ห้ามใช้กับการบันทึก */
+function apiRace(action, data, ms){ return new Promise((ok, bad) => { let done = false, fails = 0, n = 1, t = 0;
+  const run = () => api(action, data).then(r => { if (!done){ done = true; clearTimeout(t); ok(r); } }, e => { if (++fails >= n && !done){ done = true; clearTimeout(t); bad(e); } });
+  run(); t = setTimeout(() => { if (!done){ n = 2; run(); } }, ms); }); }
 async function apiC(action, data){ return api(action, C.PROXY ? Object.assign({}, data||{}, {cached:1}) : data); }
 /* 14/12/2569 เตรียมหน้าคนไข้ทั้งสาขาไว้ล่วงหน้าในรอบเดียว (warmBranch): Cloudflare เก็บไว้ทั้งสาขา ขึ้นทันทีเมื่อกดชื่อ
    แล้วหน้าคนไข้ยังขอข้อมูลสดตามเดิมทุกครั้ง · ถ้าเตรียมทั้งสาขาไม่ได้ ใช้วิธีเดิม (ทีละ 2 คน, ไม่เกินทุก 20 นาทีต่อสาขา) */
@@ -592,7 +597,7 @@ async function openPatient(key, force){
   /* ขอข้อมูลสดทันที พร้อมกับสำเนาที่เก็บไว้ (เดิมรอสำเนาก่อนค่อยขอ) อันไหนมาก่อนขึ้นก่อน */
   let p = null, err = '', done = false;
   if (!c && !force && C.PROXY) apiC('patient', {key}).then(k => { if (k.cached && !done && here() && !PCACHE[key]){ k.at = 0; c = k; paintPatient(key, k, '', true); } }).catch(()=>{});
-  try{ p = await api('patient', {key, days}); p.at = Date.now(); if (my === PT_REQ || !(PCACHE[key] && PCACHE[key].at)){ PCACHE[key] = p; ptSave(key, p); } }catch(e){ err = errHtml(e); }
+  try{ p = await apiRace('patient', {key, days}, 4000); p.at = Date.now(); if (my === PT_REQ || !(PCACHE[key] && PCACHE[key].at)){ PCACHE[key] = p; ptSave(key, p); } }catch(e){ err = errHtml(e); }
   done = true;
   if (!here()) return;   // they moved on
   paintPatient(key, p || c || null, err, false);
