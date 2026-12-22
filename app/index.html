@@ -711,6 +711,8 @@ function dietLoad(p, force){
 var DIET = {};
 function dietD(){ return PCUR ? DIET[BR + '|' + PCUR.app] || {} : {}; }
 function dietNpo(r, d){ return r && (r.npo === 'งดตลอด' || (r.npo === 'งดชั่วคราว' && r.until >= d.today)); }
+/* Note 22/12/69: เชื่อข้อความแรกรับ → ปฏิเสธแพ้อาหาร = ใช้ได้ ยกเว้นมีที่อื่นเขียนว่าแพ้อาหาร */
+function dietDeny(d, F){ var a = d.app || {}; return !!a.deny && !F.length && !(a.hints || []).some(function(x){ return /แพ้/.test(x.t); }); }
 function dietBar(o){
   if (!dietOn()) return ''; var D = dietD(), d = D.d, b = function(c, t, s){ return '<div class="dbar ' + c + '">' + t + (s ? '<small>' + s + '</small>' : '') + '</div>'; };
   if (!d) return D.err ? b('a', '❓ ดึงข้อมูลอาหารและข้อห้ามไม่ได้', esc(D.err) + ' · อย่าถือว่าไม่มีข้อห้าม') : '';
@@ -719,7 +721,9 @@ function dietBar(o){
   if (r && r.al === 'yes') h += b('r', '⛔ แพ้อาหาร: ' + esc(r.what));
   if (r && r.avoid.length) h += b('r', '⛔ งด: ' + esc(r.avoid.join(', ')));
   if (r && r.al === 'no') h += b('g', '✓ ถามแล้ว ไม่แพ้อาหาร', 'บันทึกโดย ' + esc(r.by) + ' · ' + fmtD(r.at.slice(0, 10)));
-  if (!r || r.al === 'unknown' || !r.al) h += b('a', S && algOf(S).food.length ? '❓ แพ้อาหาร: รอพยาบาลยืนยัน' : '❓ แพ้อาหาร: ยังไม่มีข้อมูล', d.app && d.app.hints.length ? 'มีข้อความเรื่องอาหารในแอปสาขา ' + d.app.hints.length + ' จุด รอพยาบาลยืนยัน' : 'ยังไม่มีคนบันทึก ไม่ได้แปลว่าไม่แพ้');
+  var F = S ? algOf(S).food : [];   // แพ้อาหารจากแอปสาขา/ใบแรกรับ ขึ้นแถบแดงใน algBox แล้ว
+  if (!r && dietDeny(d, F)) h += b('g', '✓ ปฏิเสธแพ้อาหาร', 'จากข้อความแรกรับ') + (d.app.hints.length ? b('a', 'มีข้อความเรื่องอาหารในแอปสาขา ' + d.app.hints.length + ' จุด', esc(d.app.hints.map(function(x){ return x.t; }).join(' · ').slice(0, 160))) : '');
+  else if ((!r && !F.length) || (r && (r.al === 'unknown' || !r.al))) h += b('a', '❓ แพ้อาหาร: ยังไม่มีข้อมูล', d.app && d.app.hints.length ? 'มีข้อความเรื่องอาหารในแอปสาขา ' + d.app.hints.length + ' จุด รอพยาบาลยืนยัน' : 'ยังไม่มีคนบันทึก ไม่ได้แปลว่าไม่แพ้');
   return h;
 }
 function dietCards(){
@@ -745,7 +749,7 @@ function dietCards(){
   if (DF) return h + dietForm(d) + '</div>';
   var r = d.rec, rw = function(c, k, t, s){ return '<div class="drw"><i style="background:' + c + '">' + k + '</i><div>' + t + (s ? '<small>' + s + '</small>' : '') + '</div></div>'; }, R = '#c42d3a', A = '#a85f00', G = '#6b7489';
   var S = (PD[pKey(PCUR)] || {}).sum, F = S ? algOf(S).food : [];   // แพ้อาหารที่เจอในช่องแพ้ของแอปสาขา/ใบแรกรับ
-  if (!r) h += (F.length ? rw(R, 'รอยืนยัน', 'แพ้ ' + esc(F.map(function(x){ return x.v; }).join(' · ')), 'จากแอปสาขาหรือใบแรกรับ') : rw(G, 'ไม่มีข้อมูล', 'แพ้อาหาร', 'ยังไม่มีคนบันทึก')) + rw(G, 'ไม่มีข้อมูล', 'ข้อห้ามอื่น', 'ยังไม่มีคนบันทึก');
+  if (!r) h += (F.length ? rw(R, 'แพ้', '' + esc(F.map(function(x){ return x.v; }).join(' · ')), 'จากแอปสาขาหรือใบแรกรับ') : dietDeny(d, F) ? rw('#1f7a55', 'ปฏิเสธ', 'ไม่แพ้อาหาร', 'จากข้อความแรกรับ') : rw(G, 'ไม่มีข้อมูล', 'แพ้อาหาร', 'ยังไม่มีคนบันทึก')) + rw(G, 'ไม่มีข้อมูล', 'ข้อห้ามอื่น', 'ยังไม่มีคนบันทึก');
   else {
     h += r.al === 'yes' ? rw(R, 'แพ้', esc(r.what)) : r.al === 'no' ? rw('#1f7a55', 'ถามแล้ว', 'ไม่แพ้อาหาร') : rw(G, 'ไม่ทราบ', 'แพ้อาหาร');
     if (r.npo && r.npo !== 'ไม่งด') h += rw(dietNpo(r, d) ? R : G, dietNpo(r, d) ? 'งดทางปาก' : 'ครบกำหนด', 'NPO ' + esc(r.npo) + (r.until ? ' ถึง ' + fmtD(r.until) : ''));
@@ -757,7 +761,7 @@ function dietCards(){
     if (!r.avoid.length && !r.limit.length && !r.water) h += '<p class="pm">ไม่ได้บันทึกข้อห้ามอื่นไว้</p>';
     h += '<p class="pm">' + (r.src ? 'ข้อมูลจาก ' + esc(r.src) + ' · ' : '') + 'บันทึกโดย ' + esc(r.by) + ' · ' + fmtD(r.at) + '</p>';
   }
-  if (a.hints.length || a.deny) h += '<div class="sh">พบในแอปสาขา (ยังไม่ได้ยืนยัน)</div>' + (a.deny ? '<div class="vr"><span>ประวัติแรกรับเขียนว่าปฏิเสธแพ้อาหาร<small style="display:block">ถามซ้ำแล้วบันทึกยืนยัน</small></span></div>' : '')
+  if (a.hints.length || a.deny) h += '<div class="sh">ข้อความในแอปสาขา</div>' + (a.deny ? '<div class="vr"><span>' + esc(a.deny === true ? 'ปฏิเสธแพ้อาหาร' : a.deny) + '<small style="display:block">ประวัติแรกรับ</small></span></div>' : '')
     + a.hints.map(function(x){ return '<div class="vr"><span>' + esc(x.t) + '<small style="display:block">' + esc(x.s) + '</small></span></div>'; }).join('');
   if (d.hist.length) h += '<details style="margin:8px 0"><summary class="pm">ประวัติการแก้ ' + d.hist.length + ' ครั้ง</summary>' + d.hist.map(function(x){ return '<div class="vr"><span>' + esc([x.al === 'yes' ? 'แพ้ ' + x.what : x.al === 'no' ? 'ไม่แพ้อาหาร' : 'แพ้อาหาร: ไม่ทราบ', x.avoid.length ? 'งด ' + x.avoid.join(', ') : '', x.limit.length ? 'จำกัด ' + x.limit.join(', ') : '', x.water ? 'น้ำ ' + x.water + ' ml' : '', x.npo && x.npo !== 'ไม่งด' ? 'NPO' : ''].filter(String).join(' · ')) + '<small style="display:block">' + esc(x.by) + ' · ' + fmtD(x.at) + '</small></span></div>'; }).join('') + '</details>';
   return h + (d.id ? '<button class="dbtn" onclick="dietEdit()">✏️ ' + (r ? 'แก้ไขข้อห้าม' : 'บันทึกแพ้อาหารและข้อห้าม') + '</button>' : '<p class="pm">ไม่พบชื่อนี้ในระบบยา จึงยังบันทึกไม่ได้</p>') + '</div>';
