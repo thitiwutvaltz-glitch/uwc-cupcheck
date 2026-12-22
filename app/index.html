@@ -72,6 +72,11 @@ header.ph{display:flex;align-items:center;gap:8px;position:sticky;top:0;z-index:
 .dk{display:inline-block;border-radius:12px;padding:2px 11px;font-size:13px;font-weight:700;color:#fff;background:#7d5aa6}.dk.o{background:#1f7a55}.dbig{font-size:19px;font-weight:700;line-height:1.35;margin:4px 0}.drw{display:flex;gap:9px;padding:7px 0;border-top:1px solid #eef1f3;font-size:15px;line-height:1.35}.drw i{font-style:normal;flex:none;width:84px;height:22px;line-height:22px;text-align:center;border-radius:8px;font-size:12.5px;font-weight:700;color:#fff}.drw small{display:block;color:var(--mut);font-size:12.5px}
 .dbtn{display:block;width:100%;margin:10px 0 8px;padding:12px;border:0;border-radius:13px;background:linear-gradient(120deg,#8a6296,#4f6aa8);color:#fff;font:inherit;font-weight:700;font-size:16px}.dbtn:disabled{opacity:.6}.dfl{font-weight:700;font-size:15px;margin:13px 0 6px}.dch{display:flex;flex-wrap:wrap;gap:7px}.dch button{border:0;border-radius:13px;padding:9px 13px;font:inherit;font-size:14.5px;background:#e6eaf3;color:#3b4763}.dch .on{background:#4f6aa8;color:#fff;font-weight:700}.dch .on.r{background:#c42d3a}.din{width:100%;border:1.5px solid #c9d2e3;border-radius:12px;padding:10px 12px;font:inherit;font-size:16px;margin-top:7px;background:#fff}
 .alg{margin:10px 12px;border-radius:14px;padding:10px 14px;font-size:16px;line-height:1.4}.alg+.alg{margin-top:-4px}.alg b{display:block}.alg i{font-style:normal;font-weight:500;font-size:12.5px;opacity:.85}.alg small{display:block;font-size:13px;margin-top:2px;line-height:1.45}.alg.r{background:#c0362c;color:#fff}.alg.w{background:#fff1d6;color:#8a5200}.alg.g{background:#e2f4ec;color:#14694a;padding:7px 14px;font-size:14px}.alg.l{background:#eef1f6;color:#5b6678;font-size:14px}
+.ptab{display:flex;gap:4px;margin:10px 14px 4px;background:#e6eaf3;border-radius:14px;padding:3px}.ptab button{flex:1;border:0;background:none;font:inherit;font-size:14px;padding:9px 2px;color:#46506a;border-radius:12px;white-space:nowrap}.ptab button.on{background:linear-gradient(120deg,#8a6296,#4f6aa8);color:#fff;font-weight:700}
+.pfb{flex:none;border:0;border-radius:11px;padding:7px 14px;font:inherit;font-size:14px;font-weight:700;background:#4f6aa8;color:#fff;text-decoration:none;cursor:pointer}.pfb.r{background:#c42d3a}.pfb.g{background:#e6eaf3;color:#3b4763;font-weight:400;padding:5px 10px}.pfn{display:inline-block;background:#fff1d6;color:#8a5200;border-radius:9px;padding:2px 9px;font-size:13px;font-weight:700}
+.pfr .pk{flex:none;width:92px;color:var(--mut);font-size:13.5px}.pfr .pv{flex:1;min-width:0;overflow-wrap:anywhere}.pfr .pv small{display:block}.pfcs{display:flex;flex-wrap:wrap;gap:7px;padding:2px 0 10px}.pfcs:empty{display:none}.pfc{background:#1f8a5b;color:#fff;border-radius:12px;padding:9px 14px;font-weight:700;font-size:15px;text-decoration:none}
+.prem .pemg,.pemg{border-left:6px solid #c0362c}.pft{font-size:15px;line-height:1.5;margin:4px 0 8px}.pfd{margin:8px 0;font-size:14px}.pfd summary{color:#4f6aa8;font-weight:700;cursor:pointer}.pfd p{line-height:1.5;margin:6px 0}
+.pfbar{display:flex;align-items:center;gap:10px;width:calc(100% - 28px);margin:0 14px 12px;border:0;border-radius:16px;padding:11px 14px;background:linear-gradient(120deg,#8a6296,#4f6aa8);color:#fff;font:inherit;font-size:15px;text-align:left;cursor:pointer}.pfbar span{flex:1}.pfbar em{font-style:normal;font-weight:700;font-size:14px;white-space:nowrap}.pfbar i,.pfp{display:block;height:7px;border-radius:4px;background:rgba(255,255,255,.3);margin-top:6px;overflow:hidden}.pfbar u,.pfp u{display:block;height:100%;background:#fff;border-radius:4px}.pfp{background:#e6eaf3}.pfp u{background:linear-gradient(120deg,#8a6296,#4f6aa8)}textarea.din{display:block;resize:vertical;line-height:1.45}
 .warnb{background:var(--bad-bg);color:var(--bad);border-radius:10px;padding:8px 10px;font-size:13.5px;margin:4px 0 6px;font-weight:600}.sh{font-size:12.5px;color:var(--mut);margin:8px 0 0;font-weight:700}
 .sheet{position:fixed;inset:0;background:rgba(0,0,0,.35);display:flex;align-items:flex-end;justify-content:center;z-index:20}
 .sheet .in{background:#fff;width:100%;max-width:560px;border-radius:18px 18px 0 0;padding:16px 14px calc(16px + env(safe-area-inset-bottom))}
@@ -525,7 +530,7 @@ function qFind(v){
 }
 function openP(name, back){
   var p = brPats().filter(function(x){ return x.app === name; })[0] || {app: name, name: name};
-  PCUR = p; PDAYS = 7; DF = null; if (!back) try{ history.pushState({p: name, br: BR}, '', '?p=' + encodeURIComponent(name)); }catch(e){}
+  PCUR = p; PDAYS = 7; DF = null; PF = null; PTAB = 'o'; PFM = ''; if (!back) try{ history.pushState({p: name, br: BR}, '', '?p=' + encodeURIComponent(name)); }catch(e){}
   window.scrollTo(0, 0); drawP(); loadP(p);
 }
 function closeP(){ if (history.state && history.state.p) history.back(); else { PCUR = null; try{ history.replaceState(null, '', location.pathname); }catch(e){} draw(); } }
@@ -691,7 +696,7 @@ function loadP(p){
   var k = pKey(p), o = PD[k] = PD[k] || {}, b = BRS[BR], t = TABS || {};
   if (t.med && MED && !o.sum && !o.sumP) o.sumP = post(MED, {action:'doctor', op:'sum', name: p.app, days: Math.max(PDAYS, 7), branch: b.med})
     .then(function(j){ o.sum = j; o.sumErr = ''; }, function(e){ o.sumErr = (e && e.message) || 'ลองใหม่'; }).then(function(){ o.sumP = null; if (PCUR === p) drawP(); });
-  dlyLoad(p); dietLoad(p);
+  dlyLoad(p); dietLoad(p); pfLoad(p);
   if (t.proc && PROC && !o.proc && !o.procP) o.procP = post(PROC, {action:'patient', key: p.app + ' · ' + b.proc})
     .then(function(j){ o.proc = j; o.procErr = ''; }, function(e){ o.procErr = (e && e.message) || 'ลองใหม่'; }).then(function(){ o.procP = null; if (PCUR === p) drawP(); });
 }
@@ -706,7 +711,7 @@ function dietLoad(p, force){
   // อ่านอย่างเดียว: ถ้า 4 วิยังไม่ตอบ ส่งซ้ำ 1 ครั้ง ใช้คำตอบที่มาก่อน
   D.p = new Promise(function(ok, no){ var left = 1, tm, bad = function(e){ if (--left <= 0) { clearTimeout(tm); no(e); } }, good = function(j){ clearTimeout(tm); ok(j); };
       tm = setTimeout(function(){ left++; ask().then(good, bad); }, 4000); ask().then(good, bad); })
-    .then(function(j){ D.d = j; D.at = Date.now(); D.err = ''; }, function(e){ D.err = (e && e.message) || 'ลองใหม่'; }).then(function(){ D.p = null; if (PCUR === p && !DF) drawP(); });
+    .then(function(j){ D.d = j; D.at = Date.now(); D.err = ''; }, function(e){ D.err = (e && e.message) || 'ลองใหม่'; }).then(function(){ D.p = null; if (PCUR === p && !DF && !PF) drawP(); });
 }
 var DIET = {};
 function dietD(){ return PCUR ? DIET[BR + '|' + PCUR.app] || {} : {}; }
@@ -832,25 +837,211 @@ function algBox(S, err){
   var DR = (dietD().d || {}).rec; if (a.food.length && !(DR && DR.al === 'yes')) h += bx('r', '⚠️ แพ้อาหาร: ' + a.food.map(function(x){ return esc(x.v) + src(x); }).join(' · '), '').replace(' id="palg"', '');
   return h;
 }
+/* ---------- 📋 แฟ้มคนไข้ฉบับเต็ม (22/12/69 Note: "โชว์ + กรอกช่องที่ขาด") ----------
+   4 แท็บ + การ์ดฉุกเฉิน + หน้าเติมแฟ้ม · ชุดคำสั่ง doctor/pfile (tools/cupcheck-PFile.gs)
+   ช่องว่างต้องขึ้นว่า "ยังไม่มีข้อมูล" เสมอ ห้ามปล่อยว่างหรือเดาแทน */
+var PTAB = 'o', PF = null, PFM = '', PFDEL = '', PFD = {};
+var PFT = [['o', 'ภาพรวม'], ['h', 'สุขภาพ'], ['d', 'ดูแลทุกวัน'], ['f', 'ญาติ/เอกสาร']];
+var PF_CARE = {'Full': 'ช่วยชีวิตเต็มที่', 'No CPR': 'ไม่ปั๊มหัวใจ', 'Palliative': 'ดูแลประคับประคอง'};
+function pfLoad(p, force){
+  if (!dietOn()) return; var h = BR + '|' + p.app, D = PFD[h] = PFD[h] || {}; if (D.p || (D.d && !force && Date.now() - D.at < 60000)) return;
+  D.p = post(MED, {action:'doctor', op:'pfile', sub:'get', name: p.app, branch: BRS[BR].med})
+    .then(function(j){ D.d = j; D.at = Date.now(); D.err = ''; }, function(e){ D.err = (e && e.message) || 'ลองใหม่'; }).then(function(){ D.p = null; if (PCUR === p && !PF && !DF) { pfBack(p); drawP(); } });
+}
+/* LINE หมดอายุระหว่างกรอก: เก็บที่พิมพ์ไว้ 10 นาที เข้าสู่ระบบใหม่แล้วเปิดฟอร์มเดิมให้ */
+function pfBack(p){
+  var x = null; try{ x = JSON.parse(ls('uwc_pf_draft') || 'null'); }catch(e){} if (!x || !pfD().d || x.n !== p.app || x.b !== BR) return; ls('uwc_pf_draft', '');
+  if (Date.now() - x.t < 6e5) PF = {k: x.k, v: x.v, msg: 'เข้าสู่ระบบ LINE ใหม่แล้ว ตรวจข้อมูลแล้วกดบันทึกอีกครั้ง', busy: false};
+}
+function pfD(){ return PCUR ? PFD[BR + '|' + PCUR.app] || {} : {}; }
+function pfTab(k){ PTAB = k; PF = null; DF = null; PFM = ''; PFDEL = ''; dietDraw(); window.scrollTo(0, 0); }
+function pfTabs(){ return '<div class="ptab">' + PFT.map(function(x){ return '<button class="' + (PTAB === x[0] ? 'on' : '') + '" onclick="pfTab(\'' + x[0] + '\')">' + x[1] + '</button>'; }).join('') + '</div>'; }
+function pfBtn(k, t, x){ var d = pfD().d; return d && d.id && d.can ? '<button class="pfb" onclick="pfEdit(\'' + k + '\'' + (x ? ',\'' + esc(x) + '\'' : '') + ')">' + (t || 'กรอก') + '</button>' : ''; }
+function pfNo(t){ return '<span class="pfn">' + (t || 'ยังไม่มีข้อมูล') + '</span>'; }
+function pfRow(k, v, s, b){ return '<div class="vr pfr"><span class="pk">' + k + '</span><span class="pv">' + v + (s ? '<small>' + s + '</small>' : '') + '</span>' + (b || '') + '</div>'; }
+function pfBy(k){ var d = pfD().d, x = d && d.last && d.last[k]; return x ? 'บันทึกโดย ' + esc(x.by) + ' · ' + fmtD(x.at) : ''; }
+function pfWait(){ var D = pfD(); return D.err ? '<p class="pm">ดึงข้อมูลแฟ้มไม่ได้: ' + esc(D.err) + ' · อย่าถือว่าไม่มีข้อมูล <button class="pfb" onclick="pfLoad(PCUR,1);drawP()">ลองใหม่</button></p>' : '<p class="pm"><span class="sk"></span> กำลังโหลด…</p>'; }
+function pfCard(id, t, r, body){ return '<div class="card" id="' + id + '"><div class="ct">' + t + (r ? ' <small>' + r + '</small>' : '') + '</div>' + body + '</div>'; }
+function pfTels(x){ return (String(x.phone || '') + '/' + String(x.phone2 || '')).split(/[\/,]/).map(function(s){ return s.trim(); }).filter(function(s, i, a){ return s.replace(/\D/g, '').length >= 9 && a.indexOf(s) === i; }); }
+function pfCall(x){ return pfTels(x).map(function(s){ return '<a class="pfc" href="tel:' + s.replace(/[^\d+]/g, '') + '">📞 ' + esc(s) + '</a>'; }).join(''); }
+function pfMain(d){ return d.rel.filter(function(x){ return x.decide && x.name; })[0] || d.rel.filter(function(x){ return x.main && x.name; })[0] || d.rel.filter(function(x){ return x.name; })[0] || d.rel.filter(function(x){ return x.main; })[0] || d.rel[0] || null; }
+function pfWho(x){ return (x.name ? '<b>' + esc(x.name) + '</b>' + (x.rel ? ' (' + esc(x.rel) + ')' : '') : pfNo('มีแต่เบอร์ ยังไม่มีชื่อ')); }
+function pfDec(x){ return x.decide === true ? '✓ ตัดสินใจแทนคนไข้ได้' : x.decide === false ? 'ตัดสินใจแทนไม่ได้' : 'ยังไม่ระบุว่าตัดสินใจแทนได้ไหม'; }
+
+/* แท็บภาพรวม */
+function pfEmg(o){
+  var d = pfD().d; if (!d) return pfCard('pemg', '🚑 ถ้าฉุกเฉิน', '', pfWait());
+  if (!d.id) return pfCard('pemg', '🚑 ถ้าฉุกเฉิน', '', '<p class="pm">ไม่พบชื่อนี้ในระบบยา จึงยังไม่มีข้อมูลฉุกเฉิน</p>');
+  var f = d.f, pr = (o.sum && o.sum.person) || {}, lv = f['ระดับการรักษา'] || pr.level || '', hs = f['โรงพยาบาลประจำ'] || pr.hosp || '', m = pfMain(d);
+  return '<div class="card pemg" id="pemg"><div class="ct">🚑 ถ้าฉุกเฉิน</div>'
+    + pfRow('ระดับการรักษา', lv ? '<b' + (lv === 'Full' ? '' : ' style="color:var(--bad)"') + '>' + esc(PF_CARE[lv] || lv) + '</b>' : pfNo(), lv && PF_CARE[lv] ? esc(lv) : '', lv ? '' : pfBtn('care'))
+    + pfRow('ส่ง รพ.', hs ? '<b>' + esc(hs) + '</b>' : pfNo(), [f.HN ? 'HN ' + esc(f.HN) : '', f['สิทธิการรักษา'] ? esc(f['สิทธิการรักษา']) : ''].filter(String).join(' · ') || (hs ? 'ยังไม่มี HN และสิทธิ' : ''), hs ? '' : pfBtn('hosp'))
+    + pfRow('ญาติ', m ? pfWho(m) : pfNo(), m ? pfDec(m) : '', m && m.name && m.decide !== null ? '' : pfBtn('contact', 'กรอก', m ? m.id : ''))
+    + (m && pfTels(m).length ? '<div class="pfcs">' + pfCall(m) + '</div>' : '') + '</div>';
+}
+function pfRisk(){
+  var d = pfD().d; if (!d || !d.id) return '';
+  var a = d.assess || {}, r = function(k, t){ var x = a[k]; return '<div class="vr"><span>' + t + '</span>' + (x ? '<span><span class="pill ' + esc(x.tone) + '">' + esc(x.level) + '</span> <b>' + esc(x.score) + '</b>' + (x.due < d.today ? '<small style="display:block;text-align:right;color:var(--warn)">เลยรอบประเมิน ' + fmtD(x.due) + '</small>' : '') + '</span>' : '<span class="pill warn">ยังไม่ประเมิน</span>') + '</div>' + (x && x.todo && x.tone === 'bad' ? '<p class="pm" style="margin:0 0 6px">' + esc(x.todo) + '</p>' : ''); };
+  return pfCard('prisk', '⚠️ ความเสี่ยง', '<a href="/app/med/?go=assess" style="color:var(--pri)">แบบประเมิน ›</a>', r('morse', 'ล้ม (Morse)') + r('braden', 'แผลกดทับ (Braden)') + r('mna', 'ขาดอาหาร (MNA)'));
+}
+/* แท็บสุขภาพ */
+function pfHist(o){
+  var d = pfD().d, S = o.sum, pr = (S && S.person) || {}; if (!d) return pfCard('phist', '🩻 ประวัติสุขภาพ', '', pfWait());
+  var f = d.f, dis = [f['โรคประจำตัว'], f['โรคอื่นๆ']].filter(String).join(', ') || pr.disease || '', first = pr.first || '';
+  return pfCard('phist', '🩻 ประวัติสุขภาพ', pfBy('hist'), pfRow('โรคประจำตัว', dis ? esc(dis) : pfNo()) + pfRow('ผ่าตัด', f['ประวัติผ่าตัด'] ? esc(f['ประวัติผ่าตัด']) : pfNo())
+    + pfRow('การติดเชื้อ', f['การติดเชื้อ'] ? (f['การติดเชื้อ'] === 'ไม่มี' ? 'ไม่มี' : '<b style="color:var(--bad)">' + esc(f['การติดเชื้อ']) + '</b>') : pfNo(), esc(f['รายละเอียดการติดเชื้อ'] || ''))
+    + (pr.caution ? pfRow('ข้อควรระวัง', esc(pr.caution)) : '')
+    + (first ? '<details class="pfd"><summary>อ่านอาการแรกรับ</summary><p>' + esc(first).replace(/\n/g, '<br>') + (first.length >= 600 ? '…' : '') + '</p></details>' : '')
+    + (d.id && d.can ? '<button class="dbtn" onclick="pfEdit(\'hist\')">✏️ ' + (dis ? 'แก้ไขประวัติ' : 'กรอกประวัติสุขภาพ') + '</button>' : ''));
+}
+function pfPlan(){
+  var d = pfD().d; if (!d || !d.id) return ''; var v = d.f['แผนการดูแล'], L = d.last.plan, rv = L && L.d.review;
+  return pfCard('pplan', '🎯 แผนการดูแล', pfBy('plan'), (v ? '<p class="pft">' + esc(v).replace(/\n/g, '<br>') + '</p>' + (rv ? pfRow('ทบทวนรอบหน้า', fmtD(rv), '', rv < d.today ? '<span class="pill bad">เลยกำหนด</span>' : '') : '') : '<p class="pm">' + pfNo() + '</p>')
+    + (d.can ? '<button class="dbtn" onclick="pfEdit(\'plan\')">✏️ ' + (v ? 'แก้ไขแผน' : 'กรอกแผนการดูแล') + '</button>' : ''));
+}
+function pfDelB(id){ var d = pfD().d; if (!d.can) return ''; return PFDEL === id ? '<button class="pfb r" onclick="pfDel(\'' + id + '\',1)">ยืนยันลบ</button>' : '<button class="pfb g" aria-label="ลบ" onclick="pfDel(\'' + id + '\')">ลบ</button>'; }
+function pfInc(){
+  var d = pfD().d; if (!d || !d.id) return '';
+  return pfCard('pinc', '🚨 ล้ม / อุบัติเหตุ', d.inc.length ? d.inc.length + ' ครั้ง' : '', (d.inc.length ? d.inc.map(function(x){ var v = x.d; return '<div class="vr" style="align-items:flex-start"><span><b>' + fmtD(v.date + (v.time ? ' ' + v.time : '')) + ' · ' + esc(v.type) + '</b> <span class="pill ' + (v.inj === 'ไม่บาดเจ็บ' ? 'ok' : 'bad') + '">' + esc(v.inj) + '</span><small style="display:block">' + esc(v.detail) + '</small>'
+      + (v.prevent ? '<small style="display:block">กันซ้ำ: ' + esc(v.prevent) + '</small>' : '') + '<small style="display:block' + (v.told === 'แจ้งแล้ว' ? '' : ';color:var(--bad)') + '">ญาติ: ' + esc(v.told) + ' · บันทึกโดย ' + esc(x.by) + '</small></span>' + pfDelB(x.id) + '</div>'; }).join('')
+      : '<p class="pm">ยังไม่มีใครบันทึกเหตุการณ์ในแฟ้มนี้ ไม่ได้แปลว่าไม่เคยล้ม</p>') + (d.can ? '<button class="dbtn" onclick="pfEdit(\'inc\')">+ บันทึกเหตุการณ์</button>' : ''));
+}
+function pfVac(){
+  var d = pfD().d; if (!d || !d.id) return '';
+  return pfCard('pvac', '💉 วัคซีน', '', (d.vac.length ? d.vac.map(function(x){ var v = x.d; return '<div class="vr"><span>' + esc(v.name === 'อื่นๆ' ? v.note : v.name) + '<small style="display:block">' + esc(v.name === 'อื่นๆ' ? '' : v.note) + ' บันทึกโดย ' + esc(x.by) + '</small></span><span>' + (v.st === 'ฉีดแล้ว' ? '<b>' + (v.date ? fmtD(v.date) + ' ' + (+v.date.slice(0, 4) + 543) : 'ฉีดแล้ว ไม่ทราบวันที่') + '</b>' : '<span class="pill warn">' + esc(v.st) + '</span>') + '</span>' + pfDelB(x.id) + '</div>'; }).join('')
+      : '<p class="pm">' + pfNo() + '</p>') + (d.can ? '<button class="dbtn" onclick="pfEdit(\'vac\')">+ เพิ่มวัคซีน</button>' : ''));
+}
+/* แท็บญาติ/เอกสาร */
+function pfFam(){
+  var d = pfD().d; if (!d) return pfCard('pfam', '👪 ญาติ', '', pfWait()); if (!d.id) return '';
+  var f = d.f, L = d.last, doc = function(k, t){ var x = L[k]; return pfRow(t, x ? '<b>' + esc(x.d.st) + '</b>' : pfNo(), x ? esc(x.d.note) + (x.d.note ? '<br>' : '') + pfBy(k) : '', pfBtn(k, x ? 'แก้' : 'กรอก')); };
+  return pfCard('pfam', '👪 ญาติ', d.rel.length ? d.rel.length + ' คน' : '', (d.rel.length ? d.rel.map(function(x){ return '<div class="vr pfr" style="flex-wrap:wrap"><span class="pv" style="text-align:left">' + pfWho(x) + '<small>' + (x.main ? 'ผู้ติดต่อหลัก · ' : '') + pfDec(x) + '</small></span>' + pfBtn('contact', x.name ? 'แก้' : 'กรอก', x.id) + '<div class="pfcs" style="width:100%">' + pfCall(x) + '</div></div>'; }).join('') : '<p class="pm">' + pfNo() + '</p>')
+      + (d.can ? '<button class="dbtn" onclick="pfEdit(\'contact\')">+ เพิ่มญาติ</button>' : ''))
+    + pfCard('phosp', '🏥 สิทธิและโรงพยาบาล', pfBy('hosp'), [['โรงพยาบาลประจำ', 'รพ. ที่ส่ง'], ['HN', 'HN'], ['สิทธิการรักษา', 'สิทธิ'], ['แพทย์ประจำตัว', 'แพทย์ประจำตัว']].map(function(x){ return pfRow(x[1], f[x[0]] ? esc(f[x[0]]) : pfNo()); }).join('')
+      + (d.can ? '<button class="dbtn" onclick="pfEdit(\'hosp\')">✏️ แก้ไขสิทธิและ รพ.</button>' : ''))
+    + pfCard('pdocs', '📄 เอกสารและความประสงค์', '', pfRow('ระดับการรักษา', f['ระดับการรักษา'] ? '<b>' + esc(PF_CARE[f['ระดับการรักษา']] || f['ระดับการรักษา']) + '</b>' : pfNo(), pfBy('care'), pfBtn('care', f['ระดับการรักษา'] ? 'แก้' : 'กรอก')) + doc('restrain', 'ยินยอมผูกยึด') + doc('lw', 'Living Will')
+      + '<p class="pm">บอกว่ามีเอกสารหรือไม่เท่านั้น ไม่ใช่การเซ็นบนเว็บ</p>');
+}
+/* หน้าเติมแฟ้ม: 12 เรื่อง เรียงจากเรื่องที่อันตรายก่อน */
+function pfItems(o){
+  var d = pfD().d, S = o.sum; if (!d || !d.id || !S) return null;
+  var f = d.f, A = algOf(S), pr = S.person || {}, dt = dietD().d, L = d.last, m = d.rel.filter(function(x){ return x.name; }), hos = [f['โรงพยาบาลประจำ'] || pr.hosp ? '' : 'รพ.', f.HN ? '' : 'HN', f['สิทธิการรักษา'] ? '' : 'สิทธิ'].filter(String);
+  var asm = ['morse', 'braden'].filter(function(k){ return !(d.assess || {})[k]; }), W = +pr.weight > 0 || +f['น้ำหนัก'] > 0, H = +pr.height > 0 || +f['ส่วนสูง'] > 0;
+  return [
+    ['ต้องรู้ก่อนเกิดเหตุ', 'แพ้ยา', !A.none, 'ถามญาติ แล้วเลือกว่าแพ้หรือไม่แพ้', 'alg'],
+    ['', 'แพ้อาหารและข้อห้าม', dt ? !!(dt.rec && dt.rec.al && dt.rec.al !== 'unknown') : null, dietD().err ? 'ดึงข้อมูลไม่ได้' : 'ยังไม่มีคนบันทึก', 'diet'],
+    ['', 'ระดับการรักษา', !!(f['ระดับการรักษา'] || pr.level), 'ช่วยชีวิตเต็มที่ / ไม่ปั๊มหัวใจ / ประคับประคอง', 'care'],
+    ['', 'รพ. ที่ส่ง · HN · สิทธิ', !hos.length, 'ยังขาด ' + hos.join(', '), 'hosp'],
+    ['', 'ชื่อญาติ และใครตัดสินใจแทน', d.rel.some(function(x){ return x.name && x.decide; }), !d.rel.length ? 'ยังไม่มีข้อมูลญาติ' : !m.length ? 'ตอนนี้มีแต่เบอร์ ไม่มีชื่อ' : 'ยังไม่ระบุคนที่ตัดสินใจแทนได้', 'contact'],
+    ['ข้อมูลดูแล', 'โรคประจำตัว', !!(f['โรคประจำตัว'] || f['โรคอื่นๆ'] || pr.disease), 'ถ้าไม่มี ให้กรอกว่าไม่มี', 'hist'],
+    ['', 'แผนการดูแล', !!f['แผนการดูแล'], 'เป้าหมายและสิ่งที่ต้องทำ', 'plan'],
+    ['', 'ประเมินล้มและแผลกดทับ', !asm.length, 'ยังขาด ' + asm.map(function(k){ return k === 'morse' ? 'Morse' : 'Braden'; }).join(', '), '@/app/med/?go=assess'],
+    ['', 'น้ำหนักและส่วนสูง', W && H, 'ยังขาด ' + [W ? '' : 'น้ำหนัก', H ? '' : 'ส่วนสูง'].filter(String).join(', ') + ' · กรอกในแอปสาขา', ''],
+    ['', 'วัคซีน', d.vac.length > 0, 'ฉีดแล้ว / ยังไม่เคย / ไม่ทราบ', 'vac'],
+    ['เอกสาร', 'ยินยอมผูกยึด', !!L.restrain, 'มี / ไม่มี / ไม่ยินยอม', 'restrain'],
+    ['', 'Living Will', !!L.lw, 'มี / ไม่มี และเก็บไว้ที่ไหน', 'lw']];
+}
+function pfBar(o){
+  var it = pfItems(o); if (!it) return ''; var n = it.filter(function(x){ return x[2]; }).length;
+  return '<button class="pfbar" onclick="pfTab(\'fill\')"><span>แฟ้มครบ <b>' + n + ' จาก 12</b> เรื่อง<i><u style="width:' + Math.round(n / 12 * 100) + '%"></u></i></span><em>' + (n < 12 ? 'เติมให้ครบ ›' : 'ดู ›') + '</em></button>';
+}
+function pfFill(o){
+  var it = pfItems(o), d = pfD().d; if (!it) return pfCard('pfill', 'เติมแฟ้มให้ครบ', '', o.sumErr ? '<p class="pm">ดึงข้อมูลไม่ได้: ' + esc(o.sumErr) + '</p>' : d && !d.id ? '<p class="pm">ไม่พบชื่อนี้ในระบบยา จึงยังกรอกไม่ได้</p>' : pfWait());
+  var n = it.filter(function(x){ return x[2]; }).length, h = '<div class="card"><div class="ct">เติมแฟ้มให้ครบ <small>' + n + ' จาก 12 เรื่อง</small></div><div class="pfp"><u style="width:' + Math.round(n / 12 * 100) + '%"></u></div>' + (d.can ? '' : '<p class="pm">กรอกได้เฉพาะพยาบาลและแอดมิน</p>');
+  it.forEach(function(x){
+    if (x[0]) h += '<div class="sh" style="margin-top:14px">' + x[0] + '</div>';
+    h += '<div class="vr"><span>' + x[1] + (x[2] ? '' : '<small style="display:block">' + (x[2] === null && !dietD().err ? 'กำลังโหลด…' : esc(x[3])) + '</small>') + '</span>' + (x[2] ? '<span class="pill ok">✓ มีแล้ว</span>'
+      : !d.can || !x[4] ? pfNo('ยังขาด') : x[4][0] === '@' ? '<a class="pfb" href="' + x[4].slice(1) + '">ประเมิน</a>' : x[4] === 'diet' ? '<button class="pfb" onclick="pfDiet()">กรอก</button>' : pfBtn(x[4], 'กรอก', x[4] === 'contact' && d.rel.length ? (pfMain(d) || {}).id : '')) + '</div>'; });
+  return h + '</div>';
+}
+function pfDiet(){ pfTab('d'); if (dietD().d) dietEdit(); }
+
+/* ฟอร์มกรอกทีละเรื่อง */
+var PF_T = {care: 'ระดับการรักษา', hosp: 'รพ. ที่ส่ง · HN · สิทธิ', alg: 'แพ้ยา', hist: 'ประวัติสุขภาพ', plan: 'แผนการดูแล', contact: 'ญาติ', vac: 'วัคซีน', inc: 'ล้ม / อุบัติเหตุ', restrain: 'ยินยอมผูกยึด', lw: 'Living Will'};
+function pfEdit(k, x){
+  var d = pfD().d; if (!d) return; var f = d.f, v = {}, A = (PD[pKey(PCUR)] || {}).sum;
+  if (k === 'care') v.c = f['ระดับการรักษา'];
+  if (k === 'hosp') v = {h: f['โรงพยาบาลประจำ'], hn: f.HN, r: f['สิทธิการรักษา'], dr: f['แพทย์ประจำตัว']};
+  if (k === 'alg') v = {a: f['ยาที่แพ้'] ? 'yes' : f['ไม่มีประวัติแพ้ยา'] ? 'no' : '', w: f['ยาที่แพ้']};
+  if (k === 'hist') v = {dis: String(f['โรคประจำตัว'] || '').split(',').map(function(s){ return s.trim(); }).filter(String), more: f['โรคอื่นๆ'], op: f['ประวัติผ่าตัด'], inf: f['การติดเชื้อ'], infd: f['รายละเอียดการติดเชื้อ']};
+  if (k === 'plan') v = {t: f['แผนการดูแล'], rv: (d.last.plan && d.last.plan.d.review) || ''};
+  if (k === 'contact') { var r = d.rel.filter(function(z){ return z.id === x; })[0]; v = r ? {id: r.id, name: r.name, rel: r.rel, keep: r.rel, phone: r.phone, dec: r.decide === true ? 'yes' : r.decide === false ? 'no' : ''} : {id: '', name: '', rel: '', phone: '', dec: ''}; }
+  if (k === 'vac') v = {name: '', st: '', date: '', note: ''};
+  if (k === 'inc') v = {date: d.today, time: '', type: '', detail: '', inj: '', told: '', prevent: ''};
+  if (k === 'restrain' || k === 'lw') v = {st: d.last[k] ? d.last[k].d.st : '', note: d.last[k] ? d.last[k].d.note : ''};
+  PF = {k: k, v: v, msg: '', busy: false, alg: A && A.alg}; PFM = ''; dietDraw(); window.scrollTo(0, 0);
+}
+function pfX(){ if (PF && PF.busy) return; PF = null; dietDraw(); window.scrollTo(0, 0); }
+function pfSet(k, i, multi){ var o = PF.o[k][i], v = Array.isArray(o) ? o[0] : o; if (multi) { var j = PF.v[k].indexOf(v); if (j >= 0) PF.v[k].splice(j, 1); else PF.v[k].push(v); } else PF.v[k] = PF.v[k] === v ? '' : v; PF.msg = ''; dietDraw(); }
+function pfCh(k, list, multi, red){ PF.o = PF.o || {}; PF.o[k] = list; return '<div class="dch">' + list.map(function(x, i){ var v = Array.isArray(x) ? x[0] : x, on = multi ? PF.v[k].indexOf(v) >= 0 : PF.v[k] === v; return '<button type="button" class="' + (on ? 'on' + (red === v ? ' r' : '') : '') + '" onclick="pfSet(\'' + k + '\',' + i + ',' + (multi ? 1 : 0) + ')">' + esc(Array.isArray(x) ? x[1] : x) + '</button>'; }).join('') + '</div>'; }
+function pfIn(k, ph, type, max){ return '<input class="din" type="' + (type || 'text') + '" placeholder="' + (ph || '') + '" value="' + esc(PF.v[k]) + '"' + (max ? ' max="' + max + '"' : '') + ' oninput="PF.v.' + k + '=this.value">'; }
+function pfTa(k, ph, rows){ return '<textarea class="din" rows="' + (rows || 4) + '" placeholder="' + ph + '" oninput="PF.v.' + k + '=this.value">' + esc(PF.v[k]) + '</textarea>'; }
+function pfForm(){
+  var d = pfD().d, O = d.opt, k = PF.k, v = PF.v, h = '', L = function(t){ return '<div class="dfl">' + t + '</div>'; };
+  if (k === 'care') h = L('ถ้าหัวใจหยุดเต้น ญาติต้องการแบบไหน') + pfCh('c', O.care.map(function(x){ return [x, (PF_CARE[x] || x) + ' (' + x + ')']; })) + '<p class="pm">เลือกตามที่คุยกับแพทย์และญาติแล้วเท่านั้น</p>';
+  if (k === 'hosp') h = L('รพ. ที่ส่งเมื่อฉุกเฉิน') + pfIn('h', 'เช่น รพ.จุฬาลงกรณ์') + L('HN') + pfIn('hn', 'เลข HN ของ รพ. นี้') + L('สิทธิการรักษา') + pfCh('r', O.right) + L('แพทย์ประจำตัว (ถ้ามี)') + pfIn('dr', 'ชื่อแพทย์');
+  if (k === 'alg') h = (PF.alg && (PF.alg.drug.length || PF.alg.notes.length) ? '<div class="warnb">ตอนนี้มีบันทึกว่า: ' + esc(PF.alg.drug.concat(PF.alg.notes).map(function(x){ return x.v + ' (' + x.src + ')'; }).join(' · ')) + '</div>' : '') + L('แพ้ยาไหม') + pfCh('a', [['yes', 'แพ้'], ['no', 'ถามแล้ว ไม่แพ้']], 0, 'yes') + (v.a === 'yes' ? L('แพ้ยาอะไร อาการอย่างไร') + pfTa('w', 'เช่น Penicillin (ผื่นคัน)', 2) : '') + '<p class="pm">ถ้ายังไม่ได้ถาม ให้กดยกเลิก อย่าเลือกว่าไม่แพ้</p>';
+  if (k === 'hist') h = L('โรคประจำตัว') + pfCh('dis', O.dis, 1) + pfIn('more', 'โรคอื่น ๆ ถ้าไม่มีโรคให้พิมพ์ว่า ไม่มี') + L('เคยผ่าตัดอะไร') + pfIn('op', 'เช่น ข้อสะโพก ปี 2568') + L('การติดเชื้อ') + pfCh('inf', O.inf) + (v.inf && v.inf !== 'ไม่มี' ? pfIn('infd', 'รายละเอียด เช่น ชื่อเชื้อ') : '');
+  if (k === 'plan') h = L('เป้าหมายและสิ่งที่ต้องทำ') + pfTa('t', 'เป้าหมาย: ไม่ล้ม ไม่มีแผลกดทับ\nต้องทำ: พลิกตัวทุก 2 ชม. ประคองเดิน', 6) + L('ทบทวนรอบหน้า') + pfIn('rv', '', 'date');
+  if (k === 'contact') h = L('ชื่อญาติ') + pfIn('name', 'ชื่อ นามสกุล') + L('ความสัมพันธ์') + pfCh('rel', v.keep && O.rel.indexOf(v.keep) < 0 ? [v.keep].concat(O.rel) : O.rel) + L('เบอร์โทร') + pfIn('phone', 'เช่น 081-234-5678', 'tel') + L('ตัดสินใจเรื่องการรักษาแทนคนไข้ได้ไหม') + pfCh('dec', [['yes', 'ได้'], ['no', 'ไม่ได้']]);
+  if (k === 'vac') h = L('วัคซีน') + pfCh('name', O.vac) + L('สถานะ') + pfCh('st', O.vst) + (v.st === 'ฉีดแล้ว' ? L('วันที่ฉีด (ไม่ทราบเว้นว่างได้)') + pfIn('date', '', 'date', d.today) : '') + L('หมายเหตุ') + pfIn('note', v.name === 'อื่นๆ' ? 'ชื่อวัคซีน' : 'เช่น เข็มที่ 2 ฉีดที่ไหน');
+  if (k === 'inc') h = L('วันและเวลาที่เกิด') + '<div style="display:flex;gap:8px">' + pfIn('date', '', 'date', d.today) + pfIn('time', '', 'time') + '</div>' + L('เกิดอะไร') + pfCh('type', O.inc) + L('เล่าสั้น ๆ') + pfTa('detail', 'ที่ไหน ทำอะไรอยู่ เจอตอนไหน', 3) + L('บาดเจ็บไหม') + pfCh('inj', O.inj, 0, 'ส่ง รพ.') + L('แจ้งญาติหรือยัง') + pfCh('told', O.told, 0, 'ยังไม่ได้แจ้ง') + L('จะกันไม่ให้เกิดซ้ำอย่างไร') + pfIn('prevent', 'เช่น ยกราวเตียงทุกครั้ง');
+  if (k === 'restrain') h = L('มีใบยินยอมผูกยึดไหม') + pfCh('st', O.doc) + pfIn('note', 'หมายเหตุ เช่น เก็บไว้ที่ไหน');
+  if (k === 'lw') h = L('มี Living Will ไหม') + pfCh('st', ['มี', 'ไม่มี']) + pfIn('note', 'เก็บไว้ที่ไหน');
+  return '<div class="card" id="pform"><div class="ct">' + PF_T[k] + '</div>' + h + (PF.msg ? '<div class="warnb" style="margin-top:10px">' + esc(PF.msg) + '</div>' : '')
+    + '<button class="dbtn" ' + (PF.busy ? 'disabled' : '') + ' onclick="pfSave()">' + (PF.busy ? 'กำลังบันทึก…' : 'บันทึก') + '</button><button class="dbtn" style="background:#e6eaf3;color:#3b4763" onclick="pfX()">ยกเลิก</button></div>';
+}
+function pfSave(){
+  var F = PF, p = PCUR, br = BR; if (!F || F.busy) return; var v = F.v, k = F.k, out = null, m = '';
+  var T = function(s){ return String(s || '').trim(); };
+  if (k === 'care') { m = v.c ? '' : 'เลือกระดับการรักษาก่อน'; out = {'ระดับการรักษา': v.c}; }
+  if (k === 'hosp') { m = T(v.h) || T(v.hn) || v.r ? '' : 'กรอกอย่างน้อย 1 ช่อง'; out = {'โรงพยาบาลประจำ': T(v.h), 'HN': T(v.hn), 'สิทธิการรักษา': v.r, 'แพทย์ประจำตัว': T(v.dr)}; }
+  if (k === 'alg') { m = !v.a ? 'เลือกก่อนว่าแพ้หรือไม่แพ้' : v.a === 'yes' && !T(v.w) ? 'กรอกว่าแพ้ยาอะไร' : ''; out = {'ไม่มีประวัติแพ้ยา': v.a === 'no', 'ยาที่แพ้': v.a === 'yes' ? T(v.w) : ''}; }
+  if (k === 'hist') { m = v.dis.length || T(v.more) ? '' : 'กรอกโรคประจำตัว ถ้าไม่มีให้พิมพ์ว่า ไม่มี'; out = {'โรคประจำตัว': v.dis, 'โรคอื่นๆ': T(v.more), 'ประวัติผ่าตัด': T(v.op), 'การติดเชื้อ': v.inf, 'รายละเอียดการติดเชื้อ': T(v.infd)}; }
+  if (k === 'plan') { m = T(v.t) ? '' : 'กรอกแผนการดูแล'; out = {'แผนการดูแล': T(v.t), review: v.rv}; }
+  if (k === 'contact') { m = !T(v.name) ? 'กรอกชื่อญาติ' : !v.rel ? 'เลือกความสัมพันธ์' : T(v.phone).replace(/\D/g, '').length < 9 ? 'เบอร์โทรไม่ครบ' : !v.dec ? 'เลือกว่าตัดสินใจแทนได้ไหม' : ''; out = {id: v.id, name: T(v.name), rel: v.rel, keepRel: v.keep || '', phone: T(v.phone), decide: v.dec === 'yes'}; }
+  if (k === 'vac') { m = !v.name ? 'เลือกวัคซีน' : !v.st ? 'เลือกสถานะ' : v.name === 'อื่นๆ' && !T(v.note) ? 'พิมพ์ชื่อวัคซีนในหมายเหตุ' : ''; out = v; }
+  if (k === 'inc') { m = !v.date ? 'เลือกวันที่' : !v.type ? 'เลือกว่าเกิดอะไร' : !T(v.detail) ? 'เล่าสั้น ๆ ว่าเกิดอะไรขึ้น' : !v.inj ? 'เลือกว่าบาดเจ็บไหม' : !v.told ? 'เลือกว่าแจ้งญาติหรือยัง' : ''; out = v; }
+  if (k === 'restrain' || k === 'lw') { m = v.st ? '' : 'เลือกก่อนว่ามีหรือไม่มี'; out = v; }
+  F.msg = m; if (m) return dietDraw();
+  F.busy = true; dietDraw(); if (tokLeft() <= 90000) ls('uwc_pf_draft', JSON.stringify({t: Date.now(), n: p.app, b: br, k: k, v: v}));
+  post(MED, {action:'doctor', op:'pfile', sub:'save', name: p.app, branch: BRS[br].med, kind: k, v: out}).then(function(){
+    var D = PFD[br + '|' + p.app] || {}; D.at = 0; if (PF === F) PF = null; if (PCUR !== p || BR !== br) return;
+    PFM = 'บันทึก' + PF_T[k] + 'แล้ว'; var o = PD[pKey(p)] || {}; if (k === 'alg' || k === 'hist') { o.sum = null; loadP(p); } pfLoad(p, 1); dietDraw(); window.scrollTo(0, 0);
+  }, function(e){ F.busy = false; F.msg = 'บันทึกไม่สำเร็จ: ' + ((e && e.message) || 'ลองใหม่'); if (PCUR === p) dietDraw(); });
+}
+function pfDel(id, sure){
+  if (!sure) { PFDEL = id; return drawP(); }
+  var p = PCUR; PFDEL = ''; PFM = 'กำลังลบ…'; drawP();
+  post(MED, {action:'doctor', op:'pfile', sub:'void', name: p.app, branch: BRS[BR].med, id: id}).then(function(){ PFM = 'ลบแล้ว'; pfLoad(p, 1); }, function(e){ PFM = 'ลบไม่สำเร็จ: ' + ((e && e.message) || 'ลองใหม่'); }).then(function(){ if (PCUR === p) drawP(); });
+}
 function drawP(){
-  if (DF && document.activeElement && document.activeElement.className === 'din') return;   // กำลังพิมพ์ในฟอร์มข้อห้าม: ข้อมูลส่วนอื่นมาถึง ไม่วาดทับ
+  if ((DF || PF) && document.activeElement && document.activeElement.className === 'din') return;   // กำลังพิมพ์ในฟอร์มข้อห้าม: ข้อมูลส่วนอื่นมาถึง ไม่วาดทับ
   var p = PCUR, o = PD[pKey(p)] || {}, S = o.sum, b = BRS[BR], t = TABS || {};
   var pr = (S && S.person) || {}, room = (S && S.resident && S.resident.room) || pr.room || p.room || '';
   var h = '<div class="wrap psub"><header class="ph">' + HOMEP + '<button class="bk" onclick="closeP()" aria-label="กลับ">‹</button><div style="flex:1;min-width:0"><h1>' + esc(p.app) + '</h1><div class="sub">ห้อง ' + esc(room || '-') + ' · ' + esc(b.th) + (pr.age && pr.age !== '0' ? ' · ' + esc(pr.age) + ' ปี' : '') + (p.zone ? ' · Zone ' + esc(p.zone) : '') + '</div></div>'
-    + (t.med ? '<a class="me2" href="/app/med/?go=sum&b=' + b.med + '&n=' + encodeURIComponent(p.app) + '">📄 ใบสรุป</a>' : '') + '</header>'
-    + '<div class="chips">' + [['pv','ภาพรวม'],['pvit','สัญญาณชีพ']].concat(careOn() ? [['pdaily','ประจำวัน'],['pgraph','กราฟ']] : []).concat([['pdiet','🍽️ อาหาร'],['pmed','ยา'],['pproc','หัตถการ'],['pappt','นัดแพทย์'],['padl','ADL']]).map(function(c){ return '<a href="#' + c[0] + '" onclick="document.getElementById(\'' + c[0] + '\').scrollIntoView({behavior:\'smooth\'});return false">' + c[1] + '</a>'; }).join('') + '</div>';
+    + (t.med ? '<a class="me2" href="/app/med/?go=sum&b=' + b.med + '&n=' + encodeURIComponent(p.app) + '">📄 ใบสรุป</a>' : '') + '</header>';
+  var fin = function(){ $('root').innerHTML = h + '<p class="foot">' + (t.med ? 'แท็บนี้บันทึกได้เฉพาะช่องที่มีปุ่มกรอก · ยาและหัตถการบันทึกในหน้าเดิม' : 'ดูอย่างเดียว') + '</p></div>'; };
+  var full = !!t.med, on = function(k){ return !full || PTAB === k; };   // คนที่ไม่มีสิทธิ์ระบบยาเห็นหน้าเดียวแบบเดิม
+  if (full) h += pfTabs();
+  if (PFM) h += '<div class="dbar ' + (/ไม่สำเร็จ/.test(PFM) ? 'r' : 'g') + '">' + esc(PFM) + '</div>';
+  if (full && PF && pfD().d) { h += pfForm(); return fin(); }
   if (t.med) h += algBox(S, o.sumErr);
   h += dietBar(o);
+  if (full && PTAB === 'fill') { h += pfFill(o); return fin(); }
+  if (full && on('o')) h += pfBar(o) + pfEmg(o) + pfRisk();
   // ต้องทำสำหรับคนนี้ = รายการในแถวหน้าแรกที่เป็นชื่อนี้
   var todo = [];
   DEFS.filter(shows).forEach(function(d){ var r = ROWS[d[0]]; if (!r || !r.items || d[1] === 'supply') return;
     r.items.forEach(function(x){ var n = String(x[0]).split(' · ')[0].split(' (')[0]; if (samePerson(n, p.app) || samePerson(n, p.name)) todo.push([d, x]); }); });
-  h += '<div class="card" id="pv"><div class="ct">ต้องทำสำหรับคนนี้ <small>' + (todo.length ? todo.length + ' เรื่อง' : '') + '</small></div>'
+  if (on('o')) h += '<div class="card" id="pv"><div class="ct">ต้องทำสำหรับคนนี้ <small>' + (todo.length ? todo.length + ' เรื่อง' : '') + '</small></div>'
     + (todo.length ? todo.map(function(z){ return '<a class="it" href="' + z[0][4] + '" style="text-decoration:none;color:inherit"><span class="dot c-' + z[0][2] + '"></span><div class="tx">' + esc(z[0][3]) + '<small>' + esc((String(z[1][0]).split(' · ').slice(1).join(' · ') + ' ' + (z[1][1] || '')).trim()) + '</small></div><span class="chev">›</span></a>'; }).join('')
       : '<p class="pm">ไม่มีเรื่องค้างในหน้า "ต้องทำวันนี้"</p>') + '</div>';
   var wait = '<p class="pm"><span class="sk"></span> กำลังโหลด…</p>', errP = function(e){ return '<p class="pm">ดึงข้อมูลไม่ได้: ' + esc(e) + '</p>'; };
-  h += dietCards();
-  if (t.med) {
+  if (on('d')) h += dietCards();
+  if (full && on('h')) h += pfHist(o) + pfPlan();
+  if (full && on('f')) h += pfFam();
+  if (t.med && on('o')) {
     var V = S && S.vitals, lim = (S && S.limits) || {sys:[90,160], dia:[50,90], pr:[60,100], rr:[12,24], o2:[95,101], t:[35.5,37.5], dtx:[70,250]};
     var rows = V ? V.rows.filter(function(x){ return x.at.slice(0, 10) >= ymd(new Date(Date.now() - (PDAYS - 1) * 864e5)); }) : [];
     var st = V && V.stats && V.stats.sys, hiN = rows.filter(function(x){ return x.sys >= lim.sys[1] || (x.sys > 0 && x.sys < lim.sys[0]); }).length;
@@ -866,7 +1057,9 @@ function drawP(){
           + (function(){ var x = null; for (var i = all.length - 1; i >= 0; i--) if (all[i].win != null || all[i].wout != null) { x = all[i]; break; } return x ? '<div class="vr"><span>💧 น้ำเข้า / ออก</span><span><b>' + (x.win || 0) + ' / ' + (x.wout || 0) + '</b> ml<small> · ' + fmtD(x.at) + '</small></span></div>' : ''; })()
           : '<p class="pm">ยังไม่มีบันทึกสัญญาณชีพ 60 วันนี้</p>') + '</div>';
     }
-    if (careOn()) h += dlyCards(o);
+  }
+  if (t.med && on('d') && careOn()) h += dlyCards(o);
+  if (t.med && on('h')) {
     // ยา
     var lowRows = (ROWS.low && ROWS.low.items || []).filter(function(x){ var n = String(x[0]).split(' · ')[0]; return samePerson(n, p.app); });
     h += '<div class="card" id="pmed"><div class="ct">💊 ยาที่ใช้อยู่ <small>' + (S ? S.meds.length + ' รายการ · ' : '') + '<a href="/app/med/" style="color:var(--pri)">หน้ายา ›</a></small></div>';
@@ -878,7 +1071,7 @@ function drawP(){
     } else h += o.sumErr ? errP(o.sumErr) : wait;
     h += '</div>';
   }
-  if (t.proc) {
+  if (t.proc && on('h')) {
     var P = o.proc;
     h += '<div class="card" id="pproc"><div class="ct">🩺 หัตถการ <small><a href="/app/proc/" style="color:var(--pri)">หน้าหัตถการ ›</a></small></div>';
     if (P) {
@@ -889,7 +1082,7 @@ function drawP(){
     } else h += o.procErr ? errP(o.procErr) : wait;
     h += '</div>';
   }
-  if (t.med) {
+  if (t.med && on('h')) {
     h += '<div class="card" id="pappt"><div class="ct">📅 นัดพบแพทย์ <small><a href="/app/med/?go=appt" style="color:var(--pri)">ดู/เพิ่มนัด ›</a></small></div>';
     if (S) { var td = ymd(new Date()), ap = (S.appts || []).slice().sort(function(a, c){ return a.date < c.date ? 1 : -1; });
       h += ap.length ? ap.map(function(a){ var fut = a.date >= td; return '<div class="vr"><span>' + fmtD(a.date) + (a.time && a.time !== '00:00' ? ' ' + esc(a.time) : '') + '<small style="display:block">' + esc(String(a.detail || '').replace(/^🤖\s*/, '').slice(0, 120)) + '</small></span><span class="pill ' + (fut ? 'info' : 'off') + '">' + (fut ? (a.date === td ? 'วันนี้' : 'จะถึง') : 'ผ่านแล้ว') + '</span></div>'; }).join('') : '<p class="pm">ไม่มีนัด (30 วันที่ผ่านมาและที่จะถึง)</p>';
@@ -898,13 +1091,11 @@ function drawP(){
     h += '<div class="card" id="padl"><div class="ct">🚶 ADL</div>';
     if (S) { var A = S.adl;
       h += A ? '<div class="vr"><span>คะแนนล่าสุด<small style="display:block">ประเมิน ' + fmtD(A.date) + (A.by ? ' · ' + esc(A.by) : '') + '</small></span><span><b style="font-size:20px">' + esc(A.score) + '</b>/20 <span class="pill warn">' + esc(A.group || '') + '</span></span></div>' : '<p class="pm">ยังไม่มีผลประเมิน ADL</p>';
-      if (S.intake && S.intake.disease) h += '<div class="vr"><span>โรคประจำตัว</span><span style="text-align:right;max-width:60%">' + esc(S.intake.disease) + '</span></div>';
-      if (pr.caution) h += '<div class="vr"><span>ข้อควรระวัง</span><span style="text-align:right;max-width:60%">' + esc(pr.caution) + '</span></div>';
     } else h += o.sumErr ? errP(o.sumErr) : wait;
     h += '</div>';
   }
-  h += '<p class="foot">ดูอย่างเดียว · บันทึก/แก้ไขทำในหน้ายาและหัตถการเหมือนเดิม</p></div>';
-  $('root').innerHTML = h;
+  if (full && on('h')) h += pfInc() + pfVac();
+  fin();
 }
 /* ---------- 📝 บันทึกประจำวัน · งานในเวร · ส่งเวร (19/12/2569, ดูอย่างเดียว) ----------
    Note: แอปสาขา AppSheet ใช้ต่อเหมือนเดิม เว็บแค่ดูข้อมูลที่น้องลงในแอปสาขา (ไม่เขียนชีต ไม่ส่ง LINE)

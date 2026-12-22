@@ -24,6 +24,7 @@ function doctor_(u, req){
   if (op === 'assess') return assess_(u, req);   // 17/12/69 แบบประเมินมาตรฐาน อยู่ในไฟล์ Assess.gs
   if (op === 'elog') return elog_(u, req);   // 17/12/69 ประวัติการแก้ไข (แอดมิน) อยู่ในไฟล์ EditLog.gs
   if (op === 'diet') return diet_(u, req);   // 22/12/69 🍽️ อาหารและข้อห้าม อยู่ในไฟล์ Diet.gs
+  if (op === 'pfile') return pfile_(u, req);   // 22/12/69 📋 แฟ้มฉบับเต็ม อยู่ในไฟล์ PFile.gs
   if (op === 'supreq') return supreq_(u, req);   // 18/12/69 📦 ขอเบิกของสาขา (พยาบาล) อยู่ในไฟล์ SupplyReq.gs
   if (op === 'daily') return dcDaily_(req);   // 19/12/69 แฟ้มรายคน บันทึกประจำวัน + กราฟ (ดูอย่างเดียว) อยู่ในไฟล์ DailyCare.gs
   if (op === 'care') return dcCare_(req);

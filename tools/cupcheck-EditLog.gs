@@ -23,13 +23,14 @@ var EL_TOP = {rxSave:'รับยาจากญาติ', rxCancel:'ยกเ
 var EL_SUB = {
   nurseForm: {adlSave:'ประเมิน ADL', reconSave:'บันทึกกลับจาก รพ.', reconVerify:'ตรวจกลับจาก รพ.', recount:'นับยาใหม่', recountClose:'ปิดยอดไม่ตรง', intakeSave:'แก้แฟ้มผู้รับบริการ', consentSave:'บันทึกใบยินยอม', feedSet:'ตั้งค่าอาหารทางสาย', privSave:'แก้สิทธิการรักษา'},
   adminForm: {purchaseSave:'บันทึกซื้อยา', purchaseEdit:'แก้รายการซื้อยา', centralSave:'ยาส่วนกลาง', lostSave:'ยาหาย/เสีย', stopMed:'หยุดยา (แอดมิน)', reviewDone:'ตรวจทานแล้ว'},
-  doctor: {save:'บันทึกนัดพบแพทย์', del:'ลบนัดพบแพทย์', assess:'บันทึกแบบประเมิน', diet:'บันทึกข้อห้ามอาหาร'},
+  doctor: {save:'บันทึกนัดพบแพทย์', del:'ลบนัดพบแพทย์', assess:'บันทึกแบบประเมิน', diet:'บันทึกข้อห้ามอาหาร', pfile:'กรอกแฟ้มคนไข้'},
   adminTable: {save:'แก้ตั้งค่า'}
 };
 function elLabel_(req){
   var a = String(req.action || ''), op = String(req.op || '');
   if (EL_TOP[a]) return EL_TOP[a];
   var m = EL_SUB[a]; if (!m || !m[op]) return '';
+  if (a === 'doctor' && op === 'pfile' && String(req.sub) !== 'save' && String(req.sub) !== 'void') return '';
   if (a === 'doctor' && (op === 'assess' || op === 'diet') && String(req.sub) !== 'save') return '';
   if (a === 'adminTable') return m[op] + ' ' + String(req.table || '');
   return m[op];
