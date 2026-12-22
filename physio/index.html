@@ -193,6 +193,9 @@ table.t{width:100%;border-collapse:collapse;font-size:14px}table.t th,table.t td
 
 /* 19/12/69 ธีมโลโก้ U well care: แถบหัวไล่สีเดียวกับหน้าแรก (สีปุ่มของแต่ละระบบคงเดิม) */
 header{background:linear-gradient(120deg,#8a6296,#6575b0 55%,#7fb6e3) !important}
+.ptr{display:flex;gap:8px;margin:2px 0 10px}
+.ptr button{flex:1;min-height:42px;border:0;border-radius:12px;background:#dfe9f5;color:#245f98;font:inherit;font-size:15px;font-weight:600;cursor:pointer}
+.ptr button.on{background:#2f74b5;color:#fff}
 </style>
 <style id="uwcprem">
 /* ธีมพรีเมียมหน้าข้างใน (Note อนุมัติ mockup v4 19/12/2569): พื้นไล่สีโลโก้จาง หัวโปร่ง การ์ดกระจก ปุ่มสีทึบไล่สีประจำระบบ แถบล่างลอย
@@ -308,6 +311,11 @@ async function api(action, data){
 const isCenter = n => /center|ส่วนกลาง/i.test(String(n || ''));
 const noCenter = o => { if (o && Array.isArray(o.patients)) o.patients = o.patients.filter(p => !isCenter(p && (p.name || p.key))); return o; };
 /* สำเนาล่าสุดของบัญชีนี้ที่เก็บไว้บน Cloudflare (ขึ้นทันที) แล้วหน้าเว็บขอข้อมูลสดต่อเบื้องหลังเสมอ · ถ้าไม่มีที่เก็บ ใช้ข้อมูลสดตามเดิม */
+/* 22/12/69 บางครั้ง Google ส่งคำตอบช้าเกิน 8 วิทั้งที่ทำเสร็จแล้ว: เกิน ms ยังไม่มา ขอซ้ำอีก 1 ครั้ง ใช้คำตอบที่มาก่อน (แบบเดียวกับหน้ายา/ตารางเวร)
+   ใช้กับการอ่านเท่านั้น ห้ามใช้กับการบันทึก */
+function apiRace(action, data, ms){ return new Promise((ok, bad) => { let done = false, fails = 0, n = 1, t = 0;
+  const run = () => api(action, data).then(r => { if (!done){ done = true; clearTimeout(t); ok(r); } }, e => { if (++fails >= n && !done){ done = true; clearTimeout(t); bad(e); } });
+  run(); t = setTimeout(() => { if (!done){ n = 2; run(); } }, ms); }); }
 async function apiC(action, data){ return api(action, C.PROXY ? Object.assign({}, data||{}, {cached:1}) : data); }
 /* เตรียมหน้าคนไข้ของสาขานี้ไว้ล่วงหน้า (ทีละ 2 คน, ไม่เกินทุก 20 นาทีต่อสาขา) เพื่อให้กดชื่อแล้วขึ้นทันที */
 let WARMING = '';
@@ -318,7 +326,7 @@ async function warmPatients(){
   WARMING = br; lsSet(k, String(Date.now()));
   let have = {}; try{ have = JSON.parse(lsGet(PT_LS)||'{}'); }catch(e){}
   const keys = DATA.patients.filter(p=>!p.future).map(p=>p.key).filter(x=>!PCACHE[x] && !have[x]);
-  const one = async () => { while (keys.length && BRANCH === br){ const key = keys.shift(); try{ await api('patient', {key, warm:1}); }catch(e){ if (/LINE/.test(e.message||'')) { keys.length = 0; } } } };
+  const one = async () => { while (keys.length && BRANCH === br){ const key = keys.shift(); try{ await api('patient', {key, warm:1, days:PT_DEF}); }catch(e){ if (/LINE/.test(e.message||'')) { keys.length = 0; } } } };
   try{ await Promise.all([one(), one()]); } finally { WARMING = ''; }
 }
 /* LINE token มีอายุราว 1 ชั่วโมง: ใกล้หมดให้เข้าใหม่ (ฟอร์มที่กรอกค้างถูกเก็บไว้ในเครื่อง) */
@@ -349,7 +357,7 @@ function nav(){
   if (isCS()){ $('nav').innerHTML = `<nav class="bottom"><div class="in">${b('bill','💰','บิลกายภาพ')}${b('price','🏷️','ราคา')}</div></nav>`; return; }
   $('nav').innerHTML = `<nav class="bottom"><div class="in">${b('home','🏠','วันนี้')}${b('check','🔍','ตรวจสอบ')}${b('group','👥','กิจกรรมกลุ่ม')}${b('more','☰','เพิ่มเติม')}</div></nav>`;
 }
-function go(t){ if (isCS() && t !== 'price') t = 'bill'; TAB = t; ({home:renderHome, check:renderCheck, group:openGroups, more:renderMore, bill:openBilling, price:openPrices})[t](); nav(); window.scrollTo(0,0); }
+function go(t){ PT_DAYS = PT_DEF; if (isCS() && t !== 'price') t = 'bill'; TAB = t; ({home:renderHome, check:renderCheck, group:openGroups, more:renderMore, bill:openBilling, price:openPrices})[t](); nav(); window.scrollTo(0,0); }
 /* CS (ฝ่ายบริการลูกค้า) เห็นเฉพาะบิลและราคา · แอดมินเห็นในเมนูเพิ่มเติม · นักกายภาพและหัวหน้าไม่เห็น */
 const isCS = () => !!ME && ME.role === 'CS';
 const canPrice = () => !!ME && (ME.role === 'แอดมิน' || ME.role === 'CS');
@@ -563,18 +571,31 @@ function ptLocal(key){ try{ const m = JSON.parse(lsGet(PT_LS)||'{}'); return m[k
 function ptSave(key, p){ try{ const m = JSON.parse(lsGet(PT_LS)||'{}'); m[key] = Object.assign({}, p, {saved: Date.now()}); const ks = Object.keys(m).sort((a,b)=>m[b].saved-m[a].saved); ks.slice(30).forEach(k=>delete m[k]); lsSet(PT_LS, JSON.stringify(m)); }catch(e){} }
 function ptDrop(key){ try{ const m = JSON.parse(lsGet(PT_LS)||'{}'); delete m[key]; lsSet(PT_LS, JSON.stringify(m)); }catch(e){} }
 let PT_SHOWN = '';
+/* 22/12/2569: เปิดมาโหลดแค่ 7 วัน (เร็ว) เลือก 30/60 วันได้ ระบบอ่านเฉพาะช่วงที่เลือก · กลับหน้าแรกหรือเปลี่ยนคน = กลับเป็น 7 วัน
+   ชุดเก่าที่ไม่มี days = 90 วัน · ถ้าชุดที่มีอยู่ยาวกว่าที่เลือก ตัดให้เหลือช่วงที่เลือกในเครื่อง ไม่ต้องโหลดใหม่ */
+const PT_DEF = 7, PT_RANGES = [7, 30, 60];
+let PT_DAYS = PT_DEF, PT_REQ = 0;
+const ptSpan = p => (p && p.days) || 90;
+function ptCut(p, days){ if (!p || ptSpan(p) <= days) return p;
+  const from = addDays(new Date(Date.now() + 7*3600e3).toISOString().slice(0,10), -days);
+  return Object.assign({}, p, {logs: p.logs.filter(l => l.date >= from), groups: p.groups.filter(g => g.date >= from)}); }
+function ptRange(n){ if (n === PT_DAYS) return; PT_DAYS = n; const y = window.scrollY; openPatient(PT_SHOWN); window.scrollTo(0, y); }
 async function openPatient(key, force){
   TAB = 'home'; nav();
+  if (PT_SHOWN !== key) PT_DAYS = PT_DEF;
+  const days = PT_DAYS, my = ++PT_REQ, here = () => my === PT_REQ && PT_SHOWN === key && $('ptv');
   let c = PCACHE[key];
   if (!c && !force){ c = ptLocal(key); if (c) PCACHE[key] = c; }   // at:0, so it is refreshed below
-  const fresh = c && !force && Date.now()-c.at < 60000;
+  const fresh = c && !force && ptSpan(c) >= days && Date.now()-c.at < 60000;
   paintPatient(key, c || null, '', !fresh);
   window.scrollTo(0,0);
   if (fresh) return;
-  if (!c && !force && C.PROXY){ try{ const k = await apiC('patient', {key}); if (k.cached && PT_SHOWN === key && $('ptv') && !PCACHE[key]){ k.at = 0; c = k; paintPatient(key, k, '', true); } }catch(e){} }
-  let p = null, err = '';
-  try{ p = await api('patient', {key}); p.at = Date.now(); PCACHE[key] = p; ptSave(key, p); }catch(e){ err = errHtml(e); }
-  if (PT_SHOWN !== key || !$('ptv')) return;   // they moved on
+  /* ขอข้อมูลสดทันที พร้อมกับสำเนาที่เก็บไว้ (เดิมรอสำเนาก่อนค่อยขอ) อันไหนมาก่อนขึ้นก่อน */
+  let p = null, err = '', done = false;
+  if (!c && !force && C.PROXY) apiC('patient', {key}).then(k => { if (k.cached && !done && here() && !PCACHE[key]){ k.at = 0; c = k; paintPatient(key, k, '', true); } }).catch(()=>{});
+  try{ p = await apiRace('patient', {key, days}, 4000); p.at = Date.now(); if (my === PT_REQ || !(PCACHE[key] && PCACHE[key].at)){ PCACHE[key] = p; ptSave(key, p); } }catch(e){ err = errHtml(e); }
+  done = true;
+  if (!here()) return;   // they moved on
   paintPatient(key, p || c || null, err, false);
 }
 function paintPatient(key, p, err, loadingMore){
@@ -585,17 +606,19 @@ function paintPatient(key, p, err, loadingMore){
     ${s?`<div><span class="chip ${s.c}">${s.t}</span> <span class="meta">${esc(s.sub)}</span></div>`:''}
     <button class="btn" onclick="openRecord('${esc(key)}')">＋ บันทึกกายภาพคนนี้</button>`;
   if (!p){ $('app').innerHTML = top + (err ? '' : `<div class="center"><div class="spin"></div>กำลังโหลดแผนและบันทึก…</div>`) + `</main>`; return; }
-  const plan = p.plan;
+  const plan = p.plan, short = ptSpan(p) < PT_DAYS;   // short = ชุดที่มียังไม่ครบช่วงที่เลือก
+  const last = pt.lastLog && !p.logs.length ? ` · ครั้งล่าสุด ${thDate(pt.lastLog)}` : '';
   $('app').innerHTML = top + `
     ${loadingMore ? `<p class="meta" style="text-align:center;margin:0">⏳ กำลังอัปเดตข้อมูลล่าสุด…</p>` : ''}
     <div class="card"><h2>📋 แผนกายภาพ <span style="margin-left:auto"><button class="chip pri" style="border:0;cursor:pointer" onclick="editPlan('${esc(key)}')">${plan?'แก้ไข':'เพิ่มแผน'}</button></span></h2>
       ${plan ? `<dl class="kv">${PLAN_FIELDS.filter(k=>plan[k]).map(k=>`<dt>${k}</dt><dd>${esc(plan[k])}</dd>`).join('')}</dl><div class="meta" style="margin-top:8px">อัปเดตล่าสุด ${esc(plan.updated)}</div>` : '<div class="meta">ยังไม่มีแผนกายภาพ</div>'}</div>
     ${p.courses.length ? `<div class="card"><h2>🎫 คอร์ส</h2>${p.courses.map(cs=>`<div class="row" style="padding:8px 0"><div><div class="nm">เหลือ ${esc(cs.left)} ครั้ง</div><div class="mt">แจ้ง ${thDate(cs.date)}${cs.end?' · คาดว่าหมด '+thDate(cs.end):''}${cs.note?' · '+esc(cs.note):''}</div></div><span class="chip ${cs.renewed?'ok':'warn'}">${cs.renewed?'ต่อแล้ว':'ยังไม่ต่อ'}</span></div>`).join('')}</div>` : ''}
-    <div class="card"><h2>🗓 บันทึก 90 วัน <span class="meta" style="margin-left:auto;font-weight:400">${p.logs.length} ครั้ง</span></h2>${p.logs.length ? `<div id="lgs">${p.logs.slice(0, LOG_STEP).map(l=>logHtml(l, key)).join('')}</div>${p.logs.length > LOG_STEP ? `<button class="btn ghost" id="lgm" onclick="logMore()">ดูบันทึกก่อนหน้า</button>` : ''}` : '<div class="meta">ยังไม่มีบันทึกใน 90 วัน</div>'}</div>
-    ${p.groups.length ? `<div class="card"><h2>👥 กิจกรรมกลุ่ม 90 วัน</h2>${p.groups.map(g=>`<div class="meta" style="padding:3px 0">${thDate(g.date)} · ${esc(g.title)}</div>`).join('')}</div>` : ''}
+    <div class="card"><h2>🗓 บันทึก ${PT_DAYS} วัน <span class="meta" style="margin-left:auto;font-weight:400">${short ? '…' : p.logs.length + ' ครั้ง'}</span></h2>
+      <div class="ptr">${PT_RANGES.map(n=>`<button class="${n===PT_DAYS?'on':''}" onclick="ptRange(${n})">${n} วัน</button>`).join('')}</div>${short ? `<div class="meta" style="padding:4px 0 8px">${loadingMore ? `⏳ กำลังโหลดย้อนหลัง ${PT_DAYS} วัน…` : `แสดงได้แค่ ${ptSpan(p)} วัน ยังโหลด ${PT_DAYS} วันไม่สำเร็จ`}</div>` : ''}${p.logs.length ? `<div id="lgs">${p.logs.slice(0, LOG_STEP).map(l=>logHtml(l, key)).join('')}</div>${p.logs.length > LOG_STEP ? `<button class="btn ghost" id="lgm" onclick="logMore()">ดูบันทึกก่อนหน้า</button>` : ''}` : short ? '' : `<div class="meta">ไม่มีบันทึกใน ${PT_DAYS} วันนี้${last}</div>`}</div>
+    ${p.groups.length ? `<div class="card"><h2>👥 กิจกรรมกลุ่ม ${PT_DAYS} วัน</h2>${p.groups.map(g=>`<div class="meta" style="padding:3px 0">${thDate(g.date)} · ${esc(g.title)}</div>`).join('')}</div>` : ''}
   </main>`;
 }
-/* 15/12/2569: บันทึก 90 วันวาดทีละ 10 ครั้ง เลื่อนถึงท้ายแล้วค่อยเพิ่ม (หัตถการ: หน้าประวัติยาว ๆ ทำ iPhone ค้าง) */
+/* 15/12/2569: บันทึกวาดทีละ 10 ครั้ง เลื่อนถึงท้ายแล้วค่อยเพิ่ม (หัตถการ: หน้าประวัติยาว ๆ ทำ iPhone ค้าง) */
 const LOG_STEP = 10; let LOG_IO = null, LOG_P = null;
 function logMore(){
   const key = PT_SHOWN, p = LOG_P, box = $('lgs'), b = $('lgm'); if (!p || !box || !b) return;
@@ -646,7 +669,7 @@ async function viewImg(p){
   try{ const r = await api('img', {path:p, big:1}); v.innerHTML = r.missing ? '<div style="color:#fff">ไม่พบรูปนี้</div>' : `<img src="data:${r.mime};base64,${r.b64}" alt="">`; }catch(e){ v.innerHTML = `<div style="color:#fff">${esc(e.message)}</div>`; }
 }
 const _op = openPatient; openPatient = async (...a) => { await _op(...a); loadThumbs(); };
-const _pp = paintPatient; paintPatient = (...a) => { LOG_P = a[1]; _pp(...a); logWatch(); if (thOn()) thUpgrade(); };
+const _pp = paintPatient; paintPatient = (...a) => { a[1] = ptCut(a[1], PT_DAYS); LOG_P = a[1]; _pp(...a); logWatch(); if (thOn()) thUpgrade(); };
 
 function editPlan(key){
   const p = PCACHE[key] || {}, plan = p.plan || {};

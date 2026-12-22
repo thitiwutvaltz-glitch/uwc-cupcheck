@@ -222,6 +222,33 @@ function withIx_(fn) {
   catch (e) { if (String(e && e.message) !== 'IXSTALE') throw e; cDrop_('ix'); return fn(logIndex_()); }
 }
 function ixBranch_(r) { return String(r[3]).trim() || branchOfKey_(r[2]); }
+/* 22/12/2569 (Note: เกิน 8 วิ = ไม่ผ่าน): อ่านเฉพาะท้ายแท็บ (แถวใหม่ต่อท้ายเสมอ) แทนทั้งแท็บ คืนแถวตั้งแต่ r0 หรือ null = ไม่แน่ใจว่าครบ
+   ถือว่าครบเมื่อ guard แถวแรกของช่วงที่อ่านเก่ากว่า from ทั้งหมด (คนลงย้อนหลัง/แก้วันที่ ก็ยังไม่หลุด) */
+function tailRows_(sh, n, cols, dateCol, from, size, guard) {
+  var r0 = n - size + 1; if (r0 <= 2) return null;
+  var v = sh.getRange(r0, 1, size, cols).getValues();
+  return v.slice(0, guard).every(function (r) { return dayOf_(r[dateCol]) < from; }) ? { r0: r0, v: v } : null;
+}
+/* บันทึกของคนไข้คนเดียวตั้งแต่ from: 7 วัน = อ่านครั้งเดียวได้ข้อความมาด้วย · นานกว่านั้น = หาแถวก่อน แล้วอ่านเฉพาะช่วงของคนนี้ */
+function patLogs_(key, days, from) {
+  var sh = ss_().getSheetByName(LOGS), n = sh.getLastRow(), w = sh.getLastColumn();
+  var h = sh.getRange(1, 1, 1, w).getValues()[0].map(function (x) { return String(x).trim(); }), c2 = 4;
+  if (h[0] !== 'ID' || h[1] !== 'วันที่' || h[2] !== 'ผู้ป่วย' || h[3] !== 'สาขา') return null;
+  LOG_OUT_COLS_.forEach(function (k) { c2 = Math.max(c2, h.indexOf(k) + 1); });
+  var one = days <= 7, t = tailRows_(sh, n, one ? c2 : 4, 1, from, days * 85 + 400, 300); if (!t) return null;
+  var hit = []; t.v.forEach(function (r, i) { if (String(r[2]) === key && dayOf_(r[1]) >= from) hit.push(i); });
+  if (!hit.length) return [];
+  var lo = one ? 0 : hit[0], b = one ? t.v : sh.getRange(t.r0 + lo, 1, hit[hit.length - 1] - lo + 1, c2).getValues();
+  return hit.map(function (i) { var o = {}; for (var j = 0; j < c2; j++) if (h[j]) o[h[j]] = b[i - lo][j]; return o; });
+}
+/* กิจกรรมกลุ่มตั้งแต่ from: ใช้สำเนา 60 วินาทีถ้ามี ไม่มีก็อ่านเฉพาะท้ายแท็บ */
+function groupsSince_(from) {
+  var G = 'กิจกรรมกลุ่ม', c = cGet_('tbl:' + G); if (c && c.rows) return c.rows;
+  var sh = ss_().getSheetByName(G), n = sh.getLastRow(), w = sh.getLastColumn();
+  var h = sh.getRange(1, 1, 1, w).getValues()[0].map(function (x) { return String(x).trim(); }), d = h.indexOf('วันที่');
+  var t = d < 0 ? null : tailRows_(sh, n, w, d, from, 200, 40);
+  return t ? t.v.map(function (r) { var o = {}; h.forEach(function (k, j) { if (k) o[k] = r[j]; }); return o; }) : ctable_(G).rows;
+}
 // objects for the given sheet rows, reading columns c1..c2 (1-based) in one block from the first to the last wanted row
 function ixRows_(ix, rowNums, c1, c2) {
   if (!rowNums.length) return [];
@@ -333,22 +360,26 @@ function boot_(b, u) {
   return out;
 }
 
+/* 22/12/2569: days = จำนวนวันย้อนหลังที่หน้าเว็บขอ (7/30/60) อ่านเฉพาะช่วงนั้น · ไม่ส่งมา = 90 วันแบบเดิม */
 function patient_(b, u) {
   var key = str_(b.key, 300), br = branchOfKey_(key); needBranch_(u, br);
-  var from = addDays_(today_(), -90);
-  var logs = withIx_(function (ix) {
-    var rows = [];
+  var days = Math.max(1, Math.min(90, Math.floor(+b.days) || 90));
+  var from = addDays_(today_(), -days);
+  var pick = function (ix) {
+    var rows = [], c2 = 4;
     ix.v.forEach(function (r, i) { if (String(r[2]) === key && dayOf_(r[1]) >= from) rows.push(i + 2); });
-    return ixRows_(ix, rows, 1, ix.w);
-  }).map(logOut_).sort(function (a, c) { return a.date < c.date ? 1 : a.date > c.date ? -1 : (a.savedAt < c.savedAt ? 1 : -1); });
+    LOG_OUT_COLS_.forEach(function (k) { c2 = Math.max(c2, ix.h.indexOf(k) + 1); });
+    return ixRows_(ix, rows, 1, Math.min(c2, ix.w));
+  };
+  var logs = ((b.days && patLogs_(key, days, from)) || withIx_(pick)).map(logOut_).sort(function (a, c) { return a.date < c.date ? 1 : a.date > c.date ? -1 : (a.savedAt < c.savedAt ? 1 : -1); });
   var plan = null;
   ctable_('แผนกายภาพ').rows.forEach(function (r) {
     if (String(r['ผู้ป่วย']) === key) { plan = {}; PLAN_FIELDS.forEach(function (k) { plan[k] = String(r[k] == null ? '' : r[k]); }); plan.updated = stamp_(r['อัปเดตล่าสุด']); }
   });
   var courses = ctable_('คอร์สใกล้หมด').rows.filter(function (r) { return String(r['ผู้ป่วย']) === key; }).map(courseOut_);
-  var groups = ctable_('กิจกรรมกลุ่ม').rows.filter(function (r) { return String(r['ผู้เข้าร่วม']).indexOf(key) >= 0 && dayOf_(r['วันที่']) >= from; })
+  var groups = (b.days ? groupsSince_(from) : ctable_('กิจกรรมกลุ่ม').rows).filter(function (r) { return String(r['ผู้เข้าร่วม']).indexOf(key) >= 0 && dayOf_(r['วันที่']) >= from; })
     .map(function (r) { return { id: String(r.ID), date: dayOf_(r['วันที่']), title: String(r['ชื่อกิจกรรม'] || '') }; });
-  return { key: key, plan: plan, logs: logs, courses: courses, groups: groups };
+  return { key: key, days: days, plan: plan, logs: logs, courses: courses, groups: groups };
 }
 
 function savePlan_(b, u) {
