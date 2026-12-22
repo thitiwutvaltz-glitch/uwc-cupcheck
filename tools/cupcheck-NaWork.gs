@@ -170,7 +170,7 @@ function naZone_(req){
       var n = String(pv[i][iN] || '').trim(); if (!n || String(pv[i][iA]) !== 'Active') continue;
       if (/^(center|ส่วนกลาง)/i.test(n) || (iZ >= 0 && n === String(pv[i][iZ] || '').trim())) continue;
       people.push({n:n, z: iZ >= 0 ? String(pv[i][iZ] || '').trim() : '', r: iR >= 0 ? String(pv[i][iR] || '').trim() : '', g: iG >= 0 ? String(pv[i][iG] || '').trim() : '',
-        away: iO >= 0 && /true/i.test(String(pv[i][iO])) ? 1 : 0, tf: iC >= 0 && String(pv[i][iC] || '').indexOf('พลิกตัวทุก') >= 0 ? 1 : 0,
+        away: iO >= 0 && /true/i.test(String(pv[i][iO])) ? 1 : 0, tf: iC >= 0 && String(pv[i][iC] || '').indexOf('พลิกตัวทุก') >= 0 ? 1 : 0, nt: iC >= 0 && String(pv[i][iC] || '').indexOf('ไม่ต้องพลิกตัว') >= 0 ? 1 : 0,
         tube: iF >= 0 && String(pv[i][iF] || '').trim() === 'อาหารทางสายยาง' ? 1 : 0, ba: iB >= 0 && /true/i.test(String(pv[i][iB])) ? 1 : 0, mp: iM >= 0 && /true/i.test(String(pv[i][iM])) ? 1 : 0, skip: iC >= 0 && String(pv[i][iC] || '').indexOf('⛔ ไม่ต้องลงระบบ') >= 0 ? 1 : 0});
     }
     people.sort(function(a, b){ return a.z.localeCompare(b.z) || a.r.localeCompare(b.r, 'th', {numeric:true}); });
@@ -185,8 +185,17 @@ function naZone_(req){
     if (tl && tl.getLastRow() > 1){ var th = dvHead_(tl), tN = dvIdx_(th, ['ชื่อคนไข้']), tT = dvIdx_(th, ['เวลาบันทึก']), tP = dvIdx_(th, ['ท่า']), cnt = {};
       naTail_(tl, [tN, tT, tP], tT, cut7, 6000).forEach(function(r){ var d = dvDate_(r[tT]); if (!d || d.getTime() < cut7) return; var p = find(String(r[tN] || '').trim()); if (!p) return; var at = Utilities.formatDate(d, DVTZ, 'yyyy-MM-dd HH:mm');
         cnt[p.n] = (cnt[p.n] || 0) + 1; if (!p.tl || at > p.tl[0]) p.tl = [at, String(r[tP] || '').split(' (')[0]]; });
-      // 22/12/69 Note: รายชื่อพลิกตัว = เฉพาะคนที่ติ๊ก "🔄 พลิกตัวทุก 2 ชม." ในข้อควรระวังของแฟ้ม (ไม่นับจากที่เคยบันทึกพลิก ไม่งั้นคนเดินได้ค้างในรายชื่อ)
       people.forEach(function(p){ p.t7 = cnt[p.n] || 0; }); }
+    // 22/12/69 ใครต้องพลิกตัว = สูตรเดียวกับแอป: ติ๊ก "🔄 พลิกตัวทุก 2 ชม." หรือ [พลิกตัวในรายงาน 7 วัน] > 3
+    // (นับรายงานประจำวัน 7 วันที่ช่องเวลามีคำว่า พลิก/ตะแคง) · ติ๊ก "🚫 ไม่ต้องพลิกตัว" = ไม่นับจากรายงาน
+    var ldr = ss.getSheetByName('Log_Daily_Report'), lc = {}, d7 = dvAddDay_(today, -7);
+    if (ldr && ldr.getLastRow() > 1){ var lh2 = dvHead_(ldr), lN2 = lh2.indexOf('ชื่อคนไข้'), lD2 = lh2.indexOf('Date'),
+        sl = ['07:00-10:00 น.', '10:00-13:00 น.', '13:00-16:00 น.', '16:00-19:00 น.', '19:00-22:00 น.', '22:00-01:00 น.', '01:00-04:00 น.', '04:00-07:00 น.'].map(function(k){ return lh2.indexOf(k); }).filter(function(x){ return x >= 0; });
+      if (lN2 >= 0 && lD2 >= 0 && sl.length){ var lL2 = ldr.getLastRow(), lS2 = Math.max(2, lL2 - 1200), lK2 = lL2 - lS2 + 1, col = function(ci){ return ldr.getRange(lS2, ci + 1, lK2, 1).getValues(); },
+          cN = col(lN2), cD = col(lD2), cS = sl.map(col);
+        for (var q2 = 0; q2 < lK2; q2++){ var dd = naDay_(cD[q2][0]); if (!dd || dd <= d7 || dd > today) continue; var nm2 = String(cN[q2][0] || '').trim(); if (!nm2) continue;
+          var tx = cS.map(function(c){ return String(c[q2][0] || ''); }).join(' '); if (/พลิก|ตะแคง/.test(tx)) lc[nm2] = (lc[nm2] || 0) + 1; } } }
+    people.forEach(function(p){ var c = lc[p.n]; if (c == null) for (var k2 in lc) if (dvSame_(k2, p.n)) { c = lc[k2]; break; } p.r7 = c || 0; if (!p.tf && !p.nt && p.r7 > 3) p.tf = 1; });
     var tr = ss.getSheetByName('Turning_Round');
     if (tr && tr.getLastRow() > 1){ var rh = dvHead_(tr), rT = dvIdx_(rh, ['เวลาบันทึก']), rZ = rh.indexOf('Zone'), rB = dvIdx_(rh, ['ผู้ทำ']), cut1 = now.getTime() - 86400e3;
       naTail_(tr, [rT, rZ, rB], rT, cut1, 400).forEach(function(r){ var d = dvDate_(r[rT]); if (!d || d.getTime() < cut1) return; var z = String(r[rZ] || '').trim(), at = Utilities.formatDate(d, DVTZ, 'yyyy-MM-dd HH:mm');
