@@ -225,9 +225,9 @@ function withIx_(fn) {
 function ixBranch_(r) { return String(r[3]).trim() || branchOfKey_(r[2]); }
 /* 22/12/2569 (Note: เกิน 8 วิ = ไม่ผ่าน): อ่านเฉพาะท้ายแท็บ (แถวใหม่ต่อท้ายเสมอ) แทนทั้งแท็บ คืนแถวตั้งแต่ r0 หรือ null = ไม่แน่ใจว่าครบ
    ถือว่าครบเมื่อ guard แถวแรกของช่วงที่อ่านเก่ากว่า from ทั้งหมด (คนลงย้อนหลัง/แก้วันที่ ก็ยังไม่หลุด) */
-function tailRows_(sh, n, cols, dateCol, from, size, guard) {
+function tailRows_(sh, n, c1, cols, dateCol, from, size, guard) {
   var r0 = n - size + 1; if (r0 <= 2) return null;
-  var v = sh.getRange(r0, 1, size, cols).getValues();
+  var v = sh.getRange(r0, c1, size, cols).getValues();
   return v.slice(0, guard).every(function (r) { return dayOf_(r[dateCol]) < from; }) ? { r0: r0, v: v } : null;
 }
 /* บันทึกตั้งแต่ from ของแถวที่ want(ผู้ป่วย) เป็นจริง: 7 วัน = อ่านครั้งเดียวได้ข้อความมาด้วย · นานกว่านั้น = หาแถวก่อน แล้วอ่านเฉพาะช่วงที่ต้องใช้ */
@@ -236,8 +236,9 @@ function logsSince_(want, days, from) {
   var h = sh.getRange('1:1').getValues()[0].map(function (x) { return String(x).trim(); });
   if (h[0] !== 'ID' || h[1] !== 'วันที่' || h[2] !== 'ผู้ป่วย' || h[3] !== 'สาขา') return null;
   LOG_OUT_COLS_.forEach(function (k) { c2 = Math.max(c2, h.indexOf(k) + 1); });
-  var one = days <= 7, t = tailRows_(sh, n, one ? c2 : 4, 1, from, days * 85 + 400, 300); if (!t) return null;
-  var hit = []; t.v.forEach(function (r, i) { if (want(String(r[2])) && dayOf_(r[1]) >= from) hit.push(i); });
+  var one = days <= 7, c1 = one ? 1 : 2;   // นานกว่า 7 วัน: หาแถวจากแค่ 2 คอลัมน์ (วันที่, ผู้ป่วย)
+  var t = tailRows_(sh, n, c1, one ? c2 : 2, 2 - c1, from, days * 85 + 400, 300); if (!t) return null;
+  var hit = []; t.v.forEach(function (r, i) { if (want(String(r[3 - c1])) && dayOf_(r[2 - c1]) >= from) hit.push(i); });
   if (!hit.length) return [];
   var lo = one ? 0 : hit[0], b = one ? t.v : sh.getRange(t.r0 + lo, 1, hit[hit.length - 1] - lo + 1, c2).getValues();
   return hit.map(function (i) { var o = {}; for (var j = 0; j < c2; j++) if (h[j]) o[h[j]] = b[i - lo][j]; return o; });
@@ -247,7 +248,7 @@ function groupsSince_(from) {
   var G = 'กิจกรรมกลุ่ม', c = cGet_('tbl:' + G); if (c && c.rows) return c.rows;
   var sh = ss_().getSheetByName(G), n = sh.getLastRow(), w = sh.getLastColumn();
   var h = sh.getRange(1, 1, 1, w).getValues()[0].map(function (x) { return String(x).trim(); }), d = h.indexOf('วันที่');
-  var t = d < 0 ? null : tailRows_(sh, n, w, d, from, 200, 40);
+  var t = d < 0 ? null : tailRows_(sh, n, 1, w, d, from, 200, 40);
   return t ? t.v.map(function (r) { var o = {}; h.forEach(function (k, j) { if (k) o[k] = r[j]; }); return o; }) : ctable_(G).rows;
 }
 // objects for the given sheet rows, reading columns c1..c2 (1-based) in one block from the first to the last wanted row

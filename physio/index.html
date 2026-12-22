@@ -593,7 +593,7 @@ async function openPatient(key, force){
   let p = null, err = '', done = false;
   if (!c && !force && WARM_P && WARM_BR === BRANCH) WARM_P.then(() => { if (!done && !c && here() && PCACHE[key]){ c = PCACHE[key]; paintPatient(key, c, '', true); } });
   if (!c && !force && C.PROXY) apiC('patient', {key}).then(k => { if (k.cached && !done && here() && !PCACHE[key]){ k.at = 0; c = k; paintPatient(key, k, '', true); } }).catch(()=>{});
-  try{ p = await apiRace('patient', {key, days}, 4000); p.at = Date.now(); if (my === PT_REQ || !(PCACHE[key] && PCACHE[key].at)){ PCACHE[key] = p; ptSave(key, p); } }catch(e){ err = errHtml(e); }
+  try{ p = await apiRace('patient', {key, days}, days > PT_DEF ? 5000 : 4000); p.at = Date.now(); if (my === PT_REQ || !(PCACHE[key] && PCACHE[key].at)){ PCACHE[key] = p; ptSave(key, p); } }catch(e){ err = errHtml(e); }
   done = true;
   if (!here()) return;   // they moved on
   paintPatient(key, p || c || null, err, false);
