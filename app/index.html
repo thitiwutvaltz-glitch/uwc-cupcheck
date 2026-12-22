@@ -193,7 +193,7 @@ body{background:radial-gradient(120% 50% at 0% 0%,rgba(138,98,150,.16),transpare
 .naf{padding:10px 2px 12px;border-top:1px dashed #e2e6f0}.naf .g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px}.naf label{display:block;font-size:11.5px;color:var(--mut)}.naf label.full{margin-top:8px}
 .naf input,.nasel{display:block;width:100%;box-sizing:border-box;margin-top:3px;padding:9px 8px;border:1.5px solid #cdd4e6;border-radius:10px;font:inherit;font-size:16px;background:#fff;color:var(--ink)}.naf input.bad{border-color:#c8344a}
 .nabw{background:#fde8ea;color:#c8344a;border-radius:10px;padding:7px 9px;font-size:12.5px;margin-top:6px;font-weight:600}
-.nacam{display:inline-flex;align-items:center;gap:6px;margin-top:8px;padding:8px 14px;border-radius:12px;background:linear-gradient(120deg,#4f5fa3,#2f5480);color:#fff;font-size:14px;font-weight:600;position:relative;overflow:hidden}.nacam.ok{background:#1f8a5b}.nacam input{position:absolute;inset:0;opacity:0}
+.nacam{display:inline-flex;align-items:center;gap:6px;margin-top:8px;padding:8px 14px;border-radius:12px;background:linear-gradient(120deg,#4f5fa3,#2f5480);color:#fff;font-size:14px;font-weight:600;position:relative;overflow:hidden}.nacam.ok{background:#1f8a5b}.naf label.nacam{display:inline-flex;color:#fff;font-size:14px;margin-top:8px}.nacam input{position:absolute;inset:0;opacity:0}
 .nat{padding:9px 0;border-top:1px solid #eef0f6}.nat .tx{font-size:14.5px}.nat .tx small{display:block;color:var(--mut);font-size:12px}.nat.off{opacity:.6}
 .nachk{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mut);margin:10px 0 0}
 .namsg{margin:10px 16px;padding:9px 12px;border-radius:12px;background:#e3f5ec;color:#1f8a5b;font-size:14px;font-weight:600}.namsg.bad{background:#fde8ea;color:#c8344a}.card .namsg{margin:10px 0 0}
@@ -1560,6 +1560,7 @@ function naHead(title, subt){
 }
 function naZoneBar(){ var z = NA.z; if (!z || !z.zones.length) return '';
   return '<div class="chips">' + z.zones.map(function(x){ var n = z.people.filter(function(p){ return p.z === x && !p.away; }).length; return '<button class="' + (x === NA.zone ? 'on' : '') + '" onclick="naPick(\'' + esc(x) + '\')">' + esc(x) + '<b>' + n + '</b></button>'; }).join('') + '</div>'; }
+function naDm(at){ var m = String(at || '').match(/^\d{4}-(\d\d)-(\d\d)(.*)$/); return m ? (+m[2]) + '/' + (+m[1]) + m[3] : at; }
 function naAgo(at){ if (!at) return ''; var d = new Date(at.replace(' ', 'T') + ':00+07:00'), m = Math.round((Date.now() - d) / 60000); return m < 60 ? m + ' นาที' : Math.floor(m / 60) + ' ชม. ' + (m % 60) + ' นาที'; }
 function naDraw(){
   if (!NA.v) return;
@@ -1577,7 +1578,7 @@ function naDraw(){
       ['dtx', '4', L('dtx'), dtxN ? dtxN + ' ' + L('people') : '–', 'in', 'c2'], ['io', '7', L('io'), ioN + '/' + ps.length, ioN ? 'in' : 'wa', 'c3']];
     h += '<div class="natl">' + tl.map(function(x){ return '<a href="#" class="' + x[5] + '" onclick="' + (x[0] === 'turn' ? 'openNa(\'turn\')' : 'NA.tab=\'' + x[0] + '\';openNa(\'vs\')') + ';return false"><span class="nn">' + x[1] + '</span>' + esc(x[2]) + '<small>' + esc(x[6] || sh) + '</small><i class="' + x[4] + '">' + esc(x[3]) + '</i></a>'; }).join('') + '</div>';
     var miss = ps.filter(function(p){ return !(p.vs && p.vs[0] >= sS); });
-    if (miss.length) h += '<div class="card"><div class="ct">⚠️ ' + esc(L('vs')) + ' · ' + esc(L('need')) + ' <small>' + miss.length + '</small></div>' + miss.slice(0, 30).map(function(p){ return '<div class="it" onclick="NA.tab=\'vs\';NA.open=\'' + esc(p.n) + '\';openNa(\'vs\')"><div class="tx">' + esc(p.n) + '<small>' + esc(p.r || '') + (p.vs ? ' · ' + L('last') + ' ' + esc(p.vs[0].slice(5).replace('-', '/')) : '') + '</small></div><span class="chev">›</span></div>'; }).join('') + '</div>';
+    if (miss.length) h += '<div class="card"><div class="ct">⚠️ ' + esc(L('vs')) + ' · ' + esc(L('need')) + ' <small>' + miss.length + '</small></div>' + miss.slice(0, 30).map(function(p){ return '<div class="it" onclick="NA.tab=\'vs\';NA.open=\'' + esc(p.n) + '\';openNa(\'vs\')"><div class="tx">' + esc(p.n) + '<small>' + esc(p.r || '') + (p.vs ? ' · ' + L('last') + ' ' + esc(naDm(p.vs[0])) : '') + '</small></div><span class="chev">›</span></div>'; }).join('') + '</div>';
     h += '<p class="foot">' + esc(L('appNote')) + '<br>' + esc(L('other')) + '<br><a href="#" onclick="naZone(1);return false" style="color:var(--pri)">↻ ' + esc(L('refresh')) + '</a></p></div>';
     $('root').innerHTML = h; return;
   }
@@ -1596,7 +1597,7 @@ function naDrawVs(){
     if (tab === 'dtx') { st = p.dtx ? p.dtx.map(function(d){ return d[0] + ' ' + d[1]; }).join(' · ') : L('none'); cls = p.dtx ? 'n-ok' : 'n-0'; }
     if (tab === 'io') { st = p.io ? 'เข้า ' + p.io[0] + ' / ออก ' + p.io[1] + ' ml' : L('none'); cls = p.io ? 'n-ok' : 'n-0'; }
     var op = NA.open === p.n;
-    return '<div class="it' + (op ? ' open' : '') + (p.away ? ' off' : '') + '" onclick="naOpen(\'' + esc(p.n) + '\')"><div class="tx">' + esc(p.n) + '<small>' + esc((p.r ? p.r + ' · ' : '') + (p.away ? L('away') : '')) + '</small></div><span class="n ' + cls + '" style="min-width:auto;padding:2px 8px;font-size:12px">' + esc(st) + '</span><span class="chev">›</span></div>' + (op ? naForm(p, tab) : '');
+    return '<div class="it' + (op ? ' open' : '') + (p.away ? ' off' : '') + '" onclick="naOpen(\'' + esc(p.n) + '\')"><div class="tx">' + esc(p.n) + '<small>' + esc([p.r, p.away ? L('away') : ''].filter(Boolean).join(' · ')) + '</small></div><span class="n ' + cls + '" style="min-width:auto;padding:2px 8px;font-size:12px">' + esc(st) + '</span><span class="chev">›</span></div>' + (op ? naForm(p, tab) : '');
   }).join('') + '</div>';
   if (NA.msg) h += '<p class="namsg' + (NA.bad ? ' bad' : '') + '">' + esc(NA.msg) + '</p>';
   $('root').innerHTML = h + '<p class="foot">' + esc(L('appNote')) + '</p></div>';
