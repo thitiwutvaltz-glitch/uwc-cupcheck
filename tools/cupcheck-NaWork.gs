@@ -530,7 +530,7 @@ function naTurnHist_(req){
   var fmt = function(d){ return Utilities.formatDate(d, DVTZ, 'yyyy-MM-dd HH:mm'); }, short = function(v){ return String(v || '').split(' (')[0].trim(); };
   var tl = ss.getSheetByName('Turning_Log');
   if (tl && tl.getLastRow() > 1){ var th = dvHead_(tl), I = th.indexOf('ID'), N = dvIdx_(th, ['ชื่อคนไข้']), T = dvIdx_(th, ['เวลาบันทึก']), P = dvIdx_(th, ['ท่า']), S = th.indexOf('ผิวหนัง'), F = th.indexOf('รูป'), B = dvIdx_(th, ['ผู้ทำ']), M = th.indexOf('หมายเหตุ');
-    naTail_(tl, [I, N, T, P, S, F, B, M], T, cut, 12000).forEach(function(r){ var d = dvDate_(r[T]); if (!d || d.getTime() < cut || d.getTime() > now + 3600e3) return;
+    naTail_(tl, [I, N, T, P, S, F, B, M], T, cut, 12000).forEach(function(r){ var d = dvDate_(r[T]); if (!d || d.getTime() < cut || d.getTime() > now + 2 * 86400e3) return;
       var n = String(r[N] || '').trim(); if (!n) return; var at = fmt(d), id = String(I >= 0 ? r[I] || '' : ''), m = id.match(/^(.+)-\d+$/);
       var fz = m || /ทั้งโซน/.test(String(r[M] || '')) || /^Turning_Round_Images\//.test(String(F >= 0 ? r[F] || '' : ''));
       if (m) seen[m[1] + '|' + n] = 1; if (seen[n + '|' + at]) return; seen[n + '|' + at] = 1;   // แถวซ้ำ (เช่นรหัสรอบที่ชีทแปลงเป็นตัวเลข) นับครั้งเดียว
@@ -538,7 +538,7 @@ function naTurnHist_(req){
   var tr = ss.getSheetByName('Turning_Round');
   if (tr && tr.getLastRow() > 1){ var rh = dvHead_(tr), rI = rh.indexOf('ID'), rT = dvIdx_(rh, ['เวลาบันทึก']), rB = dvIdx_(rh, ['ผู้ทำ']), K = [], cols = [rI, rT, rB];
     for (var k = 1; k <= 20; k++){ var a = rh.indexOf('ผู้ป่วย' + k); if (a < 0) break; K.push([a, rh.indexOf('ท่า' + k), rh.indexOf('รูป' + k)]); cols.push(a, rh.indexOf('ท่า' + k), rh.indexOf('รูป' + k)); }
-    naTail_(tr, cols, rT, cut, 1500).forEach(function(r){ var d = dvDate_(r[rT]); if (!d || d.getTime() < cut || d.getTime() > now + 3600e3) return; var at = fmt(d), id = String(rI >= 0 ? r[rI] || '' : '');
+    naTail_(tr, cols, rT, cut, 1500).forEach(function(r){ var d = dvDate_(r[rT]); if (!d || d.getTime() < cut || d.getTime() > now + 2 * 86400e3) return; var at = fmt(d), id = String(rI >= 0 ? r[rI] || '' : '');
       K.forEach(function(x){ var n = String(r[x[0]] || '').trim(); if (!n || seen[id + '|' + n] || seen[n + '|' + at]) return;
         ev.push([at, n, short(x[1] >= 0 ? r[x[1]] : ''), '', x[2] >= 0 ? String(r[x[2]] || '') : '', String(r[rB] || ''), 'z']); }); }); }
   ev.sort(function(a, b){ return a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0; });
