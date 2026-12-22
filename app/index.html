@@ -722,7 +722,7 @@ function dietBar(o){
   if (r && r.avoid.length) h += b('r', '⛔ งด: ' + esc(r.avoid.join(', ')));
   if (r && r.al === 'no') h += b('g', '✓ ถามแล้ว ไม่แพ้อาหาร', 'บันทึกโดย ' + esc(r.by) + ' · ' + fmtD(r.at.slice(0, 10)));
   var F = S ? algOf(S).food : [];   // แพ้อาหารจากแอปสาขา/ใบแรกรับ ขึ้นแถบแดงใน algBox แล้ว
-  if (!r && dietDeny(d, F)) h += b('g', '✓ ปฏิเสธแพ้อาหาร', 'จากข้อความแรกรับ');
+  if (!r && dietDeny(d, F)) h += b('g', '✓ ปฏิเสธแพ้อาหาร', 'จากข้อความแรกรับ') + (d.app.hints.length ? b('a', 'มีข้อความเรื่องอาหารในแอปสาขา ' + d.app.hints.length + ' จุด', esc(d.app.hints.map(function(x){ return x.t; }).join(' · ').slice(0, 160))) : '');
   else if ((!r && !F.length) || (r && (r.al === 'unknown' || !r.al))) h += b('a', '❓ แพ้อาหาร: ยังไม่มีข้อมูล', d.app && d.app.hints.length ? 'มีข้อความเรื่องอาหารในแอปสาขา ' + d.app.hints.length + ' จุด รอพยาบาลยืนยัน' : 'ยังไม่มีคนบันทึก ไม่ได้แปลว่าไม่แพ้');
   return h;
 }
