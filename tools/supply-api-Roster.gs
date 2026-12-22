@@ -1243,7 +1243,7 @@ function ptPlan_(b) {
   /* กฎ Note 22/12/2569 21:59: นักกิจกรรมบำบัด (กายภาพ_คน ช่องตำแหน่ง) เป็นคนละงานกับนักกายภาพ ต้องมาอย่างน้อยสัปดาห์ละ 1 วัน · เลือกวันที่คนประจำน้อยสุดของสัปดาห์ */
   otP.forEach(function (p) { var wk = {}; days.forEach(function (s) { if (AV[s].indexOf(p) >= 0) (wk[wkOf(s)] = wk[wkOf(s)] || []).push(s); });
     Object.keys(wk).forEach(function (w) { if (wk[w].some(function (s) { return onD[s].indexOf(p) >= 0; })) return; var s = wk[w].slice().sort(function (x, y) { return onD[x].length - onD[y].length || (x < y ? -1 : 1); })[0]; onD[s] = onD[s].concat([p]); capD[s] += frN(s, p); }); });
-  var extraP = function (s) { /* กฎ Note 22/12/2569 21:55: เน้น full-time ให้ครบ · part-time เรียกเฉพาะวันที่ full-time ไม่ครบทีม วันหนึ่งจึงไม่เกินจำนวน full-time */
+  var extraP = function (s) { if (b.nopt) return []; /* หัวหน้าเลือกไม่เรียก part-time เดือนนี้ */ /* กฎ Note 22/12/2569 21:55: เน้น full-time ให้ครบ · part-time เรียกเฉพาะวันที่ full-time ไม่ครบทีม วันหนึ่งจึงไม่เกินจำนวน full-time */
     return FT.length && (onD[s].length >= FT.length || wd(s) > 4) ? [] : AV[s].filter(function (p) { return onD[s].indexOf(p) < 0; }); };
   openT = 0; days.forEach(function (s) { openT += capD[s]; var e1 = extraP(s)[0]; if (e1) openT += frN(s, e1); });
   JOB.forEach(function (j) {
