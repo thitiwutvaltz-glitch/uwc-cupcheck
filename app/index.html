@@ -2007,9 +2007,10 @@ var NAT4 = {
 };
 function L4(k){ return (NAT4[NAL] || NAT4.th)[k] || NAT4.th[k] || k; }
 function naMoreLoad(force){ var br = BR; if (NA.mp && !force) return NA.mp; if (NA.mo && NA.mo.br === br && !force && Date.now() - NA.mo.t < 110e3) return Promise.resolve(NA.mo);
-  NA.mp = naPost({sub: 'more', fresh: force ? 1 : 0}).then(function(j){ if (br !== BR) return; j.br = br; j.t = Date.now(); NA.mo = j; NA.merr = ''; }, function(e){ NA.merr = (e && e.message) || 'โหลดไม่สำเร็จ'; }).then(function(){ NA.mp = null; naDraw(); return NA.mo; });
+  NA.mp = naPost({sub: 'more', fresh: force ? 1 : 0}).then(function(j){ if (br !== BR) return; j.br = br; j.t = j.stale ? 0 : Date.now(); NA.mo = j; NA.merr = ''; try{ ls('uwc_na_more_' + br, JSON.stringify(j)); }catch(e){} }, function(e){ NA.merr = (e && e.message) || 'โหลดไม่สำเร็จ'; })
+    .then(function(){ NA.mp = null; naDraw(); if (NA.mo && NA.mo.stale && NA.mo.br === br) { NA.mo.stale = 0; naMoreLoad(1); } return NA.mo; });
   return NA.mp; }
-function naMo(){ var m = NA.mo; if (!m || m.br !== BR) { naMoreLoad(); return null; } if (Date.now() - m.t > 120e3) naMoreLoad(); return m; }
+function naMo(){ var m = NA.mo; if (!m || m.br !== BR) { try{ m = JSON.parse(ls('uwc_na_more_' + BR) || 'null'); }catch(e){ m = null; } if (m && m.br === BR) { m.t = 0; NA.mo = m; naMoreLoad(); return m; } naMoreLoad(); return null; } if (Date.now() - m.t > 120e3) naMoreLoad(); return m; }
 function naWait(h, msg){ $('root').innerHTML = h + '<div class="card"><p class="pm">' + (NA.merr && !msg ? esc(NA.merr) + ' · <a href="#" onclick="naMoreLoad(1);return false">↻</a>' : '<span class="sk"></span> ' + esc(msg || L4('moreLoad'))) + '</p></div></div>'; }
 function naAll(){ return ((NA.z && NA.z.people) || []).filter(function(p){ return !p.away; }); }
 function naPP(n){ return (NA.mo && NA.mo.p[n]) || {}; }

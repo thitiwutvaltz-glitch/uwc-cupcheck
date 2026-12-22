@@ -627,8 +627,9 @@ function naDtxDue_(c, today){
 /* ข้อมูลเสริมของหน้า NA (อ่านเมื่อเปิดหน้าที่ใช้ · แคช 2 นาที ล้างเมื่อบันทึกจากเว็บ):
    ตั้งค่า DTX/วิธีอาบน้ำ/น้ำหนักรายคน · คนไข้ที่อยู่นอกศูนย์ · งานสุขลักษณะสัปดาห์นี้ · แจ้งอาการ 3 วัน · ไม่ถ่าย · งานประจำวันนี้ */
 function naMore_(req){
+  // แคช 6 ชม. · เกิน 2 นาทีถือว่าเก่า → ส่งสำเนาไปก่อน (เร็ว) พร้อม stale:1 แล้วหน้าเว็บขอ fresh:1 ต่อเบื้องหลัง (แบบเดียวกับข้อมูลโซน)
   var ck = 'nam1:' + BRANCH, c = CacheService.getScriptCache();
-  if (!req.fresh){ try{ var hit = c.get(ck); if (hit) return JSON.parse(hit); }catch(e){} }
+  if (!req.fresh){ try{ var hit = c.get(ck); if (hit){ var o0 = JSON.parse(hit); if (Date.now() - (o0.ms || 0) > 120e3) o0.stale = 1; return o0; } }catch(e){} }
   var ss = dvSS_(), now = new Date(), nowS = Utilities.formatDate(now, TZ, 'yyyy-MM-dd HH:mm'), today = nowS.slice(0, 10);
   var mon = dvAddDay_(today, -((naWd_(today) + 6) % 7)), out = {ok:true, at:nowS, today:today, mon:mon, p:{}, out:[], hyg:[], zr:[], al:[], cs:[], ctl:{},
     E:{dtxt:NA_DTXT, dtxf:NA_DTXF, dtxd:NA_DTXD, dtxe:NA_DTXE, out:NA_OUT, sym:NA_SYM, spot:NA_SPOT, ast:NA_AST, ztask:NA_ZTASK, csw:NA_CSW, csd:NA_CSD}};
@@ -679,7 +680,8 @@ function naMore_(req){
   var ct = ss.getSheetByName('Care_Task_Log'), dayMs = new Date(today + 'T00:00:00+07:00').getTime();
   if (ct && ct.getLastRow() > 1){ var th = dvHead_(ct), tT = th.indexOf('เวลาบันทึก'), tJ = th.indexOf('งาน'), tB = th.indexOf('ผู้ทำ');
     naTail_(ct, [tT, tJ, tB], tT, dayMs, 600).forEach(function(r){ var d = dvDate_(r[tT]); if (!d || d.getTime() < dayMs) return; out.ctl[String(r[tJ])] = [Utilities.formatDate(d, DVTZ, 'HH:mm'), String(r[tB] || '')]; }); }
-  try{ c.put(ck, JSON.stringify(out), 120); }catch(e){}
+  out.out = out.out.filter(function(o){ return out.p[o.n] || Object.keys(out.p).some(function(n){ return dvSame_(n, o.n); }); });   // เฉพาะคนที่ยัง Active
+  out.ms = Date.now(); try{ c.put(ck, JSON.stringify(out), 21600); }catch(e){}
   return out;
 }
 function naCareDue_(o, today){
