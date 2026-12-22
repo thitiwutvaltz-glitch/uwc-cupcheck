@@ -47,6 +47,7 @@ function na_(who, req){
   if (sub === 'last') return naLast_(me, req);
   if (sub === 'edit') return naEdit_(me, req);
   if (sub === 'turnhist') return naTurnHist_(req);
+  if (sub === 'medhist') return naMedHist_(req);
   if (sub === 'img') return naImg_(req);
   var r3 = na3_(sub, me, req); if (r3) return r3;
   return {ok:false, error:'ไม่รู้จักคำสั่ง ' + sub};
@@ -328,7 +329,7 @@ function naSaveMed_(me, req){
     if (/หลังอาหาร|ไม่เกี่ยวกับอาหาร/.test(j) && !ph['รูปหลังอาหาร2']) throw new Error('คนนี้ญาติรับรูป: ต้องมีรูปหลังทานยา (หลังอาหาร)'); }
   var meal = naPick_(req.meal, NA_MEDM), note = naNote_(req.note), id = naId_(req);
   return naAppend_('Med_Log', function(put){ put('ID', id); put('ชื่อคนไข้', name); put('เวลาบันทึก', srNow_()); put('มื้อ', meal); put('ช่วง', j);
-    Object.keys(ph).forEach(function(k){ put(k, ph[k]); }); put('ผู้ให้ยา', naWho_(me)); put('หมายเหตุ', note); }, id, ['nast1:']);
+    Object.keys(ph).forEach(function(k){ put(k, ph[k]); }); put('ผู้ให้ยา', naWho_(me)); put('หมายเหตุ', note); }, id, ['nast1:', 'namh1:']);
 }
 /* ⑧ สุขลักษณะ → Hygiene_Checklist (วันที่ M/d/yyyy · เวร D/N) */
 function naSaveHyg_(me, req){
@@ -568,9 +569,28 @@ function naTurnHist_(req){
   try{ c.put(ck, JSON.stringify({t: Date.now(), at: at, ev: ev}), 21600); }catch(e){}
   return {ok:true, ev:ev, at:at};
 }
+/* ---------- ประวัติให้ยา (22/12/69 Note "ขึ้นเลย" ตาม mockup med-history v1) ----------
+   Med_Log 8 วัน (7 วันก่อน + วันนี้ ใช้ดูว่ามื้อไหนได้ประจำ) · ev = [เวลา, ชื่อ, มื้อ, ช่วง, [[ชื่อคอลัมน์รูป, path]...], ผู้ให้ยา, หมายเหตุ] */
+function naMedHist_(req){
+  var ck = 'namh1:' + BRANCH, c = CacheService.getScriptCache();
+  if (!req.fresh){ try{ var h = JSON.parse(c.get(ck) || 'null'); if (h && Date.now() - h.t < 180e3) return {ok:true, ev:h.ev, at:h.at, cached:1}; }catch(e){} }
+  var ss = dvSS_(), now = Date.now(), cut = now - 8 * 86400e3, ev = [], sh = ss.getSheetByName('Med_Log');
+  var fmt = function(d){ return Utilities.formatDate(d, DVTZ, 'yyyy-MM-dd HH:mm'); };
+  if (sh && sh.getLastRow() > 1){ var hd = dvHead_(sh), N = dvIdx_(hd, ['ชื่อคนไข้']), T = dvIdx_(hd, ['เวลาบันทึก']), M = hd.indexOf('มื้อ'), S = hd.indexOf('ช่วง'), B = hd.indexOf('ผู้ให้ยา'), R = hd.indexOf('หมายเหตุ');
+    var P = ['รูปก่อนอาหาร', 'รูปก่อนอาหาร2', 'รูปหลังอาหาร', 'รูปหลังอาหาร2', 'รูปพ่นยา/หยอดตา'].map(function(k){ return [k, hd.indexOf(k)]; }).filter(function(x){ return x[1] >= 0; });
+    naTail_(sh, [N, T, M, S, B, R].concat(P.map(function(x){ return x[1]; })), T, cut, 4000).forEach(function(r){ var d = dvDate_(r[T]); if (!d || d.getTime() < cut || d.getTime() > now + 86400e3) return;
+      var n = String(r[N] || '').trim(); if (!n) return;
+      var sl = naEL_(S >= 0 ? r[S] : '').map(function(x){ return x.split(' (')[0].trim(); }).join(' · ');
+      var ph = P.map(function(x){ return [x[0], String(r[x[1]] || '').trim()]; }).filter(function(x){ return /^Med_Log_Images\/[^\/]+$/.test(x[1]); });
+      ev.push([fmt(d), n, M >= 0 ? String(r[M] || '').trim() : '', sl, ph, B >= 0 ? String(r[B] || '') : '', R >= 0 ? String(r[R] || '').slice(0, 200) : '']); }); }
+  ev.sort(function(a, b){ return a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0; });
+  var at = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm');
+  try{ c.put(ck, JSON.stringify({t: Date.now(), at: at, ev: ev}), 21600); }catch(e){}
+  return {ok:true, ev:ev, at:at};
+}
 /* รูปย่อจากแท็บพลิกตัว (แตะดูในประวัติ) · path ต้องเป็น <แท็บ>_Images/<ไฟล์> ของแท็บที่อนุญาต */
 function naImg_(req){
-  var p = String(req.path || ''), m = p.match(/^(Turning_Log|Turning_Round)_Images\/([^\/]{1,120})$/);
+  var p = String(req.path || ''), m = p.match(/^(Turning_Log|Turning_Round|Med_Log)_Images\/([^\/]{1,120})$/);
   if (!m || p.indexOf('..') >= 0) throw new Error('รูปไม่ถูกต้อง');
   var ck = 'nai1:' + BRANCH + ':' + Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, p)), c = CacheService.getScriptCache();
   try{ var hit = c.get(ck); if (hit) return {ok:true, b64:hit, mime:'image/jpeg', cached:1}; }catch(e){}
