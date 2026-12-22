@@ -368,7 +368,10 @@ function ptCourseApt_(br, rows, o) {
     var n = hit.length === 1 ? hit[0].n : String(r[2]).replace(PT_PFX_RE, '').trim(), k = ptNk_(n);
     var c = o[k] = o[k] || { n: n, paid: [], start: r[4], min: 0, used: 0 };
     if (c.paid.some(function (p) { return p.id === r[0]; })) return;
-    c.paid.push({ id: r[0], d: r[4], min: +r[7], note: r[5] + ' (' + r[6] + ' บาท, apartmentery' + (r[9] !== 'paid' ? ' ยังไม่จ่าย' : '') + ')' }); c.min += +r[7]; if (r[4] < c.start) c.start = r[4];
+    /* 22/12/2569 (Note: มีใบเสร็จแล้วค่อยเพิ่มชั่วโมง): บิลที่ยังไม่จ่ายครบแสดงไว้ แต่ยังไม่นับนาที */
+    var ok = r[9] === 'paid', mn = ok ? +r[7] : 0;
+    c.paid.push({ id: r[0], d: r[4], min: mn, note: r[5] + ' (' + r[6] + ' บาท, apartmentery' + (ok ? '' : ' ยังไม่จ่าย รอใบเสร็จ ' + (+r[7] / 60) + ' ชม. ยังไม่นับ') + ')' }); c.min += mn; if (!ok) c.wait = (c.wait || 0) + +r[7];
+    if (r[4] < c.start) c.start = r[4];
     c.apt = 1; if (hit.length !== 1) c.nomatch = 1;
   });
 }
@@ -646,7 +649,8 @@ function ptImport_(b, who, D2) {
 var PT_LOG_T = 'บันทึกกายภาพ';
 /* 22/12/69 Note "แก้อนุฯ": บันทึกกายภาพลงสาขาว่า Victory แต่ตารางใช้ อนุสาวรีย์ → เทียบเป็นชื่อเดียวกัน */
 function ptLb_(x) { x = String(x || '').trim(); return /^victory$/i.test(x) ? 'อนุสาวรีย์' : x; }
-var PT_PFX_RE = /^(คุณ|นางสาว|นาง|นาย|น\.ส\.|ด\.ญ\.|ด\.ช\.|mrs?\.?|ms\.?|miss|พระ)\s*/i;
+/* 22/12/2569: รับ "คุุณ" (สระอุซ้ำในทะเบียน) และยศตำรวจ/ทหาร ให้บันทึกจับคู่กับคิวได้ */
+var PT_PFX_RE = /^(ค\u0e38+ณ|นางสาว|นาง|นาย|น\.ส\.|ด\.ญ\.|ด\.ช\.|mrs?\.?|ms\.?|miss|พระ|พ\.ต\.อ\.|พล\.[^ ]*)\s*/i;
 function ptNm2_(n) { var s = String(n || '').split(' · ')[0].replace(/[\u200b-\u200d\u2060\ufeff]/g, '').replace(/([\u0e48-\u0e4c])([\u0e31\u0e34-\u0e3a\u0e47])/g, '$2$1').replace(/\s+/g, ' ').trim().toLowerCase().replace(PT_PFX_RE, '').trim(); var i = s.indexOf(' '); return i < 0 ? { f: s, l: '' } : { f: s.slice(0, i), l: s.slice(i + 1).replace(/\s+/g, '') }; }
 /* ชื่อพิมพ์สลับตัวอักษร (เช่น เฉลิมเกียรติ/เฉลิมเกีรยติ) ถือว่าคนเดียวกันถ้ายาว ≥ 5 ตัวและใช้ตัวอักษรชุดเดียวกัน */
 function ptSrt_(x) { return x.split('').sort().join(''); }
