@@ -1206,7 +1206,7 @@ function ptPlan_(b) {
   var out = {}, JOB = [], names = Object.keys(P).filter(function (n) { return P[n].n > 0; }).sort(function (a, c) { return P[c].n - P[a].n; });
   var J1 = ds(1), JN = ds(nd), dn = function (s) { return Math.round(new Date(s + 'T00:00:00Z') / 864e5); }, JZ = dn(JN) + 1;
   var hasOv = PP.some(function (p) { return ov[p]; }); useOv = hasOv;
-  var openN = {}, AV = {}; days.forEach(function (s) { AV[s] = avail(s); openN[s] = AV[s].reduce(function (a, p) { return a + SL.filter(function (t) { return free(s, p, t, 1); }).length; }, 0); });
+  var AV = {}; days.forEach(function (s) { AV[s] = avail(s); });
   var isStd = function (r) { return (r[8] === 'คิว' || (r[8] === 'สำรอง' && (r[9] === 'ทำแล้ว' || (ld && ld[r[0]])))) && r[9] !== 'งด' && !(ld && ld['nd:' + r[0]]) && (+r[7] || 20) <= 20 && !/Extra/i.test(r[6]); };
   names.forEach(function (n) {
     var p = P[n], big = pkg(n), T = big ? 24 : 12, ru = ruleOf(n), c = big ? 0 : cutOf(n), eN = ru.end && ru.end < JN ? dn(ru.end) + 1 : 0, L = prev.filter(function (r) { return r[5] === n && isStd(r); }).map(function (r) { return r[1]; }).sort();
@@ -1216,10 +1216,13 @@ function ptPlan_(b) {
       can: days.filter(function (s) { return fx.indexOf(s) < 0 && ru.off.indexOf(wd(s)) < 0 && !(ru.end && s > ru.end) && (!ru.p || AV[s].indexOf(ru.p) >= 0); }) });
   });
   /* กฎ Note 22/12/2569 21:32-21:42 (แทนกฎเว้นวันเดิม): นักกายภาพที่ขึ้นเวรได้ 13-14 เคสต่อวันทุกคน · Standard ครบ 12 ครั้งในรอบบิล · เว้นวันเป็นเรื่องรอง
-     คนเสริม (part-time ที่ไม่ได้ตั้งลำดับ / คนสำรอง) เรียกเฉพาะวันที่คนประจำรับไม่พอ วันที่เหลือ = เผื่อคนไข้ใหม่ราว 10% ต่อเดือน */
-  var frN = function (s, p) { var c = 0; SL.forEach(function (t) { if (free(s, p, t, 1)) c++; }); return c; }, onD = {}, capD = {}, cntD = {}, DN = {}, openT = 0;
+     คนเสริม (part-time ที่ไม่ได้ตั้งลำดับ / คนสำรอง) เรียกเฉพาะวันที่คนประจำไม่ครบทีมและรับไม่พอ วันที่เหลือ = เผื่อคนไข้ใหม่ราว 10% ต่อเดือน */
+  var frN = function (s, p) { var c = 0; SL.forEach(function (t) { if (free(s, p, t, 1)) c++; }); return c; }, onD = {}, capD = {}, cntD = {}, DN = {}, openT;
   items.forEach(function (x) { if (x.s !== 'สำรอง') (busy[x.d] = busy[x.d] || {})[x.p] = 1; });
-  days.forEach(function (s) { DN[s] = dn(s); openT += openN[s]; onD[s] = AV[s].filter(function (p) { return core(p) || (busy[s] || {})[p]; }); capD[s] = onD[s].reduce(function (a, p) { return a + frN(s, p); }, 0); });
+  days.forEach(function (s) { DN[s] = dn(s); onD[s] = AV[s].filter(function (p) { return core(p) || (busy[s] || {})[p]; }); capD[s] = onD[s].reduce(function (a, p) { return a + frN(s, p); }, 0); });
+  var extraP = function (s) { /* กฎ Note 22/12/2569 21:55: เน้น full-time ให้ครบ · part-time เรียกเฉพาะวันที่ full-time ไม่ครบทีม วันหนึ่งจึงไม่เกินจำนวน full-time */
+    return FT.length && (onD[s].length >= FT.length || wd(s) > 4) ? [] : AV[s].filter(function (p) { return onD[s].indexOf(p) < 0; }); };
+  openT = 0; days.forEach(function (s) { openT += capD[s]; var e1 = extraP(s)[0]; if (e1) openT += frN(s, e1); });
   JOB.forEach(function (j) {
     j.set = j.can.concat(j.fx).filter(function (s) { return DN[s] !== undefined; }).sort(); j.i1 = j.cs ? j.set.filter(function (s) { return s < j.cs; }).length : 0; var a2 = j.set.length - j.i1;
     j.need1 = j.cs ? j.cap1 : 0; j.K1 = Math.max(Math.min(j.need1, j.i1), j.cs ? j.fx.filter(function (s) { return s < j.cs; }).length : 0);
@@ -1229,27 +1232,34 @@ function ptPlan_(b) {
   var dem = JOB.reduce(function (a, j) { return a + j.K1 + j.K2 - j.fx.length; }, 0);
   while (dem > openT) { var big1 = null; JOB.forEach(function (j) { if (!j.lock && j.K2 > 0 && j.K1 + j.K2 > j.fx.length && (!big1 || j.K2 / (j.set.length - j.i1) > big1.K2 / (big1.set.length - big1.i1))) big1 = j; }); if (!big1) break; big1.K2--; dem--; }
   JOB.forEach(function (j) { j.K = j.K1 + j.K2; j.T1 = j.K1; j.T2 = j.K2; });
-  var gapC = function (g, big) { return big ? (g < 3 ? 0 : 6 * (g - 2)) : g < 2 ? 5 : g < 4 ? 0 : g === 4 ? 2.5 : 6 + 5 * (g - 5); };
+  var gapC = function (g, big) { return big ? (g < 3 ? 0 : 6 * (g - 2)) : g < 2 ? 5 : g < 4 ? 0 : g === 4 ? 2.5 : 6 + 5 * (g - 5); }, GC = [[], []];
+  for (var gi = 0; gi < 80; gi++) { GC[0][gi] = gapC(gi, false); GC[1][gi] = gapC(gi, true); }
   /* เลือกวันของคนหนึ่งให้เสียแต้มน้อยสุด โดยได้ครบ K1 ครั้งก่อนตัดรอบ และ K2 ครั้งหลังตัดรอบ · cost(s) = แต้มของวันนั้น */
   var pick = function (j, cost) {
-    var N = j.set, n = N.length, K = j.K, F = [], B = [], best = 1e14, be = -1, d0 = j.last ? Math.max(dn(j.last), DN[J1] !== undefined ? DN[J1] - 6 : dn(J1) - 6) : dn(J1) - 3; if (!K) return [];
+    var N = j.set, n = N.length, K = j.K, W = K + 1, F = new Array(n * W), B = new Array(n * W), X = new Array(n), best = 1e14, be = -1, d0 = j.last ? Math.max(dn(j.last), dn(J1) - 6) : dn(J1) - 3, G = GC[j.big ? 1 : 0], dE = dn(JN) + 2; if (!K) return [];
+    for (var a = 0; a < n; a++) X[a] = DN[N[a]];
     for (var i = 0; i < n; i++) {
-      var w = i < j.i1, di = DN[N[i]], ci = cost(N[i]), Fi = F[i] = [], Bi = B[i] = [];
-      for (var c = w ? 1 : j.K1 + 1, cM = Math.min(w ? j.K1 : K, i + 1); c <= cM; c++) {
-        var v = 1e14, b = -1; if (c === 1) v = 0.5 * gapC(Math.max(1, di - d0), j.big);
-        for (var q = i - 1; q >= 0; q--) { var fq = F[q][c - 1]; if (fq === undefined) continue; var g = di - DN[N[q]]; if (g > 14 && b >= 0) break; var x = fq + gapC(g, j.big); if (g === 1 && !j.big && B[q][c - 1] >= 0 && DN[N[q]] - DN[N[B[q][c - 1]]] === 1) x += 30; if (x < v) { v = x; b = q; } }
-        if (v < 1e13) { Fi[c] = v + ci; Bi[c] = b; }
+      var w = i < j.i1, di = X[i], ci = cost(N[i]), c0 = w ? 1 : j.K1 + 1, cM = Math.min(w ? j.K1 : K, i + 1), rem = n - i - 1;
+      if (!w && K - rem > c0) c0 = K - rem; /* วันที่เหลือไม่พอให้ครบ = ไม่ต้องคิด */
+      for (var c = c0; c <= cM; c++) {
+        var v = 1e14, b = -1; if (c === 1) v = 0.5 * G[Math.min(79, Math.max(1, di - d0))];
+        for (var q = i - 1; q >= c - 2 && q >= 0; q--) {
+          var g = di - X[q]; if (g > 14 && b >= 0) break; var fq = F[q * W + c - 1]; if (fq === undefined) continue;
+          var x = fq + G[g]; if (g === 1 && !j.big) { var b2 = B[q * W + c - 1]; if (b2 >= 0 && X[q] - X[b2] === 1) x += 30; }
+          if (x < v) { v = x; b = q; }
+        }
+        if (v < 1e13) { F[i * W + c] = v + ci; B[i * W + c] = b; }
       }
-      if (Fi[K] !== undefined) { var z = Fi[K] + 0.5 * gapC(Math.max(1, dn(JN) + 2 - di), j.big); if (z < best) { best = z; be = i; } }
+      if (F[i * W + K] !== undefined) { var z = F[i * W + K] + 0.5 * G[Math.min(79, Math.max(1, dE - di))]; if (z < best) { best = z; be = i; } }
     }
-    var S = []; for (var e = be, c2 = K; e >= 0 && c2 > 0; c2--) { S.push(N[e]); e = B[e][c2]; } return S.reverse();
+    var S = []; for (var e = be, c2 = K; e >= 0 && c2 > 0; c2--) { S.push(N[e]); e = B[e * W + c2]; } return S.reverse();
   };
-  var solve = function (R) { for (var rd = 0; rd < R; rd++) JOB.forEach(function (j) {
-    j.sel.forEach(function (s) { cntD[s]--; }); var H = 4 + rd * 3;
+  var solve = function (R) { for (var rd = 0, ch = 1; rd < R && ch; rd++) { ch = 0; JOB.forEach(function (j) {
+    var was = j.sel.join(); j.sel.forEach(function (s) { cntD[s]--; }); var H = 4 + rd * 3;
     j.sel = pick(j, function (s) { if (j.fx.indexOf(s) >= 0) return -1e4; var c = capD[s], m = onD[s].length, u = cntD[s] + 1; return !c ? 1e4 : u > c ? H + 4 * (u - c) : u > c - m ? 0 : -5 - 2 * Math.min(3, (c - m - u) / m); }).filter(function (s) { return j.fx.indexOf(s) < 0; });
-    j.sel.forEach(function (s) { cntD[s]++; }); }); };
+    j.sel.forEach(function (s) { cntD[s]++; }); if (j.sel.join() !== was) ch = 1; }); } };
   days.forEach(function (s) { cntD[s] = 0; });
-  var over = function () { return days.reduce(function (a, s) { return a + Math.max(0, cntD[s] - capD[s]); }, 0); }, extraP = function (s) { return AV[s].filter(function (p) { return onD[s].indexOf(p) < 0; }); };
+  var over = function () { return days.reduce(function (a, s) { return a + Math.max(0, cntD[s] - capD[s]); }, 0); };
   solve(8);
   /* คนประจำรับไม่พอ: เรียกคนเสริมทีละวัน เริ่มจากวันที่ล้นมากสุด */
   for (var ad = 0; ad < 60 && over() > 10; ad++) {
