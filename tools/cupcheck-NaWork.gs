@@ -142,8 +142,10 @@ function naZone_(req){
   var ss = dvSS_(), now = new Date(), nowS = Utilities.formatDate(now, TZ, 'yyyy-MM-dd HH:mm'), today = nowS.slice(0, 10), H = Number(nowS.slice(11, 13));
   var shift = H >= 7 && H < 19 ? 'D' : 'N', sStart = shift === 'D' ? today + ' 07:00' : (H >= 19 ? today + ' 19:00' : dvAddDay_(today, -1) + ' 19:00');
   // ข้อมูลที่อ่านช้า (Customer_Profile + Turning_Log 7 วัน + Turning_Round 24 ชม.) แคช 3 นาที · ล้างเมื่อบันทึกพลิกตัวจากเว็บ
-  var ck = 'naz2:' + BRANCH, cache = CacheService.getScriptCache(), base = null;
-  try{ base = JSON.parse(cache.get(ck) || 'null'); }catch(e){}
+  // 22/12/69 ความเร็ว: เก็บสำเนาไว้ 6 ชม. · เกิน 10 นาทีถือว่าเก่า → ส่งสำเนาเก่าไปก่อน (เร็ว) พร้อม stale:1 แล้วหน้าเว็บขอ fresh:1 ต่อทันที
+  var ck = 'naz3:' + BRANCH, cache = CacheService.getScriptCache(), base = null, hit = null, stale = 0;
+  try{ hit = JSON.parse(cache.get(ck) || 'null'); }catch(e){}
+  if (hit && hit.b){ var age = Date.now() - (hit.at || 0); if (req.fresh ? age > 60e3 : false) hit = null; else { base = hit.b; if (age > 600e3) stale = 1; } }
   if (!base){
     var pv = ss.getSheetByName('Customer_Profile').getDataRange().getValues(), ph = pv[0].map(function(x){ return String(x).trim(); });
     var iN = dvIdx_(ph, ['ชื่อคนไข้']), iA = dvIdx_(ph, ['Active/Not']), iZ = ph.indexOf('Zone'), iR = dvIdx_(ph, ['เลขห้อง']), iO = ph.indexOf('ไม่อยู่ศูนย์'), iG = ph.indexOf('กลุ่มห้อง'), iC = dvIdx_(ph, ['ข้อควรระวัง']), iF = ph.indexOf('ประเภทอาหาร'), iB = ph.indexOf('รูปก่อนหลังทาน'), iM = ph.indexOf('ส่งรูปให้ยาให้ญาติ');
@@ -169,18 +171,18 @@ function naZone_(req){
         if (!rounds[z] || at > rounds[z][0]) rounds[z] = [at, String(r[rB] || '')]; }); }
 
     base = {people: people, rounds: rounds, staff: naStaffAll_()};
-    try{ cache.put(ck, JSON.stringify(base), 600); }catch(e){}
+    try{ cache.put(ck, JSON.stringify({b: base, at: Date.now()}), 21600); }catch(e){}
   }
   var people = base.people, rounds = base.rounds;
   var find = function(nm){ for (var j = 0; j < people.length; j++) if (people[j].n === nm || dvSame_(people[j].n, nm)) return people[j]; return null; };
   // สัญญาณชีพ วันนี้/เวรนี้ (Vitals_Log) — แคชเดิมของ DoctorVisit (ล้างเมื่อบันทึกจากเว็บ)
-  var V = naVit2_(), d2 = dvAddDay_(today, -1);
+  var V = naVit2_(req.fresh), d2 = dvAddDay_(today, -1); if (V.stale) stale = 1;
   V.rows.forEach(function(a){ if (a[0] < d2) return; var p = find(a[1]); if (!p) return;
     if (a[2] != null || a[4] != null || a[6] != null || a[7] != null){ if (!p.vs || a[0] > p.vs[0]) p.vs = [a[0], a[2], a[3], a[4], a[5], a[6], a[7]]; }
     if (a[8] != null && a[0].slice(0, 10) === today) p.dtx = (p.dtx || []).concat([[a[0].slice(11), a[8]]]);
     if ((a[9] != null || a[10] != null) && a[0] >= sStart) p.io = [(p.io ? p.io[0] : 0) + (a[9] || 0), (p.io ? p.io[1] : 0) + (a[10] || 0)]; });
   var zones = dcUniq_(people.map(function(p){ return p.z; }).filter(String));
-  return {ok:true, at:nowS, today:today, shift:shift, sStart:sStart, zones:zones, people:people, rounds:rounds, pose:NA_POSE, io:NA_IO, branchTh:BRANCHES[BRANCH].th,
+  return {ok:true, stale:stale, at:nowS, today:today, shift:shift, sStart:sStart, zones:zones, people:people, rounds:rounds, pose:NA_POSE, io:NA_IO, branchTh:BRANCHES[BRANCH].th,
     staff: base.staff || [], kardex: naKardex_(), E:{meal:NA_MEAL, eat:NA_EAT, feed:NA_FEED, medm:NA_MEDM, meds:NA_MEDS, hyg:NA_HYG, shift:NA_SHIFT, eq:NA_EQ, o2:NA_O2, ambu:NA_AMBU, hand:NA_HAND}};
 }
 
@@ -437,7 +439,7 @@ function naEdit_(me, req){
     if (tab === 'Turning_Round') naEditTurnLog_(id, h, v, ch);
     naEditLog_(me, tab, id, String(v[h.indexOf(d.key)] || ''), ch);
     dvCDel_('dvv2:' + BRANCH); dvCDel_('dcc1:' + BRANCH); naVitDel_();
-    ['naz2:', 'nast1:'].forEach(function(k){ try{ CacheService.getScriptCache().remove(k + BRANCH); }catch(e){} });
+    naZoneStale_(); try{ CacheService.getScriptCache().remove('nast1:' + BRANCH); }catch(e){}
     return {ok:true, n:ch.length};
   } finally { lock.releaseLock(); }
 }
@@ -462,18 +464,19 @@ function naEditLog_(me, tab, id, key, ch){
 function naKardex_(){ try{ return PropertiesService.getScriptProperties().getProperty('NA_KARDEX_' + BRANCH) || ''; }catch(e){ return ''; } }
 /* วัดเวลาโหลดโซนแบบไม่มีแคช (รันในหน้าแก้สคริปต์) */
 function naProfile(){
-  ['Victory', 'Srinakarin', 'Rama3'].forEach(function(b){ BRANCH = b; DVTZ = TZ; var c = CacheService.getScriptCache(); c.remove('naz2:' + b); c.remove('nast1:' + b); dvCDel_('dvv2:' + b);
+  ['Victory', 'Srinakarin', 'Rama3'].forEach(function(b){ BRANCH = b; DVTZ = TZ; var c = CacheService.getScriptCache(); c.remove('naz3:' + b); c.remove('nast1:' + b); dvCDel_('dvv2:' + b);
     var t0 = Date.now(), ss = dvSS_(), t1 = Date.now(); ss.getSheetByName('Customer_Profile').getDataRange().getValues(); var t2 = Date.now();
     var tl = ss.getSheetByName('Turning_Log'), th = dvHead_(tl), n7 = dvTail_(tl, dvIdx_(th, ['เวลาบันทึก']), Date.now() - 7 * 86400e3, 6000).length, t3 = Date.now();
-    naVitDel_(); var V = naVit2_(), t4 = Date.now(); naStaffAll_(); var t5 = Date.now(); c.remove('naz2:' + b); naVitDel_(); var z = naZone_({}), t6 = Date.now(); naStat_(); var t7 = Date.now();
+    naVitDel_(); var V = naVit2_(), t4 = Date.now(); naStaffAll_(); var t5 = Date.now(); c.remove('naz3:' + b); naVitDel_(); var z = naZone_({}), t6 = Date.now(); naStat_(); var t7 = Date.now();
     console.log(b + ' open ' + (t1 - t0) + ' CP ' + (t2 - t1) + ' TL7d(' + n7 + ') ' + (t3 - t2) + ' vit2d(' + V.rows.length + ') ' + (t4 - t3) + ' staff ' + (t5 - t4) + ' | zone cold ' + (t6 - t5) + ' stat cold ' + (t7 - t6));
   });
 }
 
 /* ---------- ความเร็ว (22/12/69 Note: เกิน 8 วิ = ไม่ผ่าน · พระราม 3 เปิดครั้งแรก 9.4 วิ เพราะอ่านสัญญาณชีพ 60 วัน) ----------
    หน้า NA ใช้แค่เมื่อวาน+วันนี้ → อ่านท้าย Vitals_Log ช่วงสั้นเอง แคช 10 นาที (แถวแบบเดียวกับ dvVitalsAll_) */
-function naVit2_(){
-  var k = 'navs1:' + BRANCH, hit = dvCGet_(k); if (hit) return hit;
+function naVit2_(fresh){
+  var k = 'navs2:' + BRANCH, hit = dvCGet_(k);
+  if (hit && hit.rows){ var age = Date.now() - (hit.at || 0); if (!(fresh && age > 60e3)) { hit.stale = age > 600e3 ? 1 : 0; return hit; } }
   var vs = dvSS_().getSheetByName('Vitals_Log'); if (!vs) return {rows:[]};
   var vh = dvHead_(vs), V = {t:dvIdx_(vh, ['เวลาวัด']), n:dvIdx_(vh, ['ชื่อคนไข้']), sys:dvIdx_(vh, ['ความดันบน']), dia:dvIdx_(vh, ['ความดันล่าง']), pr:dvIdx_(vh, ['ชีพจร']), rr:dvIdx_(vh, ['หายใจ']),
     o2:dvIdx_(vh, ['ออกซิเจน']), tp:dvIdx_(vh, ['อุณหภูมิ']), dtx:dvIdx_(vh, ['น้ำตาล DTX', 'DTX']), win:dvIdx_(vh, ['น้ำเข้า (ml)', 'น้ำเข้า']), wout:dvIdx_(vh, ['น้ำออก (ml)', 'น้ำออก'])};
@@ -481,16 +484,20 @@ function naVit2_(){
   naTail_(vs, Object.keys(V).map(function(k){ return V[k]; }), V.t, cut, 4000).forEach(function(r){ var d = dvDate_(r[V.t]); if (!d || d.getTime() < cut) return; var nm = String(r[V.n] || '').trim(); if (!nm) return;
     var g = function(key){ return V[key] >= 0 ? dvNum_(r[V[key]]) : null; }, o2 = g('o2'), t = g('tp');
     rows.push([Utilities.formatDate(d, DVTZ, 'yyyy-MM-dd HH:mm'), nm, g('sys'), g('dia'), g('pr'), g('rr'), o2 != null && o2 > 100 ? null : o2, t != null && (t < 30 || t > 43) ? null : t, g('dtx'), g('win'), g('wout')]); });
-  var out = {rows:rows}; dvCPut_(k, out); return out;
+  var out = {rows:rows, at:Date.now()}; naCPut_(k, out, 21600); return out;
 }
-function naVitDel_(){ dvCDel_('navs1:' + BRANCH); }
-function naBase_(){ try{ return JSON.parse(CacheService.getScriptCache().get('naz2:' + BRANCH) || 'null'); }catch(e){ return null; } }
+function naCPut_(k, o, ttl){ try{ var c = CacheService.getScriptCache(), str = JSON.stringify(o), size = 30000, n = Math.ceil(str.length / size), parts = {}; if (n > 150) return;
+  for (var i = 0; i < n; i++) parts[k + ':' + i] = str.substr(i * size, size); c.putAll(parts, ttl); c.put(k + ':n', String(n), ttl); }catch(e){} }
+/* บันทึก/แก้จากเว็บ: ทำเครื่องหมายว่าเก่า (ไม่ลบ) → คนถัดไปยังเปิดเร็ว แล้วหน้าเว็บดึงใหม่ให้เอง */
+function naVitDel_(){ var k = 'navs2:' + BRANCH, h = dvCGet_(k); if (h && h.rows){ h.at = 0; naCPut_(k, h, 21600); } }
+function naZoneStale_(){ try{ var c = CacheService.getScriptCache(), k = 'naz3:' + BRANCH, h = JSON.parse(c.get(k) || 'null'); if (h && h.b){ h.at = 0; c.put(k, JSON.stringify(h), 21600); } }catch(e){} }
+function naBase_(){ try{ var h = JSON.parse(CacheService.getScriptCache().get('naz3:' + BRANCH) || 'null'); return h && h.b; }catch(e){ return null; } }
 function naFlag_(name, f){ var b = naBase_(); if (!b) return 0; for (var i = 0; i < b.people.length; i++) if (b.people[i].n === name) return b.people[i][f] ? 1 : 0; return 0; }
 /* บันทึกพลิกตัวจากเว็บ: แก้แคชโซนตรงจุด แทนการล้างแคช (ล้างแล้วคนถัดไปต้องรอโหลดใหม่ทั้งก้อน) */
 function naTurnPatch_(zone, who, items){
-  try{ var c = CacheService.getScriptCache(), k = 'naz2:' + BRANCH, b = naBase_(); if (!b) return; var at = naNowTxt_();
+  try{ var c = CacheService.getScriptCache(), k = 'naz3:' + BRANCH, h = JSON.parse(c.get(k) || 'null'), b = h && h.b; if (!b) return; var at = naNowTxt_();
     b.rounds[zone] = [at, who]; items.forEach(function(x){ b.people.forEach(function(p){ if (p.n === String(x.name).trim()) p.tl = [at, String(x.pose).split(' (')[0]]; }); });
-    c.put(k, JSON.stringify(b), 600); }catch(e){}
+    c.put(k, JSON.stringify({b: b, at: h.at}), 21600); }catch(e){}
 }
 
 /* อ่านท้ายตารางเฉพาะช่วงคอลัมน์ที่ใช้ (เร็วกว่าอ่านทุกคอลัมน์) · แถวที่ได้ใช้ index คอลัมน์เดิม · หยุดเมื่อก้อนไม่มีแถวใหม่กว่า cut */

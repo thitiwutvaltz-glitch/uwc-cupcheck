@@ -1561,8 +1561,11 @@ function naStart(){ NA.only = true; var b = NA.me && NA.me.br; if (b && BRS[b] &
 function naZone(force){
   var br = BR, key = 'uwc_na_z_' + BR;
   if (!NA.z) { try{ var c = JSON.parse(ls(key) || 'null'); if (c && c.ok) NA.z = c; }catch(e){} }
-  if (NA.zp && !force) return; NA.zp = naPost({sub: 'zone'}).then(function(j){ if (br !== BR) return; NA.z = j; NA.zerr = ''; try{ ls(key, JSON.stringify(j)); }catch(e){}
-    if (!NA.zone || j.zones.indexOf(NA.zone) < 0) NA.zone = ls('uwc_na_zone_' + BR) && j.zones.indexOf(ls('uwc_na_zone_' + BR)) >= 0 ? ls('uwc_na_zone_' + BR) : j.zones[0] || ''; },
+  if (NA.zp && !force) return;
+  var got = function(j){ if (br !== BR) return; NA.z = j; NA.zerr = ''; try{ ls(key, JSON.stringify(j)); }catch(e){}
+    if (!NA.zone || j.zones.indexOf(NA.zone) < 0) NA.zone = ls('uwc_na_zone_' + BR) && j.zones.indexOf(ls('uwc_na_zone_' + BR)) >= 0 ? ls('uwc_na_zone_' + BR) : j.zones[0] || ''; };
+  // ระบบส่งสำเนาที่เก็บไว้มาก่อน (เร็ว) ถ้าเก่าเกิน 10 นาทีจะบอก stale → ขอข้อมูลใหม่ต่อทันที แล้ววาดซ้ำ
+  NA.zp = naPost({sub: 'zone', fresh: force ? 1 : 0}).then(function(j){ got(j); if (j.stale && br === BR) naPost({sub: 'zone', fresh: 1}).then(function(k){ got(k); naDraw(); }, function(){}); },
     function(e){ NA.zerr = (e && e.message) || 'ลองใหม่'; }).then(function(){ NA.zp = null; naDraw(); });
 }
 function naPick(z){ NA.zone = z; ls('uwc_na_zone_' + BR, z); NA.open = ''; NA.turn = {}; naDraw(); }
