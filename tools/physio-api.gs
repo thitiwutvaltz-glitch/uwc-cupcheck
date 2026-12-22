@@ -222,6 +222,22 @@ function withIx_(fn) {
   catch (e) { if (String(e && e.message) !== 'IXSTALE') throw e; cDrop_('ix'); return fn(logIndex_()); }
 }
 function ixBranch_(r) { return String(r[3]).trim() || branchOfKey_(r[2]); }
+/* ท้ายแท็บบันทึกกายภาพเท่านั้น (แถวใหม่ต่อท้ายเสมอ) พอสำหรับวันที่ตั้งแต่ from · v[i] ก่อนช่วงที่อ่าน = ว่าง
+   ต้องเห็นแถวที่เก่ากว่า from ติดกัน 300 แถวแรกของช่วง ถึงถือว่าครบ ไม่อย่างนั้นอ่านเพิ่ม แล้วค่อยคืน null = ใช้ดัชนีเต็ม */
+function logTail_(from) {
+  var sh = ss_().getSheetByName(LOGS); if (!sh) return null;
+  var n = sh.getLastRow(), w = sh.getLastColumn(), GUARD = 300;
+  var h = sh.getRange(1, 1, 1, w).getValues()[0].map(function (x) { return String(x).trim(); });
+  if (h[0] !== 'ID' || h[1] !== 'วันที่' || h[2] !== 'ผู้ป่วย' || h[3] !== 'สาขา') return null;
+  for (var size = 1500; size < n; size *= 3) {
+    var r0 = n - size + 1, t = sh.getRange(r0, 1, size, 4).getValues();
+    if (t.slice(0, GUARD).every(function (r) { return dayOf_(r[1]) < from; })) {
+      var v = new Array(r0 - 2); t.forEach(function (r) { v.push(r); });
+      return { sh: sh, h: h, n: n, w: w, v: v };
+    }
+  }
+  return null;
+}
 // objects for the given sheet rows, reading columns c1..c2 (1-based) in one block from the first to the last wanted row
 function ixRows_(ix, rowNums, c1, c2) {
   if (!rowNums.length) return [];
@@ -334,14 +350,19 @@ function boot_(b, u) {
   return out;
 }
 
+/* 22/12/2569: days = จำนวนวันย้อนหลังที่หน้าเว็บขอ (7/30/60) อ่านเฉพาะช่วงนั้น · ไม่ส่งมา = 90 วันแบบเดิม */
 function patient_(b, u) {
   var key = str_(b.key, 300), br = branchOfKey_(key); needBranch_(u, br);
-  var from = addDays_(today_(), -90);
-  var logs = withIx_(function (ix) {
-    var rows = [];
-    ix.v.forEach(function (r, i) { if (String(r[2]) === key && dayOf_(r[1]) >= from) rows.push(i + 2); });
-    return ixRows_(ix, rows, 1, ix.w);
-  }).map(logOut_).sort(function (a, c) { return a.date < c.date ? 1 : a.date > c.date ? -1 : (a.savedAt < c.savedAt ? 1 : -1); });
+  var days = Math.max(1, Math.min(90, Math.floor(+b.days) || 90));
+  var from = addDays_(today_(), -days);
+  var pick = function (ix) {
+    var rows = [], c2 = 4;
+    ix.v.forEach(function (r, i) { if (r && String(r[2]) === key && dayOf_(r[1]) >= from) rows.push(i + 2); });
+    LOG_OUT_COLS_.forEach(function (k) { c2 = Math.max(c2, ix.h.indexOf(k) + 1); });
+    return ixRows_(ix, rows, 1, Math.min(c2, ix.w));
+  };
+  var tail = b.days ? logTail_(from) : null;
+  var logs = (tail ? pick(tail) : withIx_(pick)).map(logOut_).sort(function (a, c) { return a.date < c.date ? 1 : a.date > c.date ? -1 : (a.savedAt < c.savedAt ? 1 : -1); });
   var plan = null;
   ctable_('แผนกายภาพ').rows.forEach(function (r) {
     if (String(r['ผู้ป่วย']) === key) { plan = {}; PLAN_FIELDS.forEach(function (k) { plan[k] = String(r[k] == null ? '' : r[k]); }); plan.updated = stamp_(r['อัปเดตล่าสุด']); }
@@ -349,7 +370,7 @@ function patient_(b, u) {
   var courses = ctable_('คอร์สใกล้หมด').rows.filter(function (r) { return String(r['ผู้ป่วย']) === key; }).map(courseOut_);
   var groups = ctable_('กิจกรรมกลุ่ม').rows.filter(function (r) { return String(r['ผู้เข้าร่วม']).indexOf(key) >= 0 && dayOf_(r['วันที่']) >= from; })
     .map(function (r) { return { id: String(r.ID), date: dayOf_(r['วันที่']), title: String(r['ชื่อกิจกรรม'] || '') }; });
-  return { key: key, plan: plan, logs: logs, courses: courses, groups: groups };
+  return { key: key, days: days, plan: plan, logs: logs, courses: courses, groups: groups };
 }
 
 /* 14/12/2569: every patient page of one branch in one call (same content as patient_ per key), so the web can get the whole
