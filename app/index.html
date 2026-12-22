@@ -202,7 +202,7 @@ body{background:radial-gradient(120% 50% at 0% 0%,rgba(138,98,150,.16),transpare
 .naf input,.nasel{display:block;width:100%;box-sizing:border-box;margin-top:3px;padding:9px 8px;border:1.5px solid #cdd4e6;border-radius:10px;font:inherit;font-size:16px;background:#fff;color:var(--ink)}.naf input.bad{border-color:#c8344a}
 .nabw{background:#fde8ea;color:#c8344a;border-radius:10px;padding:7px 9px;font-size:12.5px;margin-top:6px;font-weight:600}
 .nacam{display:inline-flex;align-items:center;gap:6px;margin-top:8px;padding:8px 14px;border-radius:12px;background:linear-gradient(120deg,#4f5fa3,#2f5480);color:#fff;font-size:14px;font-weight:600;position:relative;overflow:hidden}.nacam.ok{background:#1f8a5b}.naf label.nacam{display:inline-flex;color:#fff;font-size:14px;margin-top:8px}.nacam input{position:absolute;inset:0;opacity:0}
-.nat{padding:9px 0;border-top:1px solid #eef0f6}.nat .tx{font-size:14.5px}.nat .tx small{display:block;color:var(--mut);font-size:12px}.nat.off{opacity:.6}.natb{display:inline-block;font-size:11px;font-weight:600;background:#0ea5e9;color:#fff;border-radius:10px;padding:1px 7px;margin-left:6px;white-space:nowrap}.natb.fk{background:#ede9fe;color:#6d28d9}.natb.nt{background:#fef3c7;color:#92400e}.natb.ot{background:#f1f5f9;color:#475569}
+.nat{padding:9px 0;border-top:1px solid #eef0f6}.nat .tx{font-size:14.5px}.nat .tx small{display:block;color:var(--mut);font-size:12px}.nat.off{opacity:.6}.natb{display:inline-block;font-size:11px;font-weight:600;background:#0ea5e9;color:#fff;border-radius:10px;padding:1px 7px;margin-left:6px;white-space:nowrap}.nmcs{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}.nmc{font-size:11px;border-radius:9px;padding:2px 7px;font-weight:500;white-space:nowrap}.nmc.ok{background:#e3f6ea;color:#1c7a3e}.nmc.miss{background:#fde6e4;color:#b3261e;font-weight:600}.nmc.wait{background:#fff3d6;color:#8a5a00}.nmc.no{background:#f1f3f8;color:#9aa0b4}.nmc.hb{background:#4f46e5;color:#fff;cursor:pointer}.nmd{font-weight:700;font-size:13.5px;margin:10px 0 2px}.nmr{display:flex;gap:10px;padding:7px 0;border-top:1px solid #eef0f6;font-size:13px}.nmr>b{min-width:92px;font-weight:600}.nmr .t{font-size:11.5px;color:var(--mut)}.nmp{display:inline-block;font-size:11.5px;background:#eef1fb;color:#3730a3;border-radius:8px;padding:2px 8px;margin:4px 4px 0 0;cursor:pointer}.nmi{display:block;max-width:220px;border-radius:10px;margin-top:6px}.nmg{width:100%;border-collapse:collapse;font-size:12px}.nmg th{color:var(--mut);font-weight:600;padding:4px 2px}.nmg td{padding:4px 2px;border-top:1px solid #eef0f6;text-align:center}.nmg td.n{text-align:left;font-weight:600;cursor:pointer;max-width:110px}.nmg i{font-style:normal;display:inline-block;min-width:44px;border-radius:7px;padding:2px 3px;cursor:pointer}.nmg i.ok{background:#e3f6ea;color:#1c7a3e}.nmg i.miss{background:#fde6e4;color:#b3261e;font-weight:600}.nmg i.wait{background:#fff3d6;color:#8a5a00}.nmg i.no{background:#f1f3f8;color:#b0b5c6}.natb.fk{background:#ede9fe;color:#6d28d9}.natb.nt{background:#fef3c7;color:#92400e}.natb.ot{background:#f1f5f9;color:#475569}
 .nachk{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mut);margin:10px 0 0}
 .natg{display:flex!important;align-items:center;justify-content:space-between;margin-top:8px;padding:10px 12px;border:1.5px solid #cdd4e6;border-radius:12px;font-size:15px!important;color:var(--ink)!important;position:relative}.natg input{position:absolute;opacity:0;width:1px;height:1px}.natg i{width:44px;height:26px;border-radius:13px;background:#cfd5e3;position:relative;transition:.2s}.natg i:after{content:'';position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.2s}.natg input:checked+i{background:#1f8a5b}.natg input:checked+i:after{left:21px}
 .nawt{display:inline-block!important;width:60%!important;font-size:30px!important;font-weight:700;text-align:center;border:2px solid #2f5480!important;border-radius:14px!important;padding:10px!important}.natl .c4{background:linear-gradient(120deg,#7b5bb5,#a07ad6)}.natl .c5{background:linear-gradient(120deg,#c98a1e,#e2a72e)}
@@ -1634,7 +1634,7 @@ function L(k){ return (NAT[NAL] || NAT.th)[k] || NAT.th[k] || k; }
 function naLang(l){ NAL = l; ls('uwc_na_lang', l); naDraw(); }
 function naPost(body){ return post(MED, Object.assign({action: 'na', branch: BRS[BR].med}, body)); }
 function naBur(s){ return /[\u1000-\u109F]/.test(String(s || '')); }
-function openNa(v, back){ var up = NA.v; NA.v = v; NA.msg = ''; NA.edit = null; if (!back) try{ history.pushState({na: v, br: BR, pu: 1, up: up}, '', '?na=' + v); }catch(e){} window.scrollTo(0, 0); naDraw(); if (v === 'users') naUsers(); else if (v !== 'req' && v !== 'wait') { naZone(); if (/^(turn|thist|tgrid)$/.test(v)) naTHLoad(); } }
+function openNa(v, back){ var up = NA.v; NA.v = v; NA.msg = ''; NA.edit = null; if (!back) try{ history.pushState({na: v, br: BR, pu: 1, up: up}, '', '?na=' + v); }catch(e){} window.scrollTo(0, 0); naDraw(); if (v === 'users') naUsers(); else if (v !== 'req' && v !== 'wait') { naZone(); if (/^(turn|thist|tgrid)$/.test(v)) naTHLoad(); if (/^(med|mhist|mgrid)$/.test(v)) naMHLoad(); } }
 function closeNa(){ if (NA.only) { NA.v = 'home'; try{ history.replaceState(null, '', location.pathname + '?na=home'); }catch(e){} return naDraw(); } if (history.state && history.state.na && history.state.pu) history.back(); else { NA.v = ''; try{ history.replaceState(null, '', location.pathname); }catch(e){} draw(); } }
 /* กลับหน้างาน NA จากหน้าย่อย: ถ้ามาจากหน้างาน NA ให้ย้อนประวัติ (ไม่ซ้อนหน้า กด "หน้าแรก" แล้วไม่วน) */
 function naHome(){ var st = history.state; if (st && st.na && st.na !== 'home' && st.pu && st.up === 'home') return history.back(); NA.v = 'home'; NA.msg = ''; try{ history.replaceState({na: 'home', br: BR, pu: st && st.pu && st.up === '' ? 1 : 0}, '', '?na=home'); }catch(e){} window.scrollTo(0, 0); naDraw(); naZone(); }
@@ -1670,7 +1670,7 @@ function naPick(z){ NA.zone = z; ls('uwc_na_zone_' + BR, z); NA.open = ''; NA.tu
 function naPeople(){ var z = NA.z; if (!z) return []; if (!NA.zone) NA.zone = ls('uwc_na_zone_' + BR) || z.zones[0] || ''; return z.people.filter(function(p){ return p.z === NA.zone; }); }
 function naHead(title, subt){
   var langs = [['th','ไทย'],['my','မြန်မာ'],['en','EN']].map(function(x){ return '<button class="' + (NAL === x[0] ? 'on' : '') + '" onclick="naLang(\'' + x[0] + '\')">' + x[1] + '</button>'; }).join('');
-  var back = NA.v === 'home' && NA.only ? '' : (NA.v === 'thist' || NA.v === 'tgrid' ? '<div class="hrow"><a class="hmp" href="#" onclick="openNa(NA.hb||\'turn\');return false"><i>\u2039</i>' + esc(NA.hb === 'tgrid' ? L3('histZ') : L('turn')) + '</a></div>' : '<div class="hrow"><a class="hmp" href="#" onclick="' + (NA.v === 'home' || NA.v === 'users' ? 'NA.only?0:closeNa()' : 'naHome()') + ';return false"><i>\u2039</i>' + (NA.v === 'home' || NA.v === 'users' ? L('back') : L('title')) + '</a></div>');
+  var back = NA.v === 'home' && NA.only ? '' : (/^(thist|tgrid|mhist|mgrid)$/.test(NA.v) ? (function(){ var bk = NA.v === 'tgrid' ? 'turn' : NA.v === 'mgrid' ? 'med' : (NA.hb || 'turn'); return '<div class="hrow"><a class="hmp" href="#" onclick="openNa(\'' + bk + '\');return false"><i>\u2039</i>' + esc(bk === 'tgrid' ? L3('histZ') : bk === 'mgrid' ? L3('mhZ') : bk === 'med' ? L2('med') : L('turn')) + '</a></div>'; })() : '<div class="hrow"><a class="hmp" href="#" onclick="' + (NA.v === 'home' || NA.v === 'users' ? 'NA.only?0:closeNa()' : 'naHome()') + ';return false"><i>\u2039</i>' + (NA.v === 'home' || NA.v === 'users' ? L('back') : L('title')) + '</a></div>');
   return '<div class="wrap psub na"><header class="ph">' + back + '<div style="flex:1;min-width:0"><h1>' + esc(title) + '</h1><div class="sub">' + (NA.only ? esc(BRS[BR].th) : '<a href="#" onclick="naBr();return false" style="color:inherit;text-decoration:none;border-bottom:1px dashed currentColor">' + esc(BRS[BR].th) + ' \u25BE</a>') + (subt ? ' · ' + subt : '') + '</div></div><div class="nal">' + langs + '</div></header>';
 }
 function naZoneBar(){ var z = NA.z; if (!z || !z.zones.length) return '';
@@ -1728,6 +1728,8 @@ function naDraw(){
   if (NA.v === 'bed') return naDrawBed();
   if (NA.v === 'thist') return naDrawTHist();
   if (NA.v === 'tgrid') return naDrawTGrid();
+  if (NA.v === 'mhist') return naDrawMHist();
+  if (NA.v === 'mgrid') return naDrawMGrid();
 }
 /* ⑩ Bedside อัพเดท = เมนู 🔟 ของแอปสาขา: รายชื่อทุกโซน แตะแล้วเปิดหน้า Kardex เดิมของคนนั้น */
 function naDrawBed(){
@@ -2002,6 +2004,80 @@ function naDrawTGrid(){
   h += '<p class="foot">' + esc(L3('tapCell')) + '<br>' + esc(L3('gridNote')) + ' · <a href="#" onclick="naTHLoad(1);return false" style="color:var(--pri)">↻ ' + esc(L('refresh')) + '</a></p></div>';
   $('root').innerHTML = h;
 }
+/* ประวัติให้ยา (Note 22/12/69 "ขึ้นเลย" ตาม mockup med-history v1): A = มื้อวันนี้ใต้ชื่อในหน้า ⑥ · B = ประวัติรายคน · C = ตารางทั้งโซน
+   ข้อมูล Med_Log 8 วัน (sub medhist) · "ขาด" = 7 วันก่อนหน้าได้ยามื้อนั้นอย่างน้อย 4 วัน แต่วันนั้นเลยเวลาแล้วยังไม่มีบันทึก */
+var NAMM = ['เช้า', 'กลางวัน', 'เย็น', 'ก่อนนอน'], NAMCUT = [11, 15, 20, 24], NAMPH = {'รูปก่อนอาหาร':'pB', 'รูปก่อนอาหาร2':'pB2', 'รูปหลังอาหาร':'pA', 'รูปหลังอาหาร2':'pA2', 'รูปพ่นยา/หยอดตา':'pI'};
+function naMHLoad(force){
+  if (NA.mhBusy && !force) return; if (NA.mh && !force && NA.mh.br === BR && Date.now() - NA.mh.got < 120e3) return;
+  NA.mhBusy = 1; var br = BR;
+  naPost({sub: 'medhist', fresh: force ? 1 : 0}).then(function(j){ if (br !== BR) return; var by = {}; (j.ev || []).forEach(function(e){ var k = naK(e[1]); (by[k] = by[k] || []).push(e); }); NA.mh = {br: br, got: Date.now(), at: j.at, by: by}; NA.mherr = ''; },
+    function(e){ NA.mherr = (e && e.message) || 'โหลดไม่สำเร็จ'; }).then(function(){ NA.mhBusy = 0; if (/^(med|mhist|mgrid)$/.test(NA.v)) naDraw(); });
+}
+function naMHOf(n){ return NA.mh && NA.mh.br === BR ? (NA.mh.by[naK(n)] || []) : null; }
+function naMK(m){ return NAMM.indexOf(String(m || '').split(' (')[0].trim()); }
+function naDayAdd(d, k){ return ymd(new Date(new Date(d + 'T12:00:00+07:00').getTime() + k * 86400e3)); }
+function naMHState(hs, day, k){
+  var ev = hs.filter(function(e){ return e[0].slice(0, 10) === day && naMK(e[2]) === k; });
+  if (ev.length) return {s: 'ok', ev: ev, t: ev[0][0].slice(11), inh: ev.some(function(e){ return /พ่นยา/.test(e[3]); })};
+  var lo = naDayAdd(day, -7), dd = {}; hs.forEach(function(e){ var x = e[0].slice(0, 10); if (x < day && x >= lo && naMK(e[2]) === k) dd[x] = 1; });
+  if (Object.keys(dd).length < 4) return {s: 'no'};
+  var today = NA.z ? NA.z.today : ymd(new Date());
+  return {s: day < today || naHr() >= NAMCUT[k] ? 'miss' : 'wait'};
+}
+function naMHOpen(n, hb){ return 'event.stopPropagation();NA.hp=\'' + esc(n) + '\';NA.hb=\'' + hb + '\';openNa(\'mhist\')'; }
+/* A: ใต้ชื่อในหน้า ⑥ ให้ยา */
+function naMHChips(p){
+  var hs = naMHOf(p.n); if (!hs || !NA.z) return '';
+  return '<div class="nmcs">' + NAMM.map(function(m, k){ var st = naMHState(hs, NA.z.today, k), lb = esc(naE(m));
+    if (st.s === 'ok') return '<span class="nmc ok">' + lb + ' ✓ ' + esc(st.t) + (st.inh ? ' 💨' : '') + '</span>';
+    if (st.s === 'miss') return '<span class="nmc miss">' + lb + ' ' + esc(L3('mMiss')) + '</span>';
+    if (st.s === 'wait') return '<span class="nmc wait">' + lb + ' ' + esc(L3('mWait')) + '</span>';
+    return '<span class="nmc no">' + lb + ' —</span>'; }).join('') + '<a class="nmc hb" onclick="' + naMHOpen(p.n, 'med') + '">📊</a></div>';
+}
+function naMHWait(h){ return h + '<div class="card"><p class="pm">' + (NA.mherr ? esc(NA.mherr) + ' · <a href="#" onclick="naMHLoad(1);return false">↻</a>' : '<span class="sk"></span> ' + L('loading')) + '</p></div></div>'; }
+/* B: ประวัติรายคน */
+function naDrawMHist(){
+  if (!NA.mh && !NA.mhBusy && !NA.mherr) naMHLoad();
+  var z = NA.z, n = NA.hp || '', p = z ? z.people.filter(function(x){ return x.n === n; })[0] : null, hs = naMHOf(n), days = NA.mhr || 7;
+  var h = naHead(n || L3('mhB'), p ? esc([p.r, p.z].filter(Boolean).join(' · ')) : '');
+  h += '<div class="chips">' + [[1, 'today'], [3, 'd3'], [7, 'd7']].map(function(x){ return '<button class="' + (days === x[0] ? 'on' : '') + '" onclick="NA.mhr=' + x[0] + ';naDraw()">' + esc(L3(x[1])) + '</button>'; }).join('') + '</div>';
+  if (!z || !hs) { $('root').innerHTML = naMHWait(h); return; }
+  h += '<div class="card">';
+  for (var i = 0; i < days; i++) {
+    var day = naDayAdd(z.today, -i), any = false, rows = '';
+    NAMM.forEach(function(m, k){ var st = naMHState(hs, day, k);
+      if (st.s === 'ok') { any = true; st.ev.forEach(function(e){ rows += naMHRow(naE(m) + ' ' + e[0].slice(11), e); }); }
+      else rows += '<div class="nmr"><b>' + esc(naE(m)) + '</b><div>' + (st.s === 'miss' ? '<span class="nmc miss">' + esc(L3('mMiss')) + '</span>' : st.s === 'wait' ? '<span class="nmc wait">' + esc(L3('mWait')) + '</span>' : '<span class="t">— ' + esc(L3('mNoRec')) + '</span>') + '</div></div>'; });
+    hs.filter(function(e){ return e[0].slice(0, 10) === day && naMK(e[2]) < 0; }).forEach(function(e){ any = true; rows += naMHRow((e[2] || '?') + ' ' + e[0].slice(11), e); });
+    h += '<div class="nmd">' + esc(i === 0 ? L3('today') + ' ' + naDm(day) : i === 1 ? L3('yday') + ' ' + naDm(day) : naDm(day)) + '</div>' + rows;
+  }
+  h += '</div><p class="foot">' + esc(L3('mhNote')) + ' · <a href="#" onclick="naMHLoad(1);return false" style="color:var(--pri)">↻ ' + esc(L('refresh')) + '</a></p></div>';
+  $('root').innerHTML = h;
+}
+function naMHRow(lb, e){
+  var ph = (e[4] || []).map(function(x){ var im = NA.img && NA.img[x[1]], t = L3(NAMPH[x[0]] || 'photoV');
+    return im === 'wait' ? '<span class="nmp">⏳</span>' : im === 'none' ? '<span class="nmp">' + esc(t) + ' –</span>' : im ? '<img class="nmi" src="' + im + '" alt="">' : '<a class="nmp" onclick="naImgShow(\'' + esc(x[1]) + '\')">📷 ' + esc(t) + '</a>'; }).join('');
+  return '<div class="nmr ok"><b>' + esc(lb) + '</b><div>' + esc(e[3] || '–') + (e[5] ? '<div class="t">' + esc(L3('mGiver')) + ' ' + esc(e[5]) + '</div>' : '') + (e[6] ? '<div class="t">' + esc(e[6]) + '</div>' : '') + (ph ? '<div>' + ph + '</div>' : '') + '</div></div>';
+}
+/* C: ตารางให้ยาทั้งโซน */
+function naDrawMGrid(){
+  if (!NA.mh && !NA.mhBusy && !NA.mherr) naMHLoad();
+  var z = NA.z, h = naHead(L3('mhZ'), esc(NA.zone || ''));
+  h += naZoneBar();
+  if (!z || !(NA.mh && NA.mh.br === BR)) { $('root').innerHTML = naMHWait(h); return; }
+  var dd = []; for (var i = 0; i < 7; i++) dd.push(naDayAdd(z.today, -i));
+  var day = NA.mhd && dd.indexOf(NA.mhd) >= 0 ? NA.mhd : dd[0];
+  h += '<div class="chips">' + dd.map(function(d, i){ return '<button class="' + (d === day ? 'on' : '') + '" onclick="NA.mhd=\'' + d + '\';naDraw()">' + esc(i === 0 ? L3('today') : i === 1 ? L3('yday') : naDm(d)) + '</button>'; }).join('') + '</div>';
+  var ps = naPeople().filter(function(p){ return !p.away; });
+  h += '<div class="card" style="padding:10px 8px"><table class="nmg"><tr><th></th>' + NAMM.map(function(m){ return '<th>' + esc(naE(m)) + '</th>'; }).join('') + '</tr>';
+  ps.forEach(function(p){ var hs = naMHOf(p.n) || [], go = naMHOpen(p.n, 'mgrid').replace('openNa', 'NA.mhr=' + (day === dd[0] ? 1 : 7) + ';openNa');
+    h += '<tr><td class="n" onclick="' + go + '">' + esc(p.n.replace(/^คุณ\s*/, '')) + '</td>' + NAMM.map(function(m, k){ var st = naMHState(hs, day, k);
+      return '<td><i class="' + st.s + '" onclick="' + go + '">' + (st.s === 'ok' ? esc(st.t) + (st.inh ? '💨' : '') : st.s === 'miss' ? esc(L3('mMiss')) : st.s === 'wait' ? esc(L3('mWait')) : '—') + '</i></td>'; }).join('') + '</tr>'; });
+  h += '</table>' + (!ps.length ? '<p class="pm">–</p>' : '');
+  h += '<div class="nlg"><i style="background:#3aa365;margin-left:0"></i>' + esc(L3('mLgOk')) + ' · 💨 ' + esc(L3('mLgI')) + '<i style="background:#d9534f"></i>' + esc(L3('mMiss')) + '<i style="background:#e8b84a"></i>' + esc(L3('mWait')) + '</div></div>';
+  h += '<p class="foot">' + esc(L3('mhNote')) + ' · <a href="#" onclick="naMHLoad(1);return false" style="color:var(--pri)">↻ ' + esc(L('refresh')) + '</a></p></div>';
+  $('root').innerHTML = h;
+}
 /* ขอเข้าใช้ (NA เปิดครั้งแรก) */
 function naDrawReq(){
   var me = NA.me || {}, h = naHead(L('req'), esc(me.line || nm()));
@@ -2054,11 +2130,11 @@ var NAT2 = {
     supRn:'Open supply request', tube:'tube', count:'In care', todayL:'Today'}
 };
 var NAT3 = {
-  th: {allN:'ทั้งหมด', tubeF:'ฟีดสายยาง', fk2h:'ทุก 2 ชม.', fkF:'ติ๊กในแฟ้ม', ntF:'แฟ้มว่าไม่ต้องพลิก', otF:'ไม่ได้ติ๊กในแฟ้ม', otN:'อื่นๆ', hist:'📊 ประวัติพลิกตัว', histZ:'ประวัติพลิกตัวทั้งโซน', last4:'4 รอบล่าสุด', sug:'แนะนำ', late:'เกิน', soon:'อีก', min:'นาที', hr:'ชม.', due:'ครบ 2 ชม. ยังไม่ได้พลิก', gap:'ขาดช่วง', fromZ:'จากฟอร์มทั้งโซน', h24:'24 ชม.', d3:'3 วัน', d7:'7 วัน', today:'วันนี้', yday:'เมื่อวาน', nturn:'พลิก', rounds:'รอบ', avg:'ห่างเฉลี่ย', gaps:'ขาด', span:'ช่วง', lgT:'พลิกแล้ว', lgS:'ผิวผิดปกติ', lgM:'ขาดช่วงนี้', lgO:'ปฏิเสธ/ไม่อยู่', tapCell:'แตะชื่อหรือช่อง = ดูประวัติรายคน', noHist:'ยังไม่มีประวัติพลิกตัวในช่วงนี้', photoV:'📷 ดูรูป', skin:'ผิวหนัง', gridNote:'ข้อมูลเดียวกับที่แอปสาขาบันทึก', edit:'✏️ แก้ล่าสุด', editT:'กำลังแก้รายการ', by:'โดย', cancel:'ยกเลิก', saveEd:'บันทึกการแก้ไข', none:'ยังไม่มีรายการให้แก้', same:'ไม่มีอะไรเปลี่ยน', edited:'แก้แล้ว', waitA:'⏳ รอรูปหลังทาน', addA:'📷 เติมรูปหลังทาน', editRound:'✏️ แก้รอบพลิกตัวล่าสุด',
+  th: {mhB:'📊 ประวัติให้ยา', mhZ:'ตารางให้ยาทั้งโซน', mhZB:'📊 ประวัติให้ยาทั้งโซน', mMiss:'ขาด', mWait:'รอ', mNoRec:'ไม่มีบันทึก', mGiver:'ผู้ให้ยา', mLgOk:'ให้แล้ว (เวลา)', mLgI:'มีพ่นยา/หยอดตา', pB:'ก่อนอาหาร', pB2:'ก่อนอาหาร 2', pA:'หลังอาหาร', pA2:'หลังอาหาร 2', pI:'พ่นยา/หยอดตา', mhNote:'ขาด = 7 วันก่อนหน้าได้ยามื้อนี้อย่างน้อย 4 วัน แต่เลยเวลาแล้วยังไม่บันทึก · รอ = ยังไม่ถึงเวลา · ข้อมูลเดียวกับแอปสาขา (Med_Log)', allN:'ทั้งหมด', tubeF:'ฟีดสายยาง', fk2h:'ทุก 2 ชม.', fkF:'ติ๊กในแฟ้ม', ntF:'แฟ้มว่าไม่ต้องพลิก', otF:'ไม่ได้ติ๊กในแฟ้ม', otN:'อื่นๆ', hist:'📊 ประวัติพลิกตัว', histZ:'ประวัติพลิกตัวทั้งโซน', last4:'4 รอบล่าสุด', sug:'แนะนำ', late:'เกิน', soon:'อีก', min:'นาที', hr:'ชม.', due:'ครบ 2 ชม. ยังไม่ได้พลิก', gap:'ขาดช่วง', fromZ:'จากฟอร์มทั้งโซน', h24:'24 ชม.', d3:'3 วัน', d7:'7 วัน', today:'วันนี้', yday:'เมื่อวาน', nturn:'พลิก', rounds:'รอบ', avg:'ห่างเฉลี่ย', gaps:'ขาด', span:'ช่วง', lgT:'พลิกแล้ว', lgS:'ผิวผิดปกติ', lgM:'ขาดช่วงนี้', lgO:'ปฏิเสธ/ไม่อยู่', tapCell:'แตะชื่อหรือช่อง = ดูประวัติรายคน', noHist:'ยังไม่มีประวัติพลิกตัวในช่วงนี้', photoV:'📷 ดูรูป', skin:'ผิวหนัง', gridNote:'ข้อมูลเดียวกับที่แอปสาขาบันทึก', edit:'✏️ แก้ล่าสุด', editT:'กำลังแก้รายการ', by:'โดย', cancel:'ยกเลิก', saveEd:'บันทึกการแก้ไข', none:'ยังไม่มีรายการให้แก้', same:'ไม่มีอะไรเปลี่ยน', edited:'แก้แล้ว', waitA:'⏳ รอรูปหลังทาน', addA:'📷 เติมรูปหลังทาน', editRound:'✏️ แก้รอบพลิกตัวล่าสุด',
     mp2B:'รูปหลังทานยา (ก่อนอาหาร)', mp2A:'รูปหลังทานยา (หลังอาหาร)', mpNote:'ญาติรับรูปให้ยา: ถ่ายรูปยาก่อนให้ และรูปหลังทานยาแล้ว', mpNeed:'คนนี้ญาติรับรูป: ต้องมีรูปหลังทานยา', bed:'Bedside อัพเดท', kx:'📋 Kardex', kxNone:'ยังไม่ได้ตั้งลิงก์ Kardex ของสาขานี้', handAlt:'ส่งเวรทั้งโซน (สำรอง)', search:'ค้นชื่อ'},
-  my: {allN:'အားလုံး', tubeF:'ပိုက်ဖြင့်အစာ', fk2h:'၂ နာရီတိုင်း', fkF:'ဖိုင်တွင် အမှန်ခြစ်', ntF:'ဖိုင်တွင် မလှည့်ရ', otF:'ဖိုင်တွင် အမှန်မခြစ်', otN:'အခြား', hist:'📊 လှည့်ပေးမှု မှတ်တမ်း', histZ:'ဇုန်လုံး လှည့်ပေးမှု မှတ်တမ်း', last4:'နောက်ဆုံး ၄ ကြိမ်', sug:'အကြံပြု', late:'ကျော်', soon:'ကျန်', min:'မိနစ်', hr:'နာရီ', due:'၂ နာရီ ပြည့်ပြီ မလှည့်ရသေး', gap:'ကွက်လပ်', fromZ:'ဇုန်လုံးဖောင်မှ', h24:'၂၄ နာရီ', d3:'၃ ရက်', d7:'၇ ရက်', today:'ယနေ့', yday:'မနေ့က', nturn:'လှည့်', rounds:'ကြိမ်', avg:'ပျမ်းမျှ ကြား', gaps:'ကွက်လပ်', span:'ခု', lgT:'လှည့်ပြီး', lgS:'အရေပြား ပုံမှန်မဟုတ်', lgM:'ဤအချိန် မလှည့်', lgO:'ငြင်း/မရှိ', tapCell:'အမည် သို့မဟုတ် အကွက်ကို နှိပ် = တစ်ဦးချင်း မှတ်တမ်း', noHist:'ဤကာလ မှတ်တမ်း မရှိ', photoV:'📷 ဓာတ်ပုံ', skin:'အရေပြား', gridNote:'ဌာနခွဲ app နှင့် ဒေတာ တူသည်', edit:'✏️ နောက်ဆုံးကို ပြင်', editT:'ပြင်နေသည်', by:'', cancel:'မလုပ်တော့', saveEd:'ပြင်ဆင်ချက် သိမ်း', none:'ပြင်စရာ မရှိသေး', same:'ပြောင်းလဲမှု မရှိ', edited:'ပြင်ပြီး', waitA:'⏳ စားပြီးဓာတ်ပုံ စောင့်', addA:'📷 စားပြီးဓာတ်ပုံ ထည့်', editRound:'✏️ နောက်ဆုံးအလှည့် ပြင်',
+  my: {mhB:'📊 ဆေးတိုက်မှတ်တမ်း', mhZ:'ဇုန်လုံး ဆေးတိုက်ဇယား', mhZB:'📊 ဇုန်လုံး ဆေးတိုက်မှတ်တမ်း', mMiss:'လွတ်', mWait:'စောင့်', mNoRec:'မှတ်တမ်းမရှိ', mGiver:'တိုက်သူ', mLgOk:'တိုက်ပြီး (အချိန်)', mLgI:'ရှူဆေး/မျက်စဉ်း', pB:'အစာမစားမီ', pB2:'အစာမစားမီ 2', pA:'အစာစားပြီး', pA2:'အစာစားပြီး 2', pI:'ရှူဆေး/မျက်စဉ်း', mhNote:'လွတ် = ပြီးခဲ့သော ၇ ရက်တွင် ၄ ရက်ထက်မနည်း ဤနပ်ဆေးရခဲ့ပြီး ယနေ့ အချိန်ကျော်သော်လည်း မမှတ်ရသေး', allN:'အားလုံး', tubeF:'ပိုက်ဖြင့်အစာ', fk2h:'၂ နာရီတိုင်း', fkF:'ဖိုင်တွင် အမှန်ခြစ်', ntF:'ဖိုင်တွင် မလှည့်ရ', otF:'ဖိုင်တွင် အမှန်မခြစ်', otN:'အခြား', hist:'📊 လှည့်ပေးမှု မှတ်တမ်း', histZ:'ဇုန်လုံး လှည့်ပေးမှု မှတ်တမ်း', last4:'နောက်ဆုံး ၄ ကြိမ်', sug:'အကြံပြု', late:'ကျော်', soon:'ကျန်', min:'မိနစ်', hr:'နာရီ', due:'၂ နာရီ ပြည့်ပြီ မလှည့်ရသေး', gap:'ကွက်လပ်', fromZ:'ဇုန်လုံးဖောင်မှ', h24:'၂၄ နာရီ', d3:'၃ ရက်', d7:'၇ ရက်', today:'ယနေ့', yday:'မနေ့က', nturn:'လှည့်', rounds:'ကြိမ်', avg:'ပျမ်းမျှ ကြား', gaps:'ကွက်လပ်', span:'ခု', lgT:'လှည့်ပြီး', lgS:'အရေပြား ပုံမှန်မဟုတ်', lgM:'ဤအချိန် မလှည့်', lgO:'ငြင်း/မရှိ', tapCell:'အမည် သို့မဟုတ် အကွက်ကို နှိပ် = တစ်ဦးချင်း မှတ်တမ်း', noHist:'ဤကာလ မှတ်တမ်း မရှိ', photoV:'📷 ဓာတ်ပုံ', skin:'အရေပြား', gridNote:'ဌာနခွဲ app နှင့် ဒေတာ တူသည်', edit:'✏️ နောက်ဆုံးကို ပြင်', editT:'ပြင်နေသည်', by:'', cancel:'မလုပ်တော့', saveEd:'ပြင်ဆင်ချက် သိမ်း', none:'ပြင်စရာ မရှိသေး', same:'ပြောင်းလဲမှု မရှိ', edited:'ပြင်ပြီး', waitA:'⏳ စားပြီးဓာတ်ပုံ စောင့်', addA:'📷 စားပြီးဓာတ်ပုံ ထည့်', editRound:'✏️ နောက်ဆုံးအလှည့် ပြင်',
     mp2B:'ဆေးသောက်ပြီး ဓာတ်ပုံ (ထမင်းမစားမီ)', mp2A:'ဆေးသောက်ပြီး ဓာတ်ပုံ (ထမင်းစားပြီး)', mpNote:'ဆွေမျိုးက ဓာတ်ပုံလိုချင်: ဆေးမတိုက်မီ + သောက်ပြီး ဓာတ်ပုံ', mpNeed:'ဆေးသောက်ပြီး ဓာတ်ပုံ လိုသည်', bed:'ကုတင်ဘေး အပ်ဒိတ်', kx:'📋 Kardex', kxNone:'Kardex လင့်ခ် မသတ်မှတ်ရသေး', handAlt:'ဇုန်လုံး ဆိုင်းလွှဲ (အရန်)', search:'နာမည်ရှာ'},
-  en: {allN:'All', tubeF:'Tube-fed', fk2h:'Every 2 h', fkF:'Ticked in file', ntF:'File: no turning', otF:'Not ticked in file', otN:'Other', hist:'📊 Turning history', histZ:'Zone turning history', last4:'Last 4', sug:'suggested', late:'Late', soon:'Due in', min:'min', hr:'h', due:'2 h passed, not turned yet', gap:'Gap', fromZ:'from zone form', h24:'24 h', d3:'3 days', d7:'7 days', today:'Today', yday:'Yesterday', nturn:'turned', rounds:'times', avg:'avg gap', gaps:'gaps', span:'', lgT:'Turned', lgS:'Skin problem', lgM:'Missed', lgO:'Refused/away', tapCell:'Tap a name or cell = resident history', noHist:'No turning history in this range', photoV:'📷 Photo', skin:'Skin', gridNote:'Same data the branch app records', edit:'✏️ Edit latest', editT:'Editing record', by:'by', cancel:'Cancel', saveEd:'Save changes', none:'Nothing to edit yet', same:'Nothing changed', edited:'Edited', waitA:'⏳ After-meal photo due', addA:'📷 Add after-meal photo', editRound:'✏️ Edit latest round',
+  en: {mhB:'📊 Medication history', mhZ:'Zone medication grid', mhZB:'📊 Zone medication history', mMiss:'Missed', mWait:'Due', mNoRec:'No record', mGiver:'Given by', mLgOk:'Given (time)', mLgI:'Inhaler/eye drops', pB:'Before meal', pB2:'Before meal 2', pA:'After meal', pA2:'After meal 2', pI:'Inhaler/eye drops', mhNote:'Missed = given this round on 4+ of the previous 7 days but not recorded today after its time · Due = not yet time · same data as the branch app (Med_Log)', allN:'All', tubeF:'Tube-fed', fk2h:'Every 2 h', fkF:'Ticked in file', ntF:'File: no turning', otF:'Not ticked in file', otN:'Other', hist:'📊 Turning history', histZ:'Zone turning history', last4:'Last 4', sug:'suggested', late:'Late', soon:'Due in', min:'min', hr:'h', due:'2 h passed, not turned yet', gap:'Gap', fromZ:'from zone form', h24:'24 h', d3:'3 days', d7:'7 days', today:'Today', yday:'Yesterday', nturn:'turned', rounds:'times', avg:'avg gap', gaps:'gaps', span:'', lgT:'Turned', lgS:'Skin problem', lgM:'Missed', lgO:'Refused/away', tapCell:'Tap a name or cell = resident history', noHist:'No turning history in this range', photoV:'📷 Photo', skin:'Skin', gridNote:'Same data the branch app records', edit:'✏️ Edit latest', editT:'Editing record', by:'by', cancel:'Cancel', saveEd:'Save changes', none:'Nothing to edit yet', same:'Nothing changed', edited:'Edited', waitA:'⏳ After-meal photo due', addA:'📷 Add after-meal photo', editRound:'✏️ Edit latest round',
     mp2B:'Photo after taking (before-meal meds)', mp2A:'Photo after taking (after-meal meds)', mpNote:'Family gets med photos: photo of meds before, and after the resident took them', mpNeed:'Family gets photos: after-taking photo needed', bed:'Bedside update', kx:'📋 Kardex', kxNone:'Kardex link not set for this branch', handAlt:'Zone handover (backup)', search:'Search name'}
 };
 function L3(k){ return (NAT3[NAL] || NAT3.th)[k] || NAT3.th[k] || k; }
@@ -2301,14 +2377,16 @@ function naDrawList(kind){
   var z = NA.z, h = naHead(L2(kind), z ? (z.shift === 'D' ? L('shiftD') : L('shiftN')) : '') + (kind === 'hyg' ? naHygSeg() : '') + naZoneBar();
   if (!z) { $('root').innerHTML = h + '<div class="card"><p class="pm"><span class="sk"></span> ' + L('loading') + '</p></div></div>'; return; }
   if (!NA.st) naStatLoad();
+  if (kind === 'med' && !NA.mh && !NA.mhBusy && !NA.mherr) naMHLoad();
   var S = NA.st || {}, ps = naPeople().filter(function(p){ return !p.away; });
+  if (kind === 'med') h += '<div style="margin:10px 16px 0;display:flex;gap:8px"><button class="b" style="margin:0;flex:1" onclick="NA.hb=\'med\';openNa(\'mgrid\')">' + esc(L3('mhZB')) + '</button></div>';
   h += '<div class="card">' + ps.map(function(p){
     var st = '', cls = 'n-0', a;
     if (kind === 'meal') { a = (S.meal || {})[p.n] || []; st = a.length ? a.map(function(x){ return naE(x[0]); }).join(' · ') : L('none'); cls = a.length ? 'n-ok' : 'n-0'; if (p.ba && naWaitA(p.n)) { st = L3('waitA') + ' · ' + st; cls = 'n-warn'; } }
     if (kind === 'med') { a = (S.med || {})[p.n] || []; st = a.length ? a.map(function(x){ return naE(x[0]) + ' ' + x[1]; }).join(' · ') : L('none'); cls = a.length ? 'n-ok' : 'n-0'; }
     if (kind === 'hyg') { a = (S.hyg || {})[p.n] || []; st = a.length ? a.map(naE).join(' · ') : L('none'); cls = a.length ? 'n-ok' : 'n-0'; }
-    var op = NA.open === p.n;
-    return '<div class="it' + (op ? ' open' : '') + '" onclick="naOpen(\'' + esc(p.n) + '\')"><div class="tx">' + esc(p.n) + '<small>' + esc([p.r, p.tube && kind === 'meal' ? L2('tube') : ''].filter(Boolean).join(' · ')) + '</small></div><span class="n ' + cls + '" style="min-width:auto;max-width:48%;padding:2px 8px;font-size:12px;white-space:normal">' + esc(st) + '</span><span class="chev">›</span></div>' + (op ? naForm2(p, kind) : '');
+    var op = NA.open === p.n, mc = kind === 'med' ? naMHChips(p) : '';
+    return '<div class="it' + (op ? ' open' : '') + '" onclick="naOpen(\'' + esc(p.n) + '\')"><div class="tx">' + esc(p.n) + '<small>' + esc([p.r, p.tube && kind === 'meal' ? L2('tube') : ''].filter(Boolean).join(' · ')) + '</small>' + mc + '</div>' + (mc ? '' : '<span class="n ' + cls + '" style="min-width:auto;max-width:48%;padding:2px 8px;font-size:12px;white-space:normal">' + esc(st) + '</span>') + '<span class="chev">›</span></div>' + (op ? naForm2(p, kind) : '');
   }).join('') + '</div>';
   $('root').innerHTML = h + naMsgHtml() + '<p class="foot">' + esc(L('appNote')) + '</p></div>';
 }
