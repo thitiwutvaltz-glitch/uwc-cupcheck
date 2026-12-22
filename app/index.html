@@ -197,6 +197,7 @@ body{background:radial-gradient(120% 50% at 0% 0%,rgba(138,98,150,.16),transpare
 .nat{padding:9px 0;border-top:1px solid #eef0f6}.nat .tx{font-size:14.5px}.nat .tx small{display:block;color:var(--mut);font-size:12px}.nat.off{opacity:.6}
 .nachk{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mut);margin:10px 0 0}
 .naedit{margin:0 0 8px;padding:8px 12px;border-radius:12px;background:#fff7dc;color:#6b4e00;font-size:13px;font-weight:600}.naedit a{color:#2f5480;margin-left:6px}.naeb{background:#e8c861!important;color:#3b2a00!important;margin:0 0 8px;font-weight:700}.naeb.wa{background:#f3b44a!important}.naf input.chg{background:#fff7dc;border-color:#e8c861}
+.nthr{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 2px;font-size:11px;color:#556}.nthr b{border-radius:8px;padding:2px 6px;background:#eef1fb;font-weight:500}.nthr b.sk{background:#fde6e4;color:#b3261e}.ndue{font-size:11px;border-radius:10px;padding:2px 8px;margin-left:6px;white-space:nowrap;font-weight:600}.ndue.ok{background:#e3f6ea;color:#1c7a3e}.ndue.late{background:#fde6e4;color:#b3261e}.ndue.soon{background:#fff3d6;color:#8a5a00}.na .chips button.sug{background:#2f5480;color:#fff;box-shadow:0 0 0 3px #e8c86188}.nat .tx.lk{cursor:pointer}.nat .tx.lk b.nm{border-bottom:1px dashed #9aa6cc}.ntl{position:relative;margin:4px 0 0 8px;border-left:2px solid #d9dcef;padding-left:14px}.nev{position:relative;margin:0 0 12px}.nev:before{content:'';position:absolute;left:-21px;top:4px;width:12px;height:12px;border-radius:50%;background:#6575b0}.nev.red:before{background:#b3261e}.nev.gap:before{background:#fff;border:2px solid #b3261e;width:9px;height:9px}.nev.gap{color:#b3261e;font-size:13px;font-weight:600}.nev .t{font-size:12px;color:#667}.nev .ps{font-weight:700;font-size:14px}.nev .sk{color:#b3261e;font-size:12px;font-weight:600}.nev img{display:block;max-width:180px;border-radius:8px;margin-top:4px}.nev .pv{font-size:12px;color:var(--pri);margin-left:6px;cursor:pointer}.ngrid{width:100%;border-collapse:collapse;font-size:10px}.ngrid th{color:#667;font-weight:500;padding:3px 0}.ngrid td{padding:2px 0;text-align:center}.ngrid td.n{text-align:left;font-size:12px;max-width:92px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-right:4px;cursor:pointer}.ngrid i{display:inline-block;width:21px;height:20px;border-radius:5px;line-height:20px;color:#fff;font-style:normal;cursor:pointer}.ngrid i.g{background:#3aa365}.ngrid i.r{background:#d9534f}.ngrid i.e{background:#e6e8f2}.ngrid i.y{background:#e8b84a}.ngrid i.o{background:#b9bfd6}.nlg{font-size:11px;color:#556;margin-top:8px}.nlg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin:0 3px 0 8px;vertical-align:-1px}
 .namsg{margin:10px 16px;padding:9px 12px;border-radius:12px;background:#e3f5ec;color:#1f8a5b;font-size:14px;font-weight:600}.namsg.bad{background:#fde8ea;color:#c8344a}.card .namsg{margin:10px 0 0}
 .lb{font-size:12.5px;color:var(--mut);margin:10px 0 4px}
 .nab{flex:none;border:0;border-radius:10px;padding:6px 11px;margin-left:5px;font:inherit;font-size:13px;font-weight:700}.nab.ok{background:#1f8a5b;color:#fff}.nab.er{background:#c8344a;color:#fff}.nab.in{background:#4f5fa3;color:#fff}
@@ -1536,7 +1537,7 @@ function L(k){ return (NAT[NAL] || NAT.th)[k] || NAT.th[k] || k; }
 function naLang(l){ NAL = l; ls('uwc_na_lang', l); naDraw(); }
 function naPost(body){ return post(MED, Object.assign({action: 'na', branch: BRS[BR].med}, body)); }
 function naBur(s){ return /[\u1000-\u109F]/.test(String(s || '')); }
-function openNa(v, back){ var up = NA.v; NA.v = v; NA.msg = ''; NA.edit = null; if (!back) try{ history.pushState({na: v, br: BR, pu: 1, up: up}, '', '?na=' + v); }catch(e){} window.scrollTo(0, 0); naDraw(); if (v === 'users') naUsers(); else if (v !== 'req' && v !== 'wait') naZone(); }
+function openNa(v, back){ var up = NA.v; NA.v = v; NA.msg = ''; NA.edit = null; if (!back) try{ history.pushState({na: v, br: BR, pu: 1, up: up}, '', '?na=' + v); }catch(e){} window.scrollTo(0, 0); naDraw(); if (v === 'users') naUsers(); else if (v !== 'req' && v !== 'wait') { naZone(); if (/^(turn|thist|tgrid)$/.test(v)) naTHLoad(); } }
 function closeNa(){ if (NA.only) { NA.v = 'home'; try{ history.replaceState(null, '', location.pathname + '?na=home'); }catch(e){} return naDraw(); } if (history.state && history.state.na && history.state.pu) history.back(); else { NA.v = ''; try{ history.replaceState(null, '', location.pathname); }catch(e){} draw(); } }
 /* กลับหน้างาน NA จากหน้าย่อย: ถ้ามาจากหน้างาน NA ให้ย้อนประวัติ (ไม่ซ้อนหน้า กด "หน้าแรก" แล้วไม่วน) */
 function naHome(){ var st = history.state; if (st && st.na && st.na !== 'home' && st.pu && st.up === 'home') return history.back(); NA.v = 'home'; NA.msg = ''; try{ history.replaceState({na: 'home', br: BR, pu: st && st.pu && st.up === '' ? 1 : 0}, '', '?na=home'); }catch(e){} window.scrollTo(0, 0); naDraw(); naZone(); }
@@ -1557,7 +1558,7 @@ function naEntry(fallback){
   if (k && k.canWork) { NA.me = k; naStart(); }
   naMe().then(function(j){ if (j.canWork) { if (!NA.only) naStart(); } else if (j.st === 'pending') { NA.only = true; NA.v = 'wait'; naDraw(); } else fallback(j); }, function(){ if (!NA.only) fallback(null); });
 }
-function naStart(){ NA.only = true; var b = NA.me && NA.me.br; if (b && BRS[b] && b !== BR) { BR = b; ls('uwc_branch', b); } var q = new URLSearchParams(location.search).get('na'); NA.v = /^(vs|turn|shift|meal|med|hyg|hand|sup|bed)$/.test(q || '') ? q : 'home'; naDraw(); naZone(); }
+function naStart(){ NA.only = true; var b = NA.me && NA.me.br; if (b && BRS[b] && b !== BR) { BR = b; ls('uwc_branch', b); } var q = new URLSearchParams(location.search).get('na'); NA.v = /^(vs|turn|shift|meal|med|hyg|hand|sup|bed|tgrid)$/.test(q || '') ? q : 'home'; naDraw(); naZone(); }
 function naZone(force){
   var br = BR, key = 'uwc_na_z_' + BR;
   if (!NA.z) { try{ var c = JSON.parse(ls(key) || 'null'); if (c && c.ok) NA.z = c; }catch(e){} }
@@ -1572,7 +1573,7 @@ function naPick(z){ NA.zone = z; ls('uwc_na_zone_' + BR, z); NA.open = ''; NA.tu
 function naPeople(){ var z = NA.z; if (!z) return []; if (!NA.zone) NA.zone = ls('uwc_na_zone_' + BR) || z.zones[0] || ''; return z.people.filter(function(p){ return p.z === NA.zone; }); }
 function naHead(title, subt){
   var langs = [['th','ไทย'],['my','မြန်မာ'],['en','EN']].map(function(x){ return '<button class="' + (NAL === x[0] ? 'on' : '') + '" onclick="naLang(\'' + x[0] + '\')">' + x[1] + '</button>'; }).join('');
-  var back = NA.v === 'home' && NA.only ? '' : '<div class="hrow"><a class="hmp" href="#" onclick="' + (NA.v === 'home' || NA.v === 'users' ? 'NA.only?0:closeNa()' : 'naHome()') + ';return false"><i>\u2039</i>' + (NA.v === 'home' || NA.v === 'users' ? L('back') : L('title')) + '</a></div>';
+  var back = NA.v === 'home' && NA.only ? '' : (NA.v === 'thist' || NA.v === 'tgrid' ? '<div class="hrow"><a class="hmp" href="#" onclick="openNa(NA.hb||\'turn\');return false"><i>\u2039</i>' + esc(NA.hb === 'tgrid' ? L3('histZ') : L('turn')) + '</a></div>' : '<div class="hrow"><a class="hmp" href="#" onclick="' + (NA.v === 'home' || NA.v === 'users' ? 'NA.only?0:closeNa()' : 'naHome()') + ';return false"><i>\u2039</i>' + (NA.v === 'home' || NA.v === 'users' ? L('back') : L('title')) + '</a></div>');
   return '<div class="wrap psub na"><header class="ph">' + back + '<div style="flex:1;min-width:0"><h1>' + esc(title) + '</h1><div class="sub">' + (NA.only ? esc(BRS[BR].th) : '<a href="#" onclick="naBr();return false" style="color:inherit;text-decoration:none;border-bottom:1px dashed currentColor">' + esc(BRS[BR].th) + ' \u25BE</a>') + (subt ? ' · ' + subt : '') + '</div></div><div class="nal">' + langs + '</div></header>';
 }
 function naZoneBar(){ var z = NA.z; if (!z || !z.zones.length) return '';
@@ -1619,6 +1620,8 @@ function naDraw(){
   if (NA.v === 'hand') return naDrawHand();
   if (NA.v === 'sup') return naDrawSup();
   if (NA.v === 'bed') return naDrawBed();
+  if (NA.v === 'thist') return naDrawTHist();
+  if (NA.v === 'tgrid') return naDrawTGrid();
 }
 /* ⑩ Bedside อัพเดท = เมนู 🔟 ของแอปสาขา: รายชื่อทุกโซน แตะแล้วเปิดหน้า Kardex เดิมของคนนั้น */
 function naDrawBed(){
@@ -1736,13 +1739,15 @@ function naDrawTurn(){
   h += naZoneBar();
   if (!z) { $('root').innerHTML = h + '<div class="card"><p class="pm"><span class="sk"></span> ' + L('loading') + '</p></div></div>'; return; }
   var r = z.rounds[NA.zone], all = naPeople(), E = NA.edit && NA.edit.kind === 'turn' ? NA.edit : null, ps = all.filter(function(p){ return E ? E.idx[p.n] : (NA.tall || p.tf); });
-  if (E) h += '<div class="card">' + naEditBar(); else h += (r ? '<div style="margin:10px 16px 0"><button class="b naeb" style="margin:0" onclick="naTurnEdit()">' + esc(L3('editRound')) + '</button></div>' : '') + '<div class="card">';
+  if (E) h += '<div class="card">' + naEditBar(); else h += '<div style="margin:10px 16px 0;display:flex;gap:8px"><button class="b" style="margin:0;flex:1" onclick="NA.hb=\'turn\';openNa(\'tgrid\')">' + esc(L3('hist')) + '</button>' + (r ? '<button class="b naeb" style="margin:0;flex:1" onclick="naTurnEdit()">' + esc(L3('editRound')) + '</button>' : '') + '</div><div class="card">';
   h += '<div class="ct">' + esc(L('turnNeed')) + ' <small>' + (r ? esc(L('turnLast')) + ' ' + esc(r[0].slice(11)) + ' · ' + esc(r[1]) : '') + '</small></div><p class="pm" style="margin:0 0 6px">' + esc(L('turnPick')) + '</p>';
   if (!ps.length) h += '<p class="pm">–</p>';
   h += ps.map(function(p, i){
     var t = NA.turn[p.n] || {}, poses = NAPOSE[NAL] || NAPOSE.th;
-    return '<div class="nat' + (p.away ? ' off' : '') + '"><div class="tx">' + esc(p.n) + '<small>' + esc((p.r ? p.r + ' · ' : '') + (p.tl ? L('last') + ': ' + p.tl[1] + ' ' + p.tl[0].slice(11) : '') + (p.away ? ' · ' + L('away') : '')) + '</small></div>'
-      + '<div class="chips" style="padding:4px 0 0">' + z.pose.map(function(ps2, k){ return '<button class="' + (t.pose === ps2 ? 'on' : '') + '" onclick="naPose(\'' + esc(p.n) + '\',' + k + ')">' + esc(poses[k]) + '</button>'; }).join('') + '</div>'
+    var hs = E ? null : naTHOf(p.n), sg = hs ? naTHSug(hs) : -1, du = hs ? naTHDue(hs, p.tf) : '';
+    return '<div class="nat' + (p.away ? ' off' : '') + '"><div class="tx' + (E ? '' : ' lk') + '"' + (E ? '' : ' onclick="NA.hp=\'' + esc(p.n) + '\';NA.hb=\'turn\';openNa(\'thist\')"') + '><b class="nm" style="font-weight:inherit">' + esc(p.n) + '</b>' + du + '<small>' + esc((p.r ? p.r + ' · ' : '') + (!hs && p.tl ? L('last') + ': ' + p.tl[1] + ' ' + p.tl[0].slice(11) : '') + (p.away ? ' · ' + L('away') : '')) + '</small></div>'
+      + (hs && hs.length ? '<div class="nthr">' + esc(L3('last4')) + ': ' + hs.slice(-4).map(function(e){ return '<b' + (naSkinBad(e[3]) ? ' class="sk"' : '') + '>' + esc(naPoseLbl(e[2], 1)) + ' ' + esc(naTHTime(e[0])) + '</b>'; }).join('') + '</div>' : '')
+      + '<div class="chips" style="padding:4px 0 0">' + z.pose.map(function(ps2, k){ return '<button class="' + (t.pose === ps2 ? 'on' : (k === sg && !t.pose ? 'sug' : '')) + '" onclick="naPose(\'' + esc(p.n) + '\',' + k + ')">' + (k === sg ? '★ ' : '') + esc(poses[k]) + (k === sg ? ' (' + esc(L3('sug')) + ')' : '') + '</button>'; }).join('') + '</div>'
       + (t.pose ? '<label class="nacam' + (NA.ph['T:' + p.n] ? ' ok' : '') + '">' + (NA.ph['T:' + p.n] ? '✓ ' + L('photoOk') : '📷 ' + L('photo')) + '<input type="file" accept="image/*" capture="environment" onchange="naShotT(this,\'' + esc(p.n) + '\')"></label>' : '') + '</div>';
   }).join('');
   if (!E) h += '<label class="nachk"><input type="checkbox"' + (NA.tall ? ' checked' : '') + ' onchange="NA.tall=this.checked;naDraw()"> ' + esc(L('turnAll')) + ' (' + all.length + ')</label>';
@@ -1774,7 +1779,7 @@ function naTurnEditSave(){
   if ((NA.form.note || '') !== (E.note0 || '')) { if (naBur(NA.form.note)) { NA.msg = L('burmese'); NA.bad = true; return naDraw(); } set['หมายเหตุ'] = NA.form.note || ''; }
   if (!Object.keys(set).length && !Object.keys(ph).length) { NA.msg = L3('same'); NA.bad = false; return naDraw(); }
   NA.busy = true; NA.msg = ''; naDraw();
-  naPost({sub: 'edit', tab: 'Turning_Round', id: E.id, row: E.row, set: set, photos: ph}).then(function(){ NA.msg = L3('edited'); NA.bad = false; NA.edit = null; NA.turn = {}; NA.ph = {}; NA.form = {}; NA.rid = ''; naZone(1); },
+  naPost({sub: 'edit', tab: 'Turning_Round', id: E.id, row: E.row, set: set, photos: ph}).then(function(){ NA.msg = L3('edited'); NA.bad = false; NA.edit = null; NA.turn = {}; NA.ph = {}; NA.form = {}; NA.rid = ''; naZone(1); naTHLoad(1); },
     function(e){ NA.msg = (e && e.message) || 'บันทึกไม่สำเร็จ'; NA.bad = true; }).then(function(){ NA.busy = false; naDraw(); });
 }
 function naSaveTurn(){
@@ -1786,8 +1791,91 @@ function naSaveTurn(){
   NA.busy = true; NA.msg = ''; naDraw();
   naPost({sub: 'saveturn', zone: NA.zone, id: NA.rid || Math.random().toString(16).slice(2, 10), note: NA.form.note || '', items: picked.map(function(n){ return {name: n, pose: NA.turn[n].pose, photo: NA.ph['T:' + n]}; })}).then(function(){
     var at = ymd(new Date()) + ' ' + hm(Date.now()); NA.z.rounds[NA.zone] = [at, (NA.me && NA.me.name) || '']; picked.forEach(function(n){ var p = NA.z.people.filter(function(x){ return x.n === n; })[0]; if (p) p.tl = [at, NA.turn[n].pose.split(' (')[0]]; });
-    NA.turn = {}; NA.ph = {}; NA.form = {}; NA.rid = ''; NA.msg = L('saved') + ' · ' + picked.length + ' ' + L('people'); NA.bad = false;
+    NA.turn = {}; NA.ph = {}; NA.form = {}; NA.rid = ''; NA.msg = L('saved') + ' · ' + picked.length + ' ' + L('people'); NA.bad = false; naTHLoad(1);
   }, function(e){ NA.msg = (e && e.message) || 'บันทึกไม่สำเร็จ'; NA.bad = true; }).then(function(){ NA.busy = false; naDraw(); });
+}
+/* ประวัติพลิกตัว (Note เลือก A+B+C 22/12/69): A = ใต้ชื่อในหน้าพลิกตัว + ท่าแนะนำ · B = ไทม์ไลน์รายคน · C = ตารางโซนช่วงละ 2 ชม.
+   ข้อมูลเดียวกับแอปสาขา: Turning_Log + Turning_Round 7 วัน (sub turnhist) */
+var NAPAB = {th:['หง','ซ้','ขว','ศส','ปฏ','ไม่'], my:['B','L','R','H','✕','–'], en:['B','L','R','H','✕','–']};
+function naK(n){ return String(n || '').replace(/\s+/g, ''); }
+function naTHLoad(force){
+  if (NA.thBusy && !force) return; if (NA.th && !force && NA.th.br === BR && Date.now() - NA.th.got < 120e3) return;
+  NA.thBusy = 1; var br = BR;
+  naPost({sub: 'turnhist', fresh: force ? 1 : 0}).then(function(j){ if (br !== BR) return; var by = {}; (j.ev || []).forEach(function(e){ var k = naK(e[1]); (by[k] = by[k] || []).push(e); }); NA.th = {br: br, got: Date.now(), at: j.at, by: by}; NA.therr = ''; },
+    function(e){ NA.therr = (e && e.message) || 'โหลดไม่สำเร็จ'; }).then(function(){ NA.thBusy = 0; if (/^(turn|thist|tgrid)$/.test(NA.v)) naDraw(); });
+}
+function naTHOf(n){ return NA.th && NA.th.br === BR ? (NA.th.by[naK(n)] || []) : null; }
+function naPoseIdx(sh){ var z = NA.z; if (!z) return -1; for (var k = 0; k < z.pose.length; k++) if (z.pose[k].split(' (')[0] === sh) return k; if (/ปฏิเสธ/.test(sh)) return 4; if (/ไม่อยู่/.test(sh)) return 5; if (/หงาย/.test(sh)) return 0; return -1; }
+function naPoseLbl(sh, ab){ var k = naPoseIdx(sh); if (k < 0) return sh || '?'; return ((ab ? NAPAB : NAPOSE)[NAL] || (ab ? NAPAB : NAPOSE).th)[k]; }
+function naSkinBad(s){ s = String(s || ''); return !!s && !/^ปกติ/.test(s); }
+function naTHMs(at){ return new Date(at.replace(' ', 'T') + ':00+07:00').getTime(); }
+function naTHTime(at){ var z = NA.z; return z && at.slice(0, 10) === z.today ? at.slice(11) : naDm(at.slice(0, 10)) + ' ' + at.slice(11); }
+function naMin(m){ m = Math.max(0, Math.round(m)); return m < 60 ? m + ' ' + L3('min') : Math.floor(m / 60) + ' ' + L3('hr') + (m % 60 ? ' ' + (m % 60) + ' ' + L3('min') : ''); }
+/* ท่าแนะนำ = หงาย/ซ้าย/ขวา ท่าที่ไม่ได้ทำนานที่สุด (ไม่ซ้ำท่าล่าสุด) */
+function naTHSug(hs){
+  var pos = hs.filter(function(e){ var k = naPoseIdx(e[2]); return k >= 0 && k <= 3; }); if (!pos.length) return -1;
+  var lastK = naPoseIdx(pos[pos.length - 1][2]), best = -1, bt = Infinity;
+  [0, 1, 2].forEach(function(k){ if (k === lastK) return; var t = 0; for (var i = pos.length - 1; i >= 0; i--) if (naPoseIdx(pos[i][2]) === k) { t = naTHMs(pos[i][0]); break; } if (t < bt) { bt = t; best = k; } });
+  return best;
+}
+function naTHDue(hs, need){
+  if (!hs.length) return ''; var last = hs[hs.length - 1], m = (Date.now() - naTHMs(last[0])) / 60000;
+  if (!need) return '';
+  if (m >= 120) return '<span class="ndue late">' + esc(L3('late') + ' ' + naMin(m - 120)) + '</span>';
+  if (m >= 90) return '<span class="ndue soon">' + esc(L3('soon') + ' ' + naMin(120 - m)) + '</span>';
+  return '<span class="ndue ok">✓ ' + esc(last[0].slice(11)) + '</span>';
+}
+function naImgShow(path){
+  NA.img = NA.img || {}; if (NA.img[path]) return; NA.img[path] = 'wait'; naDraw();
+  naPost({sub: 'img', path: path}).then(function(j){ NA.img[path] = j.missing || !j.b64 ? 'none' : 'data:' + (j.mime || 'image/jpeg') + ';base64,' + j.b64; }, function(){ NA.img[path] = 'none'; }).then(naDraw);
+}
+function naTHWait(h){ return h + '<div class="card"><p class="pm">' + (NA.therr ? esc(NA.therr) + ' · <a href="#" onclick="naTHLoad(1);return false">↻</a>' : '<span class="sk"></span> ' + L('loading')) + '</p></div></div>'; }
+/* B: ไทม์ไลน์รายคน */
+function naDrawTHist(){
+  var z = NA.z, n = NA.hp || '', p = z ? z.people.filter(function(x){ return x.n === n; })[0] : null, hs = naTHOf(n), days = NA.thr || 1;
+  var h = naHead(n || L3('hist'), p ? esc([p.r, p.z].filter(Boolean).join(' · ')) : '');
+  h += '<div class="chips">' + [[1, 'h24'], [3, 'd3'], [7, 'd7']].map(function(x){ return '<button class="' + (days === x[0] ? 'on' : '') + '" onclick="NA.thr=' + x[0] + ';naDraw()">' + esc(L3(x[1])) + '</button>'; }).join('') + '</div>';
+  if (!z || !hs) { $('root').innerHTML = naTHWait(h); return; }
+  var cut = Date.now() - days * 86400e3, ev = hs.filter(function(e){ return naTHMs(e[0]) >= cut; }), need = p ? p.tf : 1, out = [], gaps = 0, sum = 0;
+  for (var i = 0; i < ev.length; i++) { if (i && need) { var g = (naTHMs(ev[i][0]) - naTHMs(ev[i - 1][0])) / 60000; sum += g; if (g > 135) { gaps++; out.push(['gap', L3('gap') + ' ' + naMin(g) + ' (' + ev[i - 1][0].slice(11) + '–' + ev[i][0].slice(11) + ')']); } } out.push(['ev', ev[i]]); }
+  if (ev.length && need) { var m = (Date.now() - naTHMs(ev[ev.length - 1][0])) / 60000; if (m >= 120) out.push(['gap', naTHTime(ymd(new Date()) + ' ' + hm(Date.now())) + ' · ' + L3('due') + ' (' + L3('late') + ' ' + naMin(m - 120) + ')']); }
+  h += '<div class="card">';
+  if (!ev.length) h += '<p class="pm">' + esc(L3('noHist')) + '</p>';
+  else h += '<div class="ntl">' + out.reverse().map(function(o){
+    if (o[0] === 'gap') return '<div class="nev gap">' + esc(o[1]) + '</div>';
+    var e = o[1], bad = naSkinBad(e[3]), im = NA.img && NA.img[e[4]];
+    return '<div class="nev' + (bad ? ' red' : '') + '"><div class="t">' + esc(naTHTime(e[0])) + (e[5] ? ' · ' + esc(e[5]) : '') + (e[6] === 'z' ? ' · ' + esc(L3('fromZ')) : '') + '</div><div class="ps">' + esc(naPoseLbl(e[2])) + (e[4] && !im ? '<a class="pv" onclick="naImgShow(\'' + esc(e[4]) + '\')">' + esc(L3('photoV')) + '</a>' : '') + '</div>'
+      + (bad ? '<div class="sk">' + esc(L3('skin')) + ': ' + esc(e[3]) + '</div>' : '') + (im === 'wait' ? '<div class="t">⏳</div>' : im === 'none' ? '<div class="t">–</div>' : im ? '<img src="' + im + '" alt="">' : '') + '</div>'; }).join('') + '</div>';
+  var tdy = ev.filter(function(e){ return e[0].slice(0, 10) === z.today; }).length;
+  if (ev.length) h += '<p class="pm" style="margin:6px 0 0">' + esc(L3('today') + ' ' + L3('nturn') + ' ' + tdy + ' ' + L3('rounds') + (need && ev.length > 1 ? ' · ' + L3('avg') + ' ' + naMin(sum / (ev.length - 1)) + ' · ' + L3('gaps') + ' ' + gaps + ' ' + L3('span') : '')) + '</p>';
+  h += '</div><p class="foot">' + esc(L3('gridNote')) + ' · <a href="#" onclick="naTHLoad(1);return false" style="color:var(--pri)">↻ ' + esc(L('refresh')) + '</a></p></div>';
+  $('root').innerHTML = h;
+}
+/* C: ตารางโซน ช่วงละ 2 ชม. */
+function naDrawTGrid(){
+  var z = NA.z, h = naHead(L3('histZ'), esc(NA.zone || ''));
+  h += naZoneBar();
+  if (!z || !(NA.th && NA.th.br === BR)) { $('root').innerHTML = naTHWait(h); return; }
+  var dd = [], t0 = new Date(z.today + 'T12:00:00+07:00'); for (var i = 0; i < 7; i++) dd.push(ymd(new Date(t0.getTime() - i * 86400e3)));
+  var day = NA.thd && dd.indexOf(NA.thd) >= 0 ? NA.thd : dd[0];
+  h += '<div class="chips">' + dd.map(function(d, i){ return '<button class="' + (d === day ? 'on' : '') + '" onclick="NA.thd=\'' + d + '\';naDraw()">' + esc(i === 0 ? L3('today') : i === 1 ? L3('yday') : naDm(d)) + '</button>'; }).join('') + '</div>';
+  var all = naPeople(), ps = all.filter(function(p){ return NA.tgall || p.tf; }), nowMs = Date.now(), d0 = naTHMs(day + ' 00:00');
+  h += '<div class="card" style="padding:10px 8px"><table class="ngrid"><tr><th></th>' + [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22].map(function(x){ return '<th>' + ('0' + x).slice(-2) + '</th>'; }).join('') + '</tr>';
+  ps.forEach(function(p){
+    var hs = naTHOf(p.n) || [], cells = '';
+    for (var s = 0; s < 12; s++) {
+      var a = d0 + s * 7200e3, b = a + 7200e3, ev = hs.filter(function(e){ var m = naTHMs(e[0]); return m >= a && m < b; }), e = ev[ev.length - 1];
+      if (e) { var k = naPoseIdx(e[2]), cl = naSkinBad(e[3]) ? 'y' : k >= 4 ? 'o' : 'g'; cells += '<td><i class="' + cl + '" title="' + esc(e[0].slice(11) + ' ' + e[2] + (e[5] ? ' · ' + e[5] : '')) + '" onclick="NA.hp=\'' + esc(p.n) + '\';NA.hb=\'tgrid\';NA.thr=' + (day === dd[0] ? 1 : 7) + ';openNa(\'thist\')">' + esc(naPoseLbl(e[2], 1)) + '</i></td>'; }
+      else if (b <= nowMs && p.tf && !p.away) cells += '<td><i class="r" onclick="NA.hp=\'' + esc(p.n) + '\';NA.hb=\'tgrid\';openNa(\'thist\')">!</i></td>';
+      else cells += '<td><i class="e"></i></td>';
+    }
+    h += '<tr><td class="n" onclick="NA.hp=\'' + esc(p.n) + '\';NA.hb=\'tgrid\';openNa(\'thist\')">' + esc(p.n.replace(/^คุณ/, '')) + '</td>' + cells + '</tr>';
+  });
+  h += '</table>' + (!ps.length ? '<p class="pm">–</p>' : '');
+  h += '<div class="nlg"><i style="background:#3aa365;margin-left:0"></i>' + esc(L3('lgT')) + '<i style="background:#e8b84a"></i>' + esc(L3('lgS')) + '<i style="background:#b9bfd6"></i>' + esc(L3('lgO')) + '<i style="background:#d9534f"></i>' + esc(L3('lgM')) + '</div>';
+  h += '<label class="nachk"><input type="checkbox"' + (NA.tgall ? ' checked' : '') + ' onchange="NA.tgall=this.checked;naDraw()"> ' + esc(L('turnAll')) + ' (' + all.length + ')</label></div>';
+  h += '<p class="foot">' + esc(L3('tapCell')) + '<br>' + esc(L3('gridNote')) + ' · <a href="#" onclick="naTHLoad(1);return false" style="color:var(--pri)">↻ ' + esc(L('refresh')) + '</a></p></div>';
+  $('root').innerHTML = h;
 }
 /* ขอเข้าใช้ (NA เปิดครั้งแรก) */
 function naDrawReq(){
@@ -1841,11 +1929,11 @@ var NAT2 = {
     supRn:'Open supply request', tube:'tube', count:'In care', todayL:'Today'}
 };
 var NAT3 = {
-  th: {edit:'✏️ แก้ล่าสุด', editT:'กำลังแก้รายการ', by:'โดย', cancel:'ยกเลิก', saveEd:'บันทึกการแก้ไข', none:'ยังไม่มีรายการให้แก้', same:'ไม่มีอะไรเปลี่ยน', edited:'แก้แล้ว', waitA:'⏳ รอรูปหลังทาน', addA:'📷 เติมรูปหลังทาน', editRound:'✏️ แก้รอบพลิกตัวล่าสุด',
+  th: {hist:'📊 ประวัติพลิกตัว', histZ:'ประวัติพลิกตัวทั้งโซน', last4:'4 รอบล่าสุด', sug:'แนะนำ', late:'เกิน', soon:'อีก', min:'นาที', hr:'ชม.', due:'ครบ 2 ชม. ยังไม่ได้พลิก', gap:'ขาดช่วง', fromZ:'จากฟอร์มทั้งโซน', h24:'24 ชม.', d3:'3 วัน', d7:'7 วัน', today:'วันนี้', yday:'เมื่อวาน', nturn:'พลิก', rounds:'รอบ', avg:'ห่างเฉลี่ย', gaps:'ขาด', span:'ช่วง', lgT:'พลิกแล้ว', lgS:'ผิวผิดปกติ', lgM:'ขาดช่วงนี้', lgO:'ปฏิเสธ/ไม่อยู่', tapCell:'แตะชื่อหรือช่อง = ดูประวัติรายคน', noHist:'ยังไม่มีประวัติพลิกตัวในช่วงนี้', photoV:'📷 ดูรูป', skin:'ผิวหนัง', gridNote:'ข้อมูลเดียวกับที่แอปสาขาบันทึก', edit:'✏️ แก้ล่าสุด', editT:'กำลังแก้รายการ', by:'โดย', cancel:'ยกเลิก', saveEd:'บันทึกการแก้ไข', none:'ยังไม่มีรายการให้แก้', same:'ไม่มีอะไรเปลี่ยน', edited:'แก้แล้ว', waitA:'⏳ รอรูปหลังทาน', addA:'📷 เติมรูปหลังทาน', editRound:'✏️ แก้รอบพลิกตัวล่าสุด',
     mp2B:'รูปหลังทานยา (ก่อนอาหาร)', mp2A:'รูปหลังทานยา (หลังอาหาร)', mpNote:'ญาติรับรูปให้ยา: ถ่ายรูปยาก่อนให้ และรูปหลังทานยาแล้ว', mpNeed:'คนนี้ญาติรับรูป: ต้องมีรูปหลังทานยา', bed:'Bedside อัพเดท', kx:'📋 Kardex', kxNone:'ยังไม่ได้ตั้งลิงก์ Kardex ของสาขานี้', handAlt:'ส่งเวรทั้งโซน (สำรอง)', search:'ค้นชื่อ'},
-  my: {edit:'✏️ နောက်ဆုံးကို ပြင်', editT:'ပြင်နေသည်', by:'', cancel:'မလုပ်တော့', saveEd:'ပြင်ဆင်ချက် သိမ်း', none:'ပြင်စရာ မရှိသေး', same:'ပြောင်းလဲမှု မရှိ', edited:'ပြင်ပြီး', waitA:'⏳ စားပြီးဓာတ်ပုံ စောင့်', addA:'📷 စားပြီးဓာတ်ပုံ ထည့်', editRound:'✏️ နောက်ဆုံးအလှည့် ပြင်',
+  my: {hist:'📊 လှည့်ပေးမှု မှတ်တမ်း', histZ:'ဇုန်လုံး လှည့်ပေးမှု မှတ်တမ်း', last4:'နောက်ဆုံး ၄ ကြိမ်', sug:'အကြံပြု', late:'ကျော်', soon:'ကျန်', min:'မိနစ်', hr:'နာရီ', due:'၂ နာရီ ပြည့်ပြီ မလှည့်ရသေး', gap:'ကွက်လပ်', fromZ:'ဇုန်လုံးဖောင်မှ', h24:'၂၄ နာရီ', d3:'၃ ရက်', d7:'၇ ရက်', today:'ယနေ့', yday:'မနေ့က', nturn:'လှည့်', rounds:'ကြိမ်', avg:'ပျမ်းမျှ ကြား', gaps:'ကွက်လပ်', span:'ခု', lgT:'လှည့်ပြီး', lgS:'အရေပြား ပုံမှန်မဟုတ်', lgM:'ဤအချိန် မလှည့်', lgO:'ငြင်း/မရှိ', tapCell:'အမည် သို့မဟုတ် အကွက်ကို နှိပ် = တစ်ဦးချင်း မှတ်တမ်း', noHist:'ဤကာလ မှတ်တမ်း မရှိ', photoV:'📷 ဓာတ်ပုံ', skin:'အရေပြား', gridNote:'ဌာနခွဲ app နှင့် ဒေတာ တူသည်', edit:'✏️ နောက်ဆုံးကို ပြင်', editT:'ပြင်နေသည်', by:'', cancel:'မလုပ်တော့', saveEd:'ပြင်ဆင်ချက် သိမ်း', none:'ပြင်စရာ မရှိသေး', same:'ပြောင်းလဲမှု မရှိ', edited:'ပြင်ပြီး', waitA:'⏳ စားပြီးဓာတ်ပုံ စောင့်', addA:'📷 စားပြီးဓာတ်ပုံ ထည့်', editRound:'✏️ နောက်ဆုံးအလှည့် ပြင်',
     mp2B:'ဆေးသောက်ပြီး ဓာတ်ပုံ (ထမင်းမစားမီ)', mp2A:'ဆေးသောက်ပြီး ဓာတ်ပုံ (ထမင်းစားပြီး)', mpNote:'ဆွေမျိုးက ဓာတ်ပုံလိုချင်: ဆေးမတိုက်မီ + သောက်ပြီး ဓာတ်ပုံ', mpNeed:'ဆေးသောက်ပြီး ဓာတ်ပုံ လိုသည်', bed:'ကုတင်ဘေး အပ်ဒိတ်', kx:'📋 Kardex', kxNone:'Kardex လင့်ခ် မသတ်မှတ်ရသေး', handAlt:'ဇုန်လုံး ဆိုင်းလွှဲ (အရန်)', search:'နာမည်ရှာ'},
-  en: {edit:'✏️ Edit latest', editT:'Editing record', by:'by', cancel:'Cancel', saveEd:'Save changes', none:'Nothing to edit yet', same:'Nothing changed', edited:'Edited', waitA:'⏳ After-meal photo due', addA:'📷 Add after-meal photo', editRound:'✏️ Edit latest round',
+  en: {hist:'📊 Turning history', histZ:'Zone turning history', last4:'Last 4', sug:'suggested', late:'Late', soon:'Due in', min:'min', hr:'h', due:'2 h passed, not turned yet', gap:'Gap', fromZ:'from zone form', h24:'24 h', d3:'3 days', d7:'7 days', today:'Today', yday:'Yesterday', nturn:'turned', rounds:'times', avg:'avg gap', gaps:'gaps', span:'', lgT:'Turned', lgS:'Skin problem', lgM:'Missed', lgO:'Refused/away', tapCell:'Tap a name or cell = resident history', noHist:'No turning history in this range', photoV:'📷 Photo', skin:'Skin', gridNote:'Same data the branch app records', edit:'✏️ Edit latest', editT:'Editing record', by:'by', cancel:'Cancel', saveEd:'Save changes', none:'Nothing to edit yet', same:'Nothing changed', edited:'Edited', waitA:'⏳ After-meal photo due', addA:'📷 Add after-meal photo', editRound:'✏️ Edit latest round',
     mp2B:'Photo after taking (before-meal meds)', mp2A:'Photo after taking (after-meal meds)', mpNote:'Family gets med photos: photo of meds before, and after the resident took them', mpNeed:'Family gets photos: after-taking photo needed', bed:'Bedside update', kx:'📋 Kardex', kxNone:'Kardex link not set for this branch', handAlt:'Zone handover (backup)', search:'Search name'}
 };
 function L3(k){ return (NAT3[NAL] || NAT3.th)[k] || NAT3.th[k] || k; }

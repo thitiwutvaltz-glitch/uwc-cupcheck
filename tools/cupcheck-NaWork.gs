@@ -45,6 +45,8 @@ function na_(who, req){
   if (sub === 'savehand') return naSaveHand_(me, req);
   if (sub === 'last') return naLast_(me, req);
   if (sub === 'edit') return naEdit_(me, req);
+  if (sub === 'turnhist') return naTurnHist_(req);
+  if (sub === 'img') return naImg_(req);
   return {ok:false, error:'ไม่รู้จักคำสั่ง ' + sub};
 }
 
@@ -190,7 +192,7 @@ function naZone_(req){
 function naImgFolder_(tab){
   var pk = 'naImg:' + BRANCH + ':' + tab, props = PropertiesService.getScriptProperties(), fid = props.getProperty(pk), dir = tab + '_Images';
   if (fid){ try{ return DriveApp.getFolderById(fid); }catch(e){} }
-  var sh = dvSS_().getSheetByName(tab), h = dvHead_(sh), n = sh.getLastRow(), cols = (NA_IMG[tab] || []).concat(tab === 'Turning_Round' ? ['รูป1', 'รูป2', 'รูป3'] : []);
+  var sh = dvSS_().getSheetByName(tab), h = dvHead_(sh), n = sh.getLastRow(), cols = (NA_IMG[tab] || []).concat(tab === 'Turning_Round' ? ['รูป1', 'รูป2', 'รูป3'] : tab === 'Turning_Log' ? ['รูป'] : []);
   for (var c = 0; c < cols.length; c++){ var ci = h.indexOf(cols[c]); if (ci < 0 || n < 2) continue;
     var v = sh.getRange(Math.max(2, n - 1500), ci + 1, Math.min(n - 1, 1501), 1).getValues();
     for (var i = v.length - 1, tries = 0; i >= 0 && tries < 6; i--){ var p = String(v[i][0] || ''); if (p.indexOf(dir + '/') !== 0) continue; tries++;
@@ -251,7 +253,7 @@ function naSaveTurn_(me, req){
     items.forEach(function(x, i){ put('ผู้ป่วย' + (i + 1), String(x.name).trim()); put('ท่า' + (i + 1), x.pose); put('รูป' + (i + 1), x.photo || ''); });
     var idc = h.indexOf('ID'); if (idc >= 0 && naHasId_(sh, idc, id)) return {ok:true, id:id, dup:1};
     sh.getRange(sh.getLastRow() + 1, 1, 1, row.length).setValues([row]);
-    dvCDel_('dcc1:' + BRANCH); naTurnPatch_(zone, naWho_(me), items);
+    dvCDel_('dcc1:' + BRANCH); naTurnPatch_(zone, naWho_(me), items); try{ CacheService.getScriptCache().remove('nath1:' + BRANCH); }catch(e){}
     return {ok:true, id:id, noPhoto: items.filter(function(x){ return !x.photo; }).length};
   } finally { lock.releaseLock(); }
 }
@@ -439,7 +441,7 @@ function naEdit_(me, req){
     if (tab === 'Turning_Round') naEditTurnLog_(id, h, v, ch);
     naEditLog_(me, tab, id, String(v[h.indexOf(d.key)] || ''), ch);
     dvCDel_('dvv2:' + BRANCH); dvCDel_('dcc1:' + BRANCH); naVitDel_();
-    naZoneStale_(); try{ CacheService.getScriptCache().remove('nast1:' + BRANCH); }catch(e){}
+    naZoneStale_(); try{ CacheService.getScriptCache().removeAll(['nast1:' + BRANCH, 'nath1:' + BRANCH]); }catch(e){}
     return {ok:true, n:ch.length};
   } finally { lock.releaseLock(); }
 }
@@ -515,3 +517,44 @@ function naTail_(sh, cols, dateCol, cutMs, maxRows){
 function naHead_(sh, cols, n){ cols = cols.filter(function(c){ return c >= 0; }); var last = sh.getLastRow(); if (last < 2 || !cols.length) return [];
   var lo = Math.min.apply(null, cols), hi = Math.max.apply(null, cols), pad = new Array(lo), k = Math.min(n, last - 1);
   return sh.getRange(2, lo + 1, k, hi - lo + 1).getValues().map(function(r, i){ r = pad.concat(r); r._row = 2 + i; return r; }); }
+
+
+/* ---------- ประวัติพลิกตัว (22/12/69 Note เลือก A+B+C) ----------
+   รวม 7 วัน: Turning_Log (รายคน: จากแอปเมนู 🔄 พลิกตัว + แถวที่สคริปต์แตกจากรอบทั้งโซน) + Turning_Round (รอบทั้งโซน คนที่ไม่มีรูปจะไม่ถูกแตกลง Log)
+   แถวละ [เวลา, ชื่อ, ท่า(สั้น), ผิวหนัง, รูป, ผู้ทำ, ที่มา z=ทั้งโซน p=รายคน] · แคช 3 นาที ล้างเมื่อบันทึก/แก้พลิกตัวจากเว็บ */
+function naTurnHist_(req){
+  var ck = 'nath1:' + BRANCH, c = CacheService.getScriptCache();
+  if (!req.fresh){ try{ var h = JSON.parse(c.get(ck) || 'null'); if (h && Date.now() - h.t < 180e3) return {ok:true, ev:h.ev, at:h.at, cached:1}; }catch(e){} }
+  var ss = dvSS_(), now = Date.now(), cut = now - 7 * 86400e3, ev = [], seen = {};
+  var fmt = function(d){ return Utilities.formatDate(d, DVTZ, 'yyyy-MM-dd HH:mm'); }, short = function(v){ return String(v || '').split(' (')[0].trim(); };
+  var tl = ss.getSheetByName('Turning_Log');
+  if (tl && tl.getLastRow() > 1){ var th = dvHead_(tl), I = th.indexOf('ID'), N = dvIdx_(th, ['ชื่อคนไข้']), T = dvIdx_(th, ['เวลาบันทึก']), P = dvIdx_(th, ['ท่า']), S = th.indexOf('ผิวหนัง'), F = th.indexOf('รูป'), B = dvIdx_(th, ['ผู้ทำ']);
+    naTail_(tl, [I, N, T, P, S, F, B], T, cut, 8000).forEach(function(r){ var d = dvDate_(r[T]); if (!d || d.getTime() < cut || d.getTime() > now + 3600e3) return;
+      var n = String(r[N] || '').trim(); if (!n) return; var at = fmt(d), id = String(I >= 0 ? r[I] || '' : ''), m = id.match(/^(.+)-\d+$/);
+      if (m) seen[m[1] + '|' + n] = 1; seen[n + '|' + at] = 1;
+      ev.push([at, n, short(r[P]), S >= 0 ? String(r[S] || '') : '', F >= 0 ? String(r[F] || '') : '', String(r[B] || ''), m ? 'z' : 'p']); }); }
+  var tr = ss.getSheetByName('Turning_Round');
+  if (tr && tr.getLastRow() > 1){ var rh = dvHead_(tr), rI = rh.indexOf('ID'), rT = dvIdx_(rh, ['เวลาบันทึก']), rB = dvIdx_(rh, ['ผู้ทำ']), K = [], cols = [rI, rT, rB];
+    for (var k = 1; k <= 20; k++){ var a = rh.indexOf('ผู้ป่วย' + k); if (a < 0) break; K.push([a, rh.indexOf('ท่า' + k), rh.indexOf('รูป' + k)]); cols.push(a, rh.indexOf('ท่า' + k), rh.indexOf('รูป' + k)); }
+    naTail_(tr, cols, rT, cut, 1500).forEach(function(r){ var d = dvDate_(r[rT]); if (!d || d.getTime() < cut || d.getTime() > now + 3600e3) return; var at = fmt(d), id = String(rI >= 0 ? r[rI] || '' : '');
+      K.forEach(function(x){ var n = String(r[x[0]] || '').trim(); if (!n || seen[id + '|' + n] || seen[n + '|' + at]) return;
+        ev.push([at, n, short(x[1] >= 0 ? r[x[1]] : ''), '', x[2] >= 0 ? String(r[x[2]] || '') : '', String(r[rB] || ''), 'z']); }); }); }
+  ev.sort(function(a, b){ return a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0; });
+  var at = fmt(new Date());
+  try{ c.put(ck, JSON.stringify({t: Date.now(), at: at, ev: ev}), 21600); }catch(e){}
+  return {ok:true, ev:ev, at:at};
+}
+/* รูปย่อจากแท็บพลิกตัว (แตะดูในประวัติ) · path ต้องเป็น <แท็บ>_Images/<ไฟล์> ของแท็บที่อนุญาต */
+function naImg_(req){
+  var p = String(req.path || ''), m = p.match(/^(Turning_Log|Turning_Round)_Images\/([^\/]{1,120})$/);
+  if (!m || p.indexOf('..') >= 0) throw new Error('รูปไม่ถูกต้อง');
+  var ck = 'nai1:' + BRANCH + ':' + Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, p)), c = CacheService.getScriptCache();
+  try{ var hit = c.get(ck); if (hit) return {ok:true, b64:hit, mime:'image/jpeg', cached:1}; }catch(e){}
+  var fo = naImgFolder_(m[1]); if (!fo) return {ok:true, missing:1};
+  var it = fo.getFilesByName(m[2]); if (!it.hasNext()) return {ok:true, missing:1};
+  var f = it.next(), b = null; try{ b = f.getThumbnail(); }catch(e){}
+  if (!b || b.getBytes().length < 200) b = f.getBlob();
+  var b64 = Utilities.base64Encode(b.getBytes());
+  if (b64.length < 95000) try{ c.put(ck, b64, 21600); }catch(e){}
+  return {ok:true, b64:b64, mime: b.getContentType() || 'image/jpeg'};
+}
