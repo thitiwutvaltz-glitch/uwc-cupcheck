@@ -265,7 +265,11 @@ var PTDEFS = [
 ];
 function ptN(n){ return pName(n).replace(/^(คุณ|นางสาว|นาง|นาย|Mrs?\.?|Ms\.?)\s*/i, ''); }
 function ptD(d){ return +d.slice(8) + '/' + +d.slice(5, 7); }
+var PTCDEF = ['ptcourse','roster','warn','⏱️ คอร์ส Extra ใกล้หมด แจ้งญาติต่อคอร์ส','/app/roster/?pt=1'];
 function ptPut(j){
+  /* 22/12/69 Note: เตือน CS ก่อนคอร์สกายภาพ Extra หมด 7 วัน (หัวหน้ากายภาพ/แอดมินเห็นด้วย) */
+  if (j.course) { ROWS.ptcourse = {n: j.course.length, sub: j.course.length ? names(j.course, function(x){ return ptN(x.n); }) : 'ไม่มีใครใกล้หมดใน 7 วัน', items: list(j.course, function(x){ return pName(x.n); }, function(x){ return x.left <= 0 ? 'หมดแล้ว เกินมา ' + (-x.left) + ' นาที' : 'เหลือ ' + x.left + ' นาที · คาดว่าหมด ' + ptD(x.end); })}; AT.ptcourse = Date.now(); }
+  else delete ROWS.ptcourse;
   if (!j.show || j.noSchedule) { PTDEFS.forEach(function(d){ delete ROWS[d[0]]; }); ROWS._pt = {off: 1}; return; }
   var mk = function(it, a, b, none){ return {n: it.length, sub: it.length ? names(it, function(x){ return ptN(x.n); }) : none, items: list(it, a, b)}; };
   ROWS.ptmiss = mk(j.missing, function(x){ return pName(x.n) + ' · ' + ptD(x.d) + ' ' + x.t + ' น.'; }, function(x){ return 'ตาราง: ' + x.want + ' · ' + x.p; }, 'บันทึกครบตามตาราง');
@@ -436,6 +440,7 @@ function draw(){
   if (nrd.length) h += '<div class="card" id="nrc"><div class="ct">⏰ ยังไม่ได้บันทึก <small>' + (NRAT ? 'ข้อมูล ' + esc(NRAT.slice(11)) + ' น.' : 'แตะเพื่อดูรายชื่อ') + '</small></div>' + nrd.map(rowHtml).join('') + '</div>';
   h += careCard();
   if (ROWS.ptmiss && (t.physio || t.roster)) { var pz = ROWS._pt || {}; h += '<div class="card"><div class="ct">🦵 กายภาพ: บันทึกไม่ตรงตาราง <small>' + (pz.from ? 'ตั้งแต่ ' + esc(ptD(pz.from)) + ' · ' : '') + (pz.at ? 'ข้อมูล ' + esc(String(pz.at).slice(11)) + ' น.' : 'แตะเพื่อดูรายชื่อ') + '</small></div>' + PTDEFS.map(rowHtml).join('') + '</div>'; }
+  if (ROWS.ptcourse && (t.physio || t.roster)) h += '<div class="card"><div class="ct">🦵 คอร์สกายภาพ <small>แตะเพื่อดูรายชื่อ</small></div>' + rowHtml(PTCDEF) + '</div>';
   if (defs.length) h += '<div class="card"><div class="ct">ต้องทำวันนี้ <small>แตะเพื่อดูรายชื่อ</small></div>' + defs.map(rowHtml).join('')
     + (W.rn ? SOON : []).map(function(s){ return '<div class="it off"><span class="dot c-off"></span><div class="tx">' + esc(s[0]) + '<small>' + esc(s[1]) + '</small></div><span class="n n-0">เร็วๆ นี้</span></div>'; }).join('') + '</div>';
   h += '<p class="foot"><a href="#" onclick="refresh(\'btn\');return false" style="color:var(--pri)">↻ โหลดใหม่</a> · ตัวเลขมาจากระบบยา หัตถการ และเบิกของ ชุดเดียวกับแอปเดิม</p></div>';

@@ -929,28 +929,41 @@ function ptAll(){let a=[];Object.keys(PT).forEach(k=>{if(k.indexOf(ptBr+"|")===0
   if(ptDraft&&ptDraft.br===ptBr)a=a.filter(x=>x.d.slice(0,7)!==ptDraft.ym).concat(ptDraft.list);return a}
 /* 🪄 จัดเดือนหน้าอัตโนมัติ (22/12/2569 Note "เริ่มทำบนเทสเลย"): ระบบร่างตารางเดือนถัดไปจากเดือนนี้ หัวหน้าดูร่างในตารางก่อน ยังไม่บันทึก
    กติกา: 12 ครั้งต่อรอบบิล · คงคนและเวลาเดิม · เสาร์วน full-time · Extra ตามคอร์สคงเหลือ (บิล apartmentery) · ลงจริงเมื่อ Note ตกลง */
-let ptDraft=null,ptPlanR=null,ptEdSave=null;
+let ptDraft=null,ptPlanR=null,ptEdSave=null,ptPlanO={skip:[],keep:[],cont:[]};
 const PT_THM=["ม.ค.","ก.พ.","มี.ค.","เม.ย.","พ.ค.","มิ.ย.","ก.ค.","ส.ค.","ก.ย.","ต.ค.","พ.ย.","ธ.ค."];
 function ptYmTh(ym){const [y,m]=ym.split("-").map(Number);return PT_THM[m-1]+" "+((y+543)%100)}
-async function ptPlan(){const ym=ptNextYm(ptDate);ptNote("🪄 กำลังร่างตาราง "+ptYmTh(ym)+" …",1);
-  try{const j=await api("rosterPtPlan",{br:ptBr,ym});if(!j.ok)throw new Error(j.error||"ร่างไม่สำเร็จ");ptPlanR=j;ptPlanView()}
-  catch(e){ptNote("⚠️ "+(e.message||e),1)}}
-function ptPlanView(){const j=ptPlanR,S=j.stats,P=j.pats,ym=j.ym;
-  const rows=Object.keys(P).sort((a,b)=>a.localeCompare(b,"th")).map(n=>{const p=P[n];return '<tr><td>'+esc(n)+(p.pkg?' <small>(24/เดือน)</small>':'')+'</td><td>'+esc(p.ph)+' '+esc(p.t)+'</td><td>'+(p.cut||"-")+'</td><td>'+p.win.map(w=>'<div>'+esc(w.lab)+': <b style="'+(w.got<w.tg?'color:#b91c1c':'')+'">'+w.got+'/'+w.tg+'</b></div>').join("")+'</td></tr>'}).join("");
-  const C=PTC[ptBr]||{},cs=Object.keys(C).map(k=>C[k]).sort((a,b)=>(a.end||"9").localeCompare(b.end||"9"));
-  const ex=Object.keys(j.extra).map(n=>{const e=j.extra[n];return '<tr><td>'+esc(n)+'</td><td>'+e.n+' ครั้ง</td><td>'+(e.course?(e.stop?'<b style="color:#b91c1c">คอร์สหมด หยุดจัดตั้งแต่ '+esc(e.stop.slice(8))+'</b>':'เหลือ '+e.left+' นาที'):'ไม่มีบิลคอร์ส ทำตามเดือนก่อน')+'</td></tr>'}).join("");
+async function ptPlan(o){const br=ptBr,ym=ptPlanR&&o?ptPlanR.ym:ptNextYm(ptToday());if(!o)ptPlanO={skip:[],keep:[],cont:[]};ptNote("🪄 กำลังร่างตาราง "+ptYmTh(ym)+" …",1);
+  const act=(ptRegRows(br)||[]).map(r=>(r[0]+" "+(r[1]||"")).trim()).filter(Boolean);
+  try{const j=await api("rosterPtPlan",Object.assign({br,ym,act},ptPlanO));if(!j.ok)throw new Error(j.error||"ร่างไม่สำเร็จ");if(ptBr!==br)return;ptPlanR=j;ptPlanView();ptNote("🪄 ร่างเสร็จแล้ว ยังไม่บันทึก")}
+  catch(e){ptNote("⚠️ "+(e.message||e),1);toast("⚠️ "+(e.message||e))}}
+function ptPlanTog(k,n){const has=ptPlanO[k].indexOf(n);if(has>=0)ptPlanO[k].splice(has,1);else ptPlanO[k].push(n);const x=k==="skip"?"keep":k==="keep"?"skip":"";if(x)ptPlanO[x]=ptPlanO[x].filter(y=>y!==n);ptPlan(1)}
+function ptPlanView(){const j=ptPlanR,S=j.stats,P=j.pats,ym=j.ym;if(ptDraft)ptDraftOff();
+  const dd=d=>+d.slice(8)+"/"+ +d.slice(5,7),btn=(k,n,t)=>'<button data-pt="'+k+'|'+esc(n)+'">'+t+'</button>';
+  const rows=Object.keys(P).sort((a,b)=>a.localeCompare(b,"th")).map(n=>{const p=P[n];return '<tr><td>'+esc(n)+(p.pkg?' <small>(24/เดือน)</small>':'')+'</td><td>'+esc(p.ph)+' '+esc(p.t)+'</td><td>'+p.win.map(w=>'<div>'+esc(w.lab)+': <b style="'+(w.got<w.tg?'color:#b91c1c':'')+'">'+w.got+'/'+w.tg+'</b></div>').join("")+'</td><td>'+btn("skip",n,"ตัดออก")+'</td></tr>'}).join("");
+  const ex=Object.keys(j.extra).map(n=>{const e=j.extra[n];return '<tr><td>'+esc(n)+'</td><td>'+e.n+' ครั้ง</td><td>'+(e.cont?'จัดต่อ (จะต่อคอร์ส) '+btn("cont",n,"ยกเลิก"):e.course?(e.stop?'<b style="color:#b91c1c">นาทีไม่พอ หยุดตั้งแต่ '+dd(e.stop)+'</b> '+btn("cont",n,"จะต่อคอร์ส จัดต่อ"):'หลังจบเดือนเหลือ '+ptHM(e.left)):'ไม่มีบิลคอร์ส ทำตามเดือนก่อน')+'</td></tr>'}).join("");
+  const pd=Object.keys(j.ptDays||{}).map(p=>'<div><b>'+esc(p)+'</b> '+Object.keys(j.ptDays[p]).sort().map(d=>dd(d)+' ('+j.ptDays[p][d]+')').join(", ")+'</div>').join("");
+  const tb=(h,r)=>'<div class="ptsw"><table class="pttb"><tr>'+h.map(x=>'<th>'+x+'</th>').join("")+'</tr>'+r+'</table></div>';
   let h='<div class="ptbar"><button id="ptPlanX">‹ กลับ</button><b style="flex:1;align-self:center">🪄 ร่างตาราง '+ptYmTh(ym)+' · '+esc(j.br)+'</b></div>'+
-  '<div class="ptplan"><div class="ptkp"><div><b>'+S.full+'/'+S.pats+'</b>ครบตามรอบบิล</div><div><b>'+S.miss+'</b>ครั้งที่ขาด</div><div><b>'+S.keep+'%</b>คงนักกายภาพเดิม</div><div><b>'+S.q+'</b>คิวทั้งเดือน</div></div>'+
-  '<p class="pth">ร่างจากตาราง '+ptYmTh(j.from)+' · เสาร์: '+Object.keys(j.sat).map(d=>+d.slice(8)+' '+esc(j.sat[d])).join(", ")+(j.fixed?' · คิวที่ลงไว้แล้ว '+j.fixed+' คิวคงไว้':'')+(j.warn.length?' · ⚠️ '+j.warn.map(esc).join(", "):'')+'</p>'+
-  '<div class="ptbar"><button class="pri" style="flex:1" id="ptPlanSee">👀 ดูร่างในตาราง</button><button style="flex:1" id="ptPlanOk">✅ ยืนยันลงตาราง</button></div>'+
-  '<h4>ยอดต่อคนไข้ (12 ครั้งต่อรอบบิล)</h4><div class="ptsw"><table class="pttb"><tr><th>คนไข้</th><th>คนเดิม/เวลา</th><th>ตัดรอบ</th><th>รอบ</th></tr>'+rows+'</table></div>'+
-  (ex?'<h4>Extra ในร่าง</h4><div class="ptsw"><table class="pttb"><tr><th>คนไข้</th><th>จัดให้</th><th>คอร์ส</th></tr>'+ex+'</table></div>':'')+
-  (cs.length?'<h4>คอร์ส Extra จาก apartmentery (ตอนนี้)</h4><div class="ptsw"><table class="pttb"><tr><th>คนไข้</th><th>ซื้อ</th><th>ใช้แล้ว</th><th>คงเหลือ</th><th>คาดว่าหมด</th></tr>'+cs.map(c=>'<tr><td>'+esc(c.n)+(c.nomatch?' <small>(ชื่อไม่ตรงตาราง)</small>':'')+'</td><td>'+c.min+'</td><td>'+c.used+'</td><td>'+c.left+'</td><td>'+(c.end?esc(c.end.slice(8)+"/"+c.end.slice(5,7)):"-")+'</td></tr>').join("")+'</table></div>':'')+
-  '</div>';
+  '<div class="ptplan">'+(j.done?'<div class="ptalert" style="background:#dcfce7;border-color:#86efac;color:#14532d">✅ ลงตารางอัตโนมัติแล้ว '+esc(j.done.at)+' โดย '+esc(j.done.by)+' <button id="ptPlanUndo">↩️ ย้อน</button></div>':'')+
+  '<div class="ptkp"><div><b>'+S.full+'/'+S.pats+'</b>คนไข้ได้ครบ</div><div><b>'+S.miss+'</b>ครั้งที่ยังขาด</div><div><b>'+S.keep+'%</b>คงนักกายภาพเดิม</div><div><b>'+S.q+'</b>คิวที่จะเพิ่ม</div></div>'+
+  '<p class="pth">ร่างจากตาราง '+ptYmTh(j.from)+' · เสาร์: '+Object.keys(j.sat).map(d=>+d.slice(8)+' '+esc(j.sat[d])).join(", ")+(j.fixed?' · คิวที่หัวหน้าลงไว้แล้ว '+j.fixed+' คิวไม่ถูกแตะ':'')+(j.warn.length?'<br>⚠️ '+j.warn.map(esc).join(", "):'')+'</p>'+
+  '<div class="ptbar"><button class="pri" style="flex:1" id="ptPlanSee">👀 ดูร่างในตาราง</button>'+(j.done?'':j.canApply?'<button style="flex:1" id="ptPlanOk">✅ ยืนยันลงตาราง</button>':'')+'</div>'+(j.canApply?'':'<p class="pth">สาขานี้ดูร่างได้ ยังไม่เปิดให้ลงตาราง (นำร่องพระราม 3)</p>')+
+  (pd?'<h4>วันที่ต้องใช้ part-time (จำนวนคิว)</h4><div class="pth">full-time เต็ม ระบบจึงใส่ part-time ถ้าวันไหนมาไม่ได้ ให้ลงวันหยุดไว้ในตารางก่อน แล้วกดร่างใหม่</div>'+pd:'')+
+  ((j.late||[]).length?'<h4>รอบบิลปิดต้นเดือน ทำใน '+ptYmTh(ym)+' ไม่ทัน</h4><div class="pth">ต้องดึงสำรองทำให้ครบภายในเดือนนี้: '+j.late.map(x=>esc(x.n)+' อีก '+x.k+' ครั้ง (ตัดรอบ '+x.cut+')').join(", ")+'</div>':'')+
+  (ex?'<h4>Extra ในร่าง</h4>'+tb(["คนไข้","จัดให้","คอร์ส"],ex):'')+
+  ((j.gone||[]).length?'<h4>ไม่ได้จัดให้</h4><div class="pth">ไม่อยู่ในทะเบียนผู้พัก หรือถูกตัดออก</div>'+tb(["คนไข้",""],j.gone.map(n=>'<tr><td>'+esc(n)+'</td><td>'+btn("keep",n,"ใส่กลับ")+'</td></tr>').join("")):'')+
+  ((j.fresh||[]).length?'<h4>อยู่ในทะเบียน แต่ไม่มีคิวเดือนก่อน</h4><div class="pth">'+j.fresh.map(esc).join(", ")+' · ถ้าต้องทำกายภาพ ให้เพิ่มคิวเองหลังลงตาราง</div>':'')+
+  '<h4>ยอดต่อคนไข้ (12 ครั้งต่อรอบบิล)</h4>'+tb(["คนไข้","คนเดิม/เวลา","รอบ",""],rows)+'</div>';
   $("ptv").innerHTML=h;
+  $("ptv").querySelectorAll("[data-pt]").forEach(b=>b.onclick=()=>{const i=b.dataset.pt.indexOf("|");$("ptv").querySelectorAll("[data-pt]").forEach(x=>x.disabled=true);ptPlanTog(b.dataset.pt.slice(0,i),b.dataset.pt.slice(i+1))});
   $("ptPlanX").onclick=()=>{ptRender()};
   $("ptPlanSee").onclick=()=>ptDraftOn();
-  $("ptPlanOk").onclick=async()=>{try{const r=await api("rosterPtPlanApply",{br:ptBr,ym});ptNote(r.ok?"บันทึกแล้ว":"ℹ️ "+(r.error||""),1)}catch(e){ptNote("⚠️ "+(e.message||e),1)}};
+  const ok=$("ptPlanOk"),ud=$("ptPlanUndo"),fin=async m=>{ptPlanR=null;ptDate=ym+"-04";await ptLoad(true);toast(m)};
+  if(ok)ok.onclick=async()=>{if(!confirm("ลงตาราง "+ptYmTh(ym)+" ของ "+j.br+" "+S.q+" คิว?\n\nทุกคนจะเห็นในตารางจริงทันที คิวที่ลงไว้แล้วไม่ถูกแก้ และกดย้อนได้"))return;ok.disabled=true;ok.textContent="กำลังลงตาราง…";
+    try{const r=await api("rosterPtPlanApply",{br:j.br,ym,list:j.list.map(x=>({d:x.d,t:x.t,p:x.p,n:x.n,s:x.s,m:x.m,e:x.e}))});await fin("ลงตารางแล้ว "+r.added+" รายการ"+(r.skipped.length?" · ข้าม "+r.skipped.length+" ที่ชนกับคิวเดิม":""))}
+    catch(e){ok.disabled=false;ok.textContent="✅ ยืนยันลงตาราง";toast("⚠️ "+(e.message||e))}};
+  if(ud)ud.onclick=async()=>{if(!confirm("ย้อนตารางอัตโนมัติ "+ptYmTh(ym)+" ของ "+j.br+"?\nคิวที่มีคนแก้หรือติ๊กแล้วจะคงไว้"))return;ud.disabled=true;
+    try{const r=await api("rosterPtPlanApply",{mode:"undo",br:j.br,ym});await fin("ย้อนแล้ว ลบ "+r.removed+" รายการ"+(r.kept?" · คงไว้ "+r.kept+" ที่มีคนแก้":""))}catch(e){ud.disabled=false;toast("⚠️ "+(e.message||e))}};
 }
 function ptDraftOn(){const j=ptPlanR;ptDraft={br:j.br,ym:j.ym,list:ptNorm(j.list)};if(ptEdSave===null){ptEdSave=ME.ptEdit;ME.ptEdit=false}ptDate=j.ym+"-04";ptSum=false;ptRender()}
 function ptDraftOff(){ptDraft=null;if(ptEdSave!==null){ME.ptEdit=ptEdSave;ptEdSave=null}ptRender()}
@@ -1114,7 +1127,7 @@ function ptRender(){
   if(!ptSum&&ptView==="s"&&ed){$("ptv").innerHTML=h+ptStaffView(all);ptBind();ptBindS();return}
   h+='<div class="ptdays"><button class="wk" id="ptPrevW">‹</button>'+wk.map(d=>{const x=ptD(d);return '<button data-day="'+d+'" class="'+(d===ptDate?"on ":"")+(d===td?"td":"")+'">'+DOW[x.getUTCDay()]+'<b>'+x.getUTCDate()+'</b></button>'}).join("")+'<button class="wk" id="ptNextW">›</button></div>';
   if(ptSum){$("ptv").innerHTML=h+ptSummary(all);ptBind();return}
-  {const A=ptCourseAlerts();if(A.low.length||A.out.length)h+='<div class="ptalert" id="ptCAl">⚠️ คอร์ส Extra '+(A.low.length?'ใกล้หมด '+A.low.length+' คน':'')+(A.low.length&&A.out.length?' · ':'')+(A.out.length?'หมดแล้ว '+A.out.length+' คน':'')+' · แตะเพื่อดู</div>'}
+  {const A=ptCourseAlerts();if(A.low.length||A.out.length)h+='<div class="ptalert" id="ptCAl">⚠️ คอร์ส Extra '+(A.low.length?'ใกล้หมด '+A.low.length+' คน ('+A.low.map(c=>esc(c.n)+(c.end?' '+(+c.end.slice(8))+'/'+(+c.end.slice(5,7)):'')).join(', ')+')':'')+(A.low.length&&A.out.length?' · ':'')+(A.out.length?'หมดแล้ว '+A.out.length+' คน':'')+' · แตะเพื่อดู</div>'}
   const day=all.filter(x=>x.d===ptDate),ppl=[...new Set(day.filter(x=>x.s!=="ลา").map(x=>x.p))];
   if(ptWho&&ptWho!=="*"&&ppl.indexOf(ptWho)<0&&ppl.length&&!day.some(x=>x.p===ptWho))ppl.push(ptWho);
   const who=ptWho&&(ptWho==="*"||ppl.indexOf(ptWho)>=0)?ptWho:"*";
@@ -1279,7 +1292,9 @@ function ptSumPhy(all){const ym=ptDate.slice(0,7),L=all.filter(x=>x.d.slice(0,7)
 const PT_STD_FREE=12, PT_COURSE_MIN=720, PT_LOW=120;
 function ptHM(m){const neg=m<0;m=Math.abs(m);const h=Math.floor(m/60),r=m%60;return (neg?"-":"")+(h?h+" ชม."+(r?" ":""):"")+(r||!h?r+"′":"")}
 function ptCourseOf(n){return (PTC[ptBr]||{})[uwcNm(n)]}
-function ptCourseAlerts(){const C=PTC[ptBr]||{},low=[],out=[];Object.keys(C).forEach(k=>{const c=C[k];if(c.left<=0)out.push(c);else if(c.left<=PT_LOW)low.push(c)});return {low,out}}
+/* 22/12/2569 Note: เตือนก่อนคอร์สหมด 7 วัน (end = วันที่คาดว่าหมด จากหลังบ้าน) · คอร์สที่จบไปแล้วและไม่ได้ทำ Extra ต่อ ไม่เตือน */
+function ptCourseAlerts(){const C=PTC[ptBr]||{},low=[],out=[],dy=k=>ptIso(new Date(ptD(ptToday()).getTime()+k*864e5)),lim=dy(7),ago=dy(-14);
+  Object.keys(C).forEach(k=>{const c=C[k];if(c.left<=0){if(c.last===undefined||c.sched>0||c.last>=ago)out.push(c)}else if(c.end?c.end<=lim:(c.left<=PT_LOW&&(c.last===undefined||c.last>=ago)))low.push(c)});return {low,out}}
 function ptSumPat(all){const ym=ptDate.slice(0,7),[y,mo]=ym.split("-").map(Number),nd=new Date(Date.UTC(y,mo,0)).getUTCDate(),td=ptToday();
   const L=all.filter(x=>x.d.slice(0,7)===ym&&(x.s==="คิว"||x.s==="สำรอง")),P={};
   L.forEach(x=>{const k=uwcNm(x.n),p=P[k]=P[k]||{n:x.n,by:{},d:{},std:0,ex:0,exm:0,dn:0};p.by[x.p]=(p.by[x.p]||0)+1;(p.d[+x.d.slice(8)]=p.d[+x.d.slice(8)]||[]).push(x);
