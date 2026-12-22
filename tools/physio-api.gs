@@ -18,7 +18,7 @@ var FOLDERS = {
 };
 var USERS = 'Web_Users', AUDIT = 'Web_Log';
 var KINDS = ['PT', 'OT'];
-var FMTS = ['Standard', 'Extra (30 นาที)', 'Extra (60 นาที)', 'ไม่ได้ทำ'];
+var FMTS = ['Standard', 'Extra (20 นาที)', 'Extra (30 นาที)', 'Extra (60 นาที)', 'ไม่ได้ทำ'];
 var ROLES = ['นักกายภาพ', 'หัวหน้า', 'แอดมิน', 'CS'];
 // CS (ฝ่ายบริการลูกค้า) ใช้ได้เฉพาะบิลและราคา ไม่เห็นข้อมูลผู้ป่วยหรือบันทึกกายภาพอื่น
 var CS_OK = { billing: 1, prices: 1 };
@@ -29,17 +29,18 @@ function doGet() { return json_({ ok: true, service: 'UWC Physio API' }); }
 
 function doPost(e) {
   try {
-    var b = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+    var t0 = Date.now(), b = JSON.parse((e && e.postData && e.postData.contents) || '{}');
     var who = verify_(b.idToken);
     if (b.action === 'me') return json_(me_(who));
     var u = userOf_(who.sub);
     if (!u || u.status !== 'approved') return json_({ ok: false, error: 'ยังไม่ได้รับอนุมัติ', code: 'pending' });
     u.who = who;
     if (u.role === 'CS' && !CS_OK[b.action]) return json_({ ok: false, error: 'บัญชี CS ใช้ได้เฉพาะบิลและราคากายภาพ' });
-    var fn = ACTIONS[b.action];
+    var t1 = Date.now(), fn = ACTIONS[b.action];
     if (!fn) return json_({ ok: false, error: 'ไม่รู้จักคำสั่ง' });
     var out = fn(b, u) || {};
     out.ok = true;
+    if (b.days) out.ms = [t1 - t0, Date.now() - t1];   // เวลาในสคริปต์ (ตรวจสิทธิ์, อ่านข้อมูล) ไว้จับเวลา
     return json_(out);
   } catch (err) {
     console.error(err && err.stack || err);
@@ -48,7 +49,7 @@ function doPost(e) {
 }
 
 var ACTIONS = {
-  boot: boot_, patient: patient_, savePlan: savePlan_,
+  boot: boot_, patient: patient_, branchPages: branchPages_, savePlan: savePlan_,
   upPhoto: upPhoto_, vidStart: vidStart_, vidChunk: vidChunk_,
   saveLog: saveLog_, editLog: editLog_, logs: logs_,
   saveGroup: saveGroup_, groups: groups_,
@@ -229,14 +230,14 @@ function tailRows_(sh, n, cols, dateCol, from, size, guard) {
   var v = sh.getRange(r0, 1, size, cols).getValues();
   return v.slice(0, guard).every(function (r) { return dayOf_(r[dateCol]) < from; }) ? { r0: r0, v: v } : null;
 }
-/* บันทึกของคนไข้คนเดียวตั้งแต่ from: 7 วัน = อ่านครั้งเดียวได้ข้อความมาด้วย · นานกว่านั้น = หาแถวก่อน แล้วอ่านเฉพาะช่วงของคนนี้ */
-function patLogs_(key, days, from) {
-  var sh = ss_().getSheetByName(LOGS), n = sh.getLastRow(), w = sh.getLastColumn();
-  var h = sh.getRange(1, 1, 1, w).getValues()[0].map(function (x) { return String(x).trim(); }), c2 = 4;
+/* บันทึกตั้งแต่ from ของแถวที่ want(ผู้ป่วย) เป็นจริง: 7 วัน = อ่านครั้งเดียวได้ข้อความมาด้วย · นานกว่านั้น = หาแถวก่อน แล้วอ่านเฉพาะช่วงที่ต้องใช้ */
+function logsSince_(want, days, from) {
+  var sh = ss_().getSheetByName(LOGS), n = sh.getLastRow(), c2 = 4;
+  var h = sh.getRange('1:1').getValues()[0].map(function (x) { return String(x).trim(); });
   if (h[0] !== 'ID' || h[1] !== 'วันที่' || h[2] !== 'ผู้ป่วย' || h[3] !== 'สาขา') return null;
   LOG_OUT_COLS_.forEach(function (k) { c2 = Math.max(c2, h.indexOf(k) + 1); });
   var one = days <= 7, t = tailRows_(sh, n, one ? c2 : 4, 1, from, days * 85 + 400, 300); if (!t) return null;
-  var hit = []; t.v.forEach(function (r, i) { if (String(r[2]) === key && dayOf_(r[1]) >= from) hit.push(i); });
+  var hit = []; t.v.forEach(function (r, i) { if (want(String(r[2])) && dayOf_(r[1]) >= from) hit.push(i); });
   if (!hit.length) return [];
   var lo = one ? 0 : hit[0], b = one ? t.v : sh.getRange(t.r0 + lo, 1, hit[hit.length - 1] - lo + 1, c2).getValues();
   return hit.map(function (i) { var o = {}; for (var j = 0; j < c2; j++) if (h[j]) o[h[j]] = b[i - lo][j]; return o; });
@@ -312,6 +313,7 @@ function patientsBase_(branch) {
         admit: dayOf_(r['วันที่เข้าพัก']), lastShift: dayOf_(r['บันทึกเวรล่าสุด']) };
     });
 }
+var LOG_OUT_COLS_ = ['ID', 'วันที่', 'ผู้ป่วย', 'สาขา', 'ชนิดกายภาพ', 'รูปแบบเวลา', 'ข้อความถึงญาติ', 'รูป 1', 'รูป 2', 'รูป 3', 'วิดีโอ', 'วิดีโอ 2', 'วิดีโอ 3', 'ส่งให้ญาติ', 'ส่งแล้วเมื่อ', 'บันทึกเมื่อ'];
 function logOut_(r) {
   return {
     id: String(r.ID), date: dayOf_(r['วันที่']), patient: String(r['ผู้ป่วย']), branch: String(r['สาขา']),
@@ -371,7 +373,7 @@ function patient_(b, u) {
     LOG_OUT_COLS_.forEach(function (k) { c2 = Math.max(c2, ix.h.indexOf(k) + 1); });
     return ixRows_(ix, rows, 1, Math.min(c2, ix.w));
   };
-  var logs = ((b.days && patLogs_(key, days, from)) || withIx_(pick)).map(logOut_).sort(function (a, c) { return a.date < c.date ? 1 : a.date > c.date ? -1 : (a.savedAt < c.savedAt ? 1 : -1); });
+  var logs = ((b.days && logsSince_(function (k) { return k === key; }, days, from)) || withIx_(pick)).map(logOut_).sort(function (a, c) { return a.date < c.date ? 1 : a.date > c.date ? -1 : (a.savedAt < c.savedAt ? 1 : -1); });
   var plan = null;
   ctable_('แผนกายภาพ').rows.forEach(function (r) {
     if (String(r['ผู้ป่วย']) === key) { plan = {}; PLAN_FIELDS.forEach(function (k) { plan[k] = String(r[k] == null ? '' : r[k]); }); plan.updated = stamp_(r['อัปเดตล่าสุด']); }
@@ -380,6 +382,47 @@ function patient_(b, u) {
   var groups = (b.days ? groupsSince_(from) : ctable_('กิจกรรมกลุ่ม').rows).filter(function (r) { return String(r['ผู้เข้าร่วม']).indexOf(key) >= 0 && dayOf_(r['วันที่']) >= from; })
     .map(function (r) { return { id: String(r.ID), date: dayOf_(r['วันที่']), title: String(r['ชื่อกิจกรรม'] || '') }; });
   return { key: key, days: days, plan: plan, logs: logs, courses: courses, groups: groups };
+}
+
+/* 14/12/2569: every patient page of one branch in one call (same content as patient_ per key), so the web can get the whole
+   branch ready at once instead of one patient at a time. "ok" first so the worker can check the reply without reading it all. */
+function branchPages_(b, u) {
+  var br = str_(b.branch, 50); needBranch_(u, br);
+  var days = Math.max(1, Math.min(90, Math.floor(+b.days) || 90));   // 22/12/2569: days = ช่วงที่ขอ (หน้าเว็บขอ 7) · ไม่ส่งมา = 90
+  var from = addDays_(today_(), -days), pages = {}, t0 = Date.now(), tm = [], nLog = 0;
+  patients_(br).forEach(function (p) { if (p && p.key) pages[p.key] = { key: p.key, days: days, plan: null, logs: [], courses: [], groups: [] }; });
+  tm.push('patients ' + (Date.now() - t0));
+  ((b.days && logsSince_(function (k) { return !!pages[k]; }, days, from)) || withIx_(function (ix) {
+    var rows = [], c2 = 4;
+    tm.push('index ' + (Date.now() - t0) + (ix.cached ? ' kept' : ' read'));
+    ix.v.forEach(function (r, i) { if (pages[String(r[2])] && dayOf_(r[1]) >= from) rows.push(i + 2); });
+    // only the columns logOut_ uses (up to the last of them), not the whole width of the tab
+    LOG_OUT_COLS_.forEach(function (k) { c2 = Math.max(c2, ix.h.indexOf(k) + 1); });
+    tm.push('rows ' + rows.length + (rows.length ? ' span ' + (rows[rows.length - 1] - rows[0] + 1) : '') + ' cols ' + c2 + '/' + ix.w);
+    return ixRows_(ix, rows, 1, Math.min(c2, ix.w));
+  })).forEach(function (r) { var pg = pages[String(r['ผู้ป่วย'])]; if (pg) { pg.logs.push(logOut_(r)); nLog++; } });
+  tm.push('logs ' + (Date.now() - t0));
+  Object.keys(pages).forEach(function (k) {
+    pages[k].logs.sort(function (a, c) { return a.date < c.date ? 1 : a.date > c.date ? -1 : (a.savedAt < c.savedAt ? 1 : -1); });
+  });
+  ctable_('แผนกายภาพ').rows.forEach(function (r) {
+    var pg = pages[String(r['ผู้ป่วย'])]; if (!pg) return;
+    var plan = {}; PLAN_FIELDS.forEach(function (k) { plan[k] = String(r[k] == null ? '' : r[k]); }); plan.updated = stamp_(r['อัปเดตล่าสุด']); pg.plan = plan;
+  });
+  ctable_('คอร์สใกล้หมด').rows.forEach(function (r) { var pg = pages[String(r['ผู้ป่วย'])]; if (pg) pg.courses.push(courseOut_(r)); });
+  var keys = Object.keys(pages);
+  (b.days ? groupsSince_(from) : ctable_('กิจกรรมกลุ่ม').rows).forEach(function (r) {
+    if (dayOf_(r['วันที่']) < from) return;
+    var who = String(r['ผู้เข้าร่วม']), g = null;
+    keys.forEach(function (k) {
+      if (who.indexOf(k) < 0) return;
+      g = g || { id: String(r.ID), date: dayOf_(r['วันที่']), title: String(r['ชื่อกิจกรรม'] || '') };
+      pages[k].groups.push(g);
+    });
+  });
+  tm.push('done ' + (Date.now() - t0));
+  console.log('branchPages ' + br + ' ' + keys.length + ' pages, ' + nLog + ' logs · ' + tm.join(' · '));
+  return { ok: true, branch: br, at: Date.now(), pages: pages };
 }
 
 function savePlan_(b, u) {
@@ -732,7 +775,10 @@ function staff_(b, u) {
  * อ่าน/แก้แท็บ ราคากายภาพ (จ่ายทีม + ราคาลูกค้าเดิม) และ ราคาเก็บลูกค้า (กติกาคิดลูกค้า) ชุดเดียวกับที่แอปเดิมและแท็บ สรุปคิดค่ากายภาพ ใช้
  * แก้ได้เฉพาะช่องตัวเลขที่ไม่ใช่สูตร (ช่องสูตร เช่น ราคาต่อครั้ง Extra ที่คำนวณจากแพ็กเกจ 12 ชม. คงไว้) ไม่เพิ่ม/ลบแถว */
 var PRICE_T = 'ราคากายภาพ', CUST_T = 'ราคาเก็บลูกค้า';
-var BILL_FMTS = ['Standard', 'Extra (30 นาที)', 'Extra (60 นาที)'];
+var BILL_FMTS = ['Standard', 'Extra (20 นาที)', 'Extra (30 นาที)', 'Extra (60 นาที)'];
+/* Extra (20 นาที) เพิ่ม 18/12/2569 (Note) · ถ้าแท็บราคายังไม่มีแถวนี้ ใช้ 1/3 ของ Extra (60 นาที) */
+var EX20 = 'Extra (20 นาที)';
+function px20_(m, pre) { var k = (pre || '') + EX20; return k in m ? m[k] : (m[(pre || '') + 'Extra (60 นาที)'] || 0) / 3; }
 function priceGrid_(name, cols) {
   var sh = ss_().getSheetByName(name); if (!sh) throw new Error('ไม่พบแท็บ ' + name);
   var n = sh.getLastRow(), w = Math.max(sh.getLastColumn(), cols);
@@ -820,16 +866,16 @@ function billing_(b, u) {
   });
   var list = Object.keys(by).map(function (k) {
     var p = by[k], n = function (kd, fm) { return p.c[kd + '|' + fm] || 0; };
-    var std = n('PT', 'Standard') + n('OT', 'Standard'), x30 = n('PT', 'Extra (30 นาที)') + n('OT', 'Extra (30 นาที)'), x60 = n('PT', 'Extra (60 นาที)') + n('OT', 'Extra (60 นาที)');
-    var pay = std * (P.pay['Standard'] || 0) + x30 * (P.pay['Extra (30 นาที)'] || 0) + x60 * (P.pay['Extra (60 นาที)'] || 0);
+    var x20 = n('PT', EX20) + n('OT', EX20), std = n('PT', 'Standard') + n('OT', 'Standard'), x30 = n('PT', 'Extra (30 นาที)') + n('OT', 'Extra (30 นาที)'), x60 = n('PT', 'Extra (60 นาที)') + n('OT', 'Extra (60 นาที)');
+    var pay = std * (P.pay['Standard'] || 0) + x20 * px20_(P.pay) + x30 * (P.pay['Extra (30 นาที)'] || 0) + x60 * (P.pay['Extra (60 นาที)'] || 0);
     var stdOver = Math.max(0, std - (R.free || 0)), stdCharge = stdOver * (R.over || 0);
-    var hours = x30 * 0.5 + x60, pack = !!R.packH && hours >= R.packH, exCharge = 0;
+    var hours = round2_(x20 / 3 + x30 * 0.5 + x60), pack = !!R.packH && hours >= R.packH, exCharge = 0;
     if (pack) exCharge = hours * (R.packRate || 0);
-    else KINDS.forEach(function (kd) { BILL_FMTS.slice(1).forEach(function (fm) { exCharge += n(kd, fm) * (P.cust[kd + '|' + fm] || 0); }); });
-    var old = std * (P.old['Standard'] || 0) + x30 * (P.old['Extra (30 นาที)'] || 0) + x60 * (P.old['Extra (60 นาที)'] || 0);
+    else KINDS.forEach(function (kd) { BILL_FMTS.slice(1).forEach(function (fm) { exCharge += n(kd, fm) * (fm === EX20 ? px20_(P.cust, kd + '|') : (P.cust[kd + '|' + fm] || 0)); }); });
+    var old = std * (P.old['Standard'] || 0) + x20 * px20_(P.old) + x30 * (P.old['Extra (30 นาที)'] || 0) + x60 * (P.old['Extra (60 นาที)'] || 0);
     var w3 = Object.keys(p.wk).reduce(function (a, w) { return a + Math.max(0, p.wk[w] - 3); }, 0);
     return { key: p.key, branch: p.branch, total: p.total, other: p.other,
-      ptS: n('PT', 'Standard'), pt30: n('PT', 'Extra (30 นาที)'), pt60: n('PT', 'Extra (60 นาที)'),
+      ptS: n('PT', 'Standard'), pt20: n('PT', EX20), ot20: n('OT', EX20), pt30: n('PT', 'Extra (30 นาที)'), pt60: n('PT', 'Extra (60 นาที)'),
       otS: n('OT', 'Standard'), ot30: n('OT', 'Extra (30 นาที)'), ot60: n('OT', 'Extra (60 นาที)'),
       pay: round2_(pay), stdOver: stdOver, stdCharge: round2_(stdCharge), hours: hours, pack: pack, exCharge: round2_(exCharge),
       charge: round2_(stdCharge + exCharge), chargeOld: round2_(old), over3w: w3 };
