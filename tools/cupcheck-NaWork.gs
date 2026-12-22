@@ -48,6 +48,7 @@ function na_(who, req){
   if (sub === 'edit') return naEdit_(me, req);
   if (sub === 'turnhist') return naTurnHist_(req);
   if (sub === 'img') return naImg_(req);
+  var r3 = na3_(sub, me, req); if (r3) return r3;
   return {ok:false, error:'ไม่รู้จักคำสั่ง ' + sub};
 }
 
@@ -173,6 +174,11 @@ function naZone_(req){
         tube: iF >= 0 && String(pv[i][iF] || '').trim() === 'อาหารทางสายยาง' ? 1 : 0, ba: iB >= 0 && /true/i.test(String(pv[i][iB])) ? 1 : 0, mp: iM >= 0 && /true/i.test(String(pv[i][iM])) ? 1 : 0, skip: iC >= 0 && String(pv[i][iC] || '').indexOf('⛔ ไม่ต้องลงระบบ') >= 0 ? 1 : 0});
     }
     people.sort(function(a, b){ return a.z.localeCompare(b.z) || a.r.localeCompare(b.r, 'th', {numeric:true}); });
+    // ไม่อยู่ศูนย์ (คอลัมน์นี้ในแอปเป็นสูตร ไม่มีในชีต): มีรายการออกนอกศูนย์ (Patient_Out) ที่ยังไม่ใส่เวลากลับ
+    var po = ss.getSheetByName('Patient_Out');
+    if (po && po.getLastRow() > 1){ var oh = dvHead_(po), oN = oh.indexOf('ชื่อคนไข้'), oB = oh.indexOf('เวลากลับ'), oL = po.getLastRow(), oS = Math.max(2, oL - 400);
+      if (oN >= 0 && oB >= 0) po.getRange(oS, 1, oL - oS + 1, oh.length).getValues().forEach(function(r){ var nm = String(r[oN] || '').trim(); if (!nm || (r[oB] !== '' && r[oB] != null)) return;
+        people.forEach(function(p){ if (p.n === nm || dvSame_(p.n, nm)) p.away = 1; }); }); }
     var find = function(nm){ for (var j = 0; j < people.length; j++) if (people[j].n === nm || dvSame_(people[j].n, nm)) return people[j]; return null; };
     // พลิกตัว: รายคนจาก Turning_Log 7 วัน (≥3 ครั้ง = ต้องพลิก เหมือนสูตรแอป) + ล่าสุด
     var cut7 = now.getTime() - 7 * 86400e3, tl = ss.getSheetByName('Turning_Log'), rounds = {};
@@ -211,6 +217,9 @@ function naImgFolder_(tab){
     for (var i = v.length - 1, tries = 0; i >= 0 && tries < 6; i--){ var p = String(v[i][0] || ''); if (p.indexOf(dir + '/') !== 0) continue; tries++;
       var it = DriveApp.getFilesByName(p.slice(dir.length + 1));
       while (it.hasNext()){ var f = it.next(), ps = f.getParents(); while (ps.hasNext()){ var fo = ps.next(); if (fo.getName() === dir){ props.setProperty(pk, fo.getId()); return fo; } } } } }
+  // แท็บที่ยังไม่เคยมีรูป (เช่น Change_Alert): ใช้โฟลเดอร์ชื่อเดียวกันข้างโฟลเดอร์รูป V/S ของสาขา (สร้างถ้ายังไม่มี) ให้แอปเปิดรูปได้แบบเดียวกัน
+  if (tab !== 'Vitals_Log'){ var vf = naImgFolder_('Vitals_Log'), pr = vf && vf.getParents();
+    if (pr && pr.hasNext()){ var par = pr.next(), ex = par.getFoldersByName(dir), fo2 = ex.hasNext() ? ex.next() : par.createFolder(dir); props.setProperty(pk, fo2.getId()); return fo2; } }
   return null;
 }
 function naPhoto_(req){
@@ -573,3 +582,221 @@ function naImg_(req){
   if (b64.length < 95000) try{ c.put(ck, b64, 21600); }catch(e){}
   return {ok:true, b64:b64, mime: b.getContentType() || 'image/jpeg'};
 }
+
+/* ---------- ชุดที่ 3 (22/12/69 Note เลือก "ทำครบทุกหน้า A–F"): ฟังก์ชันในแอปสาขาที่เว็บยังไม่มี ----------
+   ทุกอย่างอ่าน/เขียนแท็บเดิมของแอปสาขา ค่า enum ตามแอป (อ่านจาก app def VICTORY 22/12/69)
+   A ตั้งค่า DTX (Customer_Profile) · B งานสุขลักษณะตามตาราง (Hygiene_Schedule → บันทึกใน Zone_Round) · C ชั่งน้ำหนัก (Zone_Round งาน ⚖️ + น้ำหนัก)
+   D แจ้งอาการเปลี่ยน (Change_Alert) · E คนไข้ออกนอกศูนย์ (Patient_Out) · F ไม่ถ่าย 2 วัน+ (Log_Daily_Report ถ่ายล่าสุด), งานวันนี้/ตั้งค่างานประจำ (Care_Schedule + Care_Task_Log) */
+var NA_DTXT = ['06:00 ก่อนอาหารเช้า', '12:00 ก่อนอาหารกลางวัน', '18:00 ก่อนอาหารเย็น', '22:00 ก่อนนอน'], NA_DTXF = ['ทุกสัปดาห์', '2 สัปดาห์ครั้ง', 'ตามวันที่ของเดือน', 'วันคี่', 'วันคู่'];
+var NA_DTXD = ['ทุกวัน', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส', 'อา'], NA_DTXE = ['ของคนไข้', 'ของศูนย์'];
+var NA_OUT = ['🏥 ไป รพ. / แอดมิท', '🩺 ไปหาหมอตามนัด', '👨‍👩‍👧 ออกไปกับญาติ', '🏠 กลับบ้านชั่วคราว'];
+var NA_SYM = ['ซึมลง/สับสนมากขึ้น', 'กิน/ดื่มน้อยลง', 'ตัวร้อน/มีไข้', 'หายใจเร็ว/หอบ', 'ไอ/สำลัก', 'ปัสสาวะน้อยลง/สีเข้ม', 'ถ่ายเหลว/ท้องผูกผิดปกติ', 'ปวดมากขึ้น', 'ล้ม', 'ผิวหนัง/แผลเปลี่ยนแปลง', 'อื่นๆ', 'พบรอยช้ำ/แผลใหม่ (Bruise / new wound)'], NA_BRUISE = 'พบรอยช้ำ/แผลใหม่ (Bruise / new wound)';
+var NA_SPOT = ['ศีรษะ/ใบหน้า (Head, face)', 'แขนซ้าย (Left arm)', 'แขนขวา (Right arm)', 'มือ (Hands)', 'หน้าอก/ท้อง (Chest, belly)', 'หลัง (Back)', 'ก้นกบ/สะโพก (Hip, sacrum)', 'ขาซ้าย (Left leg)', 'ขาขวา (Right leg)', 'เท้า/ส้นเท้า (Feet, heels)', 'อื่นๆ (Other)'];
+var NA_ZTASK = ['💧 ให้น้ำ (Water)', '🍼 ให้นม (Milk)', '🛁 อาบน้ำ (Bath)', '🧼 เช็ดตัว (Bed bath)', '🧴 สระผม (Hair wash)', '🪒 โกนหนวด (Shave)', '🛏️ เปลี่ยนผ้าปู (Change bed sheets)', '🧷 เปลี่ยนแพมเพิส (Diaper change)', '🚽 เทปัสสาวะ (Empty urine bag)', '🧹 ทำความสะอาด 5ส (Cleaning 5S)', '🫧 ทาครีม/ทาผิว (Skin cream)', '🌟 กิจกรรมพิเศษ: พานั่งเก้าอี้ (Sit in chair)', '🌟 กิจกรรมพิเศษ: พาเดิน/ชมสวน (Walk/garden)', '🌟 กิจกรรมพิเศษ: อื่นๆ (Other)', '✂️ ตัดผม (Haircut)', '💅 ตัดเล็บ (Nail trim)', '🏥 พบแพทย์/ผลตรวจ (Doctor visit/results)', '🛒 ของใช้ใกล้หมด (Supplies running low)', '🌟 กิจกรรมพิเศษ: วันเกิด (Birthday)', '🌟 กิจกรรมพิเศษ: กิจกรรมกลุ่ม (Group activity)', '⚖️ ชั่งน้ำหนัก (Weight)', '🦶 แช่เท้า (Foot soak)', '🧽 ล้างรถเข็นอาบน้ำ/กะละมัง/กระบอกปัสสาวะ (Clean shower chair/basin/urinal)', '🔁 เปลี่ยนสาย feed (Change feeding set)', '🧪 ล้างสาย suction (Clean suction line)', '🧊 ล้างตู้เย็น (Clean fridge)', '📦 เบิกของใช้ (Requisition)', '🩹 เปลี่ยน strap NG (Change NG strap)', '🌅 กิจกรรมเช้า (Morning activity)', '🥤 ล้างแก้ว/เหยือก (Wash cups/jugs)'];   // enum งาน ของ Zone_Round ในแอป
+var NA_AST = ['รอพยาบาล', 'พยาบาลรับทราบ', 'ส่งต่อแพทย์/รพ.', 'ปิดเคส'], NA_WT = '⚖️ ชั่งน้ำหนัก (Weight)';
+var NA_CSW = ['วันในสัปดาห์', 'วันที่ของเดือน', 'วันคี่', 'วันคู่', 'ทุก N วัน'], NA_CSD = ['จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์', 'เสาร์', 'อาทิตย์'];
+NA_IMG.Zone_Round = ['รูป', 'รูป2', 'รูป3', 'รูป4', 'รูป5', 'รูป6', 'รูป7', 'รูป8', 'รูป9', 'รูป10', 'รูป11', 'รูป12', 'รูป13', 'รูป14', 'รูป15', 'รูป16', 'รูป17', 'รูป18', 'รูป19', 'รูป20'];
+NA_IMG.Change_Alert = ['รูป'];
+
+function na3_(sub, me, req){
+  if (sub === 'more') return naMore_(req);
+  if (sub === 'dtxset'){ if (!me.approver) throw new Error('เฉพาะพยาบาลหรือ CS'); return naDtxSet_(me, req); }
+  if (sub === 'zround') return naZRound_(me, req);
+  if (sub === 'alert') return naAlert_(me, req);
+  if (sub === 'alertup'){ if (!me.approver) throw new Error('เฉพาะพยาบาลหรือ CS'); return naAlertUp_(me, req); }
+  if (sub === 'out') return naOut_(me, req);
+  if (sub === 'back') return naBack_(me, req);
+  if (sub === 'caredone') return naCareDone_(me, req);
+  if (sub === 'careset'){ if (!me.approver) throw new Error('เฉพาะพยาบาลหรือ CS'); return naCareSet_(me, req); }
+  return null;
+}
+function naEL_(v){ return String(v == null ? '' : v).split(/\s*,\s*/).map(function(x){ return x.trim(); }).filter(String); }
+function naYes_(v){ return v === true || /^true$/i.test(String(v)); }
+function naDay_(v){ var d = dvDate_(v); return d ? Utilities.formatDate(d, DVTZ, 'yyyy-MM-dd') : ''; }
+function naDaysBetween_(a, b){ return Math.round((new Date(b + 'T12:00:00Z') - new Date(a + 'T12:00:00Z')) / 86400e3); }
+function naWd_(ymd){ return new Date(ymd + 'T12:00:00Z').getUTCDay(); }   // 0 = อาทิตย์
+/* A · DTX ถึงวันนี้ = สูตร [DTX ถึงวันนี้] ของแอป */
+function naDtxDue_(c, today){
+  if (!c.on || !c.t.length) return false; var day = Number(today.slice(8, 10));
+  if (c.f === 'ตามวันที่ของเดือน') return c.dd.indexOf(String(day)) >= 0;
+  if (c.f === 'วันคี่') return day % 2 === 1; if (c.f === 'วันคู่') return day % 2 === 0;
+  var wd = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'][naWd_(today)];
+  if (!(c.d.indexOf('ทุกวัน') >= 0 || c.d.indexOf(wd) >= 0)) return false;
+  return c.f !== '2 สัปดาห์ครั้ง' || !c.s || Math.abs(naDaysBetween_(c.s, today)) % 14 === 0;
+}
+/* ข้อมูลเสริมของหน้า NA (อ่านเมื่อเปิดหน้าที่ใช้ · แคช 2 นาที ล้างเมื่อบันทึกจากเว็บ):
+   ตั้งค่า DTX/วิธีอาบน้ำ/น้ำหนักรายคน · คนไข้ที่อยู่นอกศูนย์ · งานสุขลักษณะสัปดาห์นี้ · แจ้งอาการ 3 วัน · ไม่ถ่าย · งานประจำวันนี้ */
+function naMore_(req){
+  var ck = 'nam1:' + BRANCH, c = CacheService.getScriptCache();
+  if (!req.fresh){ try{ var hit = c.get(ck); if (hit) return JSON.parse(hit); }catch(e){} }
+  var ss = dvSS_(), now = new Date(), nowS = Utilities.formatDate(now, TZ, 'yyyy-MM-dd HH:mm'), today = nowS.slice(0, 10);
+  var mon = dvAddDay_(today, -((naWd_(today) + 6) % 7)), out = {ok:true, at:nowS, today:today, mon:mon, p:{}, out:[], hyg:[], zr:[], al:[], cs:[], ctl:{},
+    E:{dtxt:NA_DTXT, dtxf:NA_DTXF, dtxd:NA_DTXD, dtxe:NA_DTXE, out:NA_OUT, sym:NA_SYM, spot:NA_SPOT, ast:NA_AST, ztask:NA_ZTASK, csw:NA_CSW, csd:NA_CSD}};
+  // Customer_Profile: ตั้งค่า DTX, วิธีอาบน้ำ, น้ำหนัก, ส่วนสูง
+  var pv = ss.getSheetByName('Customer_Profile').getDataRange().getValues(), ph = pv[0].map(function(x){ return String(x).trim(); }), I = function(k){ return ph.indexOf(k); };
+  var iN = I('ชื่อคนไข้'), iA = I('Active/Not');
+  for (var i = 1; i < pv.length; i++){ var r = pv[i], n = String(r[iN] || '').trim(); if (!n || String(r[iA]) !== 'Active') continue;
+    var g = function(k){ var j = I(k); return j >= 0 ? r[j] : ''; };
+    var cfg = {on: naYes_(g('เจาะน้ำตาล')), t: naEL_(g('DTX เวลา')), f: String(g('DTX ความถี่') || ''), d: naEL_(g('DTX วัน')), s: naDay_(g('DTX รอบเริ่ม')), dd: naEL_(g('DTX วันที่')), e: String(g('DTX อุปกรณ์') || ''), fam: naYes_(g('ส่งรูป DTX ให้ญาติ'))};
+    cfg.due = naDtxDue_(cfg, today) ? 1 : 0;
+    out.p[n] = {dtx: cfg, bath: String(g('การอาบน้ำ') || ''), wt: dvNum_(g('น้ำหนัก(kg.)')), ht: dvNum_(g('ส่วนสูง(cm.)')), food: String(g('ประเภทอาหาร') || '').trim()}; }
+  // E · ออกนอกศูนย์ที่ยังไม่กลับ
+  var po = ss.getSheetByName('Patient_Out');
+  if (po && po.getLastRow() > 1){ var oh = dvHead_(po), o = function(k){ return oh.indexOf(k); }, ov = po.getRange(Math.max(2, po.getLastRow() - 400), 1, Math.min(po.getLastRow() - 1, 401), oh.length).getValues();
+    ov.forEach(function(r){ var n = String(r[o('ชื่อคนไข้')] || '').trim(); if (!n || r[o('เวลากลับ')] !== '' && r[o('เวลากลับ')] != null) return; var d = dvDate_(r[o('เวลาออก')]);
+      out.out.push({id:String(r[o('ID')]), n:n, k:String(r[o('ประเภท')] || ''), to:String(r[o('ไปที่')] || ''), at: d ? Utilities.formatDate(d, DVTZ, 'yyyy-MM-dd HH:mm') : '', by:String(r[o('ผู้บันทึก')] || '')}); }); }
+  // B · ตารางงานสุขลักษณะ + งานที่ลงใน Zone_Round ตั้งแต่จันทร์
+  var hs = ss.getSheetByName('Hygiene_Schedule');
+  if (hs && hs.getLastRow() > 1){ var hv = hs.getDataRange().getValues(), hh = hv[0].map(String), x = function(k){ return hh.indexOf(k); };
+    for (var j = 1; j < hv.length; j++){ var r2 = hv[j]; if (!r2[x('ลำดับวัน')]) continue;
+      out.hyg.push({id:String(r2[x('ID')]), d:Number(r2[x('ลำดับวัน')]), sh:String(r2[x('เวร')] || ''), nm:String(r2[x('ชื่องาน')] || ''), v:String(r2[x('ค่างาน')] || ''), k:String(r2[x('คำค้น')] || ''),
+        sc:String(r2[x('ขอบเขต')] || ''), sv:String(r2[x('ค่าขอบเขต')] || ''), ty:String(r2[x('ชนิดบันทึก')] || 'รูป'), o:Number(r2[x('ลำดับ')]) || 0}); }
+    out.hyg.sort(function(a, b){ return a.d - b.d || a.o - b.o; }); }
+  var zr = ss.getSheetByName('Zone_Round'), monMs = new Date(mon + 'T00:00:00+07:00').getTime();
+  if (zr && zr.getLastRow() > 1){ var zh = dvHead_(zr), zt = zh.indexOf('เวลาบันทึก'), zc = ['Zone', 'ชื่อคนไข้', 'งาน', 'รูป', 'ผู้ทำ', 'น้ำหนัก'].map(function(k){ return zh.indexOf(k); });
+    naTail_(zr, [zt].concat(zc), zt, monMs - 90 * 86400e3, 3000).forEach(function(r){ var d = dvDate_(r[zt]); if (!d) return; var at = Utilities.formatDate(d, DVTZ, 'yyyy-MM-dd HH:mm'), w = dvNum_(r[zc[5]]);
+      if (d.getTime() < monMs && w == null) return;   // ก่อนสัปดาห์นี้ เก็บเฉพาะน้ำหนัก (ใช้ดูครั้งก่อน/กราฟ)
+      out.zr.push([at, String(r[zc[0]] || ''), naEL_(r[zc[1]]), String(r[zc[2]] || ''), r[zc[3]] ? 1 : 0, String(r[zc[4]] || ''), w]); }); }
+  // D · แจ้งอาการ 3 วัน + ที่ยังรอพยาบาล
+  var ca = ss.getSheetByName('Change_Alert'), cut3 = now.getTime() - 3 * 86400e3;
+  if (ca && ca.getLastRow() > 1){ var ah = dvHead_(ca), a = function(k){ return ah.indexOf(k); }, av = ca.getRange(Math.max(2, ca.getLastRow() - 300), 1, Math.min(ca.getLastRow() - 1, 301), ah.length).getValues();
+    av.forEach(function(r){ var d = dvDate_(r[a('เวลาบันทึก')]), st = String(r[a('สถานะ')] || ''); if (!d) return; if (d.getTime() < cut3 && st !== 'รอพยาบาล') return;
+      out.al.push({id:String(r[a('ID')]), n:String(r[a('ชื่อคนไข้')] || '').trim(), at:Utilities.formatDate(d, DVTZ, 'yyyy-MM-dd HH:mm'), sym:String(r[a('อาการ')] || ''), spot:String(r[a('ตำแหน่ง')] || ''),
+        ph:String(r[a('รูป')] || ''), t:String(r[a('รายละเอียด')] || ''), by:String(r[a('ผู้แจ้ง')] || ''), st:st, rn:String(r[a('พยาบาลบันทึก')] || '')}); });
+    out.al.reverse(); }
+  // F · ไม่ถ่าย: วันที่ถ่ายล่าสุดจากรายงานประจำวัน (สูตร [ไม่ถ่าย(วัน)] ของแอป)
+  var ld = ss.getSheetByName('Log_Daily_Report'), last = {};
+  if (ld && ld.getLastRow() > 1){ var lh = dvHead_(ld), lN = lh.indexOf('ชื่อคนไข้'), lD = lh.indexOf('Date'), lB = lh.indexOf('ถ่ายล่าสุด');
+    if (lN >= 0 && lB >= 0) naTail_(ld, [lN, lD, lB], lD, now.getTime() - 45 * 86400e3, 4000).forEach(function(r){ var n = String(r[lN] || '').trim(), b = naDay_(r[lB]); if (!n || !b || b > today) return; if (!last[n] || b > last[n]) last[n] = b; }); }
+  Object.keys(out.p).forEach(function(n){ var b = last[n]; if (!b) { var k2 = Object.keys(last).filter(function(m){ return dvSame_(m, n); })[0]; b = k2 && last[k2]; } if (b) out.p[n].bm = [b, naDaysBetween_(b, today)]; });
+  // F · งานประจำ (Care_Schedule) ถึงกำหนดวันนี้ + ทำแล้ววันนี้ (Care_Task_Log)
+  var cs = ss.getSheetByName('Care_Schedule');
+  if (cs && cs.getLastRow() > 1){ var chh = dvHead_(cs), q = function(k){ return chh.indexOf(k); }, cv = cs.getRange(2, 1, cs.getLastRow() - 1, chh.length).getValues();
+    cv.forEach(function(r){ var id = String(r[q('ID')] || ''), n = String(r[q('ชื่อคนไข้')] || '').trim(); if (!id || !n || !out.p[n]) return;
+      var o2 = {id:id, n:n, job:String(r[q('งาน')] || ''), w:String(r[q('ทำเมื่อ')] || ''), wd:naEL_(r[q('วันในสัปดาห์')]), md:naEL_(r[q('วันที่ของเดือน')]), ev:dvNum_(r[q('ทุกกี่วัน')]), st:naDay_(r[q('เริ่มวันที่')]),
+        tm:String(r[q('เวลา')] || ''), end:naDay_(r[q('สิ้นสุดวันที่')]), note:String(r[q('หมายเหตุ')] || '')};
+      o2.due = naCareDue_(o2, today) ? 1 : 0; out.cs.push(o2); }); }
+  var ct = ss.getSheetByName('Care_Task_Log'), dayMs = new Date(today + 'T00:00:00+07:00').getTime();
+  if (ct && ct.getLastRow() > 1){ var th = dvHead_(ct), tT = th.indexOf('เวลาบันทึก'), tJ = th.indexOf('งาน'), tB = th.indexOf('ผู้ทำ');
+    naTail_(ct, [tT, tJ, tB], tT, dayMs, 600).forEach(function(r){ var d = dvDate_(r[tT]); if (!d || d.getTime() < dayMs) return; out.ctl[String(r[tJ])] = [Utilities.formatDate(d, DVTZ, 'HH:mm'), String(r[tB] || '')]; }); }
+  try{ c.put(ck, JSON.stringify(out), 120); }catch(e){}
+  return out;
+}
+function naCareDue_(o, today){
+  if (o.end && today > o.end) return false; var day = Number(today.slice(8, 10));
+  if (o.w === 'วันในสัปดาห์') return o.wd.indexOf(['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์', 'เสาร์'][naWd_(today)]) >= 0;
+  if (o.w === 'วันที่ของเดือน') return o.md.indexOf(String(day)) >= 0;
+  if (o.w === 'วันคี่') return day % 2 === 1; if (o.w === 'วันคู่') return day % 2 === 0;
+  if (o.w === 'ทุก N วัน') return !!(o.ev && o.st && today >= o.st && naDaysBetween_(o.st, today) % o.ev === 0);
+  return false;
+}
+function naMoreDel_(){ try{ CacheService.getScriptCache().remove('nam1:' + BRANCH); }catch(e){} }
+function naCPRow_(name){
+  var sh = dvSS_().getSheetByName('Customer_Profile'), h = dvHead_(sh), iN = h.indexOf('ชื่อคนไข้'), v = sh.getRange(2, iN + 1, sh.getLastRow() - 1, 1).getValues();
+  for (var i = 0; i < v.length; i++) if (String(v[i][0]).trim() === name) return {sh:sh, h:h, row:i + 2};
+  throw new Error('ไม่พบชื่อในแฟ้มคนไข้: ' + name);
+}
+/* A · บันทึกตั้งค่า DTX (แก้แถวเดิมใน Customer_Profile · เก็บประวัติใน NA_EditLog) · toggle = สลับเจาะน้ำตาลอย่างเดียว */
+function naDtxSet_(me, req){
+  var name = String(req.name || '').trim(); if (!name) throw new Error('เลือกผู้รับบริการก่อน');
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try{
+    var R = naCPRow_(name), h = R.h, cur = R.sh.getRange(R.row, 1, 1, h.length).getValues()[0], set = {};
+    if (req.toggle) set['เจาะน้ำตาล'] = !naYes_(cur[h.indexOf('เจาะน้ำตาล')]);
+    else {
+      var on = !!req.on, t = naList_(req.t, NA_DTXT), f = req.f ? naPick_(req.f, NA_DTXF) : '', d = naList_(req.d, NA_DTXD), dd = (req.dd || []).map(String).filter(function(x){ return /^([1-9]|[12]\d|3[01])$/.test(x); });
+      if (on && !t.length) throw new Error('เลือกเวลาเจาะ');
+      if (on && !f) throw new Error('เลือกความถี่');
+      if (on && /สัปดาห์/.test(f) && !d.length) throw new Error('เลือกวัน');
+      if (on && f === 'ตามวันที่ของเดือน' && !dd.length) throw new Error('เลือกวันที่');
+      var s = String(req.s || ''); if (s && !/^\d{4}-\d\d-\d\d$/.test(s)) throw new Error('วันเริ่มไม่ถูกต้อง');
+      set = {'เจาะน้ำตาล': on, 'DTX เวลา': t.join(' , '), 'DTX ความถี่': f, 'DTX วัน': /สัปดาห์/.test(f) ? d.join(' , ') : '', 'DTX วันที่': f === 'ตามวันที่ของเดือน' ? dd.join(' , ') : '',
+        'DTX อุปกรณ์': req.e ? naPick_(req.e, NA_DTXE) : '', 'ส่งรูป DTX ให้ญาติ': !!req.fam};
+      if (f === '2 สัปดาห์ครั้ง') set['DTX รอบเริ่ม'] = s ? new Date(s + 'T00:00:00+07:00') : new Date(); else set['DTX รอบเริ่ม'] = '';
+    }
+    var ch = [];
+    Object.keys(set).forEach(function(k){ var c = h.indexOf(k); if (c < 0) return; var ov = cur[c], nv = set[k], os = ov instanceof Date ? naDay_(ov) : String(ov == null ? '' : ov), ns = nv instanceof Date ? naDay_(nv) : String(nv);
+      if (os.toLowerCase() !== ns.toLowerCase()) { R.sh.getRange(R.row, c + 1).setValue(nv); ch.push([k, c, os, ns]); } });
+    if (ch.length) naEditLog_(me, 'Customer_Profile', 'DTX', name, ch);
+    naMoreDel_(); return {ok:true, n:ch.length};
+  } finally { lock.releaseLock(); }
+}
+/* B/C · Zone_Round 1 แถว (เหมือนฟอร์ม Zone_Round_Form ของแอป): งานสุขลักษณะ/งานส่วนกลาง/งานอื่น/ชั่งน้ำหนัก */
+function naZRound_(me, req){
+  var tasks = (req.tasks || []).map(String).map(function(x){ return x.trim(); }).filter(String).slice(0, 5); if (!tasks.length) throw new Error('เลือกงาน');
+  tasks.forEach(function(x){ if (NA_ZTASK.indexOf(x) < 0) throw new Error('งานไม่ถูกต้อง: ' + x); });
+  var names = (req.names || []).map(function(x){ return String(x).trim(); }).filter(String).slice(0, 40), zone = String(req.zone || '').trim().slice(0, 60);
+  var w = req.weight === '' || req.weight == null ? '' : naNum_(req.weight, 15, 250), wtOnly = tasks.length === 1 && tasks[0] === NA_WT;
+  if (wtOnly && (w === '' || names.length !== 1)) throw new Error('กรอกน้ำหนักทีละคน');
+  var ph = naPhotos_('Zone_Round', req.photos); if (!wtOnly && !ph['รูป']) throw new Error('ต้องมีรูปอย่างน้อย 1 รูป');
+  var note = naNote_(req.note), id = naId_(req);
+  var r = naAppend_('Zone_Round', function(put){ put('ID', id); put('เวลาบันทึก', srNow_()); put('Zone', zone); put('ชื่อคนไข้', names.join(' , ')); put('งาน', tasks.join(' , '));
+    Object.keys(ph).forEach(function(k){ put(k, ph[k]); }); put('ผู้ทำ', naWho_(me)); put('หมายเหตุ', note); put('น้ำหนัก', w); }, id, ['nam1:']);
+  return r;
+}
+/* D · แจ้งอาการเปลี่ยน → Change_Alert (สถานะ รอพยาบาล) · ข้อความไม่ส่งถึงญาติ แต่ให้พิมพ์ไทยเพื่อให้พยาบาลอ่านได้ */
+function naAlert_(me, req){
+  var name = String(req.name || '').trim(); if (!name) throw new Error('เลือกผู้รับบริการก่อน');
+  var sym = naList_(req.sym, NA_SYM); if (!sym.length) throw new Error('เลือกอาการ');
+  var bruise = sym.indexOf(NA_BRUISE) >= 0, spot = bruise ? naList_(req.spot, NA_SPOT) : [], ph = naPhotos_('Change_Alert', req.photos);
+  if (bruise && !spot.length) throw new Error('เลือกตำแหน่งที่พบรอยช้ำ/แผล');
+  var t = naNote_(req.t), id = naId_(req);
+  return naAppend_('Change_Alert', function(put){ put('ID', id); put('ชื่อคนไข้', name); put('เวลาบันทึก', srNow_()); put('อาการ', sym.join(' , ')); put('ตำแหน่ง', spot.join(' , ')); put('รูป', ph['รูป']);
+    put('รายละเอียด', t); put('ผู้แจ้ง', naWho_(me)); put('สถานะ', 'รอพยาบาล'); }, id, ['nam1:']);
+}
+function naFindId_(tab, id){
+  var sh = dvSS_().getSheetByName(tab), h = dvHead_(sh), c = h.indexOf('ID'), n = sh.getLastRow(); if (n < 2) throw new Error('ไม่พบรายการ');
+  var st = Math.max(2, n - 1500), v = sh.getRange(st, c + 1, n - st + 1, 1).getValues();
+  for (var i = v.length - 1; i >= 0; i--) if (String(v[i][0]) === id) return {sh:sh, h:h, row:st + i};
+  throw new Error('ไม่พบรายการ');
+}
+function naAlertUp_(me, req){
+  var id = String(req.id || ''), st = naPick_(req.st, NA_AST), rn = naNote_(req.rn);
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try{ var R = naFindId_('Change_Alert', id), h = R.h, cur = R.sh.getRange(R.row, 1, 1, h.length).getValues()[0], ch = [];
+    [['สถานะ', st], ['พยาบาลบันทึก', rn]].forEach(function(x){ var c = h.indexOf(x[0]); if (c >= 0 && String(cur[c]) !== x[1] && (x[1] || x[0] === 'สถานะ')) { R.sh.getRange(R.row, c + 1).setValue(x[1]); ch.push([x[0], c, cur[c], x[1]]); } });
+    if (ch.length) naEditLog_(me, 'Change_Alert', id, String(cur[h.indexOf('ชื่อคนไข้')] || ''), ch);
+    naMoreDel_(); return {ok:true};
+  } finally { lock.releaseLock(); }
+}
+/* E · ออกนอกศูนย์ / กลับถึงศูนย์แล้ว (= ปุ่ม ✅ ของแอป ใส่เวลากลับ = ตอนนี้) */
+function naOut_(me, req){
+  var name = String(req.name || '').trim(); if (!name) throw new Error('เลือกผู้รับบริการก่อน');
+  var k = naPick_(req.k, NA_OUT), to = naNote_(req.to).slice(0, 120), note = naNote_(req.note), id = naId_(req);
+  var r = naAppend_('Patient_Out', function(put){ put('ID', id); put('ชื่อคนไข้', name); put('ประเภท', k); put('ไปที่', to); put('เวลาออก', srNow_()); put('ผู้บันทึก', naWho_(me)); put('หมายเหตุ', note); }, id, ['nam1:']);
+  naAwayPatch_(name, 1); return r;
+}
+function naBack_(me, req){
+  var id = String(req.id || ''), lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try{ var R = naFindId_('Patient_Out', id), c = R.h.indexOf('เวลากลับ'), cur = R.sh.getRange(R.row, c + 1).getValue();
+    if (cur === '' || cur == null) R.sh.getRange(R.row, c + 1).setValue(srNow_());
+    var nm = String(R.sh.getRange(R.row, R.h.indexOf('ชื่อคนไข้') + 1).getValue() || '').trim();
+    naMoreDel_(); naAwayPatch_(nm, 0); return {ok:true};
+  } finally { lock.releaseLock(); }
+}
+/* F · งานประจำ: ทำแล้ว → Care_Task_Log · ตั้งค่า (เพิ่ม/แก้/หยุด) → Care_Schedule (พยาบาล/CS) */
+function naCareDone_(me, req){
+  var job = String(req.job || '').trim(), name = String(req.name || '').trim(); if (!job || !name) throw new Error('ไม่พบงาน');
+  var note = naNote_(req.note), id = naId_(req);
+  return naAppend_('Care_Task_Log', function(put){ put('ID', id); put('งาน', job); put('ชื่อคนไข้', name); put('วันที่', Utilities.formatDate(new Date(), TZ, 'M/d/yyyy')); put('ผู้ทำ', naWho_(me)); put('หมายเหตุ', note); put('เวลาบันทึก', srNow_()); }, id, ['nam1:']);
+}
+function naCareSet_(me, req){
+  var name = String(req.name || '').trim(), job = naNote_(req.job).slice(0, 200), w = naPick_(req.w, NA_CSW);
+  if (!name || !job) throw new Error('ใส่ชื่อคนไข้และงาน');
+  var wd = naList_(req.wd, NA_CSD), md = (req.md || []).map(String).filter(function(x){ return /^([1-9]|[12]\d|3[01])$/.test(x); }), ev = w === 'ทุก N วัน' ? naNum_(req.ev, 1, 60) : '';
+  if (w === 'วันในสัปดาห์' && !wd.length) throw new Error('เลือกวัน'); if (w === 'วันที่ของเดือน' && !md.length) throw new Error('เลือกวันที่'); if (w === 'ทุก N วัน' && !ev) throw new Error('ใส่ทุกกี่วัน');
+  var day = function(s){ s = String(s || ''); if (!s) return ''; if (!/^\d{4}-\d\d-\d\d$/.test(s)) throw new Error('วันที่ไม่ถูกต้อง'); return new Date(s + 'T00:00:00+07:00'); };
+  var f = {'ชื่อคนไข้': name, 'งาน': job, 'ทำเมื่อ': w, 'วันในสัปดาห์': w === 'วันในสัปดาห์' ? wd.join(' , ') : '', 'วันที่ของเดือน': w === 'วันที่ของเดือน' ? md.join(' , ') : '', 'ทุกกี่วัน': ev,
+    'เริ่มวันที่': w === 'ทุก N วัน' ? (day(req.st) || new Date()) : '', 'เวลา': naNote_(req.tm).slice(0, 20), 'สิ้นสุดวันที่': day(req.end), 'หมายเหตุ': naNote_(req.note)};
+  if (!req.id){ var id = naId_({}); var r = naAppend_('Care_Schedule', function(put){ put('ID', id); Object.keys(f).forEach(function(k){ put(k, f[k]); }); }, id, ['nam1:']); return r; }
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try{ var R = naFindId_('Care_Schedule', String(req.id)), h = R.h, cur = R.sh.getRange(R.row, 1, 1, h.length).getValues()[0], ch = [];
+    Object.keys(f).forEach(function(k){ var c = h.indexOf(k); if (c < 0) return; var os = cur[c] instanceof Date ? naDay_(cur[c]) : String(cur[c] == null ? '' : cur[c]), ns = f[k] instanceof Date ? naDay_(f[k]) : String(f[k]);
+      if (os !== ns){ R.sh.getRange(R.row, c + 1).setValue(f[k]); ch.push([k, c, os, ns]); } });
+    if (ch.length) naEditLog_(me, 'Care_Schedule', String(req.id), name, ch);
+    naMoreDel_(); return {ok:true, n:ch.length};
+  } finally { lock.releaseLock(); }
+}
+/* ออก/กลับศูนย์: แก้ธงไม่อยู่ศูนย์ในแคชโซนตรงจุด (ไม่ต้องโหลดใหม่ทั้งก้อน) */
+function naAwayPatch_(name, v){ try{ var c = CacheService.getScriptCache(), k = 'naz3:' + BRANCH, h = JSON.parse(c.get(k) || 'null'); if (!h || !h.b) return;
+  h.b.people.forEach(function(p){ if (p.n === name || dvSame_(p.n, name)) p.away = v; }); c.put(k, JSON.stringify(h), 21600); }catch(e){} }
