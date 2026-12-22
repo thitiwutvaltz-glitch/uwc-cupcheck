@@ -303,19 +303,24 @@ function ptPreload_() {
     var q = function (id, L) { return { url: 'https://sheets.googleapis.com/v4/spreadsheets/' + id + '/values:batchGet?majorDimension=ROWS&valueRenderOption=FORMATTED_VALUE&fields=valueRanges(values)&' + L.map(function (r) { return 'ranges=' + encodeURIComponent(r); }).join('&'), headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, muteHttpExceptions: true }; };
     var tabs = [[PT_COURSE, 'A:H', 8], [PT_STAFF, 'A:K', 11], [PT_ROUND, 'A:I', 9], [PT_APT, 'A:L', 12], [PT_AUTO, 'A:H', 8]], qn = function (t) { return "'" + t + "'!"; };
     var res = UrlFetchApp.fetchAll([
-      q(ROSTER_ID, [qn(PT_TAB) + 'A:J']), q(ROSTER_ID, tabs.map(function (t) { return qn(t[0]) + t[1]; })),
-      q(PT_USERS_ID, [qn(PT_LOG_T) + 'B2:D', qn(PT_LOG_T) + 'S2:S']), q(PT_USERS_ID, [qn(PT_LOG_T) + 'J2:K'])]);
+      q(ROSTER_ID, [qn(PT_TAB) + 'A:J'].concat(tabs.map(function (t) { return qn(t[0]) + t[1]; }))),
+      q(PT_USERS_ID, [qn(PT_LOG_T) + 'B2:D', qn(PT_LOG_T) + 'S2:S', qn(PT_LOG_T) + 'J2:K'])]); // โควตา Sheets API 60 คำขอ/นาที → 1 คำขอต่อไฟล์
     var J = res.map(function (r) { if (r.getResponseCode() !== 200) throw new Error('Sheets API ' + r.getResponseCode() + ' ' + r.getContentText().slice(0, 200)); return JSON.parse(r.getContentText()).valueRanges; });
     var pad = function (vr, w, n) { var v = (vr && vr.values) || []; for (var i = 0; i < v.length; i++) while (v[i].length < w) v[i].push(''); while (v.length < (n || 0)) { var e = []; for (var k = 0; k < w; k++) e.push(''); v.push(e); } return v; };
-    var P = {}; P[PT_TAB] = pad(J[0][0], 10); tabs.forEach(function (t, i) { P[t[0]] = pad(J[1][i], t[2]); });
+    var P = {}; P[PT_TAB] = pad(J[0][0], 10); tabs.forEach(function (t, i) { P[t[0]] = pad(J[0][i + 1], t[2]); });
     if (P[PT_TAB].length < 2) throw new Error('แท็บ กายภาพ ว่าง');
-    var n = Math.max(((J[2][0] || {}).values || []).length, ((J[2][1] || {}).values || []).length);
-    PT_LGC = { A: pad(J[2][0], 3, n), F: pad(J[2][1], 1, n), JK: pad(J[3][0], 2, n) };
+    var n = Math.max(((J[1][0] || {}).values || []).length, ((J[1][1] || {}).values || []).length);
+    PT_LGC = { A: pad(J[1][0], 3, n), F: pad(J[1][1], 1, n), JK: pad(J[1][2], 2, n) };
     PT_PRE = P;
   } catch (e) { PT_PRE = null; PT_LGC = null; console.error('ptPreload ' + (e && e.message || e)); }
 }
 /* ค่าทั้งแท็บ: จากที่อ่านไว้แล้ว หรืออ่านจากชีต */
-function ptVals_(name, tab) { return PT_PRE && PT_PRE[name] ? PT_PRE[name].map(function (r) { return r.slice(); }) : tab().getDataRange().getDisplayValues(); }
+var PT_MEMO = null; // แบบเดิม: จำค่าแท็บไว้ใช้ซ้ำหลายเดือนในคำขอเดียว (เฉพาะตอนดู)
+function ptVals_(name, tab) {
+  var P = PT_PRE || PT_MEMO; if (!P) return tab().getDataRange().getDisplayValues();
+  if (!P[name]) P[name] = tab().getDataRange().getDisplayValues();
+  return P[name].map(function (r) { return r.slice(); });
+}
 function ptRows_() {
   var sh = PT_PRE ? null : ptTab_(), v = PT_PRE ? PT_PRE[PT_TAB] : sh.getDataRange().getDisplayValues(), out = [];
   for (var i = 1; i < v.length; i++) { var r = v[i]; if (!r[0]) continue; r[3] = ptT_(r[3]); r[5] = String(r[5]).normalize('NFC'); /* ุ้ กับ ุ้ หน้าตาเหมือนกันแต่คนละรหัส = คนเดียวกัน */ out.push({ row: i + 1, r: r }); }
@@ -774,6 +779,27 @@ function ptLogDone_(br, from, to, rows) {
   try { c.put(ck, JSON.stringify(done), 120); } catch (e) {}
   return done;
 }
+/* ข้อมูลตาราง 1 เดือนของสาขา · S.D = แถวที่อ่านไว้แล้ว ใช้ร่วมกันทุกเดือนในคำขอ */
+function ptMonth_(ym, br, who, edit, only, S) {
+  var D = S.D, list = D.rows.filter(function (x) { return x.r[2] === br && x.r[1].slice(0, 7) === ym; });
+  var imported = 0;
+  if (!list.length && ym <= PT_IMPORT_UNTIL && (PT_SRC[br] || PT_SRC2[br])) {
+    var lock = LockService.getScriptLock(); lock.waitLock(30000);
+    try {
+      PT_PRE = null; D = S.D = ptRows_(); list = D.rows.filter(function (x) { return x.r[2] === br && x.r[1].slice(0, 7) === ym; });
+      if (!list.length) {
+        var add = ptParse_(ym, br);
+        if (add.length) { D.sh.getRange(D.sh.getLastRow() + 1, 1, add.length, PT_H.length).setNumberFormat('@').setValues(add); SpreadsheetApp.flush(); imported = add.length; rosLog_(who, 'นำเข้าตารางกายภาพ', br + ' ' + ym + ' ' + add.length + ' แถว'); }
+        D = S.D = ptRows_(); list = D.rows.filter(function (x) { return x.r[2] === br && x.r[1].slice(0, 7) === ym; });
+      }
+    } finally { lock.releaseLock(); }
+  }
+  var cs = ptVals_(PT_COURSE, ptCourseTab_).slice(1).reduce(function (a, r) { return r[1] === br && r[3] && r[3] < a ? r[3] : a; }, ym + '-01');
+  var lf = Utilities.formatDate(new Date(new Date(ym + '-01T00:00:00Z').getTime() - 92 * 864e5), 'UTC', 'yyyy-MM-dd'), ld = {};
+  try { ld = ptLogDone_(br, cs < lf ? lf : cs, ym + '-31', D.rows); } catch (e) {}
+  var SI = ptStaffInfo_(br);
+  return { ok: true, only: only, canEdit: edit, ro: ptRole_(who.sub) === 'CS', imported: imported, br: br, ym: ym, auto: ptAutoList_(br), staff: ptStaff_(br), staffInfo: SI, hrNew: ptHrNew_(br, SI), course: ptCourse_(br, D.rows, ld), rounds: ptRounds_(br), hol: PT_HOL, holUsed: ptHolUsed_(br, ym.slice(0, 4), D.rows), list: list.map(function (x) { var o = ptObj_(x.r); if (!o.x && ld[o.id]) { o.x = 'ทำแล้ว'; o.lg = 1; } else if (!o.x && ld['nd:' + o.id]) { o.ln = 1; if (ld['nd:' + o.id] === 2) o.lr = 1; } return o; }) };
+}
 function pt_(b, who) {
   if (!ptCanView_(who.sub)) return { ok: false, error: 'ตารางกายภาพดูได้เฉพาะนักกายภาพ', code: 'denied' };
   var edit = ptCanEdit_(who.sub), only = ptOnly_(who.sub);
@@ -787,24 +813,10 @@ function pt_(b, who) {
   }
   if (b.action === 'rosterPtPlan') return edit ? ptPlan_(b) : { ok: false, error: 'จัดตารางอัตโนมัติได้เฉพาะหัวหน้ากายภาพ/แอดมิน' };
   if (b.action === 'rosterPt') {
-    var ym = rosYm_(b.ym), br = rosBr_(b.br || 'พระราม 3'), t0 = Date.now(); ptPreload_(); var t1 = Date.now(), D = ptRows_(), list = D.rows.filter(function (x) { return x.r[2] === br && x.r[1].slice(0, 7) === ym; });
-    var imported = 0;
-    if (!list.length && ym <= PT_IMPORT_UNTIL && (PT_SRC[br] || PT_SRC2[br])) {
-      var lock = LockService.getScriptLock(); lock.waitLock(30000);
-      try {
-        PT_PRE = null; D = ptRows_(); list = D.rows.filter(function (x) { return x.r[2] === br && x.r[1].slice(0, 7) === ym; });
-        if (!list.length) {
-          var add = ptParse_(ym, br);
-          if (add.length) { D.sh.getRange(D.sh.getLastRow() + 1, 1, add.length, PT_H.length).setNumberFormat('@').setValues(add); SpreadsheetApp.flush(); imported = add.length; rosLog_(who, 'นำเข้าตารางกายภาพ', br + ' ' + ym + ' ' + add.length + ' แถว'); }
-          D = ptRows_(); list = D.rows.filter(function (x) { return x.r[2] === br && x.r[1].slice(0, 7) === ym; });
-        }
-      } finally { lock.releaseLock(); }
-    }
-    var cs = ptVals_(PT_COURSE, ptCourseTab_).slice(1).reduce(function (a, r) { return r[1] === br && r[3] && r[3] < a ? r[3] : a; }, ym + '-01');
-    var lf = Utilities.formatDate(new Date(new Date(ym + '-01T00:00:00Z').getTime() - 92 * 864e5), 'UTC', 'yyyy-MM-dd'), ld = {};
-    try { ld = ptLogDone_(br, cs < lf ? lf : cs, ym + '-31', D.rows); } catch (e) {}
-    var SI = ptStaffInfo_(br);
-    return { ok: true, only: only, canEdit: edit, ro: ptRole_(who.sub) === 'CS', imported: imported, br: br, ym: ym, auto: ptAutoList_(br), staff: ptStaff_(br), staffInfo: SI, hrNew: ptHrNew_(br, SI), course: ptCourse_(br, D.rows, ld), rounds: ptRounds_(br), hol: PT_HOL, holUsed: ptHolUsed_(br, ym.slice(0, 4), D.rows), list: list.map(function (x) { var o = ptObj_(x.r); if (!o.x && ld[o.id]) { o.x = 'ทำแล้ว'; o.lg = 1; } else if (!o.x && ld['nd:' + o.id]) { o.ln = 1; if (ld['nd:' + o.id] === 2) o.lr = 1; } return o; }), tm: { fast: !!PT_PRE, read: t1 - t0, all: Date.now() - t0 } };
+    /* yms = หลายเดือนในคำขอเดียว (เดือนที่ดู + ก่อนหน้า + ถัดไป) อ่านชีตรอบเดียวใช้ร่วมกัน */
+    var br0 = rosBr_(b.br || 'พระราม 3'), t0 = Date.now(), yms = (Array.isArray(b.yms) && b.yms.length ? b.yms.slice(0, 4) : [b.ym]).map(rosYm_); PT_MEMO = {}; ptPreload_();
+    var tm = { fast: !!PT_PRE, read: Date.now() - t0 }, S = { D: ptRows_() }, M = yms.map(function (m) { return ptMonth_(m, br0, who, edit, only, S); }); tm.all = Date.now() - t0; M[0].tm = tm;
+    return b.yms ? { ok: true, only: only, months: M, tm: tm } : M[0];
   }
   var lk = LockService.getScriptLock(); lk.waitLock(20000);
   try {

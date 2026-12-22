@@ -898,6 +898,11 @@ const PTF={},PT_TO=30000;
 function ptFetch(br,m){const k=br+"|"+m;if(PTF[k])return PTF[k];
   const p=Promise.race([api("rosterPt",{ym:m,br}),new Promise((_,no)=>setTimeout(()=>no(new Error("โหลดนานเกิน 30 วินาที")),PT_TO))]);
   PTF[k]=p;p.then(()=>{delete PTF[k]},()=>{delete PTF[k]});return p}
+/* 22/12/2569 (Note: เกิน 8 วิ = ไม่ผ่าน): ขอหลายเดือนในคำขอเดียว หลังบ้านอ่านชีตรอบเดียว · หลังบ้านรุ่นเก่าไม่มี months → ขอทีละเดือนแบบเดิม */
+function ptFetchM(br,ms){const w=ms.filter(m=>!PTF[br+"|"+m]);
+  if(w.length>1){const p=Promise.race([api("rosterPt",{ym:w[0],yms:w,br}),new Promise((_,no)=>setTimeout(()=>no(new Error("โหลดนานเกิน 30 วินาที")),PT_TO))]);
+    w.forEach(m=>{const k=br+"|"+m,q=p.then(j=>(j.months||[j]).find(x=>x.ym===m)||api("rosterPt",{ym:m,br}));PTF[k]=q;q.then(()=>{delete PTF[k]},()=>{delete PTF[k]})})}
+  return Promise.all(ms.map(m=>ptFetch(br,m)))}
 /* 22/12/2569: เดือนที่มาจากสำเนาในเครื่องต้องดึงใหม่ครั้งแรกที่เปิด ไม่งั้นเดือนหน้าค้างของเก่า (PTOK = ได้จากหลังบ้านแล้วในรอบนี้) */
 var PTOK={};
 /* 22/12/2569 (Note): บางคนเห็นได้สาขาเดียว (หลังบ้านกำหนด) → สลับไปสาขานั้น ล้างสำเนาสาขาอื่นในเครื่อง ช่องสาขาเหลือชื่อเดียว */
@@ -921,8 +926,9 @@ async function ptLoad(force){
   if(need.length&&!Object.keys(PT).some(k=>k.indexOf(ptBr+"|")===0))$("ptv").innerHTML='<div class="ptempty">กำลังโหลดตารางกายภาพ… (ครั้งแรกของเดือนจะดึงจากชีตเดิม อาจนานสักครู่)</div>';
   else if(need.indexOf(ptDate.slice(0,7))>=0)ptWaitBox(ptDate.slice(0,7));
   if(!fresh.length){ptRender();ptPrefetch();return}
+  const nx=ptNextYm(ptDate);if(!PTOK[ptBr+"|"+nx]&&fresh.indexOf(nx)<0)fresh.push(nx);
   const my=++ptLoading,br=ptBr;
-  try{const R=await Promise.all(fresh.map(m=>ptFetch(br,m)));if(my!==ptLoading||br!==ptBr)return;
+  try{const R=await ptFetchM(br,fresh);if(my!==ptLoading||br!==ptBr)return;
     const only=R[0].only||"";ptSetOnly(only);if(only&&only!==br){ptBr=only;R.forEach((j,i)=>ptApply(only,fresh[i],j));ptCacheSave();clearInterval(ptLoad._t);ptRender();ptPrefetch();return}
     R.forEach((j,i)=>ptApply(br,fresh[i],j));
     ptCacheSave()}
