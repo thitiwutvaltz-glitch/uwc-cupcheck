@@ -343,6 +343,15 @@ function ptPreload_(plan, abr) {
 }
 /* ค่าทั้งแท็บ: จากที่อ่านไว้แล้ว หรืออ่านจากชีต */
 var PT_MEMO = null; // แบบเดิม: จำค่าแท็บไว้ใช้ซ้ำหลายเดือนในคำขอเดียว (เฉพาะตอนดู)
+/* ชื่อในตารางที่ซื้อแพ็กเกจรายเดือน (Standard 24 ครั้ง/รอบบิล แทน 12) */
+function ptPkgN_(br, rows) {
+  try {
+    var sh = PT_PRE ? null : rosSs_().getSheetByName(PT_APT); if (!PT_PRE && !sh) return [];
+    var A = ptVals_(PT_APT, function () { return sh; }).slice(1).filter(function (r) { return r[1] === br && r[8] === 'แพ็กเกจรายเดือน'; }).map(function (r) { return ptNm2_(r[2]); }), o = {};
+    if (A.length) rows.forEach(function (x) { var n = x.r[5]; if (x.r[2] === br && x.r[8] === 'คิว' && !(n in o)) { var m = ptNm2_(n); o[n] = A.some(function (a) { return ptSame_(m, a); }); } });
+    return Object.keys(o).filter(function (n) { return o[n]; });
+  } catch (e) { return []; }
+}
 function ptVals_(name, tab) {
   var P = PT_PRE || PT_MEMO; if (!P) return tab().getDataRange().getDisplayValues();
   if (!P[name]) P[name] = tab().getDataRange().getDisplayValues();
@@ -825,7 +834,7 @@ function ptMonth_(ym, br, who, edit, only, S) {
   var lf = Utilities.formatDate(new Date(new Date(ym + '-01T00:00:00Z').getTime() - 92 * 864e5), 'UTC', 'yyyy-MM-dd'), ld = {};
   try { ld = ptLogDone_(br, cs < lf ? lf : cs, ym + '-31', D.rows); } catch (e) {}
   var SI = ptStaffInfo_(br);
-  return { ok: true, only: only, canEdit: edit, ro: ptRole_(who.sub) === 'CS', imported: imported, br: br, ym: ym, auto: ptAutoList_(br), staff: ptStaff_(br), staffInfo: SI, hrNew: ptHrNew_(br, SI), course: ptCourse_(br, D.rows, ld), rounds: ptRounds_(br), hol: PT_HOL, holUsed: ptHolUsed_(br, ym.slice(0, 4), D.rows), adm: PT_ADM, list: list.map(function (x) { var o = ptObj_(x.r); if (!o.x && ld[o.id]) { o.x = 'ทำแล้ว'; o.lg = 1; } else if (!o.x && ld['nd:' + o.id]) { o.ln = 1; if (ld['nd:' + o.id] === 2) o.lr = 1; } return o; }) };
+  return { ok: true, only: only, canEdit: edit, ro: ptRole_(who.sub) === 'CS', imported: imported, br: br, ym: ym, auto: ptAutoList_(br), staff: ptStaff_(br), staffInfo: SI, hrNew: ptHrNew_(br, SI), course: ptCourse_(br, D.rows, ld), rounds: ptRounds_(br), hol: PT_HOL, holUsed: ptHolUsed_(br, ym.slice(0, 4), D.rows), adm: PT_ADM, pkg: ptPkgN_(br, list), list: list.map(function (x) { var o = ptObj_(x.r); if (!o.x && ld[o.id]) { o.x = 'ทำแล้ว'; o.lg = 1; } else if (!o.x && ld['nd:' + o.id]) { o.ln = 1; if (ld['nd:' + o.id] === 2) o.lr = 1; } return o; }) };
 }
 function pt_(b, who) {
   if (!ptCanView_(who.sub)) return { ok: false, error: 'ตารางกายภาพดูได้เฉพาะนักกายภาพ', code: 'denied' };
