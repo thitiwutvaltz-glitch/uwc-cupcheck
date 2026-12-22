@@ -1252,7 +1252,7 @@ function ptCellEd(c){const [d,p,t]=c.dataset.wc.split("|");
 /* เลือกคนไข้จากรายชื่อ (17/12/2569 Note: พิมพ์แล้วชื่อผิด → ให้เลือก กรองโซนได้) · รายชื่อ = คนไข้ในตารางกายภาพ + ผู้พักใน apartmentery (แท็บ กายภาพ_รอบบิล) พร้อมห้อง */
 function ptZone(room){room=String(room||"").trim();let m=room.match(/^VIP/i);if(m)return "VIP";m=room.match(/^([A-Za-z]+)-(\d)/);if(m)return m[1].toUpperCase()+"-"+m[2];m=room.match(/^([A-Za-z]+)\d/);if(m)return m[1].toUpperCase();return room?room:""}
 /* รายชื่อคนไข้ = ทะเบียนกลางบนเว็บ (Active ของสาขานี้, 17/12/2569 Note: "เอามาจากรายชื่อระบบบนเวบ เพราะมีรายชื่อจริง") · ถ้ายังไม่มีในเครื่อง ใช้รายชื่อรอบบิล apartmentery แทน */
-const PT_PFX=/^(คุณ|นางสาว|นาง|นาย|น\.ส\.|ด\.ญ\.|ด\.ช\.|Mrs?\.?|Ms\.?|Miss|พระ|พ\.ต\.อ\.|พล\.[^ ]*)\s*/i;
+const PT_PFX=/^(ค\u0e38+ณ|นางสาว|นาง|นาย|น\.ส\.|ด\.ญ\.|ด\.ช\.|Mrs?\.?|Ms\.?|Miss|พระ|พ\.ต\.อ\.|พล\.[^ ]*)\s*/i;
 function ptZoneReg(z){z=String(z||"").trim();let m=z.match(/^Floor\s*(\d+)(?:-(.+))?$/i);if(m)return "ชั้น "+m[1]+(m[2]?" "+m[2]:"");m=z.match(/^Zone\s*(.+)$/i);if(m)return "โซน "+m[1];return z}
 function ptRegRows(br){const c=window.UWC_CORE,b=window.uwcBr?uwcBr(br):"";if(!c||!b||!c.patients)return null;
   const L=c.patients.filter(p=>p.br===b&&!/TEST/i.test(p.app||""));if(!L.length)return null;
@@ -1335,7 +1335,7 @@ function ptCourseTable(){const C=PTC[ptBr]||{},ks=Object.keys(C).sort((a,b)=>C[a
   if(ME.ptEdit)h+='<div class="ptbar"><button class="pri" style="flex:1" id="ptCAdd">＋ เติมคอร์ส / ใส่ยอดตั้งต้น</button></div>';
   if(!ks.length)return h+'<div class="ptempty">ยังไม่มีคอร์ส'+(ME.ptEdit?' · กด ＋ เพื่อใส่ยอดชั่วโมงที่เหลือของแต่ละคน':'')+'</div>';
   h+='<table class="ptsum"><tr><th>คนไข้</th><th>ใช้ไป</th><th>เหลือ</th><th>สถานะ</th></tr>'+ks.map(k=>{const c=C[k],last=c.paid[c.paid.length-1];
-    const st=c.left<=0?'<span class="out">หมด · ต่อคอร์ส</span>':c.left<=PT_LOW?'<span class="low">⚠️ ใกล้หมด</span>':'<span style="color:#0e6b62">ปกติ</span>';
+    const st=c.left<=0&&c.wait?'<span class="low">รอใบเสร็จ '+ptHM(c.wait)+'</span>':c.left<=0?'<span class="out">หมด · ต่อคอร์ส</span>':c.left<=PT_LOW?'<span class="low">⚠️ ใกล้หมด</span>':'<span style="color:#0e6b62">ปกติ</span>';
     return '<tr data-cou="'+esc(k)+'"><td>'+esc(c.n)+'<br><small style="color:#5f716d">'+c.paid.length+' รายการ · ล่าสุด '+esc(ptDow(last.d))+'</small></td><td>'+ptHM(c.used)+'</td><td><b class="'+(c.left<=0?"out":c.left<=PT_LOW?"low":"ok")+'">'+ptHM(c.left)+'</b></td><td>'+st+'</td></tr>'}).join("")+'</table>';
   return h+'<div class="pth">หักนาทีเมื่อคิว Extra ทำแล้ว (ติ๊ก ✓ หรือมีบันทึกกายภาพ) (20′/30′/1 ชม.) ไม่ว่านักกายภาพคนไหนทำ · เหลือไม่ถึง 2 ชม. = ใกล้หมด · คอร์สหมดยังทำต่อได้ (ติดลบ แล้วหักจากคอร์สใหม่) · แตะแถวเพื่อดูประวัติ</div>'}
 function ptCourseSheet(n,k){const C=PTC[ptBr]||{},c=k?C[k]:null,all=ptAll(),pats=[...new Set(all.filter(y=>y.s==="คิว"||y.s==="สำรอง").map(y=>y.n))].sort();
