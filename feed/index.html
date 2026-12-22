@@ -496,16 +496,19 @@ function tabs(){
    t(S.view==='menu',"go('menu')",''+IC.clip+'','ใบจัดอาหารประจำวัน')+
    (RO?'':t(S.view==='trash',"go('trash')",''+IC.trash+'','ถังขยะ',pats('trash').length||null,'var(--red)'))+'</div></div>';
 }
+/* ค่าเริ่มต้น 'ทางสาย' ใช้กับกลุ่มคนไข้ปัจจุบันเท่านั้น กลุ่มแอดมิท/กลับบ้านแสดงครบทุกคน จนกว่าผู้ใช้จะเลือกช่องทางเอง · 22/12/2569 */
+function routeOf(g){return S.routeSet||g==='current'||g==='all'?S.route:''}
+function clearFilter(){S.q='';S.ward='';S.route='';S.routeSet=1;render()}
 function match(p){
   var q=S.q.trim().toLowerCase();
-  if(S.ward&&p.ward!==S.ward)return false;if(S.route&&p.route!==S.route)return false;
+  if(S.ward&&p.ward!==S.ward)return false;var rt=routeOf(p.status);if(rt&&p.route!==rt)return false;
   if(!q)return true;return [p.name,p.hn,p.ward,p.bed,p.oralDiet,p.tubeType,dietText(p),p.disease,p.allergy,p.branch].join(' ').toLowerCase().indexOf(q)>=0;
 }
 function vList(){
   var n=pats('current').length+pats('admit').length+pats('home').length;
   MV().innerHTML='<div class="sbox"><b>ค้นหาและกรองข้อมูลคนไข้ทุกกลุ่ม <small>(ทั้งหมด '+n+' ราย)</small></b><input id="q" type="search" placeholder="🔍 ค้นหาชื่อ, HN, เตียง, สูตรอาหาร, โรค..." value="'+esc(S.q)+'" oninput="S.q=this.value;drawList()">'+
    '<select onchange="S.ward=this.value;drawList()"><option value="">ทุก Ward</option>'+wards().map(function(w){return '<option'+(S.ward===w?' selected':'')+'>'+esc(w)+'</option>'}).join('')+'</select>'+
-   '<select onchange="S.route=this.value;drawList()"><option value="">ทุกช่องทางอาหาร</option><option value="oral"'+(S.route==='oral'?' selected':'')+'>ทางปาก</option><option value="tube"'+(S.route==='tube'?' selected':'')+'>ทางสาย</option></select></div><div id="lst"></div>';
+   '<select onchange="S.route=this.value;S.routeSet=1;drawList()"><option value="">ทุกช่องทางอาหาร</option><option value="oral"'+(routeOf(S.status)==='oral'?' selected':'')+'>ทางปาก</option><option value="tube"'+(routeOf(S.status)==='tube'?' selected':'')+'>ทางสาย</option></select></div><div id="lst"></div>';
   drawList();
 }
 var GH={current:['กลุ่มที่ 1: คนไข้ปัจจุบัน (พักดูแลในศูนย์)','คนไข้ที่พักรักษาและรับประทานอาหารประจำอยู่ในศูนย์ดูแลผู้สูงอายุขณะนี้','#BBF7D0',''+IC.users+'','c-g'],
@@ -520,12 +523,12 @@ function drawList(){
   var groups=S.status==='all'?['current','admit','home']:[S.status];
   var lc={},ll={};D.logs.forEach(function(l){lc[l.pid]=(lc[l.pid]||0)+1;if(!ll[l.pid]||(l.date+l.at)>(ll[l.pid].date+ll[l.pid].at))ll[l.pid]=l});
   $('lst').innerHTML=groups.map(function(g){
-    var l=pats(g).filter(match).sort(function(a,b){return THC(a.branch+a.ward+a.bed,b.branch+b.ward+b.bed)});
+    var tot=pats(g).length,l=pats(g).filter(match).sort(function(a,b){return THC(a.branch+a.ward+a.bed,b.branch+b.ward+b.bed)});
     var open=S.open[g],h=GH[g];
     return '<div class="grp"><div class="gh"><div class="ic" style="background:'+h[2]+'">'+h[3]+'</div><div class="tt"><b>'+h[0]+'</b> <span class="chip '+h[4]+'">'+l.length+' คนไข้</span><small>'+h[1]+'</small></div>'+
      (g!=='current'?'':'<button class="btn sm" onclick="LB.mode=\'status\';LB.status=\''+g+'\';go(\'labels\')">'+IC.print+' พิมพ์ป้ายอาหารกลุ่มนี้ ('+l.filter(function(p){return p.route==='tube'}).length+')</button>')+
      '<button class="fold" onclick="S.open[\''+g+'\']=!S.open[\''+g+'\'];drawList()">'+(open?'ย่อรายการ ˄':'แสดงรายการ ˅')+'</button></div>'+
-     (!open?'':!l.length?'<div class="msg" style="padding:24px">ไม่มีรายชื่อ</div>':
+     (!open?'':!l.length?'<div class="msg" style="padding:24px">'+(tot?'ไม่พบชื่อตามตัวกรองที่เลือก · มีอีก '+tot+' รายถูกกรองออก<br><button class="btn sm" style="margin-top:10px" onclick="clearFilter()">ล้างตัวกรอง ดูทั้งหมด</button>':'ไม่มีรายชื่อ')+'</div>':
       (!NARROW()?'<div class="gtbl desk"><table><tr><th>ข้อมูลคนไข้</th><th>Ward / เตียง / สาขา</th><th>วันที่รับเข้า</th><th>อาหารที่รับอยู่ปัจจุบัน</th><th>ถุงให้อาหาร (ต่อวัน)</th><th>โรคประจำตัว & แพ้อาหาร</th><th>ประวัติปรับอาหาร</th></tr>'+l.map(function(p,i){return row(p,lc,ll)}).join('')+'</table></div>'+
       '':'<div class="mob">'+l.map(item).join('')+'</div>'))+'</div>';
   }).join('');

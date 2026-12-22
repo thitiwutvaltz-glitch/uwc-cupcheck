@@ -300,19 +300,38 @@ function ptMin_(t) { var m = String(t || '').match(/^(\d{2})\.(\d{2})$/); return
 function ptDur_(s, m) { return (s === 'กลุ่ม' || +m >= 60) ? 60 : 30; }
 /* 22/12/2569 (Note: โหลดเกิน 8 วิ = ไม่ผ่าน): หน้าเดือนอ่านทุกแท็บที่ใช้พร้อมกันผ่าน Sheets API ในคำขอเดียว แทนการอ่านทีละแท็บด้วย SpreadsheetApp
    ใช้เฉพาะตอนดู (rosterPt) · การแก้/ลงตารางยังอ่านแบบเดิม · อ่านแบบเร็วไม่ได้ = PT_PRE ว่าง แล้วกลับไปอ่านแบบเดิมเอง */
+/* 🏥 แอดมิท รพ. (22/12/2569 Note: ตารางรายเดือนต้องมีสัญลักษณ์ จะได้ไม่ต้องทำ) · อ่านแท็บ Patient_Out ของแอปสาขาที่กำลังดู พร้อมแท็บอื่นในรอบเดียว · จำไว้ 2 นาที · อ่านอย่างเดียว
+   แถว "ไป รพ. / แอดมิท" ที่ยังไม่มีเวลากลับ = ยังแอดมิทอยู่ เว้นแต่มีแถวที่ลงทีหลังของคนเดียวกันซึ่งออกหลังจากนั้น (= กลับมาแล้วแต่ลืมลงเวลา)
+   ส่งให้หน้าเว็บ [ชื่อเต็ม, วันออก, วันกลับ หรือ '', ไปที่] · อ่านไม่ได้ = null (หน้าเว็บบอกว่าโหลดไม่ได้ ไม่เงียบ) */
+var PT_ADM = null, PT_OUT_SS = { 'อนุสาวรีย์': '1uf75LLGQqU55PiAJBlMlyKM-Ymv9Yt8EohQEr8-i0v0', 'ศรีนครินทร์': '1MhpahLINFnmLaDqNsZpsOeze2EnTOMG1jlAxBzAU18c', 'พระราม 3': '1qWCr49rEWfPPj1-nbwLA6SKTPLZnQcMEBSXKyCQMVbQ' };
+function ptOutAt_(v) { // M/d/yyyy H:mm หรือเลขวันของชีต → 'yyyy-MM-dd HH:mm'
+  var s = String(v || '').trim(), m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2}))?/), p2 = function (n) { return ('0' + n).slice(-2); };
+  if (m) return m[3] + '-' + p2(m[1]) + '-' + p2(m[2]) + ' ' + p2(m[4] || 0) + ':' + (m[5] || '00');
+  return /^\d{5}(\.\d+)?$/.test(s) ? new Date(Math.round((+s - 25569) * 864e5)).toISOString().slice(0, 16).replace('T', ' ') : '';
+}
+function ptAdmCalc_(rows, today) {
+  var L = [], key = function (n) { return String(n).replace(/[\s\u200b-\u200d\u2060\ufeff]+/g, '').replace(/^(ค\u0e38+ณ|นางสาว|นาง|นาย|น\.ส\.|Mrs?\.?|Miss)/i, ''); };
+  rows.forEach(function (r) { var o = ptOutAt_(r[3]); if (String(r[0] || '').trim() && o) L.push({ n: String(r[0]).replace(/\s+/g, ' ').trim(), k: key(r[0]), adm: /แอดมิท/.test(r[1]), w: String(r[2] || '').trim(), o: o, b: String(r[4] || '').trim() ? ptOutAt_(r[4]) || o : '' }); });
+  var lim = new Date(new Date(today + 'T00:00:00Z').getTime() - 100 * 864e5).toISOString().slice(0, 10);
+  L.forEach(function (x, i) { if (!x.b) for (var j = i + 1; j < L.length; j++) if (L[j].k === x.k && L[j].o >= x.o) { x.b = L[j].o; break; } });
+  return L.filter(function (x) { return x.adm && (!x.b || (x.b.slice(0, 10) > x.o.slice(0, 10) && x.b.slice(0, 10) >= lim)); }).map(function (x) { return [x.n, x.o.slice(0, 10), x.b.slice(0, 10), x.w]; });
+}
 var PT_PRE = null, PT_PRE_HR = 0; // PT_PRE_HR = 1 เมื่อรอบนี้ต้องอ่านชีต HR ใหม่
-function ptPreload_(plan) {
-  PT_PRE = null;
+function ptPreload_(plan, abr) {
+  PT_PRE = null; PT_ADM = null;
   try {
     var q = function (id, L) { return { url: 'https://sheets.googleapis.com/v4/spreadsheets/' + id + '/values:batchGet?majorDimension=ROWS&valueRenderOption=FORMATTED_VALUE&fields=valueRanges(values)&' + L.map(function (r) { return 'ranges=' + encodeURIComponent(r); }).join('&'), headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, muteHttpExceptions: true }; };
     var tabs = [[PT_COURSE, 'A:H', 8], [PT_STAFF, 'A:K', 11], [PT_ROUND, 'A:I', 9], [PT_APT, 'A:L', 12], [PT_AUTO, 'A:H', 8]].concat(plan ? [[PT_RULE, 'A:I', 9], [PT_IMP, 'A:H', 8]] : []), pc = plan ? 13 : 10, qn = function (t) { return "'" + t + "'!"; };
     /* รายชื่อจากชีต HR จำไว้ 10 นาที · หมดอายุ = อ่านพร้อมแท็บอื่นในรอบเดียว (เดิมเปิดไฟล์ HR แยก บางครั้งช้า 7–8 วินาที) · เฉพาะคอลัมน์ชื่อ D:G และ U:W */
     var hc = CacheService.getScriptCache().get('pthr1'), hrq = []; if (hc) PT_HRM = JSON.parse(hc); else hrq = [q(HR_ID, [qn(PT_HR_T) + 'D2:G', qn(PT_HR_T) + 'U2:W'])];
     PT_PRE_HR = hrq.length;
+    var ack = 'ptadm1_' + (abr || ''), ac = abr ? CacheService.getScriptCache().get(ack) : null, aq = []; if (ac) PT_ADM = JSON.parse(ac); else if (PT_OUT_SS[abr]) aq = [q(PT_OUT_SS[abr], [qn('Patient_Out') + 'B2:F'])];
     var res = UrlFetchApp.fetchAll([
       q(ROSTER_ID, [qn(PT_TAB) + (plan ? 'A:M' : 'A:J')].concat(tabs.map(function (t) { return qn(t[0]) + t[1]; }))),
-      q(PT_USERS_ID, [qn(PT_LOG_T) + 'B2:D', qn(PT_LOG_T) + 'S2:S', qn(PT_LOG_T) + 'J2:K'])].concat(hrq)); // โควตา Sheets API 60 คำขอ/นาที → 1 คำขอต่อไฟล์
-    var hres = res.splice(2)[0], J = res.map(function (r) { if (r.getResponseCode() !== 200) throw new Error('Sheets API ' + r.getResponseCode() + ' ' + r.getContentText().slice(0, 200)); return JSON.parse(r.getContentText()).valueRanges; });
+      q(PT_USERS_ID, [qn(PT_LOG_T) + 'B2:D', qn(PT_LOG_T) + 'S2:S', qn(PT_LOG_T) + 'J2:K'])].concat(hrq, aq)); // โควตา Sheets API 60 คำขอ/นาที → 1 คำขอต่อไฟล์
+    var ex = res.splice(2), hres = hrq.length ? ex[0] : null, ares = aq.length ? ex[ex.length - 1] : null;
+    if (ares) try { if (ares.getResponseCode() !== 200) throw new Error('Sheets API ' + ares.getResponseCode()); PT_ADM = ptAdmCalc_(JSON.parse(ares.getContentText()).valueRanges[0].values || [], Utilities.formatDate(new Date(), 'Asia/Bangkok', 'yyyy-MM-dd')); CacheService.getScriptCache().put(ack, JSON.stringify(PT_ADM), 120); } catch (e) { PT_ADM = null; console.error('ptAdm ' + (e && e.message || e)); }
+    var J = res.map(function (r) { if (r.getResponseCode() !== 200) throw new Error('Sheets API ' + r.getResponseCode() + ' ' + r.getContentText().slice(0, 200)); return JSON.parse(r.getContentText()).valueRanges; });
     var pad = function (vr, w, n) { var v = (vr && vr.values) || []; for (var i = 0; i < v.length; i++) while (v[i].length < w) v[i].push(''); while (v.length < (n || 0)) { var e = []; for (var k = 0; k < w; k++) e.push(''); v.push(e); } return v; };
     var P = {}; P[PT_TAB] = pad(J[0][0], pc); tabs.forEach(function (t, i) { P[t[0]] = pad(J[0][i + 1], t[2]); });
     if (P[PT_TAB].length < 2) throw new Error('แท็บ กายภาพ ว่าง');
@@ -806,7 +825,7 @@ function ptMonth_(ym, br, who, edit, only, S) {
   var lf = Utilities.formatDate(new Date(new Date(ym + '-01T00:00:00Z').getTime() - 92 * 864e5), 'UTC', 'yyyy-MM-dd'), ld = {};
   try { ld = ptLogDone_(br, cs < lf ? lf : cs, ym + '-31', D.rows); } catch (e) {}
   var SI = ptStaffInfo_(br);
-  return { ok: true, only: only, canEdit: edit, ro: ptRole_(who.sub) === 'CS', imported: imported, br: br, ym: ym, auto: ptAutoList_(br), staff: ptStaff_(br), staffInfo: SI, hrNew: ptHrNew_(br, SI), course: ptCourse_(br, D.rows, ld), rounds: ptRounds_(br), hol: PT_HOL, holUsed: ptHolUsed_(br, ym.slice(0, 4), D.rows), list: list.map(function (x) { var o = ptObj_(x.r); if (!o.x && ld[o.id]) { o.x = 'ทำแล้ว'; o.lg = 1; } else if (!o.x && ld['nd:' + o.id]) { o.ln = 1; if (ld['nd:' + o.id] === 2) o.lr = 1; } return o; }) };
+  return { ok: true, only: only, canEdit: edit, ro: ptRole_(who.sub) === 'CS', imported: imported, br: br, ym: ym, auto: ptAutoList_(br), staff: ptStaff_(br), staffInfo: SI, hrNew: ptHrNew_(br, SI), course: ptCourse_(br, D.rows, ld), rounds: ptRounds_(br), hol: PT_HOL, holUsed: ptHolUsed_(br, ym.slice(0, 4), D.rows), adm: PT_ADM, list: list.map(function (x) { var o = ptObj_(x.r); if (!o.x && ld[o.id]) { o.x = 'ทำแล้ว'; o.lg = 1; } else if (!o.x && ld['nd:' + o.id]) { o.ln = 1; if (ld['nd:' + o.id] === 2) o.lr = 1; } return o; }) };
 }
 function pt_(b, who) {
   if (!ptCanView_(who.sub)) return { ok: false, error: 'ตารางกายภาพดูได้เฉพาะนักกายภาพ', code: 'denied' };
@@ -822,7 +841,7 @@ function pt_(b, who) {
   if (b.action === 'rosterPtPlan') { if (edit) { var tp = Date.now(); PT_MEMO = {}; ptPreload_(1); var tr = Date.now() - tp, pf = !!PT_PRE, po = ptPlan_(b); po.tm = { fast: pf, read: tr, all: Date.now() - tp, hr: PT_PRE_HR }; return po; } return { ok: false, error: 'จัดตารางอัตโนมัติได้เฉพาะหัวหน้ากายภาพ/แอดมิน' }; }
   if (b.action === 'rosterPt') {
     /* yms = หลายเดือนในคำขอเดียว (เดือนที่ดู + ก่อนหน้า + ถัดไป) อ่านชีตรอบเดียวใช้ร่วมกัน */
-    var br0 = rosBr_(b.br || 'พระราม 3'), t0 = Date.now(), yms = (Array.isArray(b.yms) && b.yms.length ? b.yms.slice(0, 4) : [b.ym]).map(rosYm_); PT_MEMO = {}; ptPreload_();
+    var br0 = rosBr_(b.br || 'พระราม 3'), t0 = Date.now(), yms = (Array.isArray(b.yms) && b.yms.length ? b.yms.slice(0, 4) : [b.ym]).map(rosYm_); PT_MEMO = {}; ptPreload_(0, br0);
     var tm = { fast: !!PT_PRE, read: Date.now() - t0, hr: PT_PRE_HR }, S = { D: ptRows_() }, M = yms.map(function (m) { return ptMonth_(m, br0, who, edit, only, S); }); tm.all = Date.now() - t0; M[0].tm = tm;
     return b.yms ? { ok: true, only: only, months: M, tm: tm } : M[0];
   }
