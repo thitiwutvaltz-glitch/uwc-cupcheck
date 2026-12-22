@@ -1010,7 +1010,7 @@ function start(tabs){
   var qp = new URLSearchParams(location.search).get('p');
   if (!qp && !PCUR && !start.opened && new URLSearchParams(location.search).get('all')) { start.opened = 1; PALL = true; try{ history.replaceState({all: 1, br: BR}, '', location.search); }catch(e){} }
   if (qp && !PCUR && !start.opened) { start.opened = 1; try{ history.replaceState({p: qp, br: BR}, '', location.search); }catch(e){} PCUR = {app: qp, name: qp}; }
-  var qn = new URLSearchParams(location.search).get('na'); if (qn && !start.opened && /^(home|vs|turn|users)$/.test(qn)) { start.opened = 1; NA.v = qn; try{ history.replaceState({na: qn, br: BR}, '', location.search); }catch(e){} }
+  var qn = new URLSearchParams(location.search).get('na'); if (qn && !start.opened && /^(home|vs|turn|users|shift|meal|med|hyg|hand|sup)$/.test(qn)) { start.opened = 1; NA.v = qn; try{ history.replaceState({na: qn, br: BR}, '', location.search); }catch(e){} }
   draw(); if (PCUR) loadP(PCUR); refresh();
   if (NA.v && !start.naL) { start.naL = 1; if (NA.v === 'users') naUsers(); else naZone(); }
   if (!start.asked) { start.asked = 1; askRole(); }
@@ -1512,21 +1512,21 @@ var NAT = {
     sys:'ความดันบน', dia:'ความดันล่าง', pr:'ชีพจร', rr:'หายใจ', o2:'ออกซิเจน %', t:'อุณหภูมิ', dtxv:'น้ำตาล (mg/dL)', win:'น้ำเข้า (ml)', wout:'น้ำออก (ml)', note:'หมายเหตุ',
     photo:'ถ่ายรูป', photoOk:'มีรูปแล้ว', need:'ยังไม่วัด', done:'วัดแล้ว', last:'ล่าสุด', none:'ยังไม่มี', away:'ไม่อยู่ศูนย์', shiftD:'เวรเช้า', shiftN:'เวรดึก',
     turnNeed:'คนที่ต้องพลิกตัว', turnAll:'แสดงทุกคนในโซน', turnLast:'รอบล่าสุด', turnNext:'ครบ 2 ชม.', turnPick:'เลือกท่า แล้วถ่ายรูปทุกคนที่เลือก', turnNoPhoto:'ต้องมีรูปทุกคนที่เลือกท่า (ระบบจะลงบันทึกรายคนให้เฉพาะคนที่มีรูป)',
-    burmese:'ช่องนี้อาจส่งถึงญาติ กรุณาพิมพ์ภาษาไทย', other:'งานอื่น (เริ่มเวร อาหาร ให้ยา สุขลักษณะ ส่งเวร) ยังทำในแอปสาขาเหมือนเดิม', appNote:'บันทึกลงชีทเดียวกับแอปสาขา แอปเห็นทันที',
+    burmese:'ช่องนี้อาจส่งถึงญาติ กรุณาพิมพ์ภาษาไทย', other:'แอปสาขายังใช้ได้ตามเดิม เลือกบันทึกที่ไหนก็ได้', appNote:'บันทึกลงชีทเดียวกับแอปสาขา แอปเห็นทันที',
     req:'ขอเข้าใช้งาน', reqSend:'ส่งคำขอ', reqWait:'ส่งคำขอแล้ว รอพยาบาลหรือ CS ของสาขาอนุมัติ ระหว่างรอใช้แอปสาขาได้ตามปกติ', reqName:'ชื่อเล่น (เลือกจากรายชื่อพนักงาน)', reqPhone:'เบอร์โทร', branch:'สาขา',
     inactive:'สิทธิ์หมดเพราะไม่ได้ใช้เกิน 15 วัน ส่งคำขอใหม่ได้', denied:'คำขอก่อนหน้าไม่ได้รับอนุมัติ ส่งใหม่ได้', pick:'เลือก', next:'คนถัดไป', back:'หน้าแรก', lang:'ภาษา', io2:'เวร I/O', refresh:'โหลดใหม่', loading:'กำลังโหลด…'},
   my: {title:'NA တာဝန်', vs:'အသက်ရှင်လက္ခဏာ တိုင်းရန်', dtx:'DTX သွေးချို', io:'I/O ရေဝင်/ထွက်', turn:'ဇုန်လုံး လှည့်ပေးရန်', zone:'ဇုန်', people:'ဦး', save:'သိမ်းမည်', saving:'သိမ်းနေသည်…', saved:'သိမ်းပြီး ✓',
     sys:'သွေးပေါင် အပေါ်', dia:'သွေးပေါင် အောက်', pr:'သွေးခုန်နှုန်း', rr:'အသက်ရှူနှုန်း', o2:'အောက်ဆီဂျင် %', t:'ကိုယ်အပူချိန်', dtxv:'သွေးချို (mg/dL)', win:'ရေဝင် (ml)', wout:'ရေထွက် (ml)', note:'မှတ်ချက် (ထိုင်းလို)',
     photo:'ဓာတ်ပုံရိုက်', photoOk:'ဓာတ်ပုံရှိပြီ', need:'မတိုင်းရသေး', done:'တိုင်းပြီး', last:'နောက်ဆုံး', none:'မရှိသေး', away:'စင်တာတွင်မရှိ', shiftD:'နေ့ဆိုင်း', shiftN:'ညဆိုင်း',
     turnNeed:'လှည့်ပေးရမည့်သူ', turnAll:'ဇုန်ထဲ အားလုံးပြ', turnLast:'နောက်ဆုံးအကြိမ်', turnNext:'၂ နာရီ ပြည့်', turnPick:'အနေအထားရွေး၍ ရွေးထားသူတိုင်း ဓာတ်ပုံရိုက်ပါ', turnNoPhoto:'အနေအထားရွေးထားသူတိုင်း ဓာတ်ပုံလိုသည်',
-    burmese:'ဆွေမျိုးထံ ပို့နိုင်သည် — ထိုင်းလို ရေးပါ', other:'အခြားတာဝန်များ (ဆိုင်းစ၊ အစာ၊ ဆေး၊ သန့်ရှင်းရေး၊ ဆိုင်းလွှဲ) ကို ယခင်အတိုင်း App တွင်လုပ်ပါ', appNote:'App နှင့် စာရင်းတစ်ခုတည်း',
+    burmese:'ဆွေမျိုးထံ ပို့နိုင်သည် — ထိုင်းလို ရေးပါ', other:'App ကိုလည်း ယခင်အတိုင်း သုံးနိုင်သည်', appNote:'App နှင့် စာရင်းတစ်ခုတည်း',
     req:'အသုံးပြုခွင့် တောင်းရန်', reqSend:'ပို့မည်', reqWait:'ပို့ပြီး — သူနာပြု သို့ CS အတည်ပြုရန် စောင့်ပါ', reqName:'နာမည် (ဝန်ထမ်းစာရင်းမှ ရွေး)', reqPhone:'ဖုန်း', branch:'ဌာနခွဲ',
     inactive:'ရက် ၁၅ ရက်ကျော် မသုံးသဖြင့် ခွင့်ပြုချက်ပျက်သည် — ထပ်တောင်းပါ', denied:'မအတည်ပြုပါ — ထပ်တောင်းနိုင်သည်', pick:'ရွေး', next:'နောက်တစ်ဦး', back:'ပင်မ', lang:'ဘာသာ', io2:'I/O ဆိုင်း', refresh:'ပြန်ဖွင့်', loading:'ဖွင့်နေသည်…'},
   en: {title:'NA shift tasks', vs:'Vital signs', dtx:'DTX', io:'I/O', turn:'Zone turning round', zone:'Zone', people:'residents', save:'Save', saving:'Saving…', saved:'Saved ✓',
     sys:'BP systolic', dia:'BP diastolic', pr:'Pulse', rr:'Resp. rate', o2:'O2 %', t:'Temp', dtxv:'Blood sugar (mg/dL)', win:'Intake (ml)', wout:'Output (ml)', note:'Note (in Thai)',
     photo:'Take photo', photoOk:'Photo added', need:'Not yet', done:'Done', last:'Last', none:'None yet', away:'Away', shiftD:'Day shift', shiftN:'Night shift',
     turnNeed:'Residents to turn', turnAll:'Show everyone in zone', turnLast:'Last round', turnNext:'2 h due', turnPick:'Pick a position, then take a photo of each one picked', turnNoPhoto:'Every resident with a position needs a photo',
-    burmese:'This may reach relatives — please write in Thai', other:'Other tasks (shift start, meals, meds, hygiene, handover) stay in the branch app', appNote:'Saved to the same sheet as the branch app',
+    burmese:'This may reach relatives — please write in Thai', other:'The branch app still works as before', appNote:'Saved to the same sheet as the branch app',
     req:'Request access', reqSend:'Send request', reqWait:'Request sent. Waiting for a nurse or CS to approve. Keep using the branch app meanwhile.', reqName:'Nickname (from staff list)', reqPhone:'Phone', branch:'Branch',
     inactive:'Access expired after 15 days unused. Send a new request.', denied:'Previous request was not approved. You can send again.', pick:'Pick', next:'Next', back:'Home', lang:'Language', io2:'I/O shift', refresh:'Reload', loading:'Loading…'}
 };
@@ -1544,7 +1544,7 @@ function naEntry(fallback){
   if (k && k.canWork) { NA.me = k; naStart(); }
   naMe().then(function(j){ if (j.canWork) { if (!NA.only) naStart(); } else if (j.st === 'pending') { NA.only = true; NA.v = 'wait'; naDraw(); } else fallback(j); }, function(){ if (!NA.only) fallback(null); });
 }
-function naStart(){ NA.only = true; var b = NA.me && NA.me.br; if (b && BRS[b] && b !== BR) { BR = b; ls('uwc_branch', b); } var q = new URLSearchParams(location.search).get('na'); NA.v = /^(vs|turn)$/.test(q || '') ? q : 'home'; naDraw(); naZone(); }
+function naStart(){ NA.only = true; var b = NA.me && NA.me.br; if (b && BRS[b] && b !== BR) { BR = b; ls('uwc_branch', b); } var q = new URLSearchParams(location.search).get('na'); NA.v = /^(vs|turn|shift|meal|med|hyg|hand|sup)$/.test(q || '') ? q : 'home'; naDraw(); naZone(); }
 function naZone(force){
   var br = BR, key = 'uwc_na_z_' + BR;
   if (!NA.z) { try{ var c = JSON.parse(ls(key) || 'null'); if (c && c.ok) NA.z = c; }catch(e){} }
@@ -1575,16 +1575,33 @@ function naDraw(){
     var ps = naPeople().filter(function(p){ return !p.away; }), sS = z.sStart;
     var vsDone = ps.filter(function(p){ return p.vs && p.vs[0] >= sS; }).length, dtxN = ps.filter(function(p){ return p.dtx; }).length, ioN = ps.filter(function(p){ return p.io; }).length;
     var tps = ps.filter(function(p){ return p.tf; }), r = z.rounds[NA.zone], rAgo = r ? naAgo(r[0]) : '';
-    var tl = [['vs', '2', L('vs'), vsDone + '/' + ps.length, vsDone >= ps.length ? 'ok' : 'wa', 'c2'], ['turn', '3', L('turn'), r ? '✓ ' + r[0].slice(11) : '–', r && (Date.now() - new Date(r[0].replace(' ', 'T') + ':00+07:00')) < 2 * 3600e3 ? 'ok' : 'er', 'c3', tps.length + ' ' + L('people') + (r ? ' · ' + L('turnLast') + ' ' + rAgo : '')],
-      ['dtx', '4', L('dtx'), dtxN ? dtxN + ' ' + L('people') : '–', 'in', 'c2'], ['io', '7', L('io'), ioN + '/' + ps.length, ioN ? 'in' : 'wa', 'c3']];
-    h += '<div class="natl">' + tl.map(function(x){ return '<a href="#" class="' + x[5] + '" onclick="' + (x[0] === 'turn' ? 'openNa(\'turn\')' : 'NA.tab=\'' + x[0] + '\';openNa(\'vs\')') + ';return false"><span class="nn">' + x[1] + '</span>' + esc(x[2]) + '<small>' + esc(x[6] || sh) + '</small><i class="' + x[4] + '">' + esc(x[3]) + '</i></a>'; }).join('') + '</div>';
+    if (!NA.st) naStatLoad();
+    var S = NA.st, cnt = function(k){ return S ? ps.filter(function(p){ return (S[k] || {})[p.n] && (S[k] || {})[p.n].length; }).length : null; };
+    var sDone = S && S.shift && S.shift[NA.zone], hDone = S && S.hand && S.hand[NA.zone], mN = cnt('meal'), dN = cnt('med'), gN = cnt('hyg');
+    var rOk = r && (Date.now() - new Date(r[0].replace(' ', 'T') + ':00+07:00')) < 2 * 3600e3;
+    var tl = [['shift', '1', L2('shiftst'), sDone ? '✓ ' + sDone[0] : (S ? '–' : '…'), sDone ? 'ok' : 'er', 'c2', sDone ? sDone[1] : sh],
+      ['vs', '2', L('vs'), vsDone + '/' + ps.length, vsDone >= ps.length ? 'ok' : 'wa', 'c3', sh],
+      ['turn', '3', L('turn'), r ? '✓ ' + r[0].slice(11) : '–', rOk ? 'ok' : 'er', 'c2', tps.length + ' ' + L('people') + (r ? ' · ' + L('turnLast') + ' ' + rAgo : '')],
+      ['dtx', '4', L('dtx'), dtxN ? dtxN + ' ' + L('people') : '–', 'in', 'c3', L2('todayL')],
+      ['meal', '5', L2('meal'), mN == null ? '…' : mN + '/' + ps.length, mN ? 'in' : 'wa', 'c2', L2('todayL')],
+      ['med', '6', L2('med'), dN == null ? '…' : dN + '/' + ps.length, dN ? 'in' : 'wa', 'c3', L2('todayL')],
+      ['io', '7', L('io'), ioN + '/' + ps.length, ioN ? 'in' : 'wa', 'c2', sh],
+      ['hyg', '8', L2('hyg'), gN == null ? '…' : gN + '/' + ps.length, gN ? 'in' : 'wa', 'c3', L2('todayL')],
+      ['sup', '9', L2('sup'), '', '', 'c2', ''],
+      ['hand', '10', L2('hand'), hDone ? '✓ ' + hDone[hDone.length - 1][0] : (S ? '–' : '…'), hDone ? 'ok' : 'wa', 'c3', sh]];
+    h += '<div class="natl">' + tl.map(function(x){ var go = /^(vs|dtx|io)$/.test(x[0]) ? 'NA.tab=\'' + x[0] + '\';openNa(\'vs\')' : 'NA.form={};NA.open=\'\';openNa(\'' + x[0] + '\')';
+      return '<a href="#" class="' + x[5] + '" onclick="' + go + ';return false"><span class="nn">' + x[1] + '</span>' + esc(x[2]) + '<small>' + esc(x[6] || '') + '</small>' + (x[3] ? '<i class="' + x[4] + '">' + esc(x[3]) + '</i>' : '') + '</a>'; }).join('') + '</div>';
     var miss = ps.filter(function(p){ return !(p.vs && p.vs[0] >= sS); });
     if (miss.length) h += '<div class="card"><div class="ct">⚠️ ' + esc(L('vs')) + ' · ' + esc(L('need')) + ' <small>' + miss.length + '</small></div>' + miss.slice(0, 30).map(function(p){ return '<div class="it" onclick="NA.tab=\'vs\';NA.open=\'' + esc(p.n) + '\';openNa(\'vs\')"><div class="tx">' + esc(p.n) + '<small>' + esc(p.r || '') + (p.vs ? ' · ' + L('last') + ' ' + esc(naDm(p.vs[0])) : '') + '</small></div><span class="chev">›</span></div>'; }).join('') + '</div>';
-    h += '<p class="foot">' + esc(L('appNote')) + '<br>' + esc(L('other')) + '<br><a href="#" onclick="naZone(1);return false" style="color:var(--pri)">↻ ' + esc(L('refresh')) + '</a></p></div>';
+    h += '<p class="foot">' + esc(L('appNote')) + '<br><a href="#" onclick="naZone(1);naStatLoad(1);return false" style="color:var(--pri)">↻ ' + esc(L('refresh')) + '</a></p></div>';
     $('root').innerHTML = h; return;
   }
   if (NA.v === 'vs') return naDrawVs();
   if (NA.v === 'turn') return naDrawTurn();
+  if (NA.v === 'meal' || NA.v === 'med' || NA.v === 'hyg') return naDrawList(NA.v);
+  if (NA.v === 'shift') return naDrawShift();
+  if (NA.v === 'hand') return naDrawHand();
+  if (NA.v === 'sup') return naDrawSup();
 }
 /* ②④⑦ หน้าเดียว แยกแท็บ */
 function naDrawVs(){
@@ -1720,6 +1737,164 @@ function naDrawUsers(){
   h += '<p class="foot">NA ที่ไม่ได้ใช้เว็บเกิน 15 วัน ย้ายไป Inactive เอง · ใครอนุมัติหรือปิดสิทธิ์ บันทึกไว้ในชีท</p></div>';
   $('root').innerHTML = h;
 }
+/* ---------- งาน NA ชุดที่ 2 (22/12/69 Note: ให้ครบ 10 ข้อเหมือน mockup) ① เริ่มเวร ⑤ อาหาร ⑥ ให้ยา ⑧ สุขลักษณะ ⑩ ส่งเวร · ⑨ ขอเบิกของ ---------- */
+var NAT2 = {
+  th: {shiftst:'เริ่มเวร', meal:'อาหาร', med:'ให้ยา', hyg:'สุขลักษณะ', sup:'ขอเบิกของ', hand:'ส่งเวร', mealL:'มื้อ', eat:'ทานได้', feed:'ฟีด', ml:'ปริมาณฟีด (ml)', ph1:'รูปอาหาร', ph2:'รูปหลังทาน',
+    medL:'ช่วงให้ยา', phB:'รูปก่อนอาหาร', phA:'รูปหลังอาหาร', phI:'รูปพ่นยา/หยอดตา', items:'งานที่ทำ', eq:'อุปกรณ์ที่ครบ', o2:'ถังออกซิเจน', ambu:'Ambu bag', recv:'ผู้รับเวร', o2p:'คนไข้ใช้ O2', rooms:'ผู้ดูแลห้อง',
+    phE:'รูปอุปกรณ์', add:'+ เพิ่ม', room:'ห้อง', allz:'ทั้งโซน', ok:'ปกติ', issue:'มีเรื่อง', issueT:'เรื่องที่ต้องส่งต่อ', bedside:'ตรวจข้างเตียงร่วมกันแล้ว', done2:'ทำแล้ว', supNote:'ขอเบิกของยังทำในแอปสาขา (หน้าเว็บขอเบิกของตอนนี้เปิดให้พยาบาล)',
+    supRn:'เปิดหน้าขอเบิกของ', tube:'สายยาง', count:'ยอดดูแล', todayL:'วันนี้'},
+  my: {shiftst:'ဆိုင်းစ', meal:'အစာ', med:'ဆေးတိုက်', hyg:'သန့်ရှင်းရေး', sup:'ပစ္စည်းတောင်း', hand:'ဆိုင်းလွှဲ', mealL:'နပ်', eat:'စားနိုင်မှု', feed:'ပိုက်အစာ', ml:'ပမာဏ (ml)', ph1:'အစာဓာတ်ပုံ', ph2:'စားပြီးဓာတ်ပုံ',
+    medL:'ဆေးတိုက်ချိန်', phB:'ထမင်းမစားမီ ဓာတ်ပုံ', phA:'ထမင်းစားပြီး ဓာတ်ပုံ', phI:'ဆေးရှူ/မျက်စဉ်း ဓာတ်ပုံ', items:'လုပ်ပြီးသည်', eq:'ပစ္စည်းစုံ', o2:'အောက်ဆီဂျင်အိုး', ambu:'Ambu bag', recv:'ဆိုင်းလက်ခံသူ', o2p:'O2 သုံးသူ', rooms:'အခန်းတာဝန်',
+    phE:'ပစ္စည်းဓာတ်ပုံ', add:'+ ထည့်', room:'အခန်း', allz:'ဇုန်လုံး', ok:'ပုံမှန်', issue:'ပြဿနာရှိ', issueT:'လွှဲပြောင်းရမည့်အကြောင်း (ထိုင်းလို)', bedside:'ကုတင်ဘေးတွင် အတူစစ်ပြီး', done2:'ပြီးပြီ', supNote:'ပစ္စည်းတောင်းခြင်းကို App တွင်ဆက်လုပ်ပါ',
+    supRn:'ပစ္စည်းတောင်းစာမျက်နှာ', tube:'ပိုက်', count:'စောင့်ရှောက်သူ', todayL:'ယနေ့'},
+  en: {shiftst:'Shift start', meal:'Meals', med:'Medication', hyg:'Hygiene', sup:'Supplies', hand:'Handover', mealL:'Meal', eat:'Ate', feed:'Tube feed', ml:'Feed (ml)', ph1:'Meal photo', ph2:'After-meal photo',
+    medL:'Timing', phB:'Before-meal photo', phA:'After-meal photo', phI:'Inhaler/eye drop photo', items:'Done', eq:'Equipment complete', o2:'O2 tank', ambu:'Ambu bag', recv:'Receiving staff', o2p:'Residents on O2', rooms:'Room carers',
+    phE:'Equipment photo', add:'+ Add', room:'Room', allz:'Whole zone', ok:'Normal', issue:'Issue', issueT:'Issue to hand over (in Thai)', bedside:'Checked at bedside together', done2:'Done', supNote:'Supply requests stay in the branch app for now',
+    supRn:'Open supply request', tube:'tube', count:'In care', todayL:'Today'}
+};
+/* ค่าในชีทเป็นไทยเสมอ — ปุ่มแปลแค่คำบนจอ */
+var NAE = {
+  my: {'เช้า':'မနက်','กลางวัน':'နေ့လယ်','ของว่าง':'မုန့်','เย็น':'ညနေ','ดึก':'ည','ก่อนนอน':'အိပ်ခါနီး','หมด':'ကုန်','เกินครึ่ง':'တစ်ဝက်ကျော်','ครึ่งหนึ่ง':'တစ်ဝက်','น้อยกว่าครึ่ง':'တစ်ဝက်အောက်','ไม่ทาน':'မစား',
+    'ฟีดครบ':'ပြည့်','ฟีดไม่ครบ':'မပြည့်','งดฟีด':'ရပ်','ก่อนอาหาร (Before meal)':'ထမင်းမစားမီ','หลังอาหาร (After meal)':'ထမင်းစားပြီး','พ่นยา/หยอดตา (Inhaler/eye drops)':'ဆေးရှူ/မျက်စဉ်း','ไม่เกี่ยวกับอาหาร (Not meal-related)':'အစာနှင့်မဆိုင်',
+    'แปรงฟัน':'သွားတိုက်','เช็ดตัว':'ကိုယ်သုတ်','อาบน้ำ':'ရေချိုး','สระผม':'ခေါင်းလျှော်','ตัดเล็บ':'လက်သည်းညှပ်','เปลี่ยนผ้าปู':'အိပ်ရာခင်းလဲ','เปลี่ยนผ้าห่ม':'စောင်လဲ','ทาโลชั่น/ครีม':'လိုးရှင်းလိမ်း',
+    '🌞 เวรเช้า':'🌞 နေ့ဆိုင်း','🌙 เวรดึก':'🌙 ညဆိုင်း','เต็ม':'ပြည့်','มากกว่าครึ่ง':'တစ်ဝက်ကျော်','น้อยกว่าครึ่ง ⚠️':'တစ်ဝက်အောက် ⚠️','ต้องเปลี่ยน 🔴':'လဲရမည် 🔴','ไม่มีในโซน':'ဇုန်တွင်မရှိ','ครบทุกคน':'စုံ','ไม่ครบ ⚠️':'မစုံ ⚠️','ดึก→เช้า':'ည→နေ့','เช้า→ดึก':'နေ့→ည'},
+  en: {'เช้า':'Breakfast','กลางวัน':'Lunch','ของว่าง':'Snack','เย็น':'Dinner','ดึก':'Late','ก่อนนอน':'Bedtime','หมด':'All','เกินครึ่ง':'Over half','ครึ่งหนึ่ง':'Half','น้อยกว่าครึ่ง':'Under half','ไม่ทาน':'None',
+    'ฟีดครบ':'Full','ฟีดไม่ครบ':'Partial','งดฟีด':'Held','ก่อนอาหาร (Before meal)':'Before meal','หลังอาหาร (After meal)':'After meal','พ่นยา/หยอดตา (Inhaler/eye drops)':'Inhaler/eye drops','ไม่เกี่ยวกับอาหาร (Not meal-related)':'Not meal-related',
+    'แปรงฟัน':'Teeth','เช็ดตัว':'Bed bath','อาบน้ำ':'Shower','สระผม':'Hair wash','ตัดเล็บ':'Nails','เปลี่ยนผ้าปู':'Sheets','เปลี่ยนผ้าห่ม':'Blanket','ทาโลชั่น/ครีม':'Lotion',
+    '🌞 เวรเช้า':'🌞 Day','🌙 เวรดึก':'🌙 Night','เต็ม':'Full','มากกว่าครึ่ง':'Over half','น้อยกว่าครึ่ง ⚠️':'Under half ⚠️','ต้องเปลี่ยน 🔴':'Replace 🔴','ไม่มีในโซน':'None in zone','ครบทุกคน':'Complete','ไม่ครบ ⚠️':'Incomplete ⚠️','ดึก→เช้า':'Night→Day','เช้า→ดึก':'Day→Night'}
+};
+function L2(k){ return (NAT2[NAL] || NAT2.th)[k] || NAT2.th[k] || L(k); }
+function naE(v){ return NAL === 'th' ? String(v).replace(/ \(.*\)$/, '') : ((NAE[NAL] || {})[v] || v); }
+function naHr(){ return +new Intl.DateTimeFormat('en-GB', {hour: 'numeric', hourCycle: 'h23', timeZone: 'Asia/Bangkok'}).format(new Date()); }
+function naStatLoad(force){ if (NA.sp && !force) return; var br = BR; NA.sp = naPost({sub: 'stat'}).then(function(j){ if (br === BR) NA.st = j; }, function(){}).then(function(){ NA.sp = null; naDraw(); }); }
+function naChips(list, cur, fn, multi){ return '<div class="chips" style="padding:4px 0 0">' + list.map(function(v, i){ var on = multi ? (cur || []).indexOf(v) >= 0 : cur === v; return '<button class="' + (on ? 'on' : '') + '" onclick="' + fn + '(' + i + ')">' + esc(naE(v)) + '</button>'; }).join('') + '</div>'; }
+function naCam(col, lab, tab){ return '<label class="nacam' + (NA.ph[col] ? ' ok' : '') + '">' + (NA.ph[col] ? '✓ ' : '📷 ') + esc(lab) + '<input type="file" accept="image/*" capture="environment" onchange="naShot(this,\'' + tab + '\',\'' + col + '\')"></label> '; }
+function naNoteIn(k, lab){ var v = NA.form[k] || '', nb = naBur(v); return '<label class="full"><span>' + esc(lab || L('note')) + '</span><input value="' + esc(v) + '" oninput="NA.form[\'' + k + '\']=this.value;naBurWarn(this)"' + (nb ? ' class="bad"' : '') + '></label><div class="nabw"' + (nb ? '' : ' hidden') + '>⚠️ ' + esc(NAT.th.burmese) + (NAL !== 'th' ? '<br>' + esc(L('burmese')) : '') + '</div>'; }
+function naSet(k, i, listKey, multi){ var list = NA.z.E[listKey] || NA.z[listKey], v = list[i]; if (multi) { var a = NA.form[k] || []; NA.form[k] = a.indexOf(v) >= 0 ? a.filter(function(x){ return x !== v; }) : a.concat([v]); } else NA.form[k] = NA.form[k] === v ? '' : v; naDraw(); }
+function naMsgHtml(){ return NA.msg ? '<p class="namsg' + (NA.bad ? ' bad' : '') + '">' + esc(NA.msg) + '</p>' : ''; }
+function naSaveBtn(fn, n){ return '<button class="b p" ' + (NA.busy ? 'disabled' : '') + ' onclick="' + fn + '">' + esc(NA.busy ? L('saving') : L('save')) + (n != null ? ' (' + n + ')' : '') + '</button>'; }
+function naSend(body, done){
+  if (NA.busy) return; NA.busy = true; NA.msg = ''; naDraw();
+  body.id = NA.rid || Math.random().toString(16).slice(2, 10);
+  naPost(body).then(function(j){ NA.msg = L('saved'); NA.bad = false; NA.rid = ''; NA.ph = {}; if (done) done(j); naStatLoad(1); },
+    function(e){ NA.msg = (e && e.message) || 'บันทึกไม่สำเร็จ'; NA.bad = true; }).then(function(){ NA.busy = false; naDraw(); });
+}
+/* รายชื่อคนในโซน + ฟอร์มเปิดในแถว (อาหาร / ให้ยา / สุขลักษณะ) */
+function naDrawList(kind){
+  var z = NA.z, h = naHead(L2(kind), z ? (z.shift === 'D' ? L('shiftD') : L('shiftN')) : '') + naZoneBar();
+  if (!z) { $('root').innerHTML = h + '<div class="card"><p class="pm"><span class="sk"></span> ' + L('loading') + '</p></div></div>'; return; }
+  if (!NA.st) naStatLoad();
+  var S = NA.st || {}, ps = naPeople().filter(function(p){ return !p.away; });
+  h += '<div class="card">' + ps.map(function(p){
+    var st = '', cls = 'n-0', a;
+    if (kind === 'meal') { a = (S.meal || {})[p.n] || []; st = a.length ? a.map(function(x){ return naE(x[0]); }).join(' · ') : L('none'); cls = a.length ? 'n-ok' : 'n-0'; }
+    if (kind === 'med') { a = (S.med || {})[p.n] || []; st = a.length ? a.map(function(x){ return naE(x[0]) + ' ' + x[1]; }).join(' · ') : L('none'); cls = a.length ? 'n-ok' : 'n-0'; }
+    if (kind === 'hyg') { a = (S.hyg || {})[p.n] || []; st = a.length ? a.map(naE).join(' · ') : L('none'); cls = a.length ? 'n-ok' : 'n-0'; }
+    var op = NA.open === p.n;
+    return '<div class="it' + (op ? ' open' : '') + '" onclick="naOpen(\'' + esc(p.n) + '\')"><div class="tx">' + esc(p.n) + '<small>' + esc([p.r, p.tube && kind === 'meal' ? L2('tube') : ''].filter(Boolean).join(' · ')) + '</small></div><span class="n ' + cls + '" style="min-width:auto;max-width:48%;padding:2px 8px;font-size:12px;white-space:normal">' + esc(st) + '</span><span class="chev">›</span></div>' + (op ? naForm2(p, kind) : '');
+  }).join('') + '</div>';
+  $('root').innerHTML = h + naMsgHtml() + '<p class="foot">' + esc(L('appNote')) + '</p></div>';
+}
+function naForm2(p, kind){
+  var E = NA.z.E, f = NA.form, h = '<div class="naf" onclick="event.stopPropagation()">';
+  if (kind === 'meal') {
+    var hr = naHr(); if (!f.meal) f.meal = hr < 10 ? 'เช้า' : hr < 14 ? 'กลางวัน' : hr < 16 ? 'ของว่าง' : hr < 20 ? 'เย็น' : 'ดึก';
+    h += '<div class="lb">' + esc(L2('mealL')) + '</div>' + naChips(E.meal, f.meal, 'X', 0).replace(/X\((\d+)\)/g, "naSet('meal',$1,'meal')");
+    if (p.tube) h += '<div class="lb">' + esc(L2('feed')) + '</div>' + naChips(E.feed, f.feed, 'X', 0).replace(/X\((\d+)\)/g, "naSet('feed',$1,'feed')") + '<div class="g3" style="margin-top:6px">' + naIn('ml', L2('ml')) + '</div>';
+    else h += '<div class="lb">' + esc(L2('eat')) + '</div>' + naChips(E.eat, f.eat, 'X', 0).replace(/X\((\d+)\)/g, "naSet('eat',$1,'eat')");
+    h += '<div class="naph">' + naCam('รูป', L2('ph1'), 'Meal_Log') + (p.ba ? naCam('รูปหลังทาน', L2('ph2'), 'Meal_Log') : '') + '</div>';
+  }
+  if (kind === 'med') {
+    var hr2 = naHr(); if (!f.mm) f.mm = hr2 < 11 ? 'เช้า' : hr2 < 15 ? 'กลางวัน' : hr2 < 19 ? 'เย็น' : 'ก่อนนอน';
+    h += '<div class="lb">' + esc(L2('mealL')) + '</div>' + naChips(E.medm, f.mm, 'X', 0).replace(/X\((\d+)\)/g, "naSet('mm',$1,'medm')");
+    h += '<div class="lb">' + esc(L2('medL')) + '</div>' + naChips(E.meds, f.slots, 'X', 1).replace(/X\((\d+)\)/g, "naSet('slots',$1,'meds',1)");
+    var j = (f.slots || []).join(' ');
+    h += '<div class="naph">' + (/ก่อนอาหาร/.test(j) ? naCam('รูปก่อนอาหาร', L2('phB'), 'Med_Log') : '') + (/หลังอาหาร|ไม่เกี่ยวกับอาหาร/.test(j) ? naCam('รูปหลังอาหาร', L2('phA'), 'Med_Log') : '') + (/พ่นยา/.test(j) ? naCam('รูปพ่นยา/หยอดตา', L2('phI'), 'Med_Log') : '') + '</div>';
+  }
+  if (kind === 'hyg') h += '<div class="lb">' + esc(L2('items')) + '</div>' + naChips(E.hyg, f.items, 'X', 1).replace(/X\((\d+)\)/g, "naSet('items',$1,'hyg',1)");
+  h += naNoteIn('note') + naSaveBtn("naSave2('" + kind + "','" + esc(p.n) + "')") + '</div>';
+  return h;
+}
+function naSave2(kind, name){
+  var f = NA.form; if (naBur(f.note)) { NA.msg = L('burmese'); NA.bad = true; return naDraw(); }
+  var next = function(){ var ps = naPeople().filter(function(x){ return !x.away; }), i = ps.map(function(x){ return x.n; }).indexOf(name), nx = ps[i + 1]; NA.form = {}; NA.open = nx ? nx.n : ''; NA.msg = L('saved') + ' · ' + name; };
+  if (kind === 'meal') return naSend({sub: 'savemeal', name: name, meal: f.meal, eat: f.eat || '', feed: f.feed || '', ml: f.ml || '', note: f.note || '', photos: {'รูป': NA.ph['รูป'] || '', 'รูปหลังทาน': NA.ph['รูปหลังทาน'] || ''}}, next);
+  if (kind === 'med') { var ph = {}; ['รูปก่อนอาหาร', 'รูปหลังอาหาร', 'รูปพ่นยา/หยอดตา'].forEach(function(k){ if (NA.ph[k]) ph[k] = NA.ph[k]; }); return naSend({sub: 'savemed', name: name, meal: f.mm, slots: f.slots || [], note: f.note || '', photos: ph}, next); }
+  if (kind === 'hyg') return naSend({sub: 'savehyg', name: name, items: f.items || [], note: f.note || ''}, next);
+}
+/* ① เริ่มเวร (ทั้งโซน) */
+function naDrawShift(){
+  var z = NA.z, h = naHead(L2('shiftst'), NA.zone) + naZoneBar();
+  if (!z) { $('root').innerHTML = h + '<div class="card"><p class="pm"><span class="sk"></span> ' + L('loading') + '</p></div></div>'; return; }
+  if (!NA.st) naStatLoad();
+  var E = z.E, f = NA.form, me = (NA.me && NA.me.name) || '', zp = z.people.filter(function(p){ return p.z === NA.zone; });
+  if (!f.shift) f.shift = z.shift === 'D' ? E.shift[0] : E.shift[1];
+  if (!f.recv) f.recv = me ? [me] : [];
+  var tot = zp.filter(function(p){ return !p.skip && p.r; }), away = tot.filter(function(p){ return p.away; }).length, groups = [];
+  zp.forEach(function(p){ if (p.g && groups.indexOf(p.g) < 0) groups.push(p.g); }); groups.sort();
+  var done = NA.st && NA.st.shift && NA.st.shift[NA.zone];
+  h += '<div class="card">' + (done ? '<p class="namsg">✓ ' + esc(L2('shiftst')) + ' ' + esc(done[0]) + ' · ' + esc(done[1]) + '</p>' : '')
+    + '<p class="pm" style="margin:4px 0">' + esc(L2('count')) + ' ' + (tot.length - away) + '/' + tot.length + ' · ' + esc(L('away')) + ' ' + away + '</p>'
+    + '<div class="naf" style="border:0;padding-top:0">'
+    + naChips(E.shift, f.shift, 'X', 0).replace(/X\((\d+)\)/g, "naSet('shift',$1,'shift')")
+    + '<div class="lb">' + esc(L2('recv')) + '</div>' + naStaffPick('recv')
+    + '<div class="lb">' + esc(L2('eq')) + '</div>' + naChips(E.eq, f.eq, 'X', 1).replace(/X\((\d+)\)/g, "naSet('eq',$1,'eq',1)")
+    + '<div class="lb">' + esc(L2('o2')) + '</div>' + naChips(E.o2, f.o2, 'X', 0).replace(/X\((\d+)\)/g, "naSet('o2',$1,'o2')")
+    + '<div class="lb">' + esc(L2('ambu')) + '</div>' + naChips(E.ambu, f.ambu, 'X', 0).replace(/X\((\d+)\)/g, "naSet('ambu',$1,'ambu')")
+    + '<div class="lb">' + esc(L2('o2p')) + '</div><div class="chips" style="padding:4px 0 0">' + zp.filter(function(p){ return !p.away; }).map(function(p){ var on = (f.o2p || []).indexOf(p.n) >= 0; return '<button class="' + (on ? 'on' : '') + '" onclick="naTog(\'o2p\',\'' + esc(p.n) + '\')">' + esc(p.n) + '</button>'; }).join('') + '</div>'
+    + (groups.length ? '<div class="lb">' + esc(L2('rooms')) + '</div>' + groups.slice(0, 8).map(function(g){ return '<div style="display:flex;gap:6px;align-items:center;margin:3px 0"><b style="min-width:70px;font-size:13px">' + esc(g) + '</b>' + naSel('rm:' + g, (f['rm:' + g] || f.recv[0] || '')) + '</div>'; }).join('') : '')
+    + '<div class="naph">' + naCam('รูปอุปกรณ์', L2('phE') + ' 1', 'Shift_Checkin') + naCam('รูปอุปกรณ์ 2', '2', 'Shift_Checkin') + naCam('รูปอุปกรณ์ 3', '3', 'Shift_Checkin') + '</div>'
+    + naNoteIn('note') + naSaveBtn('naSaveShift()') + '</div></div>';
+  $('root').innerHTML = h + naMsgHtml() + '<p class="foot">' + esc(L('appNote')) + '</p></div>';
+}
+function naTog(k, v){ var a = NA.form[k] || []; NA.form[k] = a.indexOf(v) >= 0 ? a.filter(function(x){ return x !== v; }) : a.concat([v]); naDraw(); }
+function naSel(k, cur){ var st = (NA.z && NA.z.staff) || []; return '<select class="nasel" style="margin:0;flex:1" onchange="NA.form[\'' + esc(k) + '\']=this.value">' + '<option value="">—</option>' + st.map(function(n){ return '<option' + (n === cur ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('') + '</select>'; }
+function naStaffPick(k){ var a = NA.form[k] || []; return '<div class="chips" style="padding:4px 0 0">' + a.map(function(n){ return '<button class="on" onclick="naTog(\'' + k + '\',\'' + esc(n) + '\')">' + esc(n) + ' ✕</button>'; }).join('') + '</div>'
+  + '<select class="nasel" onchange="if(this.value){naTog(\'' + k + '\',this.value)}"><option value="">' + esc(L2('add')) + '</option>' + ((NA.z && NA.z.staff) || []).filter(function(n){ return a.indexOf(n) < 0; }).map(function(n){ return '<option>' + esc(n) + '</option>'; }).join('') + '</select>'; }
+function naSaveShift(){
+  var f = NA.form; if (!f.o2) { NA.msg = L2('o2'); NA.bad = true; return naDraw(); }
+  if (!NA.ph['รูปอุปกรณ์']) { NA.msg = L2('phE'); NA.bad = true; return naDraw(); }
+  if (naBur(f.note)) { NA.msg = L('burmese'); NA.bad = true; return naDraw(); }
+  var rooms = {}; Object.keys(f).forEach(function(k){ if (k.indexOf('rm:') === 0 && f[k]) rooms[k.slice(3)] = [f[k]]; });
+  var ph = {}; ['รูปอุปกรณ์', 'รูปอุปกรณ์ 2', 'รูปอุปกรณ์ 3'].forEach(function(k){ if (NA.ph[k]) ph[k] = NA.ph[k]; });
+  naSend({sub: 'saveshift', zone: NA.zone, shift: f.shift, eq: f.eq || [], o2: f.o2, ambu: f.ambu || '', recv: f.recv || [], o2p: f.o2p || [], rooms: rooms, note: f.note || '', photos: ph}, function(){ NA.form = {}; });
+}
+/* ⑩ ส่งเวรทั้งโซน */
+function naDrawHand(){
+  var z = NA.z, h = naHead(L2('hand'), NA.zone) + naZoneBar();
+  if (!z) { $('root').innerHTML = h + '<div class="card"><p class="pm"><span class="sk"></span> ' + L('loading') + '</p></div></div>'; return; }
+  if (!NA.st) naStatLoad();
+  var E = z.E, f = NA.form, hr = naHr(), groups = [];
+  if (!f.hs) f.hs = hr >= 3 && hr < 12 ? 'ดึก→เช้า' : 'เช้า→ดึก';
+  var zp = z.people.filter(function(p){ return p.z === NA.zone && !p.away; }); zp.forEach(function(p){ if (p.g && groups.indexOf(p.g) < 0) groups.push(p.g); }); groups.sort();
+  var ps = zp.filter(function(p){ return !f.room || p.g === f.room; }), it = f.it || (f.it = {});
+  var done = (NA.st && NA.st.hand && NA.st.hand[NA.zone]) || [];
+  h += '<div class="card">' + (done.length ? '<p class="namsg">✓ ' + done.map(function(d){ return d[0] + (d[1] ? ' ' + d[1] : '') + ' · ' + d[2]; }).map(esc).join('<br>') + '</p>' : '')
+    + '<div class="naf" style="border:0;padding-top:0">' + naChips(E.hand, f.hs, 'X', 0).replace(/X\((\d+)\)/g, "naSet('hs',$1,'hand')")
+    + (groups.length > 1 ? '<div class="lb">' + esc(L2('room')) + '</div><div class="chips" style="padding:4px 0 0"><button class="' + (!f.room ? 'on' : '') + '" onclick="NA.form.room=\'\';naDraw()">' + esc(L2('allz')) + '</button>' + groups.map(function(g){ return '<button class="' + (f.room === g ? 'on' : '') + '" onclick="NA.form.room=\'' + esc(g) + '\';naDraw()">' + esc(g) + '</button>'; }).join('') + '</div>' : '')
+    + '<div class="lb">' + esc(L2('recv')) + '</div>' + naSel('hrecv', f.hrecv || '') + '</div>'
+    + ps.map(function(p){ var x = it[p.n] || {}, bad = x.st === 'มีเรื่อง';
+      return '<div class="nat"><div class="tx">' + esc(p.n) + '<small>' + esc(p.r || '') + '</small></div><div class="chips" style="padding:4px 0 0"><button class="' + (!bad ? 'on' : '') + '" onclick="naHi(\'' + esc(p.n) + '\',\'ปกติ\')">' + esc(L2('ok')) + '</button><button class="' + (bad ? 'on' : '') + '" onclick="naHi(\'' + esc(p.n) + '\',\'มีเรื่อง\')">' + esc(L2('issue')) + '</button></div>'
+        + (bad ? '<div class="naf" style="border:0;padding:4px 0 0"><input value="' + esc(x.t || '') + '" placeholder="' + esc(L2('issueT')) + '" oninput="NA.form.it[\'' + esc(p.n) + '\'].t=this.value;naBurWarn(this)"' + (naBur(x.t) ? ' class="bad"' : '') + '><div class="nabw"' + (naBur(x.t) ? '' : ' hidden') + '>⚠️ ' + esc(NAT.th.burmese) + '</div></div>' : '') + '</div>'; }).join('')
+    + '<div class="naf" style="border:0"><label class="nachk" style="color:var(--ink);font-size:14px"><input type="checkbox"' + (f.bedside ? ' checked' : '') + ' onchange="NA.form.bedside=this.checked"> ' + esc(L2('bedside')) + '</label>' + naNoteIn('note') + naSaveBtn('naSaveHand()', ps.length) + '</div></div>';
+  $('root').innerHTML = h + naMsgHtml() + '<p class="foot">' + esc(L('appNote')) + '</p></div>';
+}
+function naHi(n, st){ var it = NA.form.it || (NA.form.it = {}); it[n] = it[n] || {}; it[n].st = st; naDraw(); }
+function naSaveHand(){
+  var f = NA.form, it = f.it || {};
+  if (!f.hrecv) { NA.msg = L2('recv'); NA.bad = true; return naDraw(); }
+  if (!f.bedside) { NA.msg = L2('bedside'); NA.bad = true; return naDraw(); }
+  if (naBur(f.note) || Object.keys(it).some(function(n){ return naBur(it[n].t); })) { NA.msg = L('burmese'); NA.bad = true; return naDraw(); }
+  if (Object.keys(it).some(function(n){ return it[n].st === 'มีเรื่อง' && !String(it[n].t || '').trim(); })) { NA.msg = L2('issueT'); NA.bad = true; return naDraw(); }
+  naSend({sub: 'savehand', zone: NA.zone, room: f.room || '', shift: f.hs, recv: f.hrecv, bedside: true, note: f.note || '', items: it}, function(){ NA.form = {}; });
+}
+/* ⑨ ขอเบิกของ */
+function naDrawSup(){
+  var h = naHead(L2('sup'), '') + '<div class="card" style="margin-top:12px"><p class="pm">' + esc(L2('supNote')) + '</p>'
+    + (TABS && TABS.med && NA.me && NA.me.apKind && NA.me.apKind !== 'CS' ? '<a class="b p" href="#" onclick="fGo(\'med\',\'/app/med/?go=supply\');return false">' + esc(L2('supRn')) + '</a>' : '') + '</div></div>';
+  $('root').innerHTML = h;
+}
+
 /* แถวบนหน้าแรกของพยาบาล/CS */
 function naCard(){
   var t = TABS || {}; if (!t.med && !t.supply) return '';
