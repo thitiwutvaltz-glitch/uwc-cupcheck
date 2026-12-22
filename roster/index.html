@@ -898,7 +898,7 @@ const PTF={},PT_TO=30000;
 function ptFetch(br,m){const k=br+"|"+m;if(PTF[k])return PTF[k];
   const p=Promise.race([api("rosterPt",{ym:m,br}),new Promise((_,no)=>setTimeout(()=>no(new Error("โหลดนานเกิน 30 วินาที")),PT_TO))]);
   PTF[k]=p;p.then(()=>{delete PTF[k]},()=>{delete PTF[k]});return p}
-function ptApply(br,m,j){PT[br+"|"+m]=ptNorm(j.list);if(j.staff)PTS[br]=j.staff;if(j.staffInfo)PTI[br]=j.staffInfo;if(j.hrNew)PTH[br]=j.hrNew;if(j.auto)PTA[br]=j.auto;if(j.course)PTC[br]=j.course;if(j.rounds){PTR[br]=j.rounds;PTR["_m"+br]=null}ME.ptEdit=!!j.canEdit;ME.ptRo=!!j.ro;if(j.imported)toast("ดึงจากชีตเดิมแล้ว "+j.imported+" รายการ")}
+function ptApply(br,m,j){PT[br+"|"+m]=ptNorm(j.list);if(j.staff)PTS[br]=j.staff;if(j.staffInfo)PTI[br]=j.staffInfo;if(j.hrNew)PTH[br]=j.hrNew;if(j.auto)PTA[br]=j.auto;if(j.course)PTC[br]=j.course;if(j.hol){Object.assign(PTHOL,j.hol);PTHU[br+"|"+m.slice(0,4)]=j.holUsed||{}}if(j.rounds){PTR[br]=j.rounds;PTR["_m"+br]=null}ME.ptEdit=!!j.canEdit;ME.ptRo=!!j.ro;if(j.imported)toast("ดึงจากชีตเดิมแล้ว "+j.imported+" รายการ")}
 function ptNextYm(d){const y=+d.slice(0,4),m=+d.slice(5,7);return m===12?(y+1)+"-01":y+"-"+String(m+1).padStart(2,"0")}
 function ptPrefetch(){const br=ptBr,m=ptNextYm(ptDate);if(PT[br+"|"+m]||PTF[br+"|"+m])return;
   setTimeout(()=>{if(br!==ptBr||PT[br+"|"+m])return;ptFetch(br,m).then(j=>{if(PT[br+"|"+m])return;ptApply(br,m,j);ptCacheSave()},()=>{})},1500)}
@@ -953,6 +953,7 @@ function ptPlanView(){const j=ptPlanR,S=j.stats,P=j.pats,ym=j.ym;if(ptDraft)ptDr
   '<div class="ptkp"><div><b>'+S.full+'/'+S.pats+'</b>คนไข้ได้ครบ</div><div><b>'+S.miss+'</b>ครั้งที่ยังขาด</div><div><b>'+S.keep+'%</b>คงนักกายภาพเดิม</div><div><b>'+S.q+'</b>คิวที่จะเพิ่ม</div></div>'+
   '<p class="pth">ร่างจากตาราง '+ptYmTh(j.from)+' · เสาร์: '+Object.keys(j.sat).map(d=>+d.slice(8)+' '+esc(j.sat[d])).join(", ")+(j.fixed?' · คิวที่หัวหน้าลงไว้แล้ว '+j.fixed+' คิวไม่ถูกแตะ':'')+(j.warn.length?'<br>⚠️ '+j.warn.map(esc).join(", "):'')+'</p>'+
   ptPlanGap(j)+'<div class="ptbar"><button class="pri" style="flex:1" id="ptPlanSee">👀 ดูร่างในตาราง</button>'+(j.done?'':j.canApply?'<button style="flex:1" id="ptPlanOk">✅ ยืนยันลงตาราง</button>':'')+'</div>'+(j.canApply?'':'<p class="pth">สาขานี้ดูร่างได้ ยังไม่เปิดให้ลงตาราง (นำร่องพระราม 3)</p>')+
+  ((j.hol||[]).length?'<h4>🎌 วันหยุดนักขัตฤกษ์</h4><div class="pth">ศูนย์เปิดปกติ full-time สลับกันหยุด หัวหน้าย้ายวันได้ที่แท็บ วันหยุด หลังลงตาราง</div>'+[...new Set(j.hol.map(x=>x.h))].map(d=>'<div><b>'+dd(d)+' '+esc(j.holN[d])+'</b> · '+j.hol.filter(x=>x.h===d).map(x=>esc(x.p)+' หยุด '+(x.d?dd(x.d):'<b style="color:#b91c1c">ยังไม่ได้วัน</b>')+(x.real?' (ลงไว้แล้ว)':'')).join(", ")+'</div>').join(""):'')+
   (pd?'<h4>วันที่ต้องใช้ part-time (จำนวนคิว)</h4><div class="pth">full-time เต็ม ระบบจึงใส่ part-time ถ้าวันไหนมาไม่ได้ ให้ลงวันหยุดไว้ในตารางก่อน แล้วกดร่างใหม่</div>'+pd:'')+
   ((j.late||[]).length?'<h4>รอบบิลปิดต้นเดือน ทำใน '+ptYmTh(ym)+' ไม่ทัน</h4><div class="pth">ต้องดึงสำรองทำให้ครบภายในเดือนนี้: '+j.late.map(x=>esc(x.n)+' อีก '+x.k+' ครั้ง (ตัดรอบ '+x.cut+')').join(", ")+'</div>':'')+
   (ex?'<h4>Extra ในร่าง</h4>'+tb(["คนไข้","จัดให้","คอร์ส"],ex):'')+
@@ -1034,6 +1035,7 @@ function ptHeadMenu(d,p){if(!ME.ptEdit)return;const L=ptAll().filter(x=>x.s==="�
   $("ptSheet").classList.add("open")}
 function ptThDate(s){if(!s)return "";const d=ptD(s);return d.getUTCDate()+" "+TH[d.getUTCMonth()]+" "+(d.getUTCFullYear()+543)}
 /* 🗓️ ลงวันหยุดทั้งเดือน (18/12/2569 Note: น้องมาแจ้งหัวหน้าว่าหยุดวันไหนบ้างเดือนนี้ · วันหยุดที่มีคิว = OT ได้พิเศษวันละ 1,000 → เว็บนับแค่จำนวนวัน ไม่แสดงเงิน) */
+var PTHOL={},PTHU={};/* นักขัตฤกษ์ของปี + จำนวนที่แต่ละคนใช้แล้ว (จากหลังบ้าน) */
 var ptOffP=localStorage.getItem("pt_offp")||"",ptOffT=PT_OFF,ptOffBusy={};
 const PT_OFFC={"วันหยุด":["off","หยุด"],"ลาพักร้อน":["vac","พักร้อน"],"ลานักขัตร":["hol","นักขัต"],"ลาป่วย":["sick","ป่วย"],"ลากิจ":["biz","กิจ"]};
 function ptOffPeople(all,ym){const td=ptToday(),L=(PTI[ptBr]||[]).filter(s=>!s.end||s.end>=ym+"-01").map(s=>s.p);all.filter(x=>x.d.slice(0,7)===ym&&x.p&&x.p!=="-").forEach(x=>{if(L.indexOf(x.p)<0)L.push(x.p)});return L}
@@ -1045,6 +1047,8 @@ function ptMonthSum(all,ym,p){const M=all.filter(x=>x.p===p&&x.d.slice(0,7)===ym
     if(ptD(d).getUTCDay()===6&&q&&!lv.some(t=>PT_LEAVE.indexOf(t)>=0))o.sat.push(off?n+" (OT)":String(n))});return o}
 function ptMonthSumLines(o){const L=[];if(o.sat.length)L.push(["เข้าเสาร์",o.sat]);if(o.ot.length)L.push(["OT",o.ot]);if(o.off.length)L.push(["หยุด",o.off]);
   [["ลาพักร้อน","ลาพักร้อน"],["ลาป่วย","ลาป่วย"],["ลากิจ","ลากิจ"],["ลานักขัตร","นักขัต"]].forEach(t=>{if(o[t[0]].length)L.push([t[1],o[t[0]]])});return L}
+function ptHolBox(ym,p){const y=ym.slice(0,4),L=Object.keys(PTHOL).filter(d=>d.slice(0,4)===y).sort();if(!L.length)return "";const u=(PTHU[ptBr+"|"+y]||{})[p]||0;
+  return '<details class="ofs"><summary><b>🎌 นักขัตฤกษ์ปี '+(+y+543)+' ('+L.length+' วัน)</b> · '+esc(p)+' ลงแล้ว '+u+'/'+L.length+'</summary>'+L.map(d=>'<div'+(d.slice(0,7)===ym?' style="font-weight:700"':'')+'>'+(+d.slice(8))+' '+TH[+d.slice(5,7)-1]+' · '+esc(PTHOL[d])+'</div>').join("")+'</details>'}
 function ptOffView(all){const ym=ptDate.slice(0,7),[y,mo]=ym.split("-").map(Number),nd=new Date(Date.UTC(y,mo,0)).getUTCDate(),ppl=ptOffPeople(all,ym);
   if(ppl.indexOf(ptOffP)<0)ptOffP=ppl[0]||"";const p=ptOffP;
   let h='<div class="ptnav"><button id="ptMP">‹</button><b>'+TH[mo-1]+' '+(y+543)+'</b><button id="ptMN">›</button></div>';
@@ -1056,8 +1060,8 @@ function ptOffView(all){const ym=ptDate.slice(0,7),[y,mo]=ym.split("-").map(Numb
   const f=(ptD(ym+"-01").getUTCDay()+6)%7;for(let i=0;i<f;i++)h+='<div class="e"></div>';
   for(let i=1;i<=nd;i++){const d=ym+"-"+String(i).padStart(2,"0"),lv=all.filter(x=>x.s==="ลา"&&x.p===p&&x.d===d).map(x=>x.n),q=ptHasQ(all,p,d),off=lv.indexOf(PT_OFF)>=0,o=lv[0];
     let c="",t="";if(off&&q){c="ot";t="OT"}else if(o&&PT_OFFC[o]){c=PT_OFFC[o][0];t=PT_OFFC[o][1]}else if(o){c="sick";t=o}
-    h+='<div data-od="'+d+'" class="'+c+(ptD(d).getUTCDay()===6?" sat":"")+(d===ptToday()?" td":"")+(ptOffBusy[p+"|"+d]?" busy":"")+'"><b>'+i+'</b>'+(q&&!c?'<s>มีคิว</s>':'')+(t?'<em>'+esc(t)+'</em>':'')+'</div>'}
-  h+='</div>';
+    h+='<div data-od="'+d+'" class="'+c+(ptD(d).getUTCDay()===6?" sat":"")+(d===ptToday()?" td":"")+(ptOffBusy[p+"|"+d]?" busy":"")+'"><b>'+i+'</b>'+(PTHOL[d]?'<s title="'+esc(PTHOL[d])+'">🎌</s>':'')+(q&&!c?'<s>มีคิว</s>':'')+(t?'<em>'+esc(t)+'</em>':'')+'</div>'}
+  h+='</div>'+ptHolBox(ym,p);
   const S=ppl.map(n=>[n,ptMonthSum(all,ym,n)]),mine=S.find(z=>z[0]===p);
   const card=(n,o,me)=>{const L=ptMonthSumLines(o);return '<div class="ofs'+(me?" me":"")+'"><div><b>'+esc(n)+'</b>'+(o.ot.length?'<span class="r">OT '+o.ot.length+' วัน</span>':'')+'</div>'+(L.length?L.map(l=>'<div><span class="tg '+(l[0]==="OT"?"ot":l[0]==="หยุด"?"off":l[0]==="เข้าเสาร์"?"sat":l[0]==="นักขัต"?"hol":l[0]==="ลาพักร้อน"?"vac":"sick")+'">'+l[0]+'</span>'+l[1].join(", ")+'</div>').join(""):'<div class="m">ยังไม่มีวันหยุด/ลา/เสาร์</div>')+'</div>'};
   h+='<div class="pth">สรุปเดือนนี้ · '+esc(p)+'</div>'+card(p,mine[1],true);
