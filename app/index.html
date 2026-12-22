@@ -1535,8 +1535,20 @@ function L(k){ return (NAT[NAL] || NAT.th)[k] || NAT.th[k] || k; }
 function naLang(l){ NAL = l; ls('uwc_na_lang', l); naDraw(); }
 function naPost(body){ return post(MED, Object.assign({action: 'na', branch: BRS[BR].med}, body)); }
 function naBur(s){ return /[\u1000-\u109F]/.test(String(s || '')); }
-function openNa(v, back){ NA.v = v; NA.msg = ''; if (!back) try{ history.pushState({na: v, br: BR}, '', '?na=' + v); }catch(e){} window.scrollTo(0, 0); naDraw(); if (v === 'users') naUsers(); else if (v !== 'req' && v !== 'wait') naZone(); }
-function closeNa(){ if (NA.only) { NA.v = 'home'; try{ history.replaceState(null, '', location.pathname + '?na=home'); }catch(e){} return naDraw(); } if (history.state && history.state.na) history.back(); else { NA.v = ''; try{ history.replaceState(null, '', location.pathname); }catch(e){} draw(); } }
+function openNa(v, back){ var up = NA.v; NA.v = v; NA.msg = ''; if (!back) try{ history.pushState({na: v, br: BR, pu: 1, up: up}, '', '?na=' + v); }catch(e){} window.scrollTo(0, 0); naDraw(); if (v === 'users') naUsers(); else if (v !== 'req' && v !== 'wait') naZone(); }
+function closeNa(){ if (NA.only) { NA.v = 'home'; try{ history.replaceState(null, '', location.pathname + '?na=home'); }catch(e){} return naDraw(); } if (history.state && history.state.na && history.state.pu) history.back(); else { NA.v = ''; try{ history.replaceState(null, '', location.pathname); }catch(e){} draw(); } }
+/* กลับหน้างาน NA จากหน้าย่อย: ถ้ามาจากหน้างาน NA ให้ย้อนประวัติ (ไม่ซ้อนหน้า กด "หน้าแรก" แล้วไม่วน) */
+function naHome(){ var st = history.state; if (st && st.na && st.na !== 'home' && st.pu && st.up === 'home') return history.back(); NA.v = 'home'; NA.msg = ''; try{ history.replaceState({na: 'home', br: BR, pu: st && st.pu && st.up === '' ? 1 : 0}, '', '?na=home'); }catch(e){} window.scrollTo(0, 0); naDraw(); naZone(); }
+/* เลือกสาขา (พยาบาล/CS/แอดมิน · NA ล็อกตามสาขาที่อนุมัติ) */
+function naBr(){
+  if (NA.only) return;
+  var d = document.createElement('div'); d.className = 'sheet';
+  d.innerHTML = '<div class="in"><div style="font-weight:700;margin:0 0 6px">เลือกสาขา</div>' + Object.keys(BRS).map(function(k){ return '<button class="' + (k === BR ? 'on' : '') + '" data-k="' + k + '">' + esc(BRS[k].th) + '</button>'; }).join('') + '<button data-k="">ปิด</button></div>';
+  d.onclick = function(e){ var k = e.target.getAttribute && e.target.getAttribute('data-k'); if (k === null && e.target !== d) return; document.body.removeChild(d);
+    if (k && k !== BR) { GEN++; NRAT = ''; BR = k; ls('uwc_branch', k); OPEN = {}; try{ loadKept(); CAREP = null; careKept(); refresh(true); }catch(e){}
+      NA.z = null; NA.st = null; NA.zone = ''; NA.open = ''; NA.turn = {}; NA.zp = null; NA.sp = null; NA.users = null; naDraw(); if (NA.v === 'users') naUsers(); else { naZone(1); naStatLoad(1); } } };
+  document.body.appendChild(d);
+}
 function naMe(){ return naPost({sub: 'me'}).then(function(j){ NA.me = j; try{ ls('uwc_na_me_' + sub(), JSON.stringify(j)); }catch(e){} return j; }); }
 /* บัญชีที่ไม่มีสิทธิ์ระบบอื่น: ถาม NA ก่อนแสดง "ยังไม่ได้รับสิทธิ์" */
 function naEntry(fallback){
@@ -1556,8 +1568,8 @@ function naPick(z){ NA.zone = z; ls('uwc_na_zone_' + BR, z); NA.open = ''; NA.tu
 function naPeople(){ var z = NA.z; if (!z) return []; if (!NA.zone) NA.zone = ls('uwc_na_zone_' + BR) || z.zones[0] || ''; return z.people.filter(function(p){ return p.z === NA.zone; }); }
 function naHead(title, subt){
   var langs = [['th','ไทย'],['my','မြန်မာ'],['en','EN']].map(function(x){ return '<button class="' + (NAL === x[0] ? 'on' : '') + '" onclick="naLang(\'' + x[0] + '\')">' + x[1] + '</button>'; }).join('');
-  var back = NA.v === 'home' && NA.only ? '' : '<div class="hrow"><a class="hmp" href="#" onclick="' + (NA.v === 'home' || NA.v === 'users' ? 'NA.only?0:closeNa()' : 'openNa(\'home\')') + ';return false"><i>\u2039</i>' + (NA.v === 'home' || NA.v === 'users' ? L('back') : L('title')) + '</a></div>';
-  return '<div class="wrap psub na"><header class="ph">' + back + '<div style="flex:1;min-width:0"><h1>' + esc(title) + '</h1><div class="sub">' + esc(BRS[BR].th) + (subt ? ' · ' + subt : '') + '</div></div><div class="nal">' + langs + '</div></header>';
+  var back = NA.v === 'home' && NA.only ? '' : '<div class="hrow"><a class="hmp" href="#" onclick="' + (NA.v === 'home' || NA.v === 'users' ? 'NA.only?0:closeNa()' : 'naHome()') + ';return false"><i>\u2039</i>' + (NA.v === 'home' || NA.v === 'users' ? L('back') : L('title')) + '</a></div>';
+  return '<div class="wrap psub na"><header class="ph">' + back + '<div style="flex:1;min-width:0"><h1>' + esc(title) + '</h1><div class="sub">' + (NA.only ? esc(BRS[BR].th) : '<a href="#" onclick="naBr();return false" style="color:inherit;text-decoration:none;border-bottom:1px dashed currentColor">' + esc(BRS[BR].th) + ' \u25BE</a>') + (subt ? ' · ' + subt : '') + '</div></div><div class="nal">' + langs + '</div></header>';
 }
 function naZoneBar(){ var z = NA.z; if (!z || !z.zones.length) return '';
   return '<div class="chips">' + z.zones.map(function(x){ var n = z.people.filter(function(p){ return p.z === x && !p.away; }).length; return '<button class="' + (x === NA.zone ? 'on' : '') + '" onclick="naPick(\'' + esc(x) + '\')">' + esc(x) + '<b>' + n + '</b></button>'; }).join('') + '</div>'; }
