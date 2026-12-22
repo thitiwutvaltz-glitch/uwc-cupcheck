@@ -1942,7 +1942,7 @@ function naTHWait(h){ return h + '<div class="card"><p class="pm">' + (NA.therr 
 function naDrawTHist(){
   if (!NA.th && !NA.thBusy && !NA.therr) naTHLoad();
   var z = NA.z, n = NA.hp || '', p = z ? z.people.filter(function(x){ return x.n === n; })[0] : null, hs = naTHOf(n), days = NA.thr || 1;
-  var h = naHead(n || L3('hist'), p ? esc([p.r, p.z].filter(Boolean).join(' · ')) + (p.tube ? ' · 🍼 ' + esc(L2('tube')) : '') : '');
+  var h = naHead(n || L3('hist'), p ? esc([p.r, p.z].filter(Boolean).join(' · ')) + (p.tube ? ' · 🍼 ' + esc(L3('tubeF')) : '') : '');
   h += '<div class="chips">' + [[1, 'h24'], [3, 'd3'], [7, 'd7']].map(function(x){ return '<button class="' + (days === x[0] ? 'on' : '') + '" onclick="NA.thr=' + x[0] + ';naDraw()">' + esc(L3(x[1])) + '</button>'; }).join('') + '</div>';
   if (!z || !hs) { $('root').innerHTML = naTHWait(h); return; }
   var cut = Date.now() - days * 86400e3, ev = hs.filter(function(e){ return naTHMs(e[0]) >= cut; }), need = p ? p.tf : 1, out = [], gaps = 0, sum = 0;
@@ -1962,7 +1962,7 @@ function naDrawTHist(){
 }
 /* C: ตารางโซน ช่วงละ 2 ชม. */
 // 22/12/69 Note: ป้ายคนไข้ฟีดทางสายยาง (ประเภทอาหารในแฟ้ม) ในหน้าพลิกตัว/ประวัติ · ขึ้นก่อนเสมอ + ปุ่มกรอง
-function naTubeB(p){ return p && p.tube ? '<span class="natb">🍼 ' + esc(L2('tube')) + '</span>' : ''; }
+function naTubeB(p){ return p && p.tube ? '<span class="natb">🍼 ' + esc(L3('tubeF')) + '</span>' : ''; }
 function naTubeSort(ps){ return ps.map(function(p, i){ return [p, i]; }).sort(function(a, b){ return ((b[0].tube ? 1 : 0) - (a[0].tube ? 1 : 0)) || a[1] - b[1]; }).map(function(x){ return x[0]; }); }
 function naTubeChips(ps, key){ var t = ps.filter(function(p){ return p.tube; }).length; if (!t) return '';
   return '<div class="chips" style="padding:6px 0 2px"><button class="' + (NA[key] ? '' : 'on') + '" onclick="NA.' + key + '=0;naDraw()">' + esc(L3('allN')) + ' ' + ps.length + '</button><button class="' + (NA[key] ? 'on' : '') + '" onclick="NA.' + key + '=1;naDraw()">🍼 ' + esc(L3('tubeF')) + ' ' + t + '</button></div>'; }
