@@ -34,6 +34,7 @@ function na_(who, req){
   if (me.na && me.na.st === 'approved') naTouch_(who.sub, me.na);
   if (me.na && me.na.br && me.na.br !== BRANCH) throw new Error('บัญชีนี้ได้รับอนุมัติเฉพาะสาขา' + (BRANCHES[me.na.br] ? BRANCHES[me.na.br].th : me.na.br));
   if (sub === 'zone') return naZone_(req);
+  if (sub === 'pos') return naPos_();
   if (sub === 'photo') return naPhoto_(req);
   if (sub === 'savevs') return naSaveVs_(me, req);
   if (sub === 'saveturn') return naSaveTurn_(me, req);
@@ -137,6 +138,18 @@ function naDecide_(me, req){
     try{ if (typeof elWrite_ === 'function') elWrite_({sys:'NA', act:act, who:by, target:r.name + ' (' + r.line + ')'}); }catch(e){}
     return {ok:true, st:st};
   } finally { lock.releaseLock(); }
+}
+
+/* ผังชั้น/ห้องในหน้าแฟ้มคนไข้: อ่านแค่ชื่อ โซน ห้อง จาก Customer_Profile (ไม่แคช ได้ค่าปัจจุบันเสมอ) · กติกาคัดคนเหมือน naZone_ */
+function naPos_(){
+  var v = dvSS_().getSheetByName('Customer_Profile').getDataRange().getValues(), h = v[0].map(function(x){ return String(x).trim(); });
+  var iN = dvIdx_(h, ['ชื่อคนไข้']), iA = dvIdx_(h, ['Active/Not']), iZ = h.indexOf('Zone'), iR = dvIdx_(h, ['เลขห้อง']), out = [];
+  for (var i = 1; i < v.length; i++){
+    var n = String(v[i][iN] || '').trim(), z = iZ >= 0 ? String(v[i][iZ] || '').trim() : ''; if (!n || String(v[i][iA]) !== 'Active') continue;
+    if (/^(center|ส่วนกลาง)/i.test(n) || (iZ >= 0 && n === z)) continue;
+    out.push({n:n, z:z, r: iR >= 0 ? String(v[i][iR] || '').trim() : ''});
+  }
+  return {ok:true, people:out};
 }
 
 /* ---------- ข้อมูลโซน: คนในโซน + สัญญาณชีพ/DTX/I-O วันนี้ + ใครต้องพลิกตัว + รอบพลิกล่าสุด ---------- */

@@ -576,14 +576,16 @@ function allList(){
 var POS = {}, FLSEL = {}, FLCOL = {'1':'#2389cf','2':'#c2508c','3':'#7d5aa6','4':'#14848f','5':'#3f56a8','A':'#7d5aa6','B':'#2389cf','C':'#c2508c','VIP':'#a67c1a'};
 function posSet(br, j){ var o = POS[br] = POS[br] || {}; o.x = {}; o.l = j.people.map(function(q){ var k = nn(q.n); o.x[k] = q; return q; }); o.m = {}; }
 function posLoad(){
-  var br = BR, o = POS[br] = POS[br] || {}, key = 'uwc_na_z_' + br;
-  if (!o.l) { try{ var c = JSON.parse(ls(key) || 'null'); if (c && c.ok && c.people) posSet(br, c); }catch(e){} o = POS[br]; }
+  var br = BR, o = POS[br] = POS[br] || {}, key = 'uwc_pos_' + br;
+  if (!o.l) { try{ var c = JSON.parse(ls(key) || ls('uwc_na_z_' + br) || 'null'); if (c && c.ok && c.people) posSet(br, c); }catch(e){} o = POS[br]; }
   if (o.p || (o.t && Date.now() - o.t < 120000)) return;
   if (!(TABS || {}).med || !MED) return;
-  var got = function(j){ if (!j || !j.people) return; posSet(br, j); POS[br].err = ''; try{ ls(key, JSON.stringify(j)); }catch(e){} if (br === BR && PALL && !PCUR) draw(); };
+  var got = function(j){ if (!j || !j.people) return; posSet(br, j); POS[br].err = ''; try{ ls(key, JSON.stringify({ok: true, people: j.people.map(function(p){ return {n: p.n, z: p.z, r: p.r}; })})); }catch(e){} if (br === BR && PALL && !PCUR) draw(); };
+  var ask = function(sub, fresh){ return post(MED, {action: 'na', branch: BRS[br].med, sub: sub, fresh: fresh}); };
   o.t = Date.now();
-  o.p = post(MED, {action: 'na', branch: BRS[br].med, sub: 'zone', fresh: 0})
-    .then(function(j){ got(j); if (j.stale) return post(MED, {action: 'na', branch: BRS[br].med, sub: 'zone', fresh: 1}).then(got, function(){}); })
+  /* pos = อ่านแค่ชื่อ/โซน/ห้องจากแอปสาขา (~3 วิ) · ถ้าระบบยังไม่มีคำสั่งนี้ ใช้ zone ซึ่งอ่านสัญญาณชีพ+พลิกตัวด้วย (~10 วิ) */
+  o.p = ask('pos', 0).catch(function(e){ if (!/ไม่รู้จักคำสั่ง/.test((e && e.message) || '')) throw e; return ask('zone', 0); })
+    .then(function(j){ got(j); if (j.stale) return ask('zone', 1).then(got, function(){}); })
     .catch(function(e){ POS[br].err = (e && e.message) || 'ลองใหม่'; if (br === BR && PALL && !PCUR) draw(); })
     .then(function(){ POS[br].p = null; });
 }
