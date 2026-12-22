@@ -288,7 +288,7 @@ function ptStaffInfo_(br) {
   v.slice(1).forEach(function (r) {
     if (!r[0] || (br && r[1] !== br)) return;
     var hm = ptHrMatch_(r[0], r[1], HRL);
-    out.push({ hrFull: hm ? hm.full : '', hrStart: hm ? hm.start : '', p: String(r[0]).trim(), br: r[1], t: String(r[2]).trim().toLowerCase() === 'p' ? 'p' : 'f', full: r[3] || '', head: /หัวหน้า/.test(r[4] || ''), start: r[5] || '', offN: /^[1-6]$/.test(String(r[8] || '').trim()) ? +String(r[8]).trim() : 0, end: r[7] || '', days: ptWorkDays_(r[9]), rank: +r[10] || 0 });
+    out.push({ hrFull: hm ? hm.full : '', hrStart: hm ? hm.start : '', p: String(r[0]).trim(), br: r[1], t: String(r[2]).trim().toLowerCase() === 'p' ? 'p' : 'f', full: r[3] || '', head: /หัวหน้า/.test(r[4] || ''), ot: /กิจกรรมบำบัด/.test(r[4] || ''), start: r[5] || '', offN: /^[1-6]$/.test(String(r[8] || '').trim()) ? +String(r[8]).trim() : 0, end: r[7] || '', days: ptWorkDays_(r[9]), rank: +r[10] || 0 });
   });
   return out;
 }
@@ -1106,7 +1106,7 @@ function ptPlan_(b) {
   var st = ptStaff_(br), FT = Object.keys(st).filter(function (n) { return st[n] === 'f'; }), PP = Object.keys(st).filter(function (n) { return st[n] === 'p'; });
   var used = {}; prev.forEach(function (r) { if (r[8] === 'คิว') used[r[4]] = (used[r[4]] || 0) + 1; });
   /* ลาออกแล้ว (วันสิ้นสุดในรายชื่อ) = ไม่จัดให้หลังวันนั้น · คนไข้ที่ล็อกนักกายภาพ = ให้คนนั้นเข้าคนเดียว (RU) */
-  var endOf = {}, begOf = {}, onlyD = {}, rk = {}, ov = {}, useOv = false; ptStaffInfo_(br).forEach(function (z) { if (z.rank >= 99) ov[z.p] = 1; else if (z.rank) rk[z.p] = z.rank; if ((z.days || []).length) onlyD[z.p] = z.days; if (z.end && !(z.days || []).some(function (d) { return d > z.end; })) endOf[z.p] = z.end; /* มีวันที่เข้าได้หลังวันสิ้นสุด = กลับมาทำ */ if (z.start) begOf[z.p] = z.start; }); var RU = ptRules_(br), ruleOf = function (n) { return RU[ptNk_(n)] || { p: '', off: [], x: 0, xm: [], end: '' }; };
+  var endOf = {}, begOf = {}, onlyD = {}, rk = {}, ov = {}, useOv = false, otP = []; ptStaffInfo_(br).forEach(function (z) { if (z.ot) otP.push(z.p); if (z.rank >= 99) ov[z.p] = 1; else if (z.rank) rk[z.p] = z.rank; if ((z.days || []).length) onlyD[z.p] = z.days; if (z.end && !(z.days || []).some(function (d) { return d > z.end; })) endOf[z.p] = z.end; /* มีวันที่เข้าได้หลังวันสิ้นสุด = กลับมาทำ */ if (z.start) begOf[z.p] = z.start; }); var RU = ptRules_(br), ruleOf = function (n) { return RU[ptNk_(n)] || { p: '', off: [], x: 0, xm: [], end: '' }; };
   /* คนใหม่ที่ยังไม่เคยมีคิว: นับด้วยถ้ากรอกวันเริ่มงานไว้ตั้งแต่เดือนก่อนถึงสิ้นเดือนที่จัด */
   var inn = function (n) { return (ov[n] && !onlyD[n]) || (onlyD[n] ? onlyD[n].some(function (d) { return d.slice(0, 7) === ym; }) : used[n] || (begOf[n] >= pm + '-01' && begOf[n] <= ds(nd))) && !(endOf[n] && endOf[n] < ds(1)); };
   FT = FT.filter(inn); PP = PP.filter(inn);
@@ -1220,6 +1220,9 @@ function ptPlan_(b) {
   var frN = function (s, p) { var c = 0; SL.forEach(function (t) { if (free(s, p, t, 1)) c++; }); return c; }, onD = {}, capD = {}, cntD = {}, DN = {}, openT;
   items.forEach(function (x) { if (x.s !== 'สำรอง') (busy[x.d] = busy[x.d] || {})[x.p] = 1; });
   days.forEach(function (s) { DN[s] = dn(s); onD[s] = AV[s].filter(function (p) { return core(p) || (busy[s] || {})[p]; }); capD[s] = onD[s].reduce(function (a, p) { return a + frN(s, p); }, 0); });
+  /* กฎ Note 22/12/2569 21:59: นักกิจกรรมบำบัด (กายภาพ_คน ช่องตำแหน่ง) เป็นคนละงานกับนักกายภาพ ต้องมาอย่างน้อยสัปดาห์ละ 1 วัน · เลือกวันที่คนประจำน้อยสุดของสัปดาห์ */
+  otP.forEach(function (p) { var wk = {}; days.forEach(function (s) { if (AV[s].indexOf(p) >= 0) (wk[wkOf(s)] = wk[wkOf(s)] || []).push(s); });
+    Object.keys(wk).forEach(function (w) { if (wk[w].some(function (s) { return onD[s].indexOf(p) >= 0; })) return; var s = wk[w].slice().sort(function (x, y) { return onD[x].length - onD[y].length || (x < y ? -1 : 1); })[0]; onD[s] = onD[s].concat([p]); capD[s] += frN(s, p); }); });
   var extraP = function (s) { /* กฎ Note 22/12/2569 21:55: เน้น full-time ให้ครบ · part-time เรียกเฉพาะวันที่ full-time ไม่ครบทีม วันหนึ่งจึงไม่เกินจำนวน full-time */
     return FT.length && (onD[s].length >= FT.length || wd(s) > 4) ? [] : AV[s].filter(function (p) { return onD[s].indexOf(p) < 0; }); };
   openT = 0; days.forEach(function (s) { openT += capD[s]; var e1 = extraP(s)[0]; if (e1) openT += frN(s, e1); });
@@ -1291,6 +1294,9 @@ function ptPlan_(b) {
       return [x.t].concat(SL).some(function (t) {
         if (!free(s, lo, t, 1) || (t !== x.t && pg[s][ptNk_(x.n) + '|' + t])) return false;
         delete grid[s][hi + '|' + x.t]; delete pg[s][ptNk_(x.n) + '|' + x.t]; mark(s, lo, x.n, SL.indexOf(t), 1); x.p = lo; x.t = t; x.why = 'เฉลี่ยเคสให้เท่ากัน'; return true; }); })) break; } });
+  /* วันที่นักกิจกรรมบำบัดมา: สลับให้ได้คนไข้ที่เคยทำด้วยกันก่อน (เวลาเดียวกัน) */
+  otP.forEach(function (p) { days.forEach(function (s) { if (onD[s].indexOf(p) < 0) return; var Q = items.filter(function (x) { return x.d === s && x.s === 'คิว' && !x.e && !ruleOf(x.n).p; }), kn = function (x) { return P[x.n] && P[x.n].ph[p] || 0; };
+    Q.filter(function (x) { return x.p === p && !kn(x); }).forEach(function (x) { var y = Q.filter(function (z) { return z.p !== p && z.t === x.t && kn(z); })[0]; if (y) { x.p = y.p; y.p = p; y.why = 'เคยทำกับ ' + p; } }); }); });
   /* กติกา "Extra ต่อเดือน": ลงหลัง Standard กระจายทั้งเดือน เลี่ยงวันที่มี Standard */
   Object.keys(P).filter(xmN).forEach(function (n) {
     var p = P[n], ru = ruleOf(n), m = ru.xm[0], K = ru.xm[1], c = CK[ptNk_(n)], has1 = {}, stdD = {}, cT = {}, cnt = 0;
