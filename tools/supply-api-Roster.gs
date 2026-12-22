@@ -1216,7 +1216,9 @@ function ptPlan_(b) {
   var J1 = ds(1), JN = ds(nd), dn = function (s) { return Math.round(new Date(s + 'T00:00:00Z') / 864e5); }, JZ = dn(JN) + 1;
   var hasOv = PP.some(function (p) { return ov[p]; }); useOv = hasOv;
   var AV = {}; days.forEach(function (s) { AV[s] = avail(s); });
-  var isStd = function (r) { return (r[8] === 'คิว' || (r[8] === 'สำรอง' && (r[9] === 'ทำแล้ว' || (ld && ld[r[0]])))) && r[9] !== 'งด' && !(ld && ld['nd:' + r[0]]) && (+r[7] || 20) <= 20 && !/Extra/i.test(r[6]); };
+  /* คิวที่เลยวันแล้วไม่มีบันทึกกายภาพ = ไม่ได้ทำ (กฎ Note 22/12/2569 09:32 ตั้งแต่ 1 ธ.ค. 2569) ไม่นับเข้า 12 ครั้ง · ตรงกับช่อง "Std ยกมาในรอบบิล" บนหน้าเว็บ */
+  var tdy = Utilities.formatDate(new Date(), 'Asia/Bangkok', 'yyyy-MM-dd'), noLog = function (r) { return !!ld && r[8] === 'คิว' && !r[9] && !ld[r[0]] && r[1] >= '2026-12-01' && r[1] < tdy; };
+  var isStd = function (r) { return !noLog(r) && (r[8] === 'คิว' || (r[8] === 'สำรอง' && (r[9] === 'ทำแล้ว' || (ld && ld[r[0]])))) && r[9] !== 'งด' && !(ld && ld['nd:' + r[0]]) && (+r[7] || 20) <= 20 && !/Extra/i.test(r[6]); };
   names.forEach(function (n) {
     var p = P[n], big = pkg(n), T = big ? 24 : 12, ru = ruleOf(n), c = big ? 0 : cutOf(n), eN = ru.end && ru.end < JN ? dn(ru.end) + 1 : 0, L = prev.filter(function (r) { return r[5] === n && isStd(r); }).map(function (r) { return r[1]; }).sort();
     var fx = (fixStd[ptNk_(n)] || []).slice().sort(), cs = c > 1 ? ds(Math.min(c, nd)) : '', pcs = c > 1 ? pm + '-' + pad(Math.min(c, new Date(Date.UTC(Y, MO - 1, 0)).getUTCDate())) : '';
