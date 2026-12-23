@@ -11,6 +11,7 @@ var NA_BS_TAB = 'Bedside_Tick', NA_BS_HEAD = ['ID', 'เวลาบันทึ
 var NA_BS_RES = ['ให้แล้ว', 'ไม่ได้ให้'], NA_BS_WHY = ['ยาหมด', 'คนไข้ปฏิเสธ', 'หลับอยู่', 'ไปโรงพยาบาล', 'อื่นๆ'];
 
 function naBs_(sub, me, req){
+  var rH = typeof bh_ === 'function' ? bh_(sub, me, req) : null; if (rH) return rH;   // 23/12/69 ประวัติ/แก้รายการ (BedsideHist.gs)
   if (sub === 'bedside') return naBedside_(req);
   if (sub === 'savebs') return naSaveBs_(me, req);
   return null;
