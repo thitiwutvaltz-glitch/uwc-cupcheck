@@ -2460,7 +2460,7 @@ function naBsItems(t, name){
   var out = [], bleed = 0, first = 1, nk = naK(name), MK = /^([-•●▪*]|\d{1,2}\s*[.)]\s*\D)/, lines = String(t || '').replace(/\r/g, '').split('\n'), marked = lines.some(function(l){ return MK.test(l.trim()); });
   lines.forEach(function(line){
     line.split(/\s+(?=[-•●▪]\s*[A-Za-zก-๙(])|\s+(?=\d{1,2}\s*[.)]\s*[A-Za-zก-๙])/).forEach(function(x){
-      var raw = x.trim(); if (!raw) return;
+      var raw = x.replace(/[\u200b\u200c\u200d\ufeff]/g, '').trim(); if (!raw || /^(update\s*)?bedside[:：]?$/i.test(raw)) return;
       // บรรทัดต่อของข้อเดิม (ไม่มี - หรือเลขข้อ) ต่อท้ายข้อก่อนหน้า
       if (marked && !MK.test(raw) && out.length && !out[out.length - 1].h && !/[:：]$/.test(raw) && !/^(ยา\s*PRN|PRN|การดูแล|การพยาบาล)$/i.test(raw)) { var pv = out[out.length - 1]; pv.s = (pv.s + ' ' + raw).slice(0, 300); first = 0; return; }
       if (/^\d{1,2}\s*[.)]\s*(K\s*\.|K\s|Mr\.?\s|Mrs\.?\s|Ms\.?\s|Miss\s|คุณ|นาย|นาง)/i.test(raw)) bleed = 1;
