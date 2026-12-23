@@ -3264,8 +3264,13 @@ function naRpCur(){ var t = naTd(); return naHr() < 12 ? {day: naDayAdd(t, -1), 
 function naRpDate(c){ return c.s === 'N' ? naDayAdd(c.day, 1) : c.day; }
 function naRpOf(day){ var a = NA.rpd = NA.rpd || {}, k = BR + day, d = a[k]; if (!d) { try{ var o = JSON.parse(ls('uwc_na_rp_' + BR) || 'null'); if (o && o.day === day) { a[k] = d = o; d.t = 0; } }catch(e){} } return d || null; }
 function naRpLoad(day, force){ var br = BR, k = br + day, B = NA.rpb = NA.rpb || {}, d = naRpOf(day); if (B[k] && !force) return B[k]; if (d && !force && Date.now() - d.t < 90e3) return Promise.resolve(d);
-  var get = function(pt){ return naPost({sub: 'rplist', day: day, part: pt, fresh: force ? 1 : 0}); }, p = B[k] = Promise.all([get(1), get(2)]).then(function(a){ var j = a[0]; if (!j || !j.rows || !a[1] || !a[1].pre) throw new Error((j && j.error) || (a[1] && a[1].error) || 'โหลดไม่สำเร็จ'); j.pre = a[1].pre; j.t = Date.now(); NA.rpd[k] = j; NA.rperr = ''; try{ ls('uwc_na_rp_' + br, JSON.stringify(j)); }catch(e){} return j; }, function(e){ NA.rperr = (e && e.message) || 'โหลดไม่สำเร็จ'; })
-    .then(function(j){ delete B[k]; if (br === BR && /^(home|rep|repp|chk|chkp)$/.test(NA.v) && !naRpTyping()) naDraw(); return j; }); return p; }
+  var get = function(pt){ return naPost({sub: 'rplist', day: day, part: pt, fresh: force ? 1 : 0}); }, g1 = get(1), p = B[k] = Promise.all([g1, get(2)]).then(function(a){ var j = a[0]; if (!j || !j.rows || !a[1] || !a[1].pre) throw new Error((j && j.error) || (a[1] && a[1].error) || 'โหลดไม่สำเร็จ'); j.pre = a[1].pre; j.t = Date.now(); NA.rpd[k] = j; NA.rperr = ''; try{ ls('uwc_na_rp_' + br, JSON.stringify(j)); }catch(e){} naRpMerge(j); return j; }, function(e){ NA.rperr = (e && e.message) || 'โหลดไม่สำเร็จ'; })
+    .then(function(j){ delete B[k]; if (br === BR && /^(home|rep|repp|chk|chkp)$/.test(NA.v) && !naRpTyping()) naDraw(); return j; });
+  g1.then(function(j){ if (!j || !j.rows || !B[k] || naRpOf(day)) return; NA.rpd[k] = Object.assign({}, j, {pre: {}, half: 1, t: Date.now()}); if (br === BR && /^(home|rep|chk|chkp)$/.test(NA.v) && !naRpTyping()) naDraw(); }, function(){});   // แถวรายงานมาก่อน วาดได้เลย ไม่ต้องรอค่าที่ดึงให้
+  return p; }
+/* ค่าที่ดึงให้มาใหม่ระหว่างเปิดฟอร์ม: เติมเฉพาะช่องที่น้องยังไม่ได้แก้ */
+function naRpMerge(j){ var x = NA.rp, f = NA.form; if (NA.v !== 'repp' || !x || x.ex || x.day !== j.day || !f || f.__rp !== x.n + x.day + x.s) return; var q = (j.pre[naK(x.n)] || {})[x.s] || {}, o = f.__q || {};
+  Object.keys(q).forEach(function(k){ if (k !== '_at' && String(f[k] == null ? '' : f[k]) === String(o[k] == null ? (k === 'food' && x.s === 'N' ? 'นอนหลับ / ไม่มีมื้อในเวรนี้' : '') : o[k])) f[k] = q[k]; }); f.__q = q; }
 function naRpTyping(){ var a = document.activeElement; return !!(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)); }
 function naRpNeed(day){ var d = naRpOf(day); if (!d || Date.now() - d.t > 90e3 && !NA.rperr) naRpLoad(day); return d; }
 function naRpR(d, n){ return (d && d.rows[naK(n)]) || {}; }
@@ -3331,24 +3336,24 @@ function naDrawRep(){
   h += '<div class="seg" style="margin:10px 16px 0">' + op.map(function(o){ return '<button class="' + (o.day === c.day && o.s === c.s ? 'on' : '') + '" onclick="NA.rc={day:\'' + o.day + '\',s:\'' + o.s + '\'};NA.msg=\'\';naDraw()">' + (o.s === 'D' ? '☀️ ' + esc(L6('d')) : '🌙 ' + esc(L6('n'))) + ' ' + naDm(naRpDate(o)) + '</button>'; }).join('') + '</div>';
   var d = naRpNeed(c.day); if (!d) return naRpWait(h); var A = [], B = [];
   naPeople().forEach(function(p){ var r = naRpR(d, p.n)[c.s], w = (d.web[naK(p.n)] || {})[c.s], js = 'naRpOpen(\'' + naQ(p.n) + '\')'; if (r) { B.push(naRpRow(p, js, '', w ? w[2] + ' น. · ' + w[1] : (r.f.away ? L('away') : ''), L6('edit'), 'ok', 1, [w ? 'web' : 'app'])); return; }
-    var rd = naRpReady(p, d, c.s); A.push([p.away ? 2 : rd ? 0 : 1, naRpRow(p, js, p.r, p.away ? L('away') : rd ? L6('readyS') : L6('measS'), p.away ? L6('away') : rd ? L6('ready') : L6('meas'), p.away ? 'wa' : rd ? 'in' : 'er')]); });
+    var rd = naRpReady(p, d, c.s); if (d.half && !p.away) { A.push([1, naRpRow(p, js, p.r, L('loading'), '…', 'in')]); return; } A.push([p.away ? 2 : rd ? 0 : 1, naRpRow(p, js, p.r, p.away ? L('away') : rd ? L6('readyS') : L6('measS'), p.away ? L6('away') : rd ? L6('ready') : L6('meas'), p.away ? 'wa' : rd ? 'in' : 'er')]); });
   A.sort(function(a, b){ return a[0] - b[0]; });
   h += naMsgHtml() + '<div class="nahm">' + naRpSec(L6('left'), A.length, A.map(function(x){ return x[1]; })) + (A.length ? '' : '<p class="pm" style="text-align:center;font-weight:700;color:#15803d">' + esc(L6('allDone')) + '</p>') + naRpSec(L6('done'), B.length, B) + '</div>';
   $('root').innerHTML = h + '<p class="foot">' + esc(L('appNote')) + '<br><a href="#" onclick="naRpLoad(\'' + c.day + '\',1);return false" style="color:var(--pri)">↻ ' + esc(L('refresh')) + '</a></p></div>';
 }
 /* ---------- ฟอร์มรายคน ---------- */
 function naRpOpen(n, day, s, from){ NA.rp = {n: n, day: day || NA.rc.day, s: s || NA.rc.s, from: from || 'rep', ed: {}}; NA.rday = NA.rp.day; naRpFill(); if (NA.v === 'repp') { NA.msg = ''; window.scrollTo(0, 0); return naDraw(); } openNa('repp'); }
-function naRpFill(row){ var x = NA.rp, d = naRpOf(x.day), r = row || naRpR(d, x.n)[x.s], f = {}, k; x.fp = ''; x.o = null; x.ex = !!r;
+function naRpFill(row){ var x = NA.rp, d = naRpOf(x.day), r = row || naRpR(d, x.n)[x.s], f = {}, k, q0 = {}; x.fp = ''; x.o = null; x.ex = !!r;
   if (r) { for (k in r.f) f[k] = r.f[k]; x.fp = r.fp; x.o = JSON.parse(JSON.stringify(f)); }
-  else { var q = (d && d.pre[naK(x.n)] || {})[x.s] || {}, p = naRpP(x.n); for (k in q) if (k !== '_at') f[k] = q[k]; if (!f.food && x.s === 'N') f.food = 'นอนหลับ / ไม่มีมื้อในเวรนี้'; if (p && p.away) f.away = 1; }
-  f.ke = f.ke ? String(f.ke).split(/\s*,\s*/) : []; f.away = !!f.away; f.nm = !!f.nm; NA.form = f; NA.form.__rp = x.n + x.day + x.s; }
+  else { var q = (d && d.pre[naK(x.n)] || {})[x.s] || {}, p = naRpP(x.n); q0 = q; for (k in q) if (k !== '_at') f[k] = q[k]; if (!f.food && x.s === 'N') f.food = 'นอนหลับ / ไม่มีมื้อในเวรนี้'; if (p && p.away) f.away = 1; }
+  f.ke = f.ke ? String(f.ke).split(/\s*,\s*/) : []; f.away = !!f.away; f.nm = !!f.nm; NA.form = f; NA.form.__q = q0; NA.form.__rp = x.n + x.day + x.s; }
 function naRpP(n){ return ((NA.z && NA.z.people) || []).filter(function(p){ return p.n === n; })[0] || (/^ทดสอบระบบ NA เว็บ/.test(n) ? {n: n, z: 'ทดสอบระบบ', r: ''} : null); }
 function naRpKe(i){ var v = naRpE().ke[i], a = NA.form.ke || []; NA.form.ke = v === 'ไม่มี' ? (a.indexOf(v) >= 0 ? [] : [v]) : (a.indexOf(v) >= 0 ? a.filter(function(x){ return x !== v; }) : a.filter(function(x){ return x !== 'ไม่มี'; }).concat([v])); naDraw(); }
 function naRpE(){ return (naRpOf(NA.rp.day) || {E: {food: [], ke: [], sleep: [], mood: []}}).E; }
 function naRpAddTx(k, t){ var v = String(NA.form[k] || ''); if (v.indexOf(t) < 0) NA.form[k] = v ? v + '/' + t : t; naDraw(); }
 function naDrawRepp(){
   var x = NA.rp; if (!x) { NA.v = 'rep'; return naDrawRep(); } var c = {day: x.day, s: x.s}, p = naRpP(x.n), h = naHead(naNT(x.n) + (p && p.r ? ' · ' + p.r : ''), (x.s === 'D' ? '☀️ ' + L6('d') : '🌙 ' + L6('n')) + ' ' + naDm(naRpDate(c))), d = naRpNeed(x.day);
-  if (!d || !NA.z) return naRpWait(h); if (NA.form.__rp !== x.n + x.day + x.s) naRpFill();
+  if (!d || !NA.z || d.half && !naRpR(d, x.n)[x.s]) return naRpWait(h); if (NA.form.__rp !== x.n + x.day + x.s) naRpFill();
   var f = NA.form, E = d.E, big = function(t){ return '<div class="lb rpl">' + t + '</div>'; }, N = x.s === 'N', v = function(k){ return f[k] === '' || f[k] == null ? null : f[k]; }, has = ['sys', 'dia', 'pr', 'rr', 'o2'].every(function(k){ return v(k) != null; });
   h += naMsgHtml() + '<div class="nahm rpf">';
   h += '<div class="nasc"><div class="nacd"><div class="naf" style="border:0">' + naTg('away', L6('awayT')) + (f.away ? '<p class="pm" style="margin:6px 0 0">' + esc(x.o && naRpCare(f) ? L6('awayV') : L6('awayN')) + '</p>' : '') + '</div></div></div>';
