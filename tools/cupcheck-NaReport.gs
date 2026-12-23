@@ -52,15 +52,18 @@ function rpObj_(h, r){ var o = {}; Object.keys(RP_COL).forEach(function(k){ var 
 function rpFp_(f){ var s = Object.keys(f || {}).sort().map(function(k){ return k + ':' + f[k]; }).join('|'), x = 7; for (var i = 0; i < s.length; i++) x = (x * 31 + s.charCodeAt(i)) | 0; return (x >>> 0).toString(36); }
 
 /* อ่านคอลัมน์เวลาท้ายแท็บก่อน แล้วอ่านเฉพาะแถวที่ใช้ (เร็วกว่าอ่านทีละ 1,500 แถวทุกคอลัมน์) */
-function rpTail_(sh, cols, dc, cut){
-  var last = sh.getLastRow(); if (last < 2) return []; var n = 700, st, a, v;
+function rpTail_(sh, cols, dc, cut, ck){
+  var last = sh.getLastRow(); if (last < 2) return []; var n = 700, st, a, v, C = ck ? CacheService.getScriptCache() : null, kp = ck ? Number(C.get(ck) || 0) : 0;
+  if (kp > 1 && kp <= last){ st = Math.max(2, kp - 40); a = 0; } else {   // จำแถวเริ่มของรอบนี้ไว้ (แถวเพิ่มต่อท้ายเสมอ) เผื่อถูกลบ 40 แถว
   do { st = Math.max(2, last - n + 1); v = sh.getRange(st, dc + 1, last - st + 1, 1).getValues(); a = -1; for (var i = 0; i < v.length; i++){ var d = dvDate_(v[i][0]); if (d && d.getTime() >= cut){ a = i; break; } } n *= 3; } while (a === 0 && st > 2 && n < 9000);
-  if (a < 0) return []; cols = cols.filter(function(c){ return c >= 0; }); var lo = Math.min.apply(null, cols), hi = Math.max.apply(null, cols), pad = new Array(lo);
+  if (a < 0) return []; if (ck) try{ C.put(ck, String(st + a), 1800); }catch(e){} }
+  cols = cols.filter(function(c){ return c >= 0; }); var lo = Math.min.apply(null, cols), hi = Math.max.apply(null, cols), pad = new Array(lo);
   return sh.getRange(st + a, lo + 1, last - st - a + 1, hi - lo + 1).getValues().map(function(r){ return pad.concat(r); });
 }
 /* ค่าที่แอปเติมให้อัตโนมัติ (สูตร Initial value ของแอป) สร้างจากที่น้องบันทึกระหว่างเวร
    แอปนับย้อนจากเวลาที่กดเปิดฟอร์ม · เว็บยึดปลายเวร เพื่อให้ลงช้าก็ได้ค่าของเวรนั้น ไม่ปนเวรถัดไป */
-function rpPre_(ss, cyc){
+function rpHeadC_(sh, tab){ var c = CacheService.getScriptCache(), k = 'rphd:' + BRANCH + ':' + tab, g = c.get(k); if (g) try{ return JSON.parse(g); }catch(e){} var h = dvHead_(sh); try{ c.put(k, JSON.stringify(h), 600); }catch(e){} return h; }
+function rpPre_(ss, cyc, pt){   // pt 2 = อาหาร+พลิกตัว · 3 = สัญญาณชีพ · 0 = รวม
   var tb = Date.now(), base = naBase_(); if (!base){ try{ naZone_({}); base = naBase_(); }catch(e){} }
   var tube = {}; ((base && base.people) || []).forEach(function(p){ if (p.tube) tube[rpK_(p.n)] = 1; });
   var T0 = Date.now(), tk = function(x){ (cyc.ms = cyc.ms || []).push(x + (Date.now() - T0)); }; tk('base' + (Date.now() - tb) + '/');
@@ -69,8 +72,8 @@ function rpPre_(ss, cyc){
   var mm = function(d){ var s = Utilities.formatDate(d, DVTZ, 'yyyy-MM-dd HH:mm'); return Math.round((new Date(s.slice(0, 10) + 'T00:00:00Z').getTime() - day0) / 6e4) + Number(s.slice(11, 13)) * 60 + Number(s.slice(14, 16)); };
   var add = function(L, x){ if (L.indexOf(x) < 0) L.push(x); };   // แอปรวมข้อความซ้ำในช่องเดียวกันเหลือครั้งเดียว
   var slot = function(m){ return m < 420 || m >= 1860 ? -1 : Math.floor((m - 420) / 180); };
-  var each = function(tab, cols, dc, fn){ var sh = ss.getSheetByName(tab); if (!sh) return; var h = dvHead_(sh), ix = cols.map(function(c){ return h.indexOf(c); }), id = h.indexOf(dc); if (id < 0) return;
-    var rows = []; rpTail_(sh, ix.concat([id]), id, cut).forEach(function(r){ var d = dvDate_(r[id]); if (!d) return; var m = mm(d); if (m < -720 || m > 2160) return; rows.push([m, ix.map(function(i){ return i >= 0 ? r[i] : ''; })]); });
+  var each = function(tab, cols, dc, fn){ if (pt && (pt === 3) !== (tab === 'Vitals_Log')) return; var sh = ss.getSheetByName(tab); if (!sh) return; var h = rpHeadC_(sh, tab), ix = cols.map(function(c){ return h.indexOf(c); }), id = h.indexOf(dc); if (id < 0) return;
+    var rows = []; rpTail_(sh, ix.concat([id]), id, cut, 'rpst:' + BRANCH + ':' + tab + ':' + cyc.D).forEach(function(r){ var d = dvDate_(r[id]); if (!d) return; var m = mm(d); if (m < -720 || m > 2160) return; rows.push([m, ix.map(function(i){ return i >= 0 ? r[i] : ''; })]); });
     rows.sort(function(a, b){ return a[0] - b[0]; }); rows.forEach(function(x){ var n = String(x[1][0] || '').trim(); if (n) fn(n, x[0], x[1]); }); tk(tab.slice(0, 4)); };
   // ลำดับในช่องเดียวกันตามแอป: อาหาร / พลิกตัว / สัญญาณชีพ
   each('Meal_Log', ['ชื่อคนไข้', 'มื้อ', 'ทานได้', 'ฟีดได้'], 'เวลาบันทึก', function(n, m, r){ var p = get(n), q = slot(m), e = String(r[2] || '').trim(), f = String(r[3] || '').trim(), meal = String(r[1] || '').trim();
@@ -97,13 +100,13 @@ function rpFood_(a){ var fd = a.map(function(x){ return x[1]; }).filter(String),
   return has(e, 'ครึ่งหนึ่ง') || has(e, 'น้อยกว่าครึ่ง') || has(e, 'ไม่ทาน') ? 'ทานได้น้อยกว่าปกติ' : 'ทานได้ปกติ'; }
 
 /* รายการทั้งสาขาของรอบเดียว: แถวจริง (แอป/เว็บ) + ค่าที่ระบบเติมให้ + ใครตรวจแล้ว */
-function rpList_(req){   // part 1 = แถวรายงานจริง · part 2 = ค่าที่เติมให้ (หน้าเว็บเรียก 2 ส่วนพร้อมกัน)
+function rpList_(req){   // part 1 = แถวรายงานจริง · part 2/3 = ค่าที่เติมให้ (หน้าเว็บเรียก 3 ส่วนพร้อมกัน)
   var cyc = rpCycle_(req), part = Number(req.part) || 0, o = {ok: true, day: cyc.D, night: cyc.N, today: rpToday_(), ms: []}, t0 = Date.now(), ss = dvSS_(), tk = function(){ o.ms.push(Date.now() - t0); };
   if (part !== 2){
     var sh = ss.getSheetByName(RP_TAB), h = dvHead_(sh), rows = rpRows_(sh, h, cyc, 450 + cyc.back * 130), R = {};
     rows.forEach(function(x){ var k = rpK_(x.n), q = R[k] = R[k] || {}, was = q[x.s]; q[x.s] = {f: x.f, fp: rpFp_(x.f), dup: was ? (was.dup || 1) + 1 : undefined}; });   // แถวล่างสุดชนะ เหมือนตัวส่ง
     var lg = rpLogRead_(cyc); o.rows = R; o.bm = rows.bm || {}; o.web = lg.web; o.chk = lg.chk; o.at = naNowTxt_(); o.E = {food: RP_FOOD, ke: RP_KE, sleep: RP_SLEEP, mood: RP_MOOD}; tk(); }
-  if (part !== 1){ var pk = 'rppre2:' + BRANCH + ':' + cyc.D, pre = req.fresh ? null : dvCGet_(pk); if (!pre){ pre = rpPre_(ss, cyc); naCPut_(pk, pre, 120); } o.pre = pre; if (cyc.ms) o.ms.push(cyc.ms.join(' ')); tk(); }
+  if (part !== 1){ var pk = 'rppre3:' + BRANCH + ':' + cyc.D + ':' + part, pre = req.fresh ? null : dvCGet_(pk); if (!pre){ pre = rpPre_(ss, cyc, part); naCPut_(pk, pre, 120); } o.pre = pre; if (cyc.ms) o.ms.push(cyc.ms.join(' ')); tk(); }
   return o;
 }
 function rpLogSheet_(mk){ var s = ss_(), sh = s.getSheetByName(RP_LOG); if (!sh && mk){ sh = s.insertSheet(RP_LOG); sh.getRange(1, 1, 1, 8).setValues([['เวลา', 'สาขา', 'รอบ (วันของเวรเช้า)', 'เวร', 'ชื่อคนไข้', 'ทำอะไร', 'โดย', 'รหัสข้อมูล']]); sh.getRange('A:H').setNumberFormat('@'); } return sh; }
@@ -207,7 +210,7 @@ function rpLeaveOff_(me, req){
   } finally { lock.releaseLock(); }
 }
 /* รันในหน้าแก้สคริปต์ (อ่านอย่างเดียว): เทียบค่าที่เว็บเติมให้กับแถวจริงจากแอป + จับเวลา · ไม่พิมพ์ชื่อผู้รับบริการ */
-function rpProbeT(){ ['Rama3', 'Victory', 'Srinakarin', 'Rama3'].forEach(function(b){ BRANCH = b; DVTZ = TZ; var j = rpList_({day: dvAddDay_(rpToday_(), -1), fresh: 1, part: 2}), ss = dvSS_(); console.log(b + ' ' + JSON.stringify(j.ms) + ' ' + ['Meal_Log', 'Turning_Log', 'Vitals_Log'].map(function(t){ var s = ss.getSheetByName(t); return s.getLastRow() + 'x' + s.getLastColumn(); }).join(' ')); }); }
+function rpProbeT(){ ['Rama3', 'Victory', 'Srinakarin', 'Rama3'].forEach(function(b){ BRANCH = b; DVTZ = TZ; var j = rpList_({day: dvAddDay_(rpToday_(), -1), fresh: 1}), ss = dvSS_(); console.log(b + ' ' + JSON.stringify(j.ms) + ' ' + ['Meal_Log', 'Turning_Log', 'Vitals_Log'].map(function(t){ var s = ss.getSheetByName(t); return s.getLastRow() + 'x' + s.getLastColumn(); }).join(' ')); }); }
 function rpProbe(){
   ['Srinakarin', 'Rama3', 'Victory'].forEach(function(b){ BRANCH = b; DVTZ = TZ; [1, 2].forEach(function(back){
     var t0 = Date.now(), j = rpList_({day: dvAddDay_(rpToday_(), -back), fresh: 1}), ms = Date.now() - t0, S = {}, ex = [];
