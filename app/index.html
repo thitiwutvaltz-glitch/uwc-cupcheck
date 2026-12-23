@@ -1116,8 +1116,10 @@ function wtKey(p){ return BR + '|' + p.app; }
 function wtLoad(p, force){
   if (!((TABS || {}).med && MED)) return; var k = wtKey(p), D = WTD[k] = WTD[k] || {}, bm = BRS[BR].med;
   if (D.p || (!force && D.at && Date.now() - D.at < 300000)) return;
-  D.p = askTwice(function(){ return post(MED, {action:'doctor', op:'weight', sub:'get', name: p.app, branch: bm}); })
-    .then(function(j){ D.d = j; D.at = Date.now(); D.err = ''; }, function(e){ D.err = (e && e.message) || 'ลองใหม่'; }).then(function(){ D.p = null; if (PCUR === p) drawP(); });
+  var get = function(x){ return post(MED, Object.assign({action:'doctor', op:'weight', sub:'get', name: p.app, branch: bm}, x)); }, put = function(j){ D.d = j; D.at = Date.now(); D.err = ''; if (PCUR === p) drawP(); };
+  // ก้อนล่าสุดมาก่อน แล้วค่อยเติมรายงานเก่า (อ่านนาน) หรือขอใหม่เมื่อสำเนาเก่าเกิน 10 นาที
+  D.p = askTwice(function(){ return get({}); }).then(function(j){ if (D.d && D.d.arc && !j.arc) j = Object.assign({}, D.d, {arc: 0}); put(j); if (j.arc && !j.old) return; return get({arc: 1, fresh: j.old ? 1 : 0}).then(put, function(){ j.arc = 1; j.part = 1; if (PCUR === p) drawP(); }); })
+    .catch(function(e){ D.err = (e && e.message) || 'ลองใหม่'; if (PCUR === p) drawP(); }).then(function(){ D.p = null; });
 }
 function wtGap(a, b){ return Math.round((Date.parse(b) - Date.parse(a)) / 864e5); }
 function wtF(n){ return String(Math.round(n * 100) / 100); }
@@ -1152,13 +1154,14 @@ function wtHead(d, E){
     + (E.ref ? wtDif(L.w - E.ref.w) + (L.w === E.ref.w ? ' เท่าเดิม' : ' กก.') + '<small>จาก ' + fmtD(E.ref.d) + ' (' + Math.abs(E.pct).toFixed(1) + '%)</small>' : '') + tag + '</div></div>';
 }
 function wtRecBtn(d){ return d.can ? '<button class="dbtn" onclick="wtOpen()">⚖️ บันทึกน้ำหนักวันนี้</button>' : ''; }
-function wtMissing(d){ return '<p class="pm">' + (d.rows.length ? 'มีแต่ตัวเลขที่น่าจะพิมพ์ผิด (' + wtF(d.rows[d.rows.length - 1].w) + ' กก.) ควรชั่งใหม่' : 'ยังไม่มีบันทึกการชั่ง') + '</p>'; }
+function wtArc(d){ return d.arc ? (d.part ? '<p class="pm">ดึงน้ำหนักเดือนก่อนๆ ไม่ได้ เปิดแฟ้มนี้ใหม่อีกครั้ง</p>' : '') : '<p class="pm"><span class="sk"></span> กำลังดึงน้ำหนักเดือนก่อนๆ…</p>'; }
+function wtMissing(d){ return !d.arc ? wtArc(d) : '<p class="pm">' + (d.rows.length ? 'มีแต่ตัวเลขที่น่าจะพิมพ์ผิด (' + wtF(d.rows[d.rows.length - 1].w) + ' กก.) ควรชั่งใหม่' : 'ยังไม่มีบันทึกการชั่ง') + '</p>'; }
 function wtBad(D){ return '<p class="pm">' + (D.err ? 'ดึงน้ำหนักไม่ได้: ' + esc(D.err) + ' <button class="pfb" onclick="wtLoad(PCUR,1);drawP()">ลองใหม่</button>' : '<span class="sk"></span> กำลังโหลด…') + '</p>'; }
 /* การ์ดในแท็บภาพรวม */
 function wtCard(){
   var D = WTD[wtKey(PCUR)] || {}, d = D.d, h = function(x, more){ return '<div class="card" id="pwt"><div class="ct">⚖️ น้ำหนัก' + (more ? ' <button class="wtm" onclick="wtGo()">ดูทั้งหมด ›</button>' : '') + '</div>' + x + '</div>'; };
   if (!d) return h(wtBad(D)); var E = wtEval(d); if (!E.L) return h(wtMissing(d) + wtRecBtn(d), d.rows.length);
-  return h(wtHead(d, E) + (E.g.length > 1 ? wtSvg(E.g, d.today, wtGap(E.L.d, d.today) > 60 ? 0 : 92, 140) : '') + (E.fast ? '<p class="wtt">' + E.tip + ' ควรชั่งซ้ำ แล้วดูเรื่องการกิน</p>' : ''), 1);
+  return h(wtHead(d, E) + (E.g.length > 1 ? wtSvg(E.g, d.today, wtGap(E.L.d, d.today) > 60 ? 0 : 92, 140) : '') + (E.fast ? '<p class="wtt">' + E.tip + ' ควรชั่งซ้ำ แล้วดูเรื่องการกิน</p>' : '') + wtArc(d), 1);
 }
 function wtGo(){ WTR = 180; WTF = null; pfTab('wt'); }
 function wtBack(){ WTF = null; pfTab('o'); }
@@ -1190,7 +1193,7 @@ function wtPage(){
   var D = WTD[wtKey(PCUR)] || {}, d = D.d, h = '<button class="wtk" onclick="wtBack()">‹ แฟ้มคนไข้</button>'; if (!d) return h + '<div class="card"><div class="ct">⚖️ น้ำหนัก</div>' + wtBad(D) + '</div>';
   var E = wtEval(d); if (WTF && d.can) return h + wtForm(E);
   if (E.L) h += '<div class="card"><div class="ct">⚖️ น้ำหนัก</div>' + wtHead(d, E) + (E.fast ? '<p class="wtt">' + E.tip + ' ควรชั่งซ้ำ แล้วดูเรื่องการกิน</p>' : '')
-    + '<div class="seg">' + [[92, '3 เดือน'], [180, '6 เดือน'], [0, 'ทั้งหมด']].map(function(x){ return '<button class="' + (WTR === x[0] ? 'on' : '') + '" onclick="WTR=' + x[0] + ';drawP()">' + x[1] + '</button>'; }).join('') + '</div>' + wtSvg(E.g, d.today, WTR, 200) + '</div>';
+    + '<div class="seg">' + [[92, '3 เดือน'], [180, '6 เดือน'], [0, 'ทั้งหมด']].map(function(x){ return '<button class="' + (WTR === x[0] ? 'on' : '') + '" onclick="WTR=' + x[0] + ';drawP()">' + x[1] + '</button>'; }).join('') + '</div>' + wtSvg(E.g, d.today, WTR, 200) + wtArc(d) + '</div>';
   else h += '<div class="card"><div class="ct">⚖️ น้ำหนัก</div>' + wtMissing(d) + '</div>';
   if (d.can) h += '<div style="padding:0 12px">' + wtRecBtn(d) + '</div>';
   var R = wtRuns(d.rows.filter(function(x){ return !WTR || wtGap(x.d, d.today) <= WTR; })), pv = null;
