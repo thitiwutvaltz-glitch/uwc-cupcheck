@@ -23,6 +23,7 @@ header .sub{font-size:12.5px;opacity:.9;font-weight:400}
 .back{background:none;border:0;color:#fff;font-size:28px;padding:0 6px 0 0;cursor:pointer;line-height:1}
 .me{background:rgba(255,255,255,.18);border-radius:999px;padding:4px 10px;font-size:12.5px;white-space:nowrap}
 main{padding:12px 14px;display:flex;flex-direction:column;gap:12px}
+.pubar{display:flex;align-items:center;gap:12px;width:100%;text-align:left;font:inherit;background:#fff;border:1.5px solid #4b5aa8;border-radius:16px;padding:10px 14px;color:var(--ink);cursor:pointer;box-shadow:0 4px 14px rgba(75,90,168,.14)}.pubar .i,.pubar .g{font-size:20px}.pubar .g{color:#4b5aa8}.pubar .x{flex:1;min-width:0}.pubar b{display:block;font-size:16px}.pubar small{color:var(--muted);font-size:13px}
 .brbar{padding:8px 12px;border-radius:12px;background:#fff;border:1px solid var(--line);font-size:14px;cursor:pointer;display:flex;gap:6px;align-items:center}.brbar span{margin-left:auto;color:var(--pri);font-weight:600;font-size:13px}
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .stat{background:#fff;border-radius:12px;padding:10px 12px;cursor:pointer}.stat b{display:block;font-size:22px}.stat small{color:var(--muted);font-size:12px}
@@ -607,7 +608,7 @@ function pickStore(first){
   $('app').innerHTML = head('เลือกสาขา', '', first?'':`go('${TAB}')`) + `<main>${ME.stores.map((b,i)=>`<button class="btn ${b===STORE?'':'ghost'}" onclick="setStore(${i})">📍 ${esc(BR_TH[b]||b)}${b===ME.central?' · คลังส่วนกลาง':''}</button>`).join('')}</main>`;
   $('nav').innerHTML = '';
 }
-function setStore(i){ STORE = ME.stores[i]; lsSet(LSP+'store', STORE); uwcBrSet(STORE); go(TAB === 'more' ? 'more' : 'slips'); }
+function setStore(i){ STORE = ME.stores[i]; lsSet(LSP+'store', STORE); uwcBrSet(STORE); if (SUB === 'pu') return openPu(PUB); go(TAB === 'more' ? 'more' : 'slips'); }
 function brBar(){ return ME.stores.length > 1 ? `<div class="brbar" onclick="pickStore()">📍 <b>${esc(BR_TH[STORE]||STORE)}</b><span>เปลี่ยนสาขา ▾</span></div>` : `<div class="meta">📍 ${esc(BR_TH[STORE]||STORE)}</div>`; }
 
 /* ข้อมูลพื้นฐาน (รายการของ คนไข้ ฯลฯ): เก็บในเครื่อง เปิดซ้ำใช้ได้ทันที แล้วอัปเดตเบื้องหลัง */
@@ -797,6 +798,7 @@ function drawSlips(){
   SL.list = list;
   $('app').innerHTML = head('ใบขอจากแอปสาขา', 'NA และญาติขอในแอปสาขา') + `<main>
     ${brBar()}
+    ${puBar('slips')}
     <div class="seg">${SLIP_ST.map(k => `<button class="${SL.f===k?'on':''}" onclick="SL.f='${k}';drawSlips()">${k}<br><small>${n(k)}</small></button>`).join('')}</div>
     <div class="chips slk" role="group" aria-label="กรองผู้ขอ">${SLIP_KIND.map(([k,t]) => `<button class="${SL.k===k?'on':''}" aria-pressed="${SL.k===k}" onclick="SL.k='${k}';drawSlips()">${t} <b>${nk(k)}</b></button>`).join('')}</div>
     ${slipOldBanner(all)}
@@ -939,6 +941,7 @@ function drawWd(){
   const tot = f.lines.reduce((s,l) => s + (l.qty||0) * (itemOf(l.item).price||0), 0);
   $('app').innerHTML = head('เบิกของ', 'บันทึกใบเบิกจากคลัง') + `<main>
     ${brBar()}
+    ${puBar('wd')}
     <div><label class="f">เบิกให้</label><div class="chips">${WD_TO.map(x=>`<button class="${f.to===x[0]?'on':''}" onclick="F.to='${x[0]}';saveDraft();drawWd()">${x[1]}</button>`).join('')}</div></div>
     ${f.to==='คนไข้' ? `<div><label class="f">คนไข้</label><button class="brbar" style="width:100%" onclick="pickPatient(p=>{F.patient=p.name;saveDraft();drawWd()})">${f.patient?'👤 <b>'+esc(f.patient)+'</b>':'<span style="margin:0;color:var(--muted)">แตะเพื่อเลือกคนไข้</span>'}<span>เลือก ▾</span></button></div>` : ''}
     ${f.to==='zone' ? `<div><label class="f">โซน / จุดที่ใช้</label><input type="text" value="${esc(f.zone)}" oninput="F.zone=this.value;saveDraft()" placeholder="เช่น NA, ZoneA, ชั้น 2"></div>` : ''}
@@ -1520,8 +1523,12 @@ function puRange(cut){
   return {s: puYmd(y, m, cut), e: puAdd(puYmd(y, m + 1, cut), -1), day: cut};
 }
 const puKey = n => uwcNm(n);
-function openPu(){
-  F = null; TAB = 'more'; SUB = 'pu';
+let PUB = 'more';   // กดกลับแล้วไปแท็บไหน
+/* แถบทางเข้าบนสุดของแท็บใบขอและเบิกของ (23/12/2569 Note เลือก: CS หาเมนูใน "เพิ่มเติม" ไม่เจอ) */
+function puBar(from){ return `<button class="pubar" onclick="PU.who='';PU.q='';openPu('${from}')"><span class="i" aria-hidden="true">🔍</span><span class="x"><b>คนไข้เบิกอะไรไปบ้าง</b><small>พิมพ์ชื่อ ดู 30 วันหรือรอบบิล</small></span><span class="g" aria-hidden="true">›</span></button>`; }
+function openPu(from){
+  if (F && (F.kind === 'wd' || F.kind === 'rcv')) STASH[F.kind] = F;   // ใบที่กรอกค้างไว้ไม่หาย
+  F = null; TAB = 'more'; SUB = 'pu'; PUB = from || 'more'; nav(); window.scrollTo(0,0);
   if (PU.st !== STORE) PU = {d:null, st:STORE, r: PU.r === 'own' ? '30' : PU.r, q:'', who:'', f:'', t:'', list:[]};
   puLoad('');
 }
@@ -1554,7 +1561,7 @@ function puDate(){
   PU.f = f; PU.t = t; if (f < PU.d.from) return puLoad(f); puDraw();
 }
 function drawPu(){
-  $('app').innerHTML = head('ของที่เบิกรายคน', 'เบิกจากคลังให้คนไข้แต่ละคน', "go('more')") + `<main>${brBar()}
+  $('app').innerHTML = head('ของที่เบิกรายคน', 'เบิกจากคลังให้คนไข้แต่ละคน', `go('${PUB}')`) + `<main>${brBar()}
     <input class="search" id="puq" placeholder="🔍 ค้นหาชื่อคนไข้" value="${esc(PU.q)}" oninput="PU.q=this.value;clearTimeout(window._puT);window._puT=setTimeout(drawPuList,200)" autocomplete="off">
     ${puSeg()}<div id="pulist"></div></main>`;
   drawPuList();
