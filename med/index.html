@@ -34,7 +34,8 @@ header .sub{font-size:13px;opacity:.85;font-weight:400}
 .rxmenu{display:flex;flex-direction:column;gap:10px;margin:12px}.rxmenu button{display:flex;align-items:center;gap:12px;border:0;border-radius:16px;padding:16px;font:inherit;text-align:left;cursor:pointer}.rxmenu button .ic{font-size:28px;width:36px;text-align:center}.rxmenu button b{display:block;font-size:18px}.rxmenu button small{font-size:14px;opacity:.85}.rxmenu .m1{background:#e3f4ec;color:#0b5c3f}.rxmenu .m2{background:#e6f0fb;color:#174a7c}.rxmenu .m3{background:#fdf1dc;color:#7a4b06}.rxmenu .m4{background:#f1f2f5;color:#3d4554}.rxmenu .cnt{margin-left:auto;background:#fff;border-radius:20px;padding:2px 9px;font-size:13px;font-weight:700}
 .lnk{background:none;border:0;color:var(--pri);font:inherit;font-size:14px;font-weight:600;padding:6px 0;cursor:pointer;text-decoration:underline}
 .upd{position:fixed;top:64px;right:12px;z-index:9;background:#fff;border:1px solid var(--line);border-radius:20px;padding:4px 10px;font-size:12px;color:var(--muted);box-shadow:0 2px 6px rgba(0,0,0,.08)}
-.rxn{width:100%;box-sizing:border-box;border:1.5px solid var(--line);border-radius:10px;padding:10px;font:inherit;font-size:15px}
+.rxn{width:100%;box-sizing:border-box;border:1.5px solid var(--line);border-radius:10px;padding:10px;font:inherit;font-size:16px}
+@media (pointer:coarse){input,select,textarea{font-size:16px!important}}
 .phb{border:1.5px solid var(--line);background:#fff;border-radius:10px;font-size:18px;padding:6px 9px;margin-left:6px;cursor:pointer}
 .modebar{display:flex;gap:6px;padding:10px 12px 0}.modebar button{flex:1;border:1.5px solid var(--line);background:#fff;border-radius:10px;padding:9px 4px;font:inherit;font-size:14px;font-weight:600;cursor:pointer}.modebar button.on{border-color:var(--pri);background:var(--pri);color:#fff}.modebar .arr{align-self:center;color:#98a2b3;font-size:20px}.modebar.rxbar{padding-top:6px}.modebar.rxbar button.on{border-color:#2563a8;background:#2563a8}.modebar small{font-weight:400;font-size:12px}
 .tab{flex:1;background:#fff;border-radius:10px;padding:9px 4px;font:inherit;font-size:14px;color:var(--muted);cursor:pointer;border:1px solid var(--line)}
@@ -375,10 +376,7 @@ const fmt = n => { const w = Math.floor(n), f = Math.round((n - w) * 100) / 100,
 // ขั้น +/− ของจำนวนเม็ด: ไม่เกิน 1 เม็ดทีละ ¼ เกิน 1 เม็ดทีละ ½ (มีคนไข้ทาน ¼ เม็ด — แจ้ง 26/11/2569)
 const qStep = (v, dir) => dir > 0 ? (v < 1 ? 0.25 : 0.5) : (v <= 1 ? -0.25 : -0.5);
 
-/* วาดจากของที่เก็บไว้ก่อน LINE พร้อม (14/12/2569): คำขอทุกตัวรอให้ LINE เข้าสู่ระบบเสร็จก่อน */
-let LIFF_OK = null; const LIFF_READY = new Promise(r => { LIFF_OK = r; });
 async function api(action, data, ms){
-  if (!WEB && !window.__liffReady) await LIFF_READY;
   if (!WEB) await freshToken();
   const auth = WEB ? {key:WEB.key, by:WEB.by} : {idToken: liff.getIDToken()};
   /* 15/12/69 ms = รอได้นานสุด (บันทึกยาใหม่/เปลี่ยนวิธีกิน) เกินแล้วเลิกรอ โยน TIMEOUT · เดิมรอไม่มีกำหนด หน้าค้าง "กำลังบันทึกยาใหม่…" ทั้งที่บันทึกแล้ว */
@@ -466,7 +464,7 @@ function modeBar(){ if (WEB) return ''; const T = (on, m, n, t, c) => `<button c
    หน้าระดับบนใส่ navMark('แท็บ') ไว้ใน HTML · หน้าย่อย/ฟอร์มที่มีปุ่มบันทึกด้านล่างไม่มี mark แถบจึงซ่อนเอง
    ลิงก์จากแอปยา (WEB · เครื่องเวร) ไม่มีแถบ ทำได้แค่ ①②③ เหมือนเดิม · บัญชี LINE หน้านี้ลงทะเบียนได้เฉพาะพยาบาล (+แอดมิน) NA ใช้ ③ โดยเลือกชื่อตัวเอง */
 let NAVT = '', NAVK = '';
-const navMark = t => WEB ? '' : `<i data-nav="${t}" hidden></i>`;
+const navMark = t => WEB || SR_NA ? '' : `<i data-nav="${t}" hidden></i>`;
 /* 15/12/2569 (Note: กดงานพยาบาลแล้วแถบหายบางหน้า): หน้าย่อยที่ไม่มีปุ่มบันทึกด้านล่าง (.bottom) ก็แสดงแถบต่อ โดยใช้แท็บล่าสุด · ซ่อนเฉพาะหน้าที่มีปุ่มด้านล่าง/หน้าเลือกสาขา */
 let NAVL = '';
 function navPaint(){ const el = $('nav'); if (!el) return; const m = document.querySelector('#app [data-nav]');
@@ -582,8 +580,6 @@ function mPrefetch(){ if (WEB) return; const br = BRANCH; if (!br || Date.now() 
   Promise.race([Promise.resolve(window.__meP).catch(()=>{}), new Promise(r=>setTimeout(r, 4000))]).then(()=>mPrefetchGo(br)); }
 function mPrefetchGo(br){
   api('list',{branch:br}).then(r=>{ if (Array.isArray(r.cups)) cSet('L:'+br+':check', {cups:r.cups, staff:r.staff||null}); }).catch(()=>{});
-  /* 16/12/69 Note: ① จัดยาใส่ถ้วย เปิดครั้งแรกค้าง 'กำลังโหลด' 16–27 วิ (หลังบ้านสร้างรายการถ้วยช้า) → โหลดล่วงหน้าตั้งแต่หน้าหลัก กดแล้วขึ้นทันทีจากที่จำไว้ แล้วค่อยอัปเดตเบื้องหลัง */
-  api('list',{mode:'prep', branch:br}).then(r=>{ if (Array.isArray(r.cups)) cSet('L:'+br+':prep', {cups:r.cups, staff:r.staff||null}); }).catch(()=>{});
   api('list',{mode:'receive', branch:br}).then(r=>{ if (Array.isArray(r.cups)) cSet('L:'+br+':receive', {cups:r.cups, staff:r.staff||null}); }).catch(()=>{});
   api('rxResidents',{branch:br}).then(r=>{ if (r.residents) cSet('R:'+br, r.residents); }).catch(()=>{}); }
 async function changeBranch(){ if (busy) return; const nb = await pickBranch(); BRANCH = nb; lsSet('uwc_branch', nb); cups = []; RXR = []; lastErr = ''; view = {screen:'list', tab: PREP?'รอจัด':RECV?'ตรวจแล้ว':'รอตรวจ'}; if (RECV){ NA = lsGet('uwc_na_' + BRANCH); ME = NA || 'เลือกชื่อ'; } loadList(); }
@@ -1008,21 +1004,6 @@ function pickBranch(){
   return new Promise(res=>{ window.__brRes = res;
     $('app').innerHTML = head('เลือกสาขา','ระบบถ้วยยา') + `<i data-nonav hidden></i><div class="sec"><h2>เครื่องนี้ใช้ที่สาขาไหน</h2><div class="names">${Object.keys(BR_TH).map(k=>`<button onclick="window.__brRes('${k}')">${BR_TH[k]}</button>`).join('')}</div><p class="meta">เครื่องจะจำไว้</p></div>`; });
 }
-/* เปิดเร็ว (14/12/2569): เครื่องนี้เคยเข้าด้วยบัญชีที่อนุมัติแล้ว และมีรายการถ้วยของวันนี้เก็บไว้ (สาขา+โหมดเดียวกัน)
-   → วาดรายการจากของที่เก็บไว้ทันที ไม่รอ LINE · พอ LINE พร้อม ตรวจว่าเป็นบัญชีเดิม (ไม่ใช่ = โหลดหน้าใหม่) แล้วโหลดข้อมูลสดตามปกติ
-   คืนค่า sub ของบัญชีที่ใช้วาด หรือ '' ถ้าไม่ได้วาด */
-function earlyDraw(){
-  try{
-    const m = QS.get('m'); if (!BRANCH || RX || !m || !['prep','receive','check'].includes(m)) return '';
-    const last = JSON.parse(lsGet('uwc_med_last') || 'null'); if (!last || !last.sub || !last.name) return '';
-    const mode = PREP?'prep':RECV?'receive':'check', c = cGet('L:' + BRANCH + ':' + mode);
-    if (!c || !Array.isArray(c.cups)) return '';
-    ME = NURSE = last.name; view = {screen:'list', tab: PREP?'รอจัด':RECV?'ตรวจแล้ว':'รอตรวจ'};
-    if (RECV){ NA = lsGet('uwc_na_' + BRANCH); ME = NA || 'เลือกชื่อ'; }
-    cups = c.cups; if (c.staff) STAFF = c.staff; lastErr = ''; renderList(); upd(true);
-    return last.sub;
-  }catch(e){ return ''; }
-}
 async function start(){
   try{
     if (!BRANCH){ BRANCH = BR_TH[lsGet('uwc_branch')] ? lsGet('uwc_branch') : await pickBranch(); }
@@ -1041,21 +1022,17 @@ async function start(){
       if (!inClient){ location.replace('/app/med/' + location.search); return; }
     }
     if (!C.LIFF_ID || !C.API_URL) throw new Error('ยังไม่ได้ตั้งค่า LIFF_ID / API_URL');
-    const early = earlyDraw();
     if (!window.__liffReady){ await liff.init({liffId: C.LIFF_ID}); window.__liffReady = true; }
-    LIFF_OK();
     if (!liff.isLoggedIn()){ if (!liff.isInClient() && uwcPhoneOutside()) return uwcLineCard('ระบบยา', C.LIFF_ID); liff.login({redirectUri: location.href}); return; }
     // โหลดเร็ว: ถ้าเครื่องนี้เคยยืนยันว่าอนุมัติแล้ว เข้าหน้าใช้งานทันที แล้วตรวจสถานะจริงเบื้องหลัง (ทุกคำขอยังตรวจสิทธิ์ที่ระบบอีกชั้น)
     let sub = ''; try{ sub = (liff.getDecodedIDToken()||{}).sub || ''; }catch(e){}
     const mk = 'uwc_me_' + sub, meP = api('me'); window.__meP = meP; let cm = null; try{ cm = JSON.parse(lsGet(mk) || 'null'); }catch(e){}
     let me;
-    if (early && sub && early !== sub){ lsSet('uwc_med_last', ''); location.reload(); return; }
     if (sub && cm && cm.status === 'approved' && cm.name){ me = cm;
       meP.then(m => { if (m.status === 'approved'){ lsSet(mk, JSON.stringify({status:'approved', name:m.name})); if (m.name !== cm.name){ NURSE = m.name; if (ME === cm.name) ME = m.name; } } else { lsSet(mk, ''); location.reload(); } }).catch(()=>{}); }
     else { me = await meP; if (sub && me.status === 'approved') lsSet(mk, JSON.stringify({status:'approved', name:me.name})); }
-    if (me.status === 'approved' && sub) lsSet('uwc_med_last', JSON.stringify({sub, name: me.name}));
-    else lsSet('uwc_med_last', '');
     if (me.status === 'approved'){ ME = NURSE = me.name; if (!QS.get('m')) return QS.get('go')==='appt' ? (NAVL = 'nurse', apList()) : QS.get('go')==='vit' ? (NAVL = 'nurse', apVit()) : QS.get('go')==='assess' ? (NAVL = 'nurse', paDueList()) : QS.get('go')==='supply' ? (NAVL = 'nurse', srHome('new')) : QS.get('go')==='sum' && QS.get('n') ? (NAVL = 'nurse', dvOpen(QS.get('n'), 'home')) : QS.get('go')==='log' ? (NAVL = 'more', elList({})) : QS.get('go')==='as' && AS_T[QS.get('t')] ? (NAVL = 'more', asOpen(QS.get('t'))) : pickMode(); view = {screen:'list', tab: PREP?'รอจัด':RECV?'ตรวจแล้ว':'รอตรวจ'}; if (RECV){ NA = lsGet('uwc_na_' + BRANCH); ME = NA || 'เลือกชื่อ'; } await loadList(); if (RECV && !NA) pickNA(); }
+    else if (QS.get('go')==='supply' && await srNaTry()) return;
     else if (me.status === 'pending') showPending(me.name);
     else if (me.status === 'new' && Array.isArray(me.nurses)) showRegister(me);
     else throw new Error('สถานะบัญชี LINE ไม่ถูกต้อง (' + JSON.stringify(me).slice(0,160) + ') กรุณาแคปหน้านี้ส่งแอดมิน');
@@ -1712,66 +1689,19 @@ async function nfAdlSave(){ const w = nfw, f = w.adl; if (busy) return; let st; 
   try{ const r = await nfApi('adlSave', {residentId:w.res.id, items:f.items, reason:f.reason, date:f.date, note:f.note, staffId:st}); busy = false; delete NFL[BRANCH]; nfDone(`ADL ${r.total} คะแนน · ${r.group}`, ()=>nfOpen(w.res.id)); }
   catch(e){ nfErr(nfRenderAdl)(e); } }
 
-
-/* ----- 📊 แบบประเมินมาตรฐาน (TrackDuo ข้อ 3 · 17/12/2569) · Braden · Morse · MNA-SF · TMSE · ผลเก็บในชีตระบบยา แท็บ Assessments ----- */
-const paApi = (sub, data) => api('doctor', Object.assign({op:'assess', sub}, data||{}));
-const PA_IC = {braden:'🩹', morse:'🦯', mna:'🍚', tmse:'🧠'}, PA_K = ['braden','morse','mna','tmse'];
-const paTone = t => t==='bad' ? 'bad' : t==='warn' ? 'warn' : 'ok';
-const paStTone = st => st==='เลยรอบ' || st==='ยังไม่เคยประเมิน' ? 'bad' : st==='ใกล้ครบรอบ' ? 'warn' : 'ok';
-function paSecHtml(w){ const A = w.as;
-  if (!A || A.err) return `<div class="sec"><h2>📊 แบบประเมินมาตรฐาน</h2><p class="meta">${A && A.err ? '⚠️ โหลดผลประเมินไม่สำเร็จ · ' + esc(A.err) : 'กำลังโหลด…'}</p></div>`;
-  const todo = PA_K.map(k=>A.types[k].last && A.types[k].last.todo ? `• ${esc(A.defs[k].name.replace(/ \(.*/, ''))}: ${esc(A.types[k].last.todo)}` : '').filter(Boolean);
-  return `<div class="sec"><h2>📊 แบบประเมินมาตรฐาน <span class="meta" style="font-weight:400">แตะเพื่อประเมิน</span></h2>`
-    + PA_K.map(k=>{ const t = A.types[k], l = t.last, d = A.defs[k];
-      return `<div class="pd" onclick="paForm('${k}')"><div class="q" style="background:#f1f5f3;font-size:20px">${PA_IC[k]}</div><div class="t"><b>${esc(d.name)}</b><div class="meta">${l ? vDay(l.date) + ' · ' + esc(l.level) + ' · ' + esc(l.by) : 'แตะเพื่อประเมินครั้งแรก'}</div><span class="pill ${paStTone(t.state)}">${esc(t.state)}${l && t.state!=='ปกติ' ? '' : l ? ' · รอบถัดไป ' + vDay(l.due) : ''}${l && t.state==='เลยรอบ' ? ' · ครบ ' + vDay(l.due) : ''}</span></div>`
-        + (l ? `<div style="text-align:right"><b style="font-size:22px;color:var(--${paTone(l.tone)})">${l.score}</b>${t.hist.length > 1 ? `<div><button class="chip" style="font-size:12px;padding:3px 8px" onclick="event.stopPropagation();paChart('${k}')">📈 แนวโน้ม</button></div>` : ''}</div>` : '<span class="chev">›</span>') + `</div>`; }).join('')
-    + (todo.length ? `<div style="background:#fff7e0;border-radius:10px;padding:8px 10px;margin-top:8px;font-size:14px"><b>⚠️ สิ่งที่ควรทำจากผลประเมิน</b><br>${todo.join('<br>')}</div>` : '') + `</div>`; }
-function paForm(k){ const w = nfw, A = w.as; if (!A || A.err) return; const l = A.types[k].last;
-  w.af = {k, ans:{}, date:nfToday(), note:''}; lastErr = ''; paRender(); window.scrollTo(0,0); }
-function paRender(){ const w = nfw, f = w.af, d = w.as.defs[f.k]; let total = 0, done = 0;
-  d.items.forEach(it=>{ if (f.ans[it[0]] !== undefined){ total += f.ans[it[0]]; done++; } });
-  let lv = d.levels[0]; d.levels.forEach(x=>{ if (total >= x[0]) lv = x; });
-  $('app').innerHTML = vHead('📊 ' + esc(d.name), esc(w.res.name) + ' · ห้อง ' + esc(w.res.room||'-'), 'nfRenderRes()') + errBox()
-    + `<div class="sec"><b style="font-size:14px">วันที่ประเมิน</b><input type="date" class="rxn" style="margin-top:4px" value="${f.date}" max="${nfToday()}" onchange="nfw.af.date=this.value"></div>`
-    + d.items.map((it, i)=>`<div class="sec"><h2 style="color:var(--ink)">${i+1}. ${esc(it[1])}</h2>${it[2].map(o=>`<div class="pd${f.ans[it[0]]===o[0] ? ' on' : ''}" onclick="nfw.af.ans['${it[0]}']=${o[0]};paRender()"><div class="q">${o[0]}</div><div class="t">${esc(o[1])}</div><div class="ck">✓</div></div>`).join('')}</div>`).join('')
-    + `<div class="sec"><h2>หมายเหตุ</h2><textarea class="rxn" rows="2" oninput="nfw.af.note=this.value">${esc(f.note)}</textarea>${nfStaffSel(w.d.nurses)}</div>`
-    + `<div class="bottom"><div class="hint">ตอบแล้ว ${done}/${d.items.length} ข้อ · รวม ${total}/${d.max}${done===d.items.length ? ' · <b>' + esc(lv[1]) + '</b>' : ''}</div><button class="btn main" ${done<d.items.length ? 'disabled' : ''} onclick="paSave()">บันทึกผล</button></div>`; }
-async function paSave(){ const w = nfw, f = w.af; if (busy) return; let st; try{ st = nfStaffVal(w.d.nurses); }catch(e){ return nfErr(paRender)(e); }
-  busy = true; loading('กำลังบันทึกผลประเมิน…');
-  try{ const r = await paApi('save', {residentId:w.res.id, type:f.k, answers:f.ans, date:f.date, note:f.note, staffId:st}); busy = false;
-    nfDone(`${w.as.defs[f.k].name} ${r.score} คะแนน · ${r.level} · รอบถัดไป ${vDay(r.due)}${r.todo ? '\n' + r.todo : ''}`, ()=>nfOpen(w.res.id)); }
-  catch(e){ nfErr(paRender)(e); } }
-function paChart(k){ const w = nfw, t = w.as.types[k], d = w.as.defs[k], H = t.hist; if (!H.length) return;
-  const W = 320, Ht = 170, px = 34, py = 14, mx = d.max, xs = i => px + (H.length===1 ? (W-px-10)/2 : i*(W-px-10)/(H.length-1)), ys = v => py + (1 - v/mx)*(Ht-py-24);
-  const band = d.levels.map((x, i)=>{ const top = i+1 < d.levels.length ? d.levels[i+1][0] : mx + 1, c = x[2]==='bad' ? '#fde8e8' : x[2]==='warn' ? '#fff3cf' : '#e3f5ec';
-    return `<rect x="${px}" y="${ys(Math.min(mx, top))}" width="${W-px-10}" height="${Math.max(0, ys(x[0]) - ys(Math.min(mx, top)))}" fill="${c}"/><text x="2" y="${(ys(x[0]) + ys(Math.min(mx, top)))/2 + 4}" font-size="9" fill="#5b6b64">${esc(x[1].replace('เสี่ยง',''))}</text>`; }).join('');
-  const pts = H.map((h, i)=>xs(i) + ',' + ys(h.score)).join(' ');
-  const diff = H.length > 1 ? H[H.length-1].score - H[0].score : 0;
-  $('app').innerHTML = vHead('📈 แนวโน้ม ' + esc(d.name.replace(/ \(.*/, '')), esc(w.res.name) + ' · ' + H.length + ' ครั้ง', 'nfRenderRes()')
-    + `<div class="sec"><svg viewBox="0 0 ${W} ${Ht}" style="width:100%">${band}<polyline points="${pts}" fill="none" stroke="#0f6b5c" stroke-width="2.5"/>${H.map((h, i)=>`<circle cx="${xs(i)}" cy="${ys(h.score)}" r="4" fill="${h.tone==='bad' ? '#e5484d' : '#0f6b5c'}"/><text x="${xs(i)}" y="${ys(h.score) - 7}" font-size="10" text-anchor="middle">${h.score}</text><text x="${xs(i)}" y="${Ht-6}" font-size="9" text-anchor="middle" fill="#5b6b64">${esc(vDay(h.date).replace(/\/\d+$/, ''))}</text>`).join('')}</svg>`
-    + (H.length > 1 ? `<p class="meta" style="margin:6px 0 0">${diff===0 ? 'คะแนนเท่าเดิม' : (diff > 0 ? '↑ เพิ่ม ' : '↓ ลด ') + Math.abs(diff) + ' คะแนน'} ตั้งแต่ ${vDay(H[0].date)}</p>` : '') + `</div>`
-    + `<div class="sec"><table><tr><th>วันที่</th><th>คะแนน</th><th>ระดับ · ผู้ประเมิน</th></tr>${H.slice().reverse().map(h=>`<tr><td>${vDay(h.date)}</td><td class="n">${h.score}</td><td style="font-size:13px">${esc(h.level)}<br>${esc(h.by)}</td></tr>`).join('')}</table></div>`; window.scrollTo(0,0); }
-/* รายชื่อถึงรอบประเมิน (จากหน้าแรก ?go=assess) */
-let PAD = null, PAF = 'braden';
-async function paDueList(force){ WCUR = ''; if (!PAD || PAD.branch !== BRANCH || force) loading('กำลังโหลดรายชื่อ…'); const ng = NAVGEN;
-  try{ const r = await paApi('due', {fresh: force ? 1 : 0}); if (ng!==NAVGEN) return; PAD = r; lastErr = ''; }catch(e){ if (ng!==NAVGEN) return; lastErr = e.message; } paDueRender(); window.scrollTo(0,0); }
-function paDueRender(){ const D = PAD && PAD.branch === BRANCH ? PAD : null, T = D ? D.types[PAF] : null;
-  const cnt = k => D ? D.types[k].late.length + D.types[k].never.length : 0;
-  const grp = (title, L, tone) => L.length ? `<div class="sec"><h2>${title} <span class="pill ${tone}">${L.length}</span></h2>${L.map(p=>`<div class="rxr" onclick="nfOpen('${esc(p.id)}')"><div class="rm"><small>ห้อง</small>${esc(p.room||'-')}</div><div style="flex:1;min-width:0"><div class="nm">${esc(p.name)}</div><div class="mt">${p.due ? 'ครบรอบ ' + vDay(p.due) + ' · ล่าสุด ' + esc(p.score) + ' ' + esc(p.level) : 'ยังไม่เคยประเมิน'}</div></div><span class="chev">›</span></div>`).join('')}</div>` : '';
-  $('app').innerHTML = vHead('📊 ถึงรอบประเมิน', BTH() + (D ? ' · ' + D.n + ' คน' : ''), 'nurseHome()') + navMark('nurse') + nfBr('paDueList') + errBox()
-    + `<div class="rxf">${PA_K.map(k=>`<button class="${PAF===k?'on':''}${cnt(k)?' warn':''}" onclick="PAF='${k}';paDueRender()">${PA_IC[k]} ${cnt(k)}</button>`).join('')}</div>`
-    + (T ? `<p class="meta" style="margin:8px 16px">${esc(D.names[PAF])} · ข้อมูล ${esc(D.at.slice(11))} น. <a href="#" onclick="paDueList(1);return false">↻ โหลดใหม่</a></p>` + grp('เลยรอบ', T.late, 'bad') + grp('ใกล้ครบรอบ', T.soon, 'warn') + grp('ยังไม่เคยประเมิน', T.never, 'bad')
-      + (!T.late.length && !T.soon.length && !T.never.length ? '<p class="meta" style="text-align:center;padding:20px">✅ ประเมินครบตามรอบแล้ว</p>' : '') : '');
-}
-
 /* ---------- 📦 ขอเบิกของ (สาขา) · 18/12/2569 ลอกเมนู "9️⃣ ขอเบิกของ" ในแอปสาขา · เขียนลง Supply_Order / Supply_Request ของชีตสาขาเดิม
    CS ยังจัดของในแอปได้เหมือนเดิม · backend: doctor op 'supreq' (SupplyReq.gs) ---------- */
-const srApi = (sub, data, ms) => api('doctor', Object.assign({op:'supreq', sub}, data||{}), ms);
+/* 23/12/69 (Note: "NA สามารถกดเบิกของได้ ดังนั้น NA ก็จะเห็นหน้าเบิกของเหมือนพยาบาล") NA ที่อนุมัติแล้วใช้หน้านี้ได้ ส่งผ่านสิทธิ์งาน NA (na sub supreq) */
+let SR_NA = false;
+const srApi = (sub, data, ms) => SR_NA ? api('na', Object.assign({sub:'supreq', ssub:sub}, data||{}), ms) : api('doctor', Object.assign({op:'supreq', sub}, data||{}), ms);
 const SRC = {};   // ต่อสาขา: {defs, list, t}
 let SR = {tab:'new', from:'ห้องพยาบาล (RN)', sel:{}, size:'', batt:'', patient:'', pq:'', other:'', otherQty:1, note:'', q:'', step:1, seg:'c', rcv:null, up:0};
 const SR_TONE = s => /^✅/.test(s) ? 'ok' : /^⚪/.test(s) ? '' : /^📤/.test(s) ? 'ok' : /^🟠/.test(s) ? 'warn' : 'warn';
 const srOpen = x => !/^(✅|⚪)/.test(x.st);
 const srC = () => SRC[BRANCH] || (SRC[BRANCH] = {});
+async function srNaTry(){ try{ const m = await api('na', {sub:'me'}); if (!m.canWork) return false;
+    if (m.br && m.br !== BRANCH && BR_TH[m.br]){ BRANCH = m.br; lsSet('uwc_branch', m.br); }
+    SR_NA = true; ME = NURSE = m.name || 'NA'; SR.from = 'ของใช้ประจำโซน (NA)'; srHome('new'); return true; }catch(e){ return false; } }
 function srReset(){ Object.assign(SR, {sel:{}, size:'', batt:'', patient:'', pq:'', other:'', otherQty:1, note:'', q:'', step:1}); }
 /* 18/12/69 Note: iPhone หมุนค้าง "กำลังโหลดรายการเบิกของ…" นาน → จำรายการของ/รายชื่อไว้ในเครื่อง เปิดแล้วโชว์ทันที โหลดใหม่เบื้องหลัง
    + จำกัดเวลารอ 15 วิ (ช้าลองซ้ำอีกครั้ง) เกินแล้วขึ้นข้อความ + ปุ่มลองใหม่ ไม่หมุนค้าง */
@@ -1802,7 +1732,7 @@ function srRender(){ const d = srC().defs;
   if (!d) body = lastErr ? `<div class="sec"><button class="btn main" style="width:100%" onclick="srHome(null,1)">↻ ลองใหม่</button></div>` : '';
   else if (SR.tab === 'new') body = srStep1();
   else body = srListView(SR.tab === 'hist');
-  $('app').innerHTML = vHead('📦 ขอเบิกของ', BTH() + ' · ส่งถึง CS สาขา', 'nurseHome()') + (SR.tab==='new' && srCount() ? '' : navMark('nurse')) + nfBr('srHome') + errBox() + srTabs() + body + '<span id="srMark" hidden></span>'; }
+  $('app').innerHTML = vHead('📦 ขอเบิกของ', BTH() + ' · ส่งถึง CS สาขา', SR_NA ? "location.href='/app/?na=home'" : 'nurseHome()') + (SR.tab==='new' && srCount() ? '' : navMark('nurse')) + nfBr('srHome') + errBox() + srTabs() + body + '<span id="srMark" hidden></span>'; }
 /* ----- ➕ ขอใหม่: เลือก ขอให้ + ติ๊กของ + จำนวน ----- */
 function srCat(){ const d = srC().defs; return d ? (d.cats.find(c=>c.k===SR.from) || d.cats[0]) : {k:'', items:[]}; }
 function srCount(){ return Object.keys(SR.sel).filter(k=>SR.sel[k]>0).length; }
@@ -1824,9 +1754,22 @@ function srStep1(){ const d = srC().defs, cat = srCat(), q = SR.q.trim().toLower
 function srRedrawList(){ const el = document.getElementById('srlist'); if (!el) return; const tmp = document.createElement('div'); tmp.innerHTML = srStep1(); const nl = tmp.querySelector('#srlist'); if (nl) el.innerHTML = nl.innerHTML; }
 function srPatientPick(){ const d = srC().defs, q = SR.pq.trim();
   if (SR.patient) return `<div class="sec"><h2>ผู้รับบริการ <b style="color:var(--bad)">*</b></h2><div style="display:flex;align-items:center;gap:8px"><b style="flex:1">${esc(SR.patient)}</b><button class="lnk" onclick="SR.patient='';srRender()">เปลี่ยน</button></div>${srDupWarn()}</div>`;
-  const L = d.people.filter(p => !q || p.name.indexOf(q) >= 0 || String(p.room).indexOf(q) >= 0).slice(0, 40);
-  return `<div class="sec"><h2>ผู้รับบริการ (ของจากญาติ) <b style="color:var(--bad)">*</b></h2><input class="rxn" placeholder="พิมพ์ชื่อหรือห้อง" value="${esc(q)}" oninput="SR.pq=this.value;srRender();setTimeout(()=>{const i=document.querySelector('.sec .rxn');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}},0)">
+  const zs = srZones(d.people), zc = zs.length > 1 && !q ? (zs.find(z=>z.z===SR.pz) || zs[0]).z : '';
+  const L = d.people.filter(p => (!q || p.name.indexOf(q) >= 0 || String(p.room).indexOf(q) >= 0) && (!zc || (p.zone||'ไม่ระบุ') === zc)).sort((a,b)=>String(a.room).localeCompare(String(b.room),'th',{numeric:true})).slice(0, q ? 40 : 200);
+  return `<div class="sec"><h2>ผู้รับบริการ (ของจากญาติ) <b style="color:var(--bad)">*</b></h2>${zc ? srPie(zs, zc) : ''}<input class="rxn" placeholder="พิมพ์ชื่อหรือห้อง" value="${esc(q)}" oninput="SR.pq=this.value;srRender();setTimeout(()=>{const i=document.querySelector('.sec .rxn');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}},0)">
     <div style="max-height:260px;overflow:auto;margin-top:6px">${L.map(p=>`<div class="rxr" style="margin:6px 0;padding:9px 12px" onclick="srPat('${esc(p.name).replace(/'/g,'&#39;')}')"><div class="rm"><small>ห้อง</small>${esc(p.room||'-')}</div><div style="flex:1;min-width:0"><div class="nm" style="font-size:15px">${esc(p.name)}</div><div class="mt">${esc(p.zone||'')}</div></div></div>`).join('')}</div></div>`; }
+/* 23/12/69 (Note: "ถ้าเลือกญาติมีกลมๆให้เลือกน่าจะง่ายขึ้น") วงกลมเลือกชั้น/โซน สีเดียวกับหน้าแฟ้มคนไข้และงาน NA · พิมพ์ค้นหายังหาได้ทุกโซน */
+const SR_FC = {'1':'#2389cf','2':'#c2508c','3':'#7d5aa6','4':'#14848f','5':'#3f56a8','A':'#7d5aa6','B':'#2389cf','C':'#c2508c','VIP':'#a67c1a'};
+function srFl(z){ let m = /^Floor\s*(\d+)\s*-?\s*(.*)$/i.exec(z); if (m) return {k:m[1], l:'ชั้น ' + m[1] + (m[2] ? ' ' + m[2] : ''), s:m[1] + (m[2] ? ' ' + m[2] : '')}; m = /^Zone\s*(.+)$/i.exec(z); if (m) return {k:m[1], l:'โซน ' + m[1], s:m[1]}; return {k:z, l:z, s:z}; }
+function srZones(P){ const by = {}; P.forEach(p => { const z = p.zone || 'ไม่ระบุ'; by[z] = (by[z]||0) + 1; }); const seen = {};
+  return Object.keys(by).sort((a,b)=>a.localeCompare(b,'th',{numeric:true})).map(z => { const f = srFl(z), d = seen[f.k] = (seen[f.k]||0) + 1; return {z, n:by[z], f, c:SR_FC[f.k] || '#667085', d:(d-1)*.16}; }); }
+function srPie(Z, cur){ const T = Z.reduce((a,q)=>a+q.n, 0), C = Z.find(q=>q.z===cur); let a = -Math.PI/2, o = '';
+  Z.forEach(q => { const on = q.z === cur, e = a + 2*Math.PI*q.n/T, m = (a+e)/2, k = on && Z.length > 1 ? 8 : 0, X = 100 + k*Math.cos(m), Y = 100 + k*Math.sin(m), R = 88, js = `SR.pz='${esc(q.z).replace(/'/g,'&#39;')}';srRender()`;
+    o += `<path d="M${X.toFixed(1)} ${Y.toFixed(1)}L${(X+R*Math.cos(a)).toFixed(1)} ${(Y+R*Math.sin(a)).toFixed(1)}A88 88 0 ${e-a>Math.PI?1:0} 1 ${(X+R*Math.cos(e)).toFixed(1)} ${(Y+R*Math.sin(e)).toFixed(1)}Z" fill="${q.c}" fill-opacity="${(on?1:.55)-q.d}" stroke="#fff" stroke-width="2.5" style="cursor:pointer" onclick="${js}"/>`;
+    if (e - a > .35){ const tx = X + R*.64*Math.cos(m), ty = Y + R*.64*Math.sin(m); o += `<text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" text-anchor="middle" fill="#fff" font-weight="700" font-size="${q.f.s.length < 4 ? 17 : 12}" style="pointer-events:none">${esc(q.f.s)}</text><text x="${tx.toFixed(1)}" y="${(ty+14).toFixed(1)}" text-anchor="middle" fill="#fff" font-size="12" style="pointer-events:none">${q.n}</text>`; }
+    a = e; });
+  return `<div style="display:flex;align-items:center;gap:12px;margin:4px 0 8px"><svg viewBox="0 0 200 200" style="width:42%;max-width:160px;flex:none">${o}</svg><div><small style="color:#667085">โซน</small><b style="display:block;font-size:20px;color:${C.c}">${esc(C.f.l)}</b><b>${C.n} คน</b><small style="display:block;color:#667085">แตะวงกลมเพื่อเปลี่ยนโซน</small></div></div>`
+    + `<div style="display:flex;gap:6px;overflow-x:auto;padding:0 0 8px;-webkit-overflow-scrolling:touch">${Z.map(q=>`<button style="flex:none;border:0;border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;font-weight:700;color:#fff;background:${q.c};opacity:${1-q.d};${q.z===cur?'outline:3px solid #1f2a44;outline-offset:1px':''}" onclick="SR.pz='${esc(q.z).replace(/'/g,'&#39;')}';srRender()">${esc(q.f.l)} ${q.n}</button>`).join('')}</div>`; }
 function srDupWarn(){ if (SR.from!=='ญาติ' || !SR.patient) return ''; const L = (srC().list||{}).items || [], cut = Date.now() - 7*864e5;
   const pick = Object.keys(SR.sel).filter(k=>SR.sel[k]>0).map(k=>k.replace(/^🧷 แพมเพิสแบบเทป.*/, '🧷 แพมเพิสเทป'));
   const hit = L.filter(x => x.from==='ญาติ' && x.name===SR.patient && new Date(x.at.replace(' ', 'T')).getTime() >= cut && pick.some(p=>x.item.indexOf(p)===0));
@@ -1895,6 +1838,58 @@ async function srRecvSave(){ const r = SR.rcv; if (!r || busy || SR.up) return; 
     r.xs.forEach(x => { x.got = r.xs.length === 1 ? r.qty : x.qty; x.gotBy = r.by; x.photo = r.photo; x.st = x.got >= x.qty ? '✅ ครบแล้ว' : x.got > 0 ? '🟠 ได้บางส่วน' : x.st; });
     SR.rcv = null; lastErr = ''; srRender(); }
   catch(e){ busy = false; lastErr = e.message; srRender(); window.scrollTo(0,0); } }
+
+
+/* ----- 📊 แบบประเมินมาตรฐาน (TrackDuo ข้อ 3 · 17/12/2569) · Braden · Morse · MNA-SF · TMSE · ผลเก็บในชีตระบบยา แท็บ Assessments ----- */
+const paApi = (sub, data) => api('doctor', Object.assign({op:'assess', sub}, data||{}));
+const PA_IC = {braden:'🩹', morse:'🦯', mna:'🍚', tmse:'🧠'}, PA_K = ['braden','morse','mna','tmse'];
+const paTone = t => t==='bad' ? 'bad' : t==='warn' ? 'warn' : 'ok';
+const paStTone = st => st==='เลยรอบ' || st==='ยังไม่เคยประเมิน' ? 'bad' : st==='ใกล้ครบรอบ' ? 'warn' : 'ok';
+function paSecHtml(w){ const A = w.as;
+  if (!A || A.err) return `<div class="sec"><h2>📊 แบบประเมินมาตรฐาน</h2><p class="meta">${A && A.err ? '⚠️ โหลดผลประเมินไม่สำเร็จ · ' + esc(A.err) : 'กำลังโหลด…'}</p></div>`;
+  const todo = PA_K.map(k=>A.types[k].last && A.types[k].last.todo ? `• ${esc(A.defs[k].name.replace(/ \(.*/, ''))}: ${esc(A.types[k].last.todo)}` : '').filter(Boolean);
+  return `<div class="sec"><h2>📊 แบบประเมินมาตรฐาน <span class="meta" style="font-weight:400">แตะเพื่อประเมิน</span></h2>`
+    + PA_K.map(k=>{ const t = A.types[k], l = t.last, d = A.defs[k];
+      return `<div class="pd" onclick="paForm('${k}')"><div class="q" style="background:#f1f5f3;font-size:20px">${PA_IC[k]}</div><div class="t"><b>${esc(d.name)}</b><div class="meta">${l ? vDay(l.date) + ' · ' + esc(l.level) + ' · ' + esc(l.by) : 'แตะเพื่อประเมินครั้งแรก'}</div><span class="pill ${paStTone(t.state)}">${esc(t.state)}${l && t.state!=='ปกติ' ? '' : l ? ' · รอบถัดไป ' + vDay(l.due) : ''}${l && t.state==='เลยรอบ' ? ' · ครบ ' + vDay(l.due) : ''}</span></div>`
+        + (l ? `<div style="text-align:right"><b style="font-size:22px;color:var(--${paTone(l.tone)})">${l.score}</b>${t.hist.length > 1 ? `<div><button class="chip" style="font-size:12px;padding:3px 8px" onclick="event.stopPropagation();paChart('${k}')">📈 แนวโน้ม</button></div>` : ''}</div>` : '<span class="chev">›</span>') + `</div>`; }).join('')
+    + (todo.length ? `<div style="background:#fff7e0;border-radius:10px;padding:8px 10px;margin-top:8px;font-size:14px"><b>⚠️ สิ่งที่ควรทำจากผลประเมิน</b><br>${todo.join('<br>')}</div>` : '') + `</div>`; }
+function paForm(k){ const w = nfw, A = w.as; if (!A || A.err) return; const l = A.types[k].last;
+  w.af = {k, ans:{}, date:nfToday(), note:''}; lastErr = ''; paRender(); window.scrollTo(0,0); }
+function paRender(){ const w = nfw, f = w.af, d = w.as.defs[f.k]; let total = 0, done = 0;
+  d.items.forEach(it=>{ if (f.ans[it[0]] !== undefined){ total += f.ans[it[0]]; done++; } });
+  let lv = d.levels[0]; d.levels.forEach(x=>{ if (total >= x[0]) lv = x; });
+  $('app').innerHTML = vHead('📊 ' + esc(d.name), esc(w.res.name) + ' · ห้อง ' + esc(w.res.room||'-'), 'nfRenderRes()') + errBox()
+    + `<div class="sec"><b style="font-size:14px">วันที่ประเมิน</b><input type="date" class="rxn" style="margin-top:4px" value="${f.date}" max="${nfToday()}" onchange="nfw.af.date=this.value"></div>`
+    + d.items.map((it, i)=>`<div class="sec"><h2 style="color:var(--ink)">${i+1}. ${esc(it[1])}</h2>${it[2].map(o=>`<div class="pd${f.ans[it[0]]===o[0] ? ' on' : ''}" onclick="nfw.af.ans['${it[0]}']=${o[0]};paRender()"><div class="q">${o[0]}</div><div class="t">${esc(o[1])}</div><div class="ck">✓</div></div>`).join('')}</div>`).join('')
+    + `<div class="sec"><h2>หมายเหตุ</h2><textarea class="rxn" rows="2" oninput="nfw.af.note=this.value">${esc(f.note)}</textarea>${nfStaffSel(w.d.nurses)}</div>`
+    + `<div class="bottom"><div class="hint">ตอบแล้ว ${done}/${d.items.length} ข้อ · รวม ${total}/${d.max}${done===d.items.length ? ' · <b>' + esc(lv[1]) + '</b>' : ''}</div><button class="btn main" ${done<d.items.length ? 'disabled' : ''} onclick="paSave()">บันทึกผล</button></div>`; }
+async function paSave(){ const w = nfw, f = w.af; if (busy) return; let st; try{ st = nfStaffVal(w.d.nurses); }catch(e){ return nfErr(paRender)(e); }
+  busy = true; loading('กำลังบันทึกผลประเมิน…');
+  try{ const r = await paApi('save', {residentId:w.res.id, type:f.k, answers:f.ans, date:f.date, note:f.note, staffId:st}); busy = false;
+    nfDone(`${w.as.defs[f.k].name} ${r.score} คะแนน · ${r.level} · รอบถัดไป ${vDay(r.due)}${r.todo ? '\n' + r.todo : ''}`, ()=>nfOpen(w.res.id)); }
+  catch(e){ nfErr(paRender)(e); } }
+function paChart(k){ const w = nfw, t = w.as.types[k], d = w.as.defs[k], H = t.hist; if (!H.length) return;
+  const W = 320, Ht = 170, px = 34, py = 14, mx = d.max, xs = i => px + (H.length===1 ? (W-px-10)/2 : i*(W-px-10)/(H.length-1)), ys = v => py + (1 - v/mx)*(Ht-py-24);
+  const band = d.levels.map((x, i)=>{ const top = i+1 < d.levels.length ? d.levels[i+1][0] : mx + 1, c = x[2]==='bad' ? '#fde8e8' : x[2]==='warn' ? '#fff3cf' : '#e3f5ec';
+    return `<rect x="${px}" y="${ys(Math.min(mx, top))}" width="${W-px-10}" height="${Math.max(0, ys(x[0]) - ys(Math.min(mx, top)))}" fill="${c}"/><text x="2" y="${(ys(x[0]) + ys(Math.min(mx, top)))/2 + 4}" font-size="9" fill="#5b6b64">${esc(x[1].replace('เสี่ยง',''))}</text>`; }).join('');
+  const pts = H.map((h, i)=>xs(i) + ',' + ys(h.score)).join(' ');
+  const diff = H.length > 1 ? H[H.length-1].score - H[0].score : 0;
+  $('app').innerHTML = vHead('📈 แนวโน้ม ' + esc(d.name.replace(/ \(.*/, '')), esc(w.res.name) + ' · ' + H.length + ' ครั้ง', 'nfRenderRes()')
+    + `<div class="sec"><svg viewBox="0 0 ${W} ${Ht}" style="width:100%">${band}<polyline points="${pts}" fill="none" stroke="#0f6b5c" stroke-width="2.5"/>${H.map((h, i)=>`<circle cx="${xs(i)}" cy="${ys(h.score)}" r="4" fill="${h.tone==='bad' ? '#e5484d' : '#0f6b5c'}"/><text x="${xs(i)}" y="${ys(h.score) - 7}" font-size="10" text-anchor="middle">${h.score}</text><text x="${xs(i)}" y="${Ht-6}" font-size="9" text-anchor="middle" fill="#5b6b64">${esc(vDay(h.date).replace(/\/\d+$/, ''))}</text>`).join('')}</svg>`
+    + (H.length > 1 ? `<p class="meta" style="margin:6px 0 0">${diff===0 ? 'คะแนนเท่าเดิม' : (diff > 0 ? '↑ เพิ่ม ' : '↓ ลด ') + Math.abs(diff) + ' คะแนน'} ตั้งแต่ ${vDay(H[0].date)}</p>` : '') + `</div>`
+    + `<div class="sec"><table><tr><th>วันที่</th><th>คะแนน</th><th>ระดับ · ผู้ประเมิน</th></tr>${H.slice().reverse().map(h=>`<tr><td>${vDay(h.date)}</td><td class="n">${h.score}</td><td style="font-size:13px">${esc(h.level)}<br>${esc(h.by)}</td></tr>`).join('')}</table></div>`; window.scrollTo(0,0); }
+/* รายชื่อถึงรอบประเมิน (จากหน้าแรก ?go=assess) */
+let PAD = null, PAF = 'braden';
+async function paDueList(force){ WCUR = ''; if (!PAD || PAD.branch !== BRANCH || force) loading('กำลังโหลดรายชื่อ…'); const ng = NAVGEN;
+  try{ const r = await paApi('due', {fresh: force ? 1 : 0}); if (ng!==NAVGEN) return; PAD = r; lastErr = ''; }catch(e){ if (ng!==NAVGEN) return; lastErr = e.message; } paDueRender(); window.scrollTo(0,0); }
+function paDueRender(){ const D = PAD && PAD.branch === BRANCH ? PAD : null, T = D ? D.types[PAF] : null;
+  const cnt = k => D ? D.types[k].late.length + D.types[k].never.length : 0;
+  const grp = (title, L, tone) => L.length ? `<div class="sec"><h2>${title} <span class="pill ${tone}">${L.length}</span></h2>${L.map(p=>`<div class="rxr" onclick="nfOpen('${esc(p.id)}')"><div class="rm"><small>ห้อง</small>${esc(p.room||'-')}</div><div style="flex:1;min-width:0"><div class="nm">${esc(p.name)}</div><div class="mt">${p.due ? 'ครบรอบ ' + vDay(p.due) + ' · ล่าสุด ' + esc(p.score) + ' ' + esc(p.level) : 'ยังไม่เคยประเมิน'}</div></div><span class="chev">›</span></div>`).join('')}</div>` : '';
+  $('app').innerHTML = vHead('📊 ถึงรอบประเมิน', BTH() + (D ? ' · ' + D.n + ' คน' : ''), 'nurseHome()') + navMark('nurse') + nfBr('paDueList') + errBox()
+    + `<div class="rxf">${PA_K.map(k=>`<button class="${PAF===k?'on':''}${cnt(k)?' warn':''}" onclick="PAF='${k}';paDueRender()">${PA_IC[k]} ${cnt(k)}</button>`).join('')}</div>`
+    + (T ? `<p class="meta" style="margin:8px 16px">${esc(D.names[PAF])} · ข้อมูล ${esc(D.at.slice(11))} น. <a href="#" onclick="paDueList(1);return false">↻ โหลดใหม่</a></p>` + grp('เลยรอบ', T.late, 'bad') + grp('ใกล้ครบรอบ', T.soon, 'warn') + grp('ยังไม่เคยประเมิน', T.never, 'bad')
+      + (!T.late.length && !T.soon.length && !T.never.length ? '<p class="meta" style="text-align:center;padding:20px">✅ ประเมินครบตามรอบแล้ว</p>' : '') : '');
+}
 
 /* ----- ✏️ แฟ้ม A–D ----- */
 function nfSec(k){ const w = nfw, spec = w.d.sec[k], v = {};
