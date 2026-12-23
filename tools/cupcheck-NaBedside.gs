@@ -28,15 +28,16 @@ function naBsSheet_(){
 function naBedside_(req){
   var ss = dvSS_(), sh = ss.getSheetByName('Customer_Profile'), h = dvHead_(sh);
   var iN = dvIdx_(h, ['ชื่อคนไข้']), iA = dvIdx_(h, ['Active/Not']), iB = h.indexOf('รายการยาหัวเตียง (Bedside)');
-  var iG = h.indexOf('ยาที่แพ้'), alg = {};   // แพ้ยา: เดิมน้องเห็นในหน้า Kardex ที่เอาออกแล้ว
+  var act = [];   // แพ้ยา: รวม 3 ที่เหมือนแฟ้มคนไข้ (naBsAlgAll_)
   if (iB < 0) for (var k = 0; k < h.length; k++) if (/Bedside/i.test(h[k])) { iB = k; break; }
   var ppl = {};
   if (iB >= 0 && sh.getLastRow() > 1){
-    var hi = Math.max(iN, iA, iB, iG) + 1, v = sh.getRange(2, 1, sh.getLastRow() - 1, hi).getValues();
+    var hi = Math.max(iN, iA, iB) + 1, v = sh.getRange(2, 1, sh.getLastRow() - 1, hi).getValues();
     v.forEach(function(r){ var n = String(r[iN] || '').trim(), t = String(r[iB] || '').trim();
-      if (n && t && String(r[iA]) === 'Active') ppl[n] = t.slice(0, 4000);
-      var g = iG >= 0 ? String(r[iG] || '').trim() : ''; if (n && g && String(r[iA]) === 'Active' && !/^(-|–|ไม่มี|ไม่แพ้|ปฏิเสธ.*|none|no|nkda|n\/a)$/i.test(g)) alg[n] = g.slice(0, 300); });
+      if (n && String(r[iA]) === 'Active') act.push(n);
+      if (n && t && String(r[iA]) === 'Active') ppl[n] = t.slice(0, 4000); });
   }
+  var alg = {}; try{ alg = naBsAlgAll_(act); }catch(e){ alg = {}; }
   // ติ๊กของเวรนี้ + เวรก่อน (ดูย้อน 30 ชม.)
   var sk = naBsShift_(), tk = {}, prev = {}, bs = ss.getSheetByName(NA_BS_TAB);
   if (bs && bs.getLastRow() > 1){
@@ -67,4 +68,34 @@ function naSaveBs_(me, req){
     sh.getRange(last + 1, 1, rows.length, NA_BS_HEAD.length).setValues(rows);
   } finally { lock.releaseLock(); }
   return {ok:true, n:rows.length, shift:sk};
+}
+
+/* แพ้ยาของทุกคนที่ Active ในสาขา · ที่มาเดียวกับแฟ้มคนไข้ (dvSum_ ใน DoctorVisit.gs):
+   ช่องยาที่แพ้ทุกแถวของชื่อนั้นในแอปสาขา + ใบแรกรับในระบบยา (Intake) + ข้อความแรกรับ
+   ผล {ชื่อ: {r:'ข้อความแพ้ (แดง)', c:1 ถ้าขัดกัน} | {d:'ที่มา'} ปฏิเสธแพ้ยา} · ไม่มีข้อมูล = ไม่มีคีย์ */
+function naBsAlgAll_(names){
+  var k = 'nabsa1:' + BRANCH, hit = dvCGet_(k); if (hit) return hit;
+  var profs = dvProfiles_(), byN = {};
+  profs.forEach(function(p){ var nk = dvNorm_(p.name); (byN[nk] = byN[nk] || []).push(p); });
+  var resv = [], ins = {};
+  try{
+    if (!TC_TTL.Intake) TC_TTL.Intake = 300;
+    resv = tableC_('Residents').rows.filter(function(r){ return r.Branch === BRANCH && String(r.Active).toUpperCase() === 'TRUE'; });
+    tableC_('Intake').rows.forEach(function(r){ if (!ins[r.ResidentID]) ins[r.ResidentID] = r; });
+  }catch(e){}
+  var out = {};
+  names.forEach(function(name){
+    var nk = dvNorm_(name), same = byN[nk] || [], res = null;
+    for (var i = 0; i < resv.length && !res; i++) if (dvNorm_(resv[i].Name) === nk) res = resv[i];
+    for (var j = 0; j < resv.length && !res; j++) if (dvSame_(resv[j].Name, name)) res = resv[j];
+    var it = res ? ins[res.ResidentID] : null, intake = null, itxt = null;
+    if (it){ itxt = dvAlgText_([it['อาการแรกรับ'], it['แผนการดูแล']].join('\n'));
+      intake = {allergy:String(it['ยาที่แพ้'] || ''), noAllergy:String(it['ไม่มีประวัติแพ้ยา']).toUpperCase() === 'TRUE', food:String(it['อาหารที่แพ้'] || '')}; }
+    var a = dvAlg_(same.map(function(p){ return [p.allergy, 'แอปสาขา']; }).concat(intake ? [[intake.allergy, 'ใบแรกรับ']] : []), intake ? [[intake.food, 'ใบแรกรับ']] : [],
+      same.map(function(p){ return [p.algt, 'ข้อความแรกรับ']; }).concat([[itxt, 'ข้อความแรกรับ']]), !!(intake && intake.noAllergy));
+    var red = a.drug.concat(a.notes).map(function(x){ return x.v; });
+    if (red.length) out[name] = {r:red.join(' · ').slice(0, 400), c:a.conflict ? 1 : 0};
+    else if (a.deny) out[name] = {d:String(a.deny)};
+  });
+  dvCPut_(k, out); return out;
 }
