@@ -225,6 +225,7 @@ body{background:radial-gradient(120% 50% at 0% 0%,rgba(138,98,150,.16),transpare
 .rpc{display:flex;justify-content:space-between;gap:8px;margin:10px 14px 0;padding:12px 14px;border-radius:14px;background:#1f2a44;color:#fff;font-size:14.5px;font-weight:600}.rpc b{color:#f3d48a}
 .rpm{border:1.5px solid #d5cdef;border-radius:14px;padding:12px;font-size:14.5px;line-height:1.65;color:#1f2a44;overflow-wrap:anywhere;margin-top:8px}.rpm .b{font-weight:700}.rpm .r{background:#ffe2ae;border-radius:6px;font-weight:700;padding:0 4px}
 .rp2{display:flex;gap:10px;margin:14px 14px 0}.rp2>*{flex:1}.b.rpe{background:#5b45a8;color:#fff;font-size:15px;min-height:46px;margin:0}.b.rpb{width:100%;min-height:50px;font-size:16px;margin:0}.b.rpb.p{background:linear-gradient(100deg,#7a5bc4,#5a45a5);color:#fff}.b.rpb.gok{background:#15803d;color:#fff}
+.dchm.fmal{border-left:5px solid #c0342b!important}.fmc{padding:14px}.fmh{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:700;color:#1f2a44;margin-bottom:8px}.fmh span{flex:none;width:28px;height:28px;border-radius:50%;background:#4b3f7a;color:#fff;display:flex;align-items:center;justify-content:center;font-size:14px}.fmt{font-size:14.5px;color:#5f6680;line-height:1.6}.fmt b{color:#1f2a44}.fmm{white-space:pre-wrap;-webkit-user-select:text;user-select:text}.fmm small{display:block;color:#5b3fb0;font-weight:700;font-size:13px}.b.rpb.fmk{background:#4b3f7a;color:#fff;margin:10px 0 4px}.b.rpb.fmd{background:#e9f9ef;color:#15803d;margin:10px 0 4px}.fmn{text-align:center;font-size:13px;color:#5f6680;margin:10px 0 0;line-height:1.6}
 .nasup{display:block;margin:14px 10px 0;padding:13px;text-align:center;border-radius:16px;background:#1f2a44;color:#fff!important;font-weight:700;font-size:15.5px;text-decoration:none;box-shadow:0 8px 20px rgba(31,42,68,.25)}
 .natl{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:12px 16px}.natl a{position:relative;display:block;border-radius:16px;padding:11px 12px;color:#fff;font-weight:700;font-size:15px;text-decoration:none;min-height:70px;box-shadow:0 8px 18px rgba(79,95,163,.22)}
 .natl a small{display:block;font-weight:400;font-size:12px;opacity:.92;margin-top:3px;padding-right:4px}.natl .nn{display:inline-flex;width:22px;height:22px;border-radius:50%;background:#fff;color:#4f5fa3;font-size:12px;align-items:center;justify-content:center;margin-right:6px}
@@ -454,12 +455,13 @@ var FI = {
   hist:'<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/>',
   gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"/>',
   grid:'<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>',
+  send:'<path d="M21 4 3 11l7 3 3 7z"/><path d="M21 4 10 14"/>',
   amb:'<path d="M2 7h11v10H2zM13 10h5l4 4v3h-9z"/><circle cx="6.5" cy="18" r="2"/><circle cx="17.5" cy="18" r="2"/><path d="M7.5 9.5v4M5.5 11.5h4"/>',
   pay:'<path d="M12 2v20M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>'
 };
 /* สีไล่ของไอคอน (จากโลโก้): pu ม่วง · in คราม · sk ฟ้า · go เหลืองทอง · co ส้ม · nv น้ำเงิน · te เขียวฟ้า */
 var FC = {pu:['rgba(138,98,150,.10)','rgba(138,98,150,.30)','#7a4f8c'], in:['rgba(101,117,176,.11)','rgba(101,117,176,.32)','#4f5fa3'], sk:['rgba(158,198,233,.20)','rgba(110,165,215,.45)','#3f86c4'], go:['rgba(232,200,97,.17)','rgba(214,174,64,.45)','#b8902a'], co:['rgba(210,122,92,.10)','rgba(210,122,92,.32)','#c0613f'], nv:['rgba(47,84,128,.08)','rgba(47,84,128,.25)','#2f5480'], te:['rgba(47,157,143,.09)','rgba(47,157,143,.30)','#2a8a7d']};
-var FCL = {'เรียกรถพยาบาล':'co','งาน NA':'go','อนุมัติ NA':'co','ยา':'pu','นัดพบแพทย์':'sk','แบบประเมิน':'in','สัญญาณชีพ':'co','ค่าผิดปกติ':'co','หัตถการ':'nv','กายภาพ':'sk','อาหาร':'go','แผนอาหาร':'go','แฟ้มรายคน':'te','ส่งเวร':'pu','งานในเวร':'in','ความครบท้ายเวร':'te','ยังไม่ได้บันทึก':'co',
+var FCL = {'ส่งรายงานญาติ':'pu','เรียกรถพยาบาล':'co','งาน NA':'go','อนุมัติ NA':'co','ยา':'pu','นัดพบแพทย์':'sk','แบบประเมิน':'in','สัญญาณชีพ':'co','ค่าผิดปกติ':'co','หัตถการ':'nv','กายภาพ':'sk','อาหาร':'go','แผนอาหาร':'go','แฟ้มรายคน':'te','ส่งเวร':'pu','งานในเวร':'in','ความครบท้ายเวร':'te','ยังไม่ได้บันทึก':'co',
   'เบิกของ':'in','ค่าใช้จ่ายคนไข้':'co','ตารางเวร':'sk','สมัครงาน':'pu','การเงินทุกสาขา':'go','ตรวจร่างบิล':'te','ประวัติการแก้ไข':'in','เงินเดือน':'go','ตั้งค่า':'nv',
   'บันทึกวันนี้':'sk','ตรวจสอบ':'te','กิจกรรมกลุ่ม':'pu','ตารางกายภาพ':'in','สรุปกายภาพ':'go','รายงานส่งแพทย์':'co','วันหยุด':'sk','รายชื่อนักกายภาพ':'te','คอร์สใกล้หมด':'co','ผู้ใช้ระบบ':'nv','วิธีใช้':'in'};
 var FCK = {med:'pu', cal:'sk', clip:'in', heart:'co', steth:'nv', walk:'sk', food:'go', folder:'te', alarm:'co', box:'in', receipt:'co', roster:'sk', users:'pu', money:'go', check:'te', hist:'in', gear:'nv', pay:'go'};
@@ -484,7 +486,7 @@ function featHtml(t, W){
   if (W.rn && t.med) care.push(['ขอเบิกของ', 'box', "fGo('med','/app/med/?go=supply')", 0]);   // พยาบาลขอของจาก CS สาขา (Note 20 ธ.ค.)
   if (typeof NA !== 'undefined') naKept();
   if (typeof NA !== 'undefined' && NA.me && NA.me.approver) { care.push(['งาน NA', 'clip', "openNa('home')", 0]); mgr.push(['อนุมัติ NA', 'users', "openNa('users')", NA.me.pending || 0]); }   // 22/12/69 งาน NA บนเว็บ (ทดสอบ)
-  if (typeof NA !== 'undefined' && NA.me && NA.me.approver) care.push(['เรียกรถ<br>พยาบาล', 'amb', "openAmb('home')", 0]);   // 23/12/69
+  if (typeof NA !== 'undefined' && NA.me && NA.me.approver) care.push(['ส่งรายงาน<br>ญาติ', 'send', "openNa('fam')", famLateN()], ['เรียกรถ<br>พยาบาล', 'amb', "openAmb('home')", 0]);   // 23/12/69
   if (nr) care.push(['ยังไม่ได้<br>บันทึก', 'alarm', 'fNr()', fN(NRDEFS.map(function(d){ return d[0]; })), 1]);
   if (t.supply) mgr.push(['เบิกของ', 'box', "fGo('supply','/app/supply/')", 0]);
   var boss = W.admin || t.fin || t.hr;   // ผู้บริหาร: ถ้ายังโหลดบทบาทไม่เสร็จ ใช้สิทธิ์การเงิน/สมัครงานแทน
@@ -512,7 +514,7 @@ function featHtml(t, W){
   /* 19/12/69 (Note เลือกแบบ A "ใช้บ่อย"): เกิน 12 ช่อง (แอดมิน/ผู้บริหาร) โชว์ 7 ช่องที่ใช้บ่อย + "ดูทั้งหมด" · คนที่มีไม่กี่ช่องเห็นเหมือนเดิม
      เลขแดงของช่องที่ซ่อนอยู่รวมไว้ที่ปุ่มดูทั้งหมด จะได้ไม่พลาดเรื่องค้าง · จำว่ากางไว้ใน localStorage uwc_feat_all */
   var FPRI = ['ยา', 'ส่งเวร', 'แฟ้มรายคน', 'ค่าผิดปกติ', 'หัตถการ', 'เบิกของ', 'การเงินทุกสาขา', 'ตรวจร่างบิล', 'ตารางเวร', 'กายภาพ', 'นัดพบแพทย์', 'อาหาร'];
-  FPRI.splice(boss ? 7 : 2, 0, 'เรียกรถพยาบาล');   // พยาบาล/CS เห็นในช่องใช้บ่อยเสมอ
+  FPRI.splice(boss ? 7 : 2, 0, 'ส่งรายงานญาติ', 'เรียกรถพยาบาล');   // พยาบาล/CS เห็นในช่องใช้บ่อยเสมอ
   var all = care.concat(mgr), lbl = function(x){ return x[0].replace(/<br>/g, ''); };
   if (n > 12 && ls('uwc_feat_all') !== '1') {
     var top = [];
@@ -546,7 +548,7 @@ function draw(){
   var go = SYS.filter(function(x){ return t[x[0]]; });
   var onlyBill = !SYS.some(function(x){ return x[0] !== 'bill' && x[0] !== 'fin' && t[x[0]]; });
   /* 19/12/69 (Note เลือกแบบ B): หน้าแรกไม่มีแถบระบบด้านบนแล้ว ใช้ช่องฟีเจอร์หลักใต้ชื่อแทน (หน้าอื่นยังมีแถบไว้สลับระบบ) */
-  var h = '<div class="wrap prem"><header class="hm"><div class="lg"><span class="lgi">' + LOGO + '</span><div><small class="brand">U well care</small><h1>' + (name ? 'สวัสดี <b>' + esc(name) + '</b>' : 'หน้าแรก') + '</h1></div></div><div class="sub">' + thDate(new Date()) + (onlyBill ? '' : ' · ' + esc(BRS[BR].th)) + '</div><div class="gd"></div></header>' + decHome() + featHtml(t, W)
+  var h = '<div class="wrap prem"><header class="hm"><div class="lg"><span class="lgi">' + LOGO + '</span><div><small class="brand">U well care</small><h1>' + (name ? 'สวัสดี <b>' + esc(name) + '</b>' : 'หน้าแรก') + '</h1></div></div><div class="sub">' + thDate(new Date()) + (onlyBill ? '' : ' · ' + esc(BRS[BR].th)) + '</div><div class="gd"></div></header>' + famHome() + decHome() + featHtml(t, W)
     + (W.admin ? '<div class="vsw">' + [['all','ทั้งหมด'],['rn','มุมพยาบาล'],['cs','มุม CS']].map(function(x){ return '<button class="' + (VIEW === x[0] ? 'on' : '') + '" onclick="setView(\'' + x[0] + '\')">' + x[1] + '</button>'; }).join('') + '</div>' : '')
     + (onlyBill ? '' : '<div class="brbar" onclick="pickBr()"><b>📍 ' + esc(BRS[BR].th) + '</b><span>เปลี่ยนสาขา ▾</span></div>'
     + (W.rn && t.med ? '<div class="srch"><input id="q" type="search" placeholder="🔎 ค้นชื่อหรือเลขห้อง เพื่อเปิดแฟ้มรายคน" oninput="qFind(this.value)" autocomplete="off"><div id="qr"></div></div><div class="allb" onclick="openAll()">👤<div>ดูรายชื่อทุกคน<small>' + (np === '' ? '' : np + ' คน · ') + 'แยกตามชั้น/โซน</small></div><span>›</span></div>' : '')
@@ -1596,7 +1598,7 @@ function start(tabs){
   var qp = new URLSearchParams(location.search).get('p');
   if (!qp && !PCUR && !start.opened && new URLSearchParams(location.search).get('all')) { start.opened = 1; PALL = true; try{ history.replaceState({all: 1, br: BR}, '', location.search); }catch(e){} }
   if (qp && !PCUR && !start.opened) { start.opened = 1; try{ history.replaceState({p: qp, br: BR}, '', location.search); }catch(e){} PCUR = {app: qp, name: qp}; }
-  var qn = new URLSearchParams(location.search).get('na'); if (qn && !start.opened && /^(home|vs|turn|users|shift|meal|med|hyg|hand|sup|bed|tgrid|wt|alert|out|more|rep|chk|leave)$/.test(qn)) { start.opened = 1; NA.v = qn; try{ history.replaceState({na: qn, br: BR}, '', location.search); }catch(e){} }
+  var qn = new URLSearchParams(location.search).get('na'); if (qn && !start.opened && /^(home|vs|turn|users|shift|meal|med|hyg|hand|sup|bed|tgrid|wt|alert|out|more|rep|chk|leave|fam)$/.test(qn)) { start.opened = 1; NA.v = qn; try{ history.replaceState({na: qn, br: BR}, '', location.search); }catch(e){} }
   var qa = new URLSearchParams(location.search), qv = qa.get('amb'); if (qv && !start.opened && !NA.only) { start.opened = 1; qv = /^(t|fam)$/.test(qv) && qa.get('id') ? qv : 'home'; try{ history.replaceState({amb: qv, id: qa.get('id') || '', br: BR}, '', '?amb=' + qv + (qv === 'home' ? '' : '&id=' + encodeURIComponent(qa.get('id')))); }catch(e){} openAmb(qv, qv === 'home' ? '' : String(qa.get('id')).replace(/\W/g, ''), true); }
   draw(); if (PCUR) loadP(PCUR);
   // เปิดตรงเข้าหน้างาน NA (?na=…): โหลดของ NA ก่อน แล้วค่อยโหลดหน้าแรก (หน้าแรกยิงหลายสิบคำขอพร้อมกัน ทำให้งาน NA ช้า 23/12/69)
@@ -2131,7 +2133,7 @@ function naPost(body){ var w = /^(save|edit|del)/.test(String(body && body.sub |
   return pr; }
 function naBur(s){ return /[\u1000-\u109F]/.test(String(s || '')); }
 function openNa(v, back){ var up = NA.v; NA.v = v; NA.msg = ''; NA.edit = null; if (!back) try{ history.pushState({na: v, br: BR, pu: 1, up: up}, '', '?na=' + v); }catch(e){} window.scrollTo(0, 0); naDraw(); if (v === 'users') naUsers(); else if (v !== 'req' && v !== 'wait') { naZone(); naHistFor(v); } }
-function naHistFor(v){ if (/^(turn|thist|tgrid)$/.test(v)) naTHLoad(); if (/^(med|mhist|mgrid)$/.test(v)) naMHLoad(); if (/^(meal|fhist|fgrid)$/.test(v)) naFHLoad(); if (/^(vs|vhist|vgrid)$/.test(v)) naVHLoad(); if (/^(hyg|zhist)$/.test(v)) naZHLoad(); }
+function naHistFor(v){ if (/^(turn|thist|tgrid)$/.test(v)) naTHLoad(); if (/^(med|mhist|mgrid)$/.test(v)) naMHLoad(); if (/^(meal|fhist|fgrid)$/.test(v)) naFHLoad(); if (/^(vs|vhist|vgrid)$/.test(v)) naVHLoad(); if (/^(hyg|zhist)$/.test(v)) naZHLoad(); if (v === 'fam') famLoad(); }
 function closeNa(){ if (start.rfWait && !start.rf && !NA.only) { start.rf = 1; setTimeout(function(){ refresh(); setTimeout(pWarm, 1500); }, 400); } if (NA.only) { NA.v = 'home'; try{ history.replaceState(null, '', location.pathname + '?na=home'); }catch(e){} return naDraw(); } if (history.state && history.state.na && history.state.pu) history.back(); else { NA.v = ''; try{ history.replaceState(null, '', location.pathname); }catch(e){} draw(); } }
 /* กลับหน้างาน NA จากหน้าย่อย: ถ้ามาจากหน้างาน NA ให้ย้อนประวัติ (ไม่ซ้อนหน้า กด "หน้าแรก" แล้วไม่วน) */
 function naHome(){ var st = history.state; if (st && st.na && st.na !== 'home' && st.pu && st.up === 'home') return history.back(); NA.v = 'home'; NA.msg = ''; try{ history.replaceState({na: 'home', br: BR, pu: st && st.pu && st.up === '' ? 1 : 0}, '', '?na=home'); }catch(e){} window.scrollTo(0, 0); naDraw(); naZone(); if (!NA.zp) naPre(); }
@@ -2215,6 +2217,8 @@ function naDraw(){
   if (!NA.v) return;
   if (NA.v === 'req' || NA.v === 'wait') return naDrawReq();
   if (NA.v === 'users') return naDrawUsers();
+  if (NA.v === 'fam') return naDrawFam();
+  if (NA.v === 'famp') return naDrawFamp();
   var z = NA.z, h, sh = z ? (z.shift === 'D' ? L('shiftD') : L('shiftN')) : '';
   if (NA.v === 'home') {
     h = naHead(L('title'), sh + (z ? ' · ' + esc(z.at.slice(11)) + ' น.' : ''));
@@ -3511,7 +3515,7 @@ function naRpOf(day){ var a = NA.rpd = NA.rpd || {}, k = BR + day, d = a[k]; if 
 function naRpLoad(day, force){ var br = BR, k = br + day, B = NA.rpb = NA.rpb || {}, d = naRpOf(day); if (B[k] && !force) return B[k]; if (d && !force && Date.now() - d.t < 90e3) return Promise.resolve(d);
   var t0 = Date.now(), get = function(pt){ return new Promise(function(ok, no){   // นาน ๆ ครั้งเซิร์ฟเวอร์ค้างเกินครึ่งนาที: เกิน 8 วิ ขออีกรอบ ใช้อันที่มาก่อน
     var n = 0, bad = 0, go = function(){ n++; naPost({sub: 'rplist', day: day, part: pt, fresh: force ? 1 : 0}).then(ok, function(e){ if (++bad >= n) no(e); }); }, tm = setTimeout(go, 8000), y = ok, z = no; ok = function(v){ clearTimeout(tm); y(v); }; no = function(e){ clearTimeout(tm); z(e); }; go(); }); }, g1 = get(1), p = B[k] = Promise.all([g1, get(2), get(3)]).then(function(a){ var j = a[0]; if (!j || !j.rows || !a[1] || !a[1].pre || !a[2] || !a[2].pre) throw new Error('โหลดไม่สำเร็จ'); j.pre = naRpJoin(a[1].pre, a[2].pre); j.t = Date.now(); NA.rpd[k] = j; NA.rperr = ''; try{ ls('uwc_na_rp_' + br, JSON.stringify(j)); }catch(e){} naRpOver(j, t0); naRpMerge(j); return j; }, function(e){ NA.rperr = (e && e.message) || 'โหลดไม่สำเร็จ'; })
-    .then(function(j){ delete B[k]; if (br === BR && /^(home|rep|repp|chk|chkp)$/.test(NA.v) && !naRpTyping()) naDraw(); return j; });
+    .then(function(j){ delete B[k]; if (br === BR && /^(home|rep|repp|chk|chkp|famp)$/.test(NA.v) && !naRpTyping()) naDraw(); return j; });
   g1.then(function(j){ if (!j || !j.rows || !B[k] || naRpOf(day)) return; NA.rpd[k] = Object.assign({}, j, {pre: {}, half: 1, t: Date.now()}); naRpOver(NA.rpd[k], t0); if (br === BR && /^(home|rep|chk|chkp)$/.test(NA.v) && !naRpTyping()) naDraw(); }, function(){});   // แถวรายงานมาก่อน วาดได้เลย ไม่ต้องรอค่าที่ดึงให้
   return p; }
 /* รวม 2 ชุด: อาหาร+พลิกตัว แล้วต่อด้วยสัญญาณชีพ (ลำดับในช่องเดียวกันตามแอป) */
@@ -3706,6 +3710,104 @@ function naDrawChkp(){
   var b = function(s){ var w = R[s]; return s === 'N' && !due ? '' : '<button class="b rpe" onclick="naRpOpen(\'' + naQ(n) + '\',\'' + day + '\',\'' + s + '\',\'chkp\')">' + esc(L6((w ? 'e' : 'a') + s)) + '</button>'; };
   h += '<div class="rp2">' + b('D') + b('N') + '</div>';
   $('root').innerHTML = h + '<p class="foot">' + esc(L6('note1')) + '<br>' + esc(L6('note2')) + '<br>' + esc(L6('note3')) + '</p></div>';
+}
+/* ---------- ✉️ ส่งรายงานญาติ (23/12/69 Note: CS/พยาบาลคัดลอกไปส่งเองเมื่อระบบส่งไม่ออก) ----------
+   ข้อมูล: na sub rpfam/rpfamtext/rpfammark (NaFamily.gs) เฉพาะพยาบาล/CS/แอดมิน · หน้านี้ไม่ส่ง LINE เอง
+   กด "ส่งให้ญาติแล้ว" = ใส่เวลาส่งในตารางรายงานวันนี้ รอบเก็บตก 12:50/18:05 จึงไม่ส่งซ้ำ */
+var FAMFT = {Srinakarin: 'Srinakarin', Victory: 'Victory', Rama3: 'พระราม 3'}, FAMLN = '━━━━━━━━━━━━━━';
+function famOf(){ return (NA.fam || {})[BR] || null; }
+function famOn(){ return !!(NA.me && NA.me.approver); }
+function famMin(){ var p = new Intl.DateTimeFormat('en-GB', {hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'Asia/Bangkok'}).format(new Date()).split(':'); return p[0] * 60 + +p[1]; }
+function famHold(x){ return /ระงับ|รอพยาบาล/.test(x.s || ''); }   // ค่าผิดปกติ: ระบบกันไว้ส่งรอบ 12:50
+function famNext(x){ var m = famMin(); return m < 550 ? (famHold(x) ? '12:50' : '09:10') : m < 785 ? '12:50' : m < 1085 ? '18:05' : ''; }
+function famLate(x){ var m = famMin(); return x.st === 'todo' && (m >= 785 || (m >= 585 && !famHold(x))); }   // เผื่อระบบไล่ส่งจนจบรอบก่อน
+function famRun(){ var m = famMin(); return [['09:10', 548, 575], ['12:50', 768, 785], ['18:05', 1083, 1095]].filter(function(r){ return m >= r[1] && m < r[2]; }).map(function(r){ return r[0]; })[0] || ''; }
+function famLoad(o){
+  o = o || {}; var br = BR, F = NA.fam = NA.fam || {}, d = F[br]; NA.famP = NA.famP || {}; if (NA.famP[br]) return NA.famP[br];
+  if (d && !o.fresh && Date.now() - d.got < (o.home ? 300e3 : 40e3)) return Promise.resolve(d);
+  return NA.famP[br] = naPost({sub: 'rpfam', max: o.home ? 'home' : '', fresh: o.fresh ? 1 : 0}).then(function(j){ if (!j || !j.items) throw new Error('โหลดไม่สำเร็จ'); j.got = Date.now(); F[br] = j; NA.famE = ''; }, function(e){ NA.famE = (e && e.message) || 'โหลดไม่สำเร็จ'; })
+    .then(function(){ delete NA.famP[br]; if (br !== BR) return; if (/^famp?$/.test(NA.v)) naDraw(); else if (o.home && !NA.v && !PCUR && !PALL && !PSET && !CAREV) draw(); });
+}
+/* หน้าแรก: แถบเตือน + จุดแดง เฉพาะวันที่เลยรอบส่งแล้วยังมีคนไม่ได้รับ · ถามเบื้องหลังหลังหน้าแรกโหลดเสร็จ */
+function famLateN(){ var d = famOf(); return d && d.today === naTd() ? d.items.filter(famLate).length : 0; }
+function famHome(){
+  if (typeof NA === 'undefined') return ''; naKept(); if (!famOn()) return '';
+  if (famMin() >= 585 && !NA.famT) { var d = famOf(); if (!d || Date.now() - d.got > 300e3) NA.famT = setTimeout(function(){ var end = function(){ setTimeout(function(){ NA.famT = 0; }, 60e3); }; if (NA.v || document.hidden) return end(); famLoad({home: 1}).then(end); }, 6000); }
+  var n = famLateN(); if (!n) return '';
+  return '<div class="dchm fmal"><div class="dcr" onclick="openNa(\'fam\')"><div class="tx">รายงานญาติยังไม่ได้ส่ง ' + n + ' คน<small>' + (famOf().made ? (famMin() >= 785 ? 'ระบบส่งครบรอบแล้ว แตะเพื่อส่งเอง' : 'รอบเช้าส่งไม่ออก แตะเพื่อส่งเอง') : 'วันนี้ระบบยังไม่ได้ส่งรายงาน แตะเพื่อส่งเอง') + '</small></div><i>›</i></div></div>';
+}
+function famHead(t, s){
+  return '<div class="wrap psub na"><header class="ph"><div class="hrow"><a class="hmp" href="#" onclick="' + (NA.v === 'famp' ? 'famBack()' : 'closeNa()') + ';return false"><i>\u2039</i>' + (NA.v === 'famp' ? 'ส่งรายงานญาติ' : 'หน้าแรก') + '</a></div><div style="flex:1;min-width:0"><h1>' + esc(t) + '</h1><div class="sub">'
+    + (NA.v === 'famp' ? '' : '<a href="#" onclick="naBr();return false" style="color:inherit;text-decoration:none;border-bottom:1px dashed currentColor">' + esc(BRS[BR].th) + ' \u25BE</a> · ') + esc(s) + '</div></div></header>';
+}
+function famBack(){ var st = history.state; if (st && st.na === 'famp' && st.up === 'fam') { NA.keep = NA.msg; return history.back(); } NA.v = 'fam'; try{ history.replaceState({na: 'fam', br: BR, pu: st && st.pu}, '', '?na=fam'); }catch(e){} window.scrollTo(0, 0); naDraw(); }
+function famP(n){ var k = naK(n); return ((NA.z && NA.z.people) || []).filter(function(p){ return naK(p.n) === k; })[0] || null; }
+function famRoom(n){ var p = famP(n) || {}, q = p.r ? null : personOf(n); return p.r || (q && q.room) || ''; }
+function famWhy(x){   // [บรรทัดรอง, ป้าย, สี]
+  if (x.st === 'sent') return x.h ? [(x.h[2] && x.h[2] !== 'แอดมิน' ? x.h[2] + ' ' : '') + x.h[0] + ' ส่งเอง ' + x.h[1], 'ส่งเอง', 'ok'] : ['ระบบส่ง' + (x.ok ? ' ' + x.ok : 'แล้ว'), 'ระบบ', 'ok'];
+  if (x.st === 'away') return ['คนไข้ไม่อยู่ศูนย์', 'ไม่ส่ง', 'in']; if (x.st === 'none') return ['ยังไม่มีญาติลงทะเบียน', 'ไม่ส่ง', 'in'];
+  if (famLate(x)) return [x.bad ? 'ระบบส่งไม่สำเร็จ ' + x.bad : 'ระบบยังไม่ได้ส่ง', 'ส่งเอง', 'er'];
+  return [(famHold(x) ? 'มีค่าผิดปกติ ' : '') + 'ระบบจะส่งเองรอบ ' + famNext(x), 'รอระบบ', 'in'];
+}
+function famRow(x){ var w = famWhy(x), ok = x.st === 'sent', r = famRoom(x.n);
+  return '<a href="#" class="nar' + (ok ? ' ok' : '') + '" onclick="famOpen(\'' + naQ(x.n) + '\');return false"><span class="' + (ok ? 'nn' : 'nn rm') + '">' + (ok ? '✓' : esc(r || '–')) + '</span><span class="tx">' + esc(x.n) + '<small>' + esc(w[0]) + '</small></span><i class="' + w[2] + '">' + esc(w[1]) + '</i><b class="chv">›</b></a>'; }
+function famSec(t, a){ return a.length ? '<div class="nasc"><div class="nst">' + esc(t) + ' <span>' + a.length + ' คน</span></div><div class="nacd">' + a.map(famRow).join('') + '</div></div>' : ''; }
+function famOpen(n){ NA.fp = n; NA.fcp = {}; openNa('famp'); }
+function naDrawFam(){
+  if (NA.keep) { NA.msg = NA.keep; NA.keep = ''; }
+  var d = famOf(), day = d ? d.day : naDayAdd(naTd(), -1), h = famHead('ส่งรายงานญาติ', 'รายงานของ ' + naDm(day));
+  if (d && d.today !== naTd()) d = null;
+  if (!d) { if (!NA.famE) famLoad(); $('root').innerHTML = h + '<div class="card"><p class="pm">' + (NA.famE ? esc(NA.famE) + ' · <a href="#" onclick="NA.famE=\'\';naDraw();return false">ลองใหม่</a>' : '<span class="sk"></span> กำลังโหลด…') + '</p></div></div>'; return; }
+  if (Date.now() - d.got > 300e3 && !NA.famE) famLoad();
+  var G = {late: [], wait: [], no: [], sent: []}, has = {}; d.items.forEach(function(x){ has[naK(x.n)] = 1; G[x.st === 'sent' ? 'sent' : x.st !== 'todo' ? 'no' : famLate(x) ? 'late' : 'wait'].push(x); });
+  var ns = G.sent.length, all = ns + G.late.length + G.wait.length, miss = NA.z && NA.zbr === BR ? naAll().filter(function(p){ return !has[naK(p.n)]; }) : [], run = famRun();
+  h += '<div class="rpcn">ญาติได้รับแล้ว <b>' + ns + '/' + all + '</b> คน</div>' + naMsgHtml();
+  if (run && (G.wait.length || G.late.length)) h += '<div class="rpwn" style="margin:10px 14px 0">ระบบกำลังส่งรอบ ' + run + ' รอสัก 15 นาทีแล้วโหลดใหม่ก่อนส่งเอง</div>';
+  else if (!d.made && famMin() >= 585) h += '<div class="rpwn" style="margin:10px 14px 0">วันนี้ระบบยังไม่ได้เตรียมรายงาน ข้อความในหน้านี้สร้างจากที่น้อง NA ลงไว้</div>';
+  h += '<div class="nahm chkl">' + famSec('ยังไม่ได้ส่ง', G.late) + famSec('รอระบบส่ง', G.wait) + famSec('ไม่ต้องส่ง', G.no)
+    + (miss.length ? '<div class="nasc"><div class="nst">ไม่มีในรายงานรอบนี้ <span>' + miss.length + ' คน</span></div><div class="nacd" style="padding:12px 14px;font-size:14.5px;line-height:1.7;color:#1f2a44">' + miss.map(function(p){ return esc(p.n) + (p.r ? ' <small style="color:#5f6680">' + esc(p.r) + '</small>' : ''); }).join('<br>') + '<div style="font-size:12.5px;color:#5f6680;margin-top:4px">น้องยังไม่ได้ลงรายงานของวันนั้น หรือญาติขอไม่รับรายงาน</div></div></div>' : '')
+    + famSec('ส่งแล้ว', G.sent) + '</div>';
+  $('root').innerHTML = h + '<p class="foot">ข้อมูล ' + esc(String(d.at).slice(11)) + ' น. · <a href="#" onclick="NA.msg=\'\';famLoad({fresh:1});this.textContent=\'กำลังโหลด…\';return false" style="color:var(--pri)">↻ โหลดใหม่</a></p></div>';
+}
+/* ข้อความสำรองเมื่อระบบยังไม่ได้เตรียมรอบ: สร้างจากรายงานที่น้องลง หัว/ท้ายเหมือนตัวส่ง · ไม่มีข้อความที่ 2 (ยาใกล้หมด) */
+function famBuild(x, day){
+  var d = naRpNeed(day); if (!d || d.half) return null; var R = naRpR(d, x.n); if (!R.D && !R.N) return '';
+  var L = naRpMsg({n: x.n, z: x.z || (famP(x.n) || {}).z || ''}, d).L.map(function(a){ return a[0]; });
+  return [L[0], '🗓️ ข้อมูลเวรกลางวันและเวรกลางคืนของวันที่ ' + naRpBE(day) + ' (ส่งวันที่ ' + naRpBE(naTd()) + ')', L[1], FAMLN].concat(L.slice(2), [FAMLN, '🟢 ปกติ  🟡 เฝ้าระวัง  🔴 ผิดปกติ  ⚪ ไม่ได้วัด', 'หากมีข้อสงสัย สอบถามได้ทางแชทนี้ค่ะ 🙏', '— Uwellcare ' + FAMFT[BR]]).join('\n');
+}
+function famTextOf(x, d){   // → {t:[ข้อความ], w:คำเตือน} · null = กำลังโหลด
+  if (x.t && x.t.length) return {t: x.t};
+  if (d.made) { if (x.e) return {t: [], w: x.e}; if (!x.p) { x.p = 1; naPost({sub: 'rpfamtext', name: x.n}).then(function(j){ x.t = j.t; if (j.ch && j.ch.length) x.ch = j.ch; }, function(e){ x.e = (e && e.message) || 'โหลดไม่สำเร็จ'; }).then(function(){ x.p = 0; if (NA.v === 'famp' && NA.fp === x.n) naDraw(); }); } return null; }
+  var t = famBuild(x, d.day); if (t === null) return NA.rperr ? {t: [], w: NA.rperr} : null; if (!t) return {t: [], w: 'น้องยังไม่ได้ลงรายงานของคนนี้'};
+  return {t: [t], w: 'ข้อความนี้สร้างจากที่น้องลงไว้ ยังไม่มีส่วนแจ้งยาใกล้หมด ให้เช็กในหน้ายาก่อนส่ง' + (BR !== 'Srinakarin' && /[A-Za-z]{3}/.test(x.n) ? ' ถ้าญาติรับรายงานเป็นภาษาอังกฤษ ต้องแปลก่อนส่ง' : '')};
+}
+function naDrawFamp(){
+  var d = famOf(), x = d && d.today === naTd() && NA.fp && d.items.filter(function(a){ return a.n === NA.fp; })[0]; if (!x) { NA.v = 'fam'; return naDrawFam(); }
+  var w = famWhy(x), r = famRoom(x.n), late = famLate(x), h = famHead(x.n, (r ? (/^\d/.test(r) ? 'ห้อง ' : '') + r + ' · ' : '') + (x.st === 'todo' ? 'ยังไม่ได้ส่ง' : w[0])) + naMsgHtml(), T = famTextOf(x, d), cp = NA.fcp = NA.fcp || {}, run = famRun();
+  h += '<div class="nahm"><div class="nasc"><div class="nacd fmc"><div class="fmh"><span>1</span>คัดลอก แล้ววางในแชทญาติ</div>';
+  if (x.st === 'todo' && run) h += '<div class="rpwn">ระบบกำลังส่งรอบ ' + run + ' รอสัก 15 นาทีแล้วเปิดใหม่ก่อนส่งเอง</div>';
+  else if (x.st === 'todo' && !late) h += '<div class="rpwn">ระบบจะส่งให้เองรอบ ' + famNext(x) + ' ปกติไม่ต้องส่งเอง</div>';
+  if (x.ch && x.ch.length) h += '<div class="fmt">แชทใน LINE OA: <b>' + x.ch.map(esc).join('</b><br>และ <b>') + '</b></div>'; else if (x.st === 'none') h += '<div class="fmt">ยังไม่มีญาติลงทะเบียน ระบบไม่รู้ว่าต้องส่งแชทไหน</div>';
+  if (!T) h += '<p class="pm" style="padding:14px 0"><span class="sk"></span> กำลังโหลดข้อความ…</p>';
+  else { if (T.w) h += '<div class="rpwn">' + esc(T.w) + '</div>';
+    T.t.forEach(function(t, i){ h += '<div class="rpm fmm"><small>ข้อความที่ ' + (i + 1) + (i ? ' · ยาและของที่ต้องเตรียม' : ' · รายงานประจำวัน') + '</small><div id="famt' + i + '">' + esc(t) + '</div></div><button class="b rpb ' + (cp[i] ? 'fmd' : 'fmk') + '" onclick="famCopy(' + i + ')">' + (cp[i] ? '✓ คัดลอกแล้ว' : 'คัดลอกข้อความ' + (T.t.length > 1 ? 'ที่ ' + (i + 1) : '')) + '</button>'; }); }
+  h += '</div></div>';
+  if (x.st === 'todo' || x.st === 'none') h += '<div class="nasc"><div class="nacd fmc"><div class="fmh"><span>2</span>ส่งใน LINE เสร็จแล้ว กดปุ่มนี้</div><button class="b rpb gok" ' + (NA.fbz ? 'disabled' : '') + ' onclick="famMark()">' + (NA.fbz ? 'กำลังบันทึก…' : 'ส่งให้ญาติแล้ว') + '</button><p class="fmn">ขึ้นชื่อคนกดและเวลา ทั้งคนอื่นและระบบจะได้ไม่ส่งซ้ำ</p></div></div>';
+  else if (x.h) h += '<div class="nasc"><div class="nacd fmc"><div class="rpwn ok" style="margin:0">✓ ' + esc(w[0]) + '</div><p class="fmn"><a href="#" onclick="famMark(1);return false" style="color:#5b3fb0;font-weight:700">' + (NA.fbz ? 'กำลังยกเลิก…' : 'กดผิด ยกเลิก') + '</a><br>ยกเลิกแล้ว ระบบอาจส่งให้ญาติเองในรอบถัดไป</p></div></div>';
+  $('root').innerHTML = h + '</div></div>';
+}
+function famCopy(i){
+  var el = $('famt' + i); if (!el) return; var t = el.textContent, ok = function(){ NA.fcp[i] = 1; NA.msg = ''; if (NA.v === 'famp') naDraw(); };
+  var old = function(){ var a = document.createElement('textarea'), y = window.scrollY, r = false; a.value = t; a.style.cssText = 'position:fixed;top:0;left:0;opacity:0;font-size:16px'; document.body.appendChild(a); a.focus(); a.setSelectionRange(0, t.length); try{ r = document.execCommand('copy'); }catch(e){} document.body.removeChild(a); window.scrollTo(0, y);
+    if (r) return ok(); NA.msg = 'คัดลอกอัตโนมัติไม่ได้ กดค้างที่ข้อความแล้วเลือกคัดลอก'; NA.bad = true; naDraw(); };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(ok, old); else old();
+}
+function famMark(off){
+  var d = famOf(), n = NA.fp, br = BR, x = d && d.items.filter(function(a){ return a.n === n; })[0]; if (!x || NA.fbz) return; NA.fbz = 1; NA.msg = ''; naDraw();
+  naPost({sub: 'rpfammark', name: n, day: d.day, off: off ? 1 : 0}).then(function(j){ NA.fbz = 0; NA.bad = false;
+    if (off) { x.h = null; x.st = x.st0 || 'todo'; NA.msg = 'ยกเลิกแล้ว'; famLoad({fresh: 1}); if (BR === br && NA.v === 'famp') naDraw(); return; }
+    x.st0 = x.st; x.st = 'sent'; if (j.by !== 'ระบบ') x.h = [j.by || '', j.at || '', j.role || '']; NA.msg = j.already ? (j.by === 'ระบบ' ? 'ระบบส่งให้แล้วก่อนหน้านี้ · ' : j.by + ' กดส่งไว้แล้ว ' + j.at + ' · ') + n : 'บันทึกแล้ว ' + n; if (BR === br && NA.v === 'famp' && NA.fp === n) famBack(); },
+    function(e){ NA.fbz = 0; NA.bad = true; NA.msg = 'บันทึกไม่สำเร็จ ลองกดใหม่ · ' + ((e && e.message) || ''); if (NA.v === 'famp') naDraw(); });
 }
 /* ---------- 🗓️ แจ้งลางาน ---------- */
 function naLvLoad(force){ var br = BR; if (NA.lvp && !force) return; NA.lvp = naPost({sub: 'rpleave'}).then(function(j){ if (br === BR) { NA.lv = j; NA.lv.br = br; NA.lverr = ''; } }, function(e){ NA.lverr = (e && e.message) || 'โหลดไม่สำเร็จ'; }).then(function(){ NA.lvp = null; if (NA.v === 'leave' && !naRpTyping()) naDraw(); }); }
