@@ -603,6 +603,7 @@ function tabs(){
    t(L&&S.status==='home',"go('list',{status:'home'})",''+IC.home+'','กลับบ้าน/จำหน่าย',hm)+'</div><div class="pills">'+
    t(S.view==='bags',"go('bags')",''+IC.box+'','สรุปถุงอาหาร',tube,'var(--blu)')+
    t(S.view==='menu',"go('menu')",''+IC.clip+'','ใบจัดอาหารประจำวัน')+
+   (COOK?'':t(false,'location.href=fileUrl()',''+IC.users+'','แฟ้มคนไข้'))+
    (RO?'':t(S.view==='trash',"go('trash')",''+IC.trash+'','ถังขยะ',pats('trash').length||null,'var(--red)'))+'</div></div>';
 }
 /* ค่าเริ่มต้น 'ทางสาย' ใช้กับกลุ่มคนไข้ปัจจุบันเท่านั้น กลุ่มแอดมิท/กลับบ้านแสดงครบทุกคน จนกว่าผู้ใช้จะเลือกช่องทางเอง · 22/12/2569 */
@@ -675,7 +676,7 @@ function vDetail(){
   var p=P(S.pid);if(!p){go('list');return}
   var logs=D.logs.filter(function(l){return l.pid===p.id}).sort(function(a,b){return (b.date+logTime(b)).localeCompare(a.date+logTime(a))});
   var plans=p.route==='tube'?((p.plans||[]).length?'<div class="tw" style="margin-top:6px"><table><tr><th>สูตร</th><th>ml</th><th>F</th><th>เวลา</th><th>ถุง</th></tr>'+p.plans.map(function(x){return '<tr><td>'+esc(x.formula||'-')+'</td><td>'+(x.ml||'')+'</td><td>'+(x.meals||'')+'</td><td>'+esc(x.times||'')+'</td><td>'+bagPill(x.bag)+'</td></tr>'}).join('')+'</table></div>':'<div class="warn">ยังไม่มีสูตร</div>'):'';
-  $('main').innerHTML='<div class="bar"><button class="btn" onclick="go(\'list\')">‹ กลับ</button><div style="flex:1"></div>'+
+  $('main').innerHTML='<div class="bar"><button class="btn" onclick="go(\'list\')">‹ กลับ</button><div style="flex:1"></div>'+(COOK?'':'<a class="btn p" style="text-decoration:none" href="'+fileUrl(p)+'">📋 แฟ้มคนไข้</a>')+
    (p.status==='trash'?'':'<button class="btn rw" onclick="go(\'form\',{pid:\''+p.id+'\'})">แก้ไข</button><button class="btn rw" onclick="moveDlg(\''+p.id+'\')">ย้ายสถานะ</button>')+'</div>'+
    '<div class="box"><div style="display:flex;justify-content:space-between;gap:8px"><div><div style="font-size:19px;font-weight:700">'+esc(p.name)+'</div><div class="m" style="color:var(--mut)">'+ST[p.status]+' · '+esc(p.branch)+'</div></div>'+(p.route==='tube'?'<span class="pill p-tube">'+esc(p.tubeType||'ทางสาย')+'</span>':'<span class="pill p-oral">ทางปาก</span>')+'</div>'+
    '<div class="kv" style="margin-top:10px">'+kv('HN',p.hn)+kv('อายุ / เพศ',[p.age,p.sex].filter(String).join(' · '))+kv('วันที่แรกรับ',thDate(p.admitDate))+kv('Ward / เตียง',[p.ward,p.bed].filter(String).join(' · '))+
@@ -686,6 +687,9 @@ function vDetail(){
    '<div class="tl" style="margin-top:12px">'+(histHtml(logs)||'<div class="m" style="color:var(--mut)">ยังไม่มีประวัติ</div>')+'</div>'+
    '<div class="bar" style="margin-top:10px"><button class="btn" onclick="printHistory(\''+p.id+'\')">พิมพ์ประวัติ</button><div style="flex:1"></div>'+(p.status==='trash'?'':'<button class="btn d rw" onclick="toTrash(\''+p.id+'\')">ลบ (ย้ายไปถังขยะ)</button>')+'</div></div>';
 }
+// แฟ้มคนไข้ (23/12/69 Note: นักโภชนาการดูน้ำหนัก โรค ประวัติแรกรับ ได้จากแฟ้ม แต่แก้ไม่ได้)
+var FBR={'พระราม 3':'Rama3','ศรีนครินทร์':'Srinakarin','อนุสาวรีย์':'Victory'};
+function fileUrl(p){return '/app/?b='+(FBR[p?p.branch:S.branch]||'')+(p?'&p='+encodeURIComponent(p.srcName||p.name):'&all=1')}
 function kv(k,v){return '<b>'+k+'</b><span>'+(v?esc(v):'-')+'</span>'}
 function addLog(pid){var t=$('lgT').value.trim();if(!t){toast('กรอกรายละเอียดก่อน');return}var l={pid:pid,date:$('lgD').value,type:'diet',detail:t};
   api('addLog',[l],function(id){l.id=id;l.at='';D.logs.push(l);toast('บันทึกแล้ว');render()})}
