@@ -3779,7 +3779,7 @@ function famTextOf(x, d){   // → {t:[ข้อความ], w:คำเตื
   if (x.t && x.t.length) return {t: x.t};
   if (d.made) { if (x.e) return {t: [], w: x.e}; if (!x.p) { x.p = 1; naPost({sub: 'rpfamtext', name: x.n}).then(function(j){ x.t = j.t; if (j.ch && j.ch.length) x.ch = j.ch; }, function(e){ x.e = (e && e.message) || 'โหลดไม่สำเร็จ'; }).then(function(){ x.p = 0; if (NA.v === 'famp' && NA.fp === x.n) naDraw(); }); } return null; }
   var t = famBuild(x, d.day); if (t === null) return NA.rperr ? {t: [], w: NA.rperr} : null; if (!t) return {t: [], w: 'น้องยังไม่ได้ลงรายงานของคนนี้'};
-  return {t: [t], w: 'ข้อความนี้สร้างจากที่น้องลงไว้ ยังไม่มีส่วนแจ้งยาใกล้หมด ให้เช็กในหน้ายาก่อนส่ง' + (BR !== 'Srinakarin' && /[A-Za-z]{3}/.test(x.n) ? ' ถ้าญาติรับรายงานเป็นภาษาอังกฤษ ต้องแปลก่อนส่ง' : '')};
+  return {t: [t], w: 'ข้อความนี้สร้างจากที่น้องลงไว้ อ่านทวนคำสะกดก่อนส่ง และยังไม่มีส่วนแจ้งยาใกล้หมด ให้เช็กในหน้ายา' + (BR !== 'Srinakarin' && /[A-Za-z]{3}/.test(x.n) ? ' ถ้าญาติรับรายงานเป็นภาษาอังกฤษ ต้องแปลก่อนส่ง' : '')};
 }
 function naDrawFamp(){
   var d = famOf(), x = d && d.today === naTd() && NA.fp && d.items.filter(function(a){ return a.n === NA.fp; })[0]; if (!x) { NA.v = 'fam'; return naDrawFam(); }
@@ -3787,7 +3787,7 @@ function naDrawFamp(){
   h += '<div class="nahm"><div class="nasc"><div class="nacd fmc"><div class="fmh"><span>1</span>คัดลอก แล้ววางในแชทญาติ</div>';
   if (x.st === 'todo' && run) h += '<div class="rpwn">ระบบกำลังส่งรอบ ' + run + ' รอสัก 15 นาทีแล้วเปิดใหม่ก่อนส่งเอง</div>';
   else if (x.st === 'todo' && !late) h += '<div class="rpwn">ระบบจะส่งให้เองรอบ ' + famNext(x) + ' ปกติไม่ต้องส่งเอง</div>';
-  if (x.ch && x.ch.length) h += '<div class="fmt">แชทใน LINE OA: <b>' + x.ch.map(esc).join('</b><br>และ <b>') + '</b></div>'; else if (x.st === 'none') h += '<div class="fmt">ยังไม่มีญาติลงทะเบียน ระบบไม่รู้ว่าต้องส่งแชทไหน</div>';
+  if (x.ch && x.ch.length) h += '<div class="fmt">แชทใน LINE OA: <b>' + x.ch.map(esc).join('</b><br>และ <b>') + '</b></div>'; else if (x.st === 'none') h += '<div class="fmt">ยังไม่มีญาติลงทะเบียน ระบบไม่รู้ว่าต้องส่งแชทไหน</div>'; else if (x.st === 'todo') h += '<div class="fmt">ระบบไม่มีชื่อแชทของญาติคนนี้ ให้ค้นชื่อคนไข้ใน LINE OA</div>';
   if (!T) h += '<p class="pm" style="padding:14px 0"><span class="sk"></span> กำลังโหลดข้อความ…</p>';
   else { if (T.w) h += '<div class="rpwn">' + esc(T.w) + '</div>';
     T.t.forEach(function(t, i){ h += '<div class="rpm fmm"><small>ข้อความที่ ' + (i + 1) + (i ? ' · ยาและของที่ต้องเตรียม' : ' · รายงานประจำวัน') + '</small><div id="famt' + i + '">' + esc(t) + '</div></div><button class="b rpb ' + (cp[i] ? 'fmd' : 'fmk') + '" onclick="famCopy(' + i + ')">' + (cp[i] ? '✓ คัดลอกแล้ว' : 'คัดลอกข้อความ' + (T.t.length > 1 ? 'ที่ ' + (i + 1) : '')) + '</button>'; }); }
