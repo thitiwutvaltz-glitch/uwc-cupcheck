@@ -74,7 +74,7 @@ function naSaveBs_(me, req){
    ช่องยาที่แพ้ทุกแถวของชื่อนั้นในแอปสาขา + ใบแรกรับในระบบยา (Intake) + ข้อความแรกรับ
    ผล {ชื่อ: {r:'ข้อความแพ้ (แดง)', c:1 ถ้าขัดกัน} | {d:'ที่มา'} ปฏิเสธแพ้ยา} · ไม่มีข้อมูล = ไม่มีคีย์ */
 function naBsAlgAll_(names){
-  var k = 'nabsa1:' + BRANCH, hit = dvCGet_(k); if (hit) return hit;
+  var k = 'nabsa2:' + BRANCH, hit = dvCGet_(k); if (hit) return hit;
   var profs = dvProfiles_(), byN = {};
   profs.forEach(function(p){ var nk = dvNorm_(p.name); (byN[nk] = byN[nk] || []).push(p); });
   var resv = [], ins = {};
@@ -83,6 +83,10 @@ function naBsAlgAll_(names){
     resv = tableC_('Residents').rows.filter(function(r){ return r.Branch === BRANCH && String(r.Active).toUpperCase() === 'TRUE'; });
     tableC_('Intake').rows.forEach(function(r){ if (!ins[r.ResidentID]) ins[r.ResidentID] = r; });
   }catch(e){}
+  var dr = {};   // แพ้อาหารที่พยาบาลบันทึกในแฟ้มคนไข้ (Diet_Restrict ในระบบยา · แถวล่างสุด = ล่าสุด)
+  try{ var ds = ss_().getSheetByName('Diet_Restrict');
+    if (ds && ds.getLastRow() > 1){ var dv = ds.getDataRange().getValues(), dh = dv[0].map(String), cI = dh.indexOf('ResidentID'), cA = dh.indexOf('Allergy'), cW = dh.indexOf('AllergyWhat');
+      for (var q = 1; q < dv.length; q++) dr[String(dv[q][cI])] = {al:String(dv[q][cA] || ''), what:String(dv[q][cW] || '')}; } }catch(e){}
   var out = {};
   names.forEach(function(name){
     var nk = dvNorm_(name), same = byN[nk] || [], res = null;
@@ -93,9 +97,12 @@ function naBsAlgAll_(names){
       intake = {allergy:String(it['ยาที่แพ้'] || ''), noAllergy:String(it['ไม่มีประวัติแพ้ยา']).toUpperCase() === 'TRUE', food:String(it['อาหารที่แพ้'] || '')}; }
     var a = dvAlg_(same.map(function(p){ return [p.allergy, 'แอปสาขา']; }).concat(intake ? [[intake.allergy, 'ใบแรกรับ']] : []), intake ? [[intake.food, 'ใบแรกรับ']] : [],
       same.map(function(p){ return [p.algt, 'ข้อความแรกรับ']; }).concat([[itxt, 'ข้อความแรกรับ']]), !!(intake && intake.noAllergy));
-    var red = a.drug.concat(a.notes).map(function(x){ return x.v; });
-    if (red.length) out[name] = {r:red.join(' · ').slice(0, 400), c:a.conflict ? 1 : 0};
-    else if (a.deny) out[name] = {d:String(a.deny)};
+    var red = a.drug.concat(a.notes).map(function(x){ return x.v; }), o = {};
+    if (red.length){ o.r = red.join(' · ').slice(0, 400); o.c = a.conflict ? 1 : 0; } else if (a.deny) o.d = String(a.deny);
+    var rec = res ? dr[String(res.ResidentID)] : null, food = a.food.map(function(x){ return x.v; });
+    if (rec && rec.al === 'yes' && rec.what) food = [rec.what].concat(food.filter(function(x){ return x !== rec.what; }));
+    if (food.length) o.f = food.join(' · ').slice(0, 300); else if ((rec && rec.al === 'no') || a.denyFood) o.fn = 1;
+    if (o.r || o.d || o.f || o.fn) out[name] = o;
   });
   dvCPut_(k, out); return out;
 }
