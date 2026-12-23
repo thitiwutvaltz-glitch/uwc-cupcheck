@@ -952,7 +952,7 @@ function pfBack(p){
   var x = null; try{ x = JSON.parse(ls('uwc_pf_draft') || 'null'); }catch(e){} if (!x || !pfD().d || x.n !== p.app || x.b !== BR) return; ls('uwc_pf_draft', '');
   if (Date.now() - x.t < 6e5) PF = {k: x.k, v: x.v, msg: 'เข้าสู่ระบบ LINE ใหม่แล้ว ตรวจข้อมูลแล้วกดบันทึกอีกครั้ง', busy: false};
 }
-function pfD(){ return PCUR ? PFD[BR + '|' + PCUR.app] || {} : {}; }
+function pfD(){ var o = PCUR ? PFD[BR + '|' + PCUR.app] || {} : {}; if (o.d && o.d.can && nutV()) o.d.can = false; return o; }
 function pfTab(k){ PTAB = k; PF = null; DF = null; PFM = ''; PFDEL = ''; dietDraw(); window.scrollTo(0, 0); }
 function pfTabs(){ return '<div class="ptab">' + PFT.filter(function(x){ return x[0] !== 'f' || !nutV(); }).map(function(x){ return '<button class="' + (PTAB === x[0] ? 'on' : '') + '" onclick="pfTab(\'' + x[0] + '\')">' + x[1] + '</button>'; }).join('') + '</div>'; }
 function pfBtn(k, t, x){ var d = pfD().d; return d && d.id && d.can ? '<button class="pfb" onclick="pfEdit(\'' + k + '\'' + (x ? ',\'' + esc(x) + '\'' : '') + ')">' + (t || 'กรอก') + '</button>' : ''; }
@@ -1160,7 +1160,7 @@ function wtHead(d, E){
   return '<div class="wtb"><div><b>' + wtF(L.w) + '</b> กก.<small>ชั่ง ' + fmtD(L.d) + ' · ' + (E.ago < 1 ? 'วันนี้' : E.ago + ' วันก่อน') + '</small></div><div class="d">'
     + (E.ref ? wtDif(L.w - E.ref.w) + (L.w === E.ref.w ? ' เท่าเดิม' : ' กก.') + '<small>จาก ' + fmtD(E.ref.d) + ' (' + Math.abs(E.pct).toFixed(1) + '%)</small>' : '') + tag + '</div></div>';
 }
-function wtRecBtn(d){ return d.can ? '<button class="dbtn" onclick="wtOpen()">⚖️ บันทึกน้ำหนักวันนี้</button>' : ''; }
+function wtRecBtn(d){ return d.can && !nutV() ? '<button class="dbtn" onclick="wtOpen()">⚖️ บันทึกน้ำหนักวันนี้</button>' : ''; }
 function wtArc(d){ return d.arc ? (d.part ? '<p class="pm">ดึงน้ำหนักเดือนก่อนๆ ไม่ได้ เปิดแฟ้มนี้ใหม่อีกครั้ง</p>' : '') : '<p class="pm"><span class="sk"></span> กำลังดึงน้ำหนักเดือนก่อนๆ…</p>'; }
 function wtMissing(d){ return !d.arc ? wtArc(d) : '<p class="pm">' + (d.rows.length ? 'มีแต่ตัวเลขที่น่าจะพิมพ์ผิด (' + wtF(d.rows[d.rows.length - 1].w) + ' กก.) ควรชั่งใหม่' : 'ยังไม่มีบันทึกการชั่ง') + '</p>'; }
 function wtBad(D){ return '<p class="pm">' + (D.err ? 'ดึงน้ำหนักไม่ได้: ' + esc(D.err) + ' <button class="pfb" onclick="wtLoad(PCUR,1);drawP()">ลองใหม่</button>' : '<span class="sk"></span> กำลังโหลด…') + '</p>'; }
