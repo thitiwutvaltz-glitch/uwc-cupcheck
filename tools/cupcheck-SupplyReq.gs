@@ -312,6 +312,34 @@ function srWhSlip_(o){
   } catch(e){ console.error('supreq wh slip ' + o.id + ': ' + e); return 'err'; }
 }
 
+/* รับครบทั้งใบบนเว็บ → ปิดใบในคลังกลาง · เฉพาะอนุสาวรีย์: ในแอปมีบอท (Supply_Request แก้ไข → ใบขอสาขา "รับของแล้ว") แต่บอทไม่เห็นการแก้จากเว็บ
+   ศรีนครินทร์/พระราม 3 สคริปต์ supplySync ปิดให้ทุก 5 นาทีอยู่แล้ว จึงไม่ทำซ้ำที่นี่
+   เงื่อนไข = บอทของแอป: ไม่ใช่ของญาติ และไม่เหลือรายการที่ยังไม่รับและยังไม่ปิด · ใบที่รับแล้ว/ยกเลิกแล้วไม่แตะ */
+function srWhDone_(sh, c, orders){
+  if (BRANCH !== 'Victory') return '';
+  var ids = orders.filter(function(x, i){ return x && orders.indexOf(x) === i; }); if (!ids.length) return '';
+  try{
+    SpreadsheetApp.flush();
+    var rows = sh.getRange(2, 1, sh.getLastRow() - 1, sh.getLastColumn()).getValues(), g = function(r, n){ return c[n] >= 0 ? r[c[n]] : ''; };
+    var wh = null, h, idc;
+    return ids.map(function(oid){
+      var rs = rows.filter(function(r){ return String(g(r, 'ใบขอ')) === oid; });
+      if (!rs.length || rs.some(function(r){ return String(g(r, 'ขอจาก')) === 'ญาติ'; })) return 'skip';
+      if (rs.some(function(r){ return g(r, 'จำนวนรับ') === '' && !srTrue_(g(r, 'ไม่ต้องรอแล้ว')); })) return 'open';
+      if (!wh){ wh = SpreadsheetApp.openById(SR_WH_ID).getSheetByName(SR_WH_TAB); h = dvHead_(wh); idc = h.indexOf('ID'); }
+      var f = wh.getRange(2, idc + 1, Math.max(1, wh.getLastRow() - 1), 1).createTextFinder(oid).matchEntireCell(true).findNext(); if (!f) return 'no-slip';
+      var row = f.getRow(), v = wh.getRange(row, 1, 1, h.length).getValues()[0], st = String(v[h.indexOf('สถานะ')] || '');
+      if (st === 'รับของแล้ว' || st === 'ยกเลิก') return 'already';
+      var set = function(n, x){ var i = h.indexOf(n); if (i >= 0) wh.getRange(row, i + 1).setValue(x); }, note = String(v[h.indexOf('หมายเหตุ')] || '').trim();
+      set('เวลารับของ', srNow_());
+      set('รายการที่รับ', rs.filter(function(r){ return g(r, 'จำนวนรับ') !== ''; }).map(function(r){ return g(r, 'ของ') + ' x' + g(r, 'จำนวนรับ'); }).join(' / '));
+      set('หมายเหตุ', (note ? note + ' • ' : '') + 'รับผ่านเว็บ (อัตโนมัติ)');   // เก็บหมายเหตุเดิมไว้: สคริปต์ตัดสต็อกอ่านคำว่า "CS ปิดใบเอง"
+      set('สถานะ', 'รับของแล้ว');
+      return 'closed';
+    }).join(',');
+  } catch(e){ console.error('supreq wh done ' + ids.join(',') + ': ' + e); return 'err'; }   // รับของสำเร็จแล้ว ปิดใบไม่ได้ไม่ให้ล้มทั้งคำสั่ง
+}
+
 /* ---------- รูปรับของ: เก็บในโฟลเดอร์ Supply_Request_Images ของแอปสาขา ---------- */
 function srImgFolder_(){
   var pk = 'srImg:' + BRANCH, props = PropertiesService.getScriptProperties(), fid = props.getProperty(pk);
@@ -340,7 +368,7 @@ function srRecv_(u, req){
   if (photo && !(photo.indexOf(SR_IMG + '/') === 0 && /^[^\/]+\/[\w.\-ก-๙]+\.jpg$/.test(photo))) throw new Error('รูปไม่ถูกต้อง');
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
   try{
-    var sh = srSheet_(SR_REQ), h = dvHead_(sh), c = srCols_(h), now = srNow_(), out = [];
+    var sh = srSheet_(SR_REQ), h = dvHead_(sh), c = srCols_(h), now = srNow_(), out = [], ords = [];
     ids.forEach(function(id){
       var row = srFindRow_(sh, c, id); if (!row) throw new Error('ไม่พบรายการ ' + id + ' (อาจถูกลบ)');
       var r = sh.getRange(row, 1, 1, h.length).getValues()[0], o = srOut_(r, c);
@@ -348,10 +376,11 @@ function srRecv_(u, req){
       var put = function(n, v){ if (c[n] >= 0) r[c[n]] = v; };
       put('จำนวนรับ', q); put('เวลารับ', now); put('ผู้รับ', by); if (photo) put('รูปรับของ', photo);
       o.got = q; put('สถานะ', srSt_(o));
-      sh.getRange(row, 1, 1, h.length).setValues([r]); out.push(id);
+      sh.getRange(row, 1, 1, h.length).setValues([r]); out.push(id); ords.push(o.order);
     });
-    console.log('supreq recv ' + BRANCH + ' ' + out.join(',') + ' by ' + by);
-    return {ok:true, ids:out};
+    var wh = srWhDone_(sh, c, ords);
+    console.log('supreq recv ' + BRANCH + ' ' + out.join(',') + ' by ' + by + ' wh ' + wh);
+    return {ok:true, ids:out, wh:wh};
   } finally { lock.releaseLock(); }
 }
 function srClose_(u, req){
@@ -362,7 +391,8 @@ function srClose_(u, req){
     sh.getRange(row, c['ไม่ต้องรอแล้ว'] + 1).setValue(true);
     if (c['สถานะ'] >= 0) sh.getRange(row, c['สถานะ'] + 1).setValue('⚪ ปิด ไม่ต้องรอ');
     if (req.note && c['หมายเหตุ'] >= 0) sh.getRange(row, c['หมายเหตุ'] + 1).setValue(String(req.note).slice(0, 200));
-    return {ok:true, id:id};
+    var wh = srWhDone_(sh, c, [String(sh.getRange(row, c['ใบขอ'] + 1).getValue() || '')]);
+    return {ok:true, id:id, wh:wh};
   } finally { lock.releaseLock(); }
 }
 function srTest(){ BRANCH = 'Victory'; DVTZ = TZ; var d = srDefs_(); console.log(d.cats.map(function(c){ return c.k + ' ' + c.items.length; }).join(' | ') + ' · staff ' + d.staff.length + ' · people ' + d.people.length);
