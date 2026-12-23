@@ -22,7 +22,9 @@ function famSS_(){ var id = FAM_SHEET[BRANCH]; if (!id) throw new Error('สา�
 function famRows_(sh, c1, c2){ var n = sh ? sh.getLastRow() : 0; return n < 2 ? [] : sh.getRange(2, c1, n - 1, c2 - c1 + 1).getDisplayValues(); }
 
 /* บันทึกว่าใครส่งเอง (ชีตระบบยา) แถวล่างสุดของคนนั้นในรอบนั้น = สถานะปัจจุบัน */
-function famLogSheet_(mk){ var s = ss_(), sh = s.getSheetByName(FAM_LOG); if (!sh && mk){ sh = s.insertSheet(FAM_LOG); sh.getRange('A:H').setNumberFormat('@'); sh.getRange(1, 1, 1, 8).setValues([['เวลา', 'สาขา', 'รอบรายงาน', 'ชื่อคนไข้', 'ทำอะไร', 'โดย', 'บทบาท', 'สถานะเดิม']]); } return sh; }
+function famLogSheet_(mk){ var s = ss_(), sh = s.getSheetByName(FAM_LOG); if (!sh && mk) sh = s.insertSheet(FAM_LOG, s.getNumSheets());
+  if (mk && sh.getLastRow() < 1) sh.getRange(1, 1, 1, 8).setValues([['เวลา', 'สาขา', 'รอบรายงาน', 'ชื่อคนไข้', 'ทำอะไร', 'โดย', 'บทบาท', 'สถานะเดิม']]);   // สร้างแท็บค้างกลางทาง (ชีตตอบช้า): เติมหัวตารางให้ก่อนจดแถวแรก
+  return sh; }
 function famHand_(day){
   var o = {}, sh = famLogSheet_(0), n = sh ? sh.getLastRow() : 0; if (n < 2) return o; var st = Math.max(2, n - 600);
   sh.getRange(st, 1, n - st + 1, 8).getDisplayValues().forEach(function(r){ if (r[1] !== BRANCH || r[2] !== day) return; var k = rpK_(r[3]); if (r[4] === 'ส่งเอง') o[k] = {by: r[5], role: r[6], at: r[0].slice(11, 16), was: r[7]}; else delete o[k]; });
@@ -82,7 +84,7 @@ function famMark_(me, req){
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
   try{
     var hand = famHand_(day)[k], sh = famSS_().getSheetByName(FAM_TAB), f = famFind_(sh, th, k);
-    var log = function(was){ var lg = famLogSheet_(1); lg.getRange(lg.getLastRow() + 1, 1, 1, 8).setValues([[at, BRANCH, day, name, off ? 'ยกเลิก' : 'ส่งเอง', who, role, was || '']]); SpreadsheetApp.flush(); };
+    var log = function(was){ var lg = famLogSheet_(1); lg.getRange(lg.getLastRow() + 1, 1, 1, 8).setNumberFormat('@').setValues([[at, BRANCH, day, name, off ? 'ยกเลิก' : 'ส่งเอง', who, role, was || '']]); SpreadsheetApp.flush(); };
     if (off){
       if (!hand) return {ok: true, none: 1};
       if (f){ var own = !f.r[7] && !f.r[8]; if (own) sh.getRange(f.row, 1, 1, 7).clearContent(); else { sh.getRange(f.row, 7).setValue(''); sh.getRange(f.row, 5).setValue(hand.was || '✅ พร้อมส่ง'); } }
