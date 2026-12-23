@@ -22,7 +22,7 @@ function medSheet_(u, req){
   // เวลาจริงจาก MAR: วันล่าสุดที่มีแถวของยานั้น (ไม่เกินพรุ่งนี้)
   var want = {}; meds.forEach(function(m){ want[m.MedID] = 1; });
   var lastDay = {}, times = {}, hi = msAddDay_(today, 1);
-  table_('MAR').rows.forEach(function(r){
+  msMar_(want).forEach(function(r){
     if (!want[r.MedID] || nfTF_(r.IsPRN)) return;
     var d = msDay_(r.DoseDate); if (!d || d > hi) return;
     if (!lastDay[r.MedID] || d > lastDay[r.MedID]){ lastDay[r.MedID] = d; times[r.MedID] = {}; }
@@ -58,6 +58,20 @@ function medSheet_(u, req){
     resident: {id: rid, uwc: String(res.UWC_ID || ''), name: String(res.Name || ''), room: String(res.Room || ''), age: String(ik['อายุ'] || ''),
       allergy: String(ik['ยาที่แพ้'] || '').trim(), noAllergy: nfTF_(ik['ไม่มีประวัติแพ้ยา'])},
     meds: out, printedBy: u && u.StaffName || '', printedAt: Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm')};
+}
+/* 23/12/69 ใบ MedSheet ช้า 6-14 วิ เพราะอ่านตาราง MAR ทั้งตาราง (5.5 หมื่นแถว × 26 คอลัมน์) → อ่านเฉพาะ 5 คอลัมน์ที่ใช้ และสร้างแถวเฉพาะยาของคนนี้
+   ผลเหมือน table_('MAR') ที่กรอง want แล้วทุกค่า · คอลัมน์ที่อยู่ติดกันอ่านรวมเป็นครั้งเดียว */
+function msMar_(want){
+  if (!Object.keys(want).length) return [];
+  var need = ['DoseDate', 'SlotTime', 'MedID', 'Qty', 'IsPRN'], sh = ss_().getSheetByName('MAR'), last = sh.getLastRow(); if (last < 2) return [];
+  var h = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String), at = {};
+  need.forEach(function(k){ var i = h.lastIndexOf(k); if (i < 0) throw new Error('ไม่พบคอลัมน์ ' + k); at[k] = i + 1; });
+  var cols = need.map(function(k){ return at[k]; }).sort(function(a, b){ return a - b; }), blocks = [];
+  cols.forEach(function(c){ var b = blocks[blocks.length - 1]; if (b && c - b.to <= 2) b.to = c; else blocks.push({from: c, to: c}); });
+  blocks.forEach(function(b){ b.v = sh.getRange(2, b.from, last - 1, b.to - b.from + 1).getValues(); });
+  var get = {}; need.forEach(function(k){ var b = blocks.filter(function(x){ return at[k] >= x.from && at[k] <= x.to; })[0], j = at[k] - b.from; get[k] = function(i){ return b.v[i][j]; }; });
+  var out = []; for (var i = 0; i < last - 1; i++){ if (!want[get.MedID(i)]) continue; var o = {}; need.forEach(function(k){ o[k] = get[k](i); }); out.push(o); }
+  return out;
 }
 function msQ_(n){ return {0.25:'¼', 0.5:'½', 0.75:'¾', 1.5:'1½', 2.5:'2½'}[n] || String(n); }
 function msPad_(n){ return ('0' + n).slice(-2); }
