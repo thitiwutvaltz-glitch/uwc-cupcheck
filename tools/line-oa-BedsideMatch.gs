@@ -197,3 +197,12 @@ function bs2Apply_(text, opt) {
   });
   return out;
 }
+
+/* กดรันเองได้ ไม่เขียนอะไรลงชีต: ลองอ่านโพสต์ล่าสุดที่เก็บไว้ แล้วพิมพ์ว่าจะไปลงที่ใคร */
+function bs2Check() {
+  var sh = [SpreadsheetApp.openById(SOURCE_SPREADSHEET_ID), SpreadsheetApp.getActiveSpreadsheet()].map(function (s) { return s && s.getSheetByName('Bedside_จากไลน์'); }).filter(Boolean)[0];
+  var raw = sh.getDataRange().getValues().filter(function (r) { return r[2] === '(ต้นฉบับ)' && r[8]; }).slice(-4);
+  raw.forEach(function (r) {
+    console.log('── ' + r[0] + '\n' + bs2Apply_(String(r[8]), { dry: true }).map(function (x) { return x.tag + ' → ' + (x.name || '-') + ' · ' + x.status; }).join('\n'));
+  });
+}
