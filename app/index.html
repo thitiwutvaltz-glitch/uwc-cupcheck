@@ -409,7 +409,7 @@ function featHtml(t, W){
   if (t.proc) care.push(['หัตถการ', 'steth', "fGo('proc','/app/proc/')", fN(['urgent','late','inc'])]);
   if (t.physio) care.push(['กายภาพ', 'walk', "fGo('physio','/app/physio/')", 0]);
   if (t.feed) care.push(['อาหาร', 'food', "fGo('feed','/app/feed/')", 0]);
-  if (W.rn && t.med) care.push(['แฟ้มรายคน', 'folder', 'openAll()', 0], ['ส่งเวร', 'roster', "openCare('hand')", careIss()], ['งานในเวร', 'clip', "openCare('shift')", 0], ['ความครบ<br>ท้ายเวร', 'check', "openCare('ok')", sokBad()]);
+  if (W.rn && t.med) care.push(['แฟ้มรายคน', 'folder', 'openAll()', 0], ['ส่งเวร', 'roster', "openCare('hand')", careIss()], ['ความครบ<br>ท้ายเวร', 'check', "openCare('ok')", sokBad()]);
   if (W.rn && t.med) care.push(['ขอเบิกของ', 'box', "fGo('med','/app/med/?go=supply')", 0]);   // พยาบาลขอของจาก CS สาขา (Note 20 ธ.ค.)
   if (typeof NA !== 'undefined' && NA.me && NA.me.approver) { care.push(['งาน NA', 'clip', "openNa('home')", 0]); mgr.push(['อนุมัติ NA', 'users', "openNa('users')", NA.me.pending || 0]); }   // 22/12/69 งาน NA บนเว็บ (ทดสอบ)
   if (nr) care.push(['ยังไม่ได้<br>บันทึก', 'alarm', 'fNr()', fN(NRDEFS.map(function(d){ return d[0]; })), 1]);
@@ -1207,6 +1207,8 @@ function drawOk(){
   h = h.replace("careLoad('btn')", "sokLoad('btn')");
   if (!S && !SOKP) { sokKept(); S = SOK; if (!S) sokLoad(); }
   if (!S || !S.zones) { $('root').innerHTML = h + '<div class="card" style="margin-top:12px"><p class="pm">' + (S && S.err ? 'ดึงข้อมูลไม่ได้: ' + esc(S.err) : '<span class="sk"></span> กำลังโหลดข้อมูลจากแอปสาขา…') + '</p></div></div>'; return; }
+  /* 23/12/69 Note: ปุ่ม "งานในเวร" ออกจากหน้าแรก (NA ใช้งาน NA แทน) หน้าเดิมเก็บไว้เป็นสรุปทั้งสาขา */
+  h += '<div class="card" style="margin-top:12px"><div class="it" onclick="openCare(\'shift\')"><div class="tx">📊 สรุปงานทั้งสาขา<small>ยา · อาหาร · บันทึกประจำวัน วันนี้ลงไปกี่คนแล้ว</small></div><span class="chev">›</span></div></div>';
   h += '<p class="pm" style="margin:10px 14px 4px">จากที่น้องลงในแอปสาขา · <span class="sb s-ok" style="display:inline">✓ ครบ</span> <span class="sb s-warn" style="display:inline">ขาดบางคน</span> <span class="sb s-bad" style="display:inline">ขาดเกือบทั้งโซน</span> · แตะช่องเพื่อดูชื่อ</p>';
   h += '<div class="sokw"><table class="sok"><thead><tr><th></th>' + S.keys.map(function(k){ return '<th class="' + (k.slice(-1) === 'N' ? 'n' : '') + '">' + sokLab(k) + (k === S.cur ? '<br><em>เวรนี้</em>' : '') + '</th>'; }).join('') + '</tr></thead><tbody>';
   S.zones.forEach(function(z){
