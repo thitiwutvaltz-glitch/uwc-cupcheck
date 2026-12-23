@@ -52,6 +52,7 @@ function hr_(b, who) {
   var lv = hrLevel_(who.sub);
   if (!lv) return { ok: false, error: 'หน้านี้เฉพาะแอดมิน', code: 'denied' };
   if (lv === 'apps' && (b.action === 'hrCheckReg' || b.action === 'hrReveal')) return { ok: false, error: 'บัญชีนี้ดูได้เฉพาะผู้สมัครงาน', code: 'denied' };
+  if (/^hrCert/.test(String(b.action))) return lv === 'full' ? hrCert_(b, who) : { ok: false, error: 'บัญชีนี้ดูได้เฉพาะผู้สมัครงาน', code: 'denied' };   // ใบรับรองพนักงาน (HrCert.gs)
   var fn = { hrList: hrList_, hrSetApp: hrSetApp_, hrCheckReg: hrCheckReg_, hrReveal: hrReveal_ }[b.action];
   if (!fn) return { ok: false, error: 'ไม่รู้จักคำสั่ง' };
   var out = fn(b, who) || {};
