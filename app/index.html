@@ -1477,11 +1477,14 @@ function start(tabs){
   var qp = new URLSearchParams(location.search).get('p');
   if (!qp && !PCUR && !start.opened && new URLSearchParams(location.search).get('all')) { start.opened = 1; PALL = true; try{ history.replaceState({all: 1, br: BR}, '', location.search); }catch(e){} }
   if (qp && !PCUR && !start.opened) { start.opened = 1; try{ history.replaceState({p: qp, br: BR}, '', location.search); }catch(e){} PCUR = {app: qp, name: qp}; }
-  var qn = new URLSearchParams(location.search).get('na'); if (qn && !start.opened && /^(home|vs|turn|users|shift|meal|med|hyg|hand|sup|bed|tgrid|wt|alert|out|more)$/.test(qn)) { start.opened = 1; NA.v = qn; try{ history.replaceState({na: qn, br: BR}, '', location.search); }catch(e){} }
-  draw(); if (PCUR) loadP(PCUR); refresh();
-  if (NA.v && !start.naL) { start.naL = 1; if (NA.v === 'users') naUsers(); else naZone(); }
+  var qn = new URLSearchParams(location.search).get('na'); if (qn && !start.opened && /^(home|vs|turn|users|shift|meal|med|hyg|hand|sup|bed|tgrid|wt|alert|out|more|rep|chk|leave)$/.test(qn)) { start.opened = 1; NA.v = qn; try{ history.replaceState({na: qn, br: BR}, '', location.search); }catch(e){} }
+  draw(); if (PCUR) loadP(PCUR);
+  // เปิดตรงเข้าหน้างาน NA (?na=…): โหลดของ NA ก่อน แล้วค่อยโหลดหน้าแรก (หน้าแรกยิงหลายสิบคำขอพร้อมกัน ทำให้งาน NA ช้า 23/12/69)
+  var naFirst = NA.v && NA.v !== 'users';
+  if (NA.v && !start.naL) { start.naL = 1; if (NA.v === 'users') naUsers(); else { naZone(); naHistFor(NA.v); } }
+  if (naFirst && !start.rf) { var go = function(){ if (start.rf) return; start.rf = 1; refresh(); setTimeout(pWarm, 1500); }; setTimeout(go, 5000); if (NA.zp) NA.zp.then(go, go); else go(); }
+  else { refresh(); setTimeout(pWarm, 1500); }
   if (!start.asked) { start.asked = 1; askRole(); }
-  setTimeout(pWarm, 1500);
   if (tabs.bill) billPeek();
   if (location.hash === '#fin' && tabs.fin) openFin();
   if (location.hash === '#bill') openBill();
@@ -2002,7 +2005,8 @@ function L(k){ return (NAT[NAL] || NAT.th)[k] || NAT.th[k] || k; }
 function naLang(l){ NAL = l; ls('uwc_na_lang', l); naDraw(); }
 function naPost(body){ return post(MED, Object.assign({action: 'na', branch: BRS[BR].med}, body)); }
 function naBur(s){ return /[\u1000-\u109F]/.test(String(s || '')); }
-function openNa(v, back){ var up = NA.v; NA.v = v; NA.msg = ''; NA.edit = null; if (!back) try{ history.pushState({na: v, br: BR, pu: 1, up: up}, '', '?na=' + v); }catch(e){} window.scrollTo(0, 0); naDraw(); if (v === 'users') naUsers(); else if (v !== 'req' && v !== 'wait') { naZone(); if (/^(turn|thist|tgrid)$/.test(v)) naTHLoad(); if (/^(med|mhist|mgrid)$/.test(v)) naMHLoad(); if (/^(meal|fhist|fgrid)$/.test(v)) naFHLoad(); if (/^(vs|vhist|vgrid)$/.test(v)) naVHLoad(); if (/^(hyg|zhist)$/.test(v)) naZHLoad(); } }
+function openNa(v, back){ var up = NA.v; NA.v = v; NA.msg = ''; NA.edit = null; if (!back) try{ history.pushState({na: v, br: BR, pu: 1, up: up}, '', '?na=' + v); }catch(e){} window.scrollTo(0, 0); naDraw(); if (v === 'users') naUsers(); else if (v !== 'req' && v !== 'wait') { naZone(); naHistFor(v); } }
+function naHistFor(v){ if (/^(turn|thist|tgrid)$/.test(v)) naTHLoad(); if (/^(med|mhist|mgrid)$/.test(v)) naMHLoad(); if (/^(meal|fhist|fgrid)$/.test(v)) naFHLoad(); if (/^(vs|vhist|vgrid)$/.test(v)) naVHLoad(); if (/^(hyg|zhist)$/.test(v)) naZHLoad(); }
 function closeNa(){ if (NA.only) { NA.v = 'home'; try{ history.replaceState(null, '', location.pathname + '?na=home'); }catch(e){} return naDraw(); } if (history.state && history.state.na && history.state.pu) history.back(); else { NA.v = ''; try{ history.replaceState(null, '', location.pathname); }catch(e){} draw(); } }
 /* กลับหน้างาน NA จากหน้าย่อย: ถ้ามาจากหน้างาน NA ให้ย้อนประวัติ (ไม่ซ้อนหน้า กด "หน้าแรก" แล้วไม่วน) */
 function naHome(){ var st = history.state; if (st && st.na && st.na !== 'home' && st.pu && st.up === 'home') return history.back(); NA.v = 'home'; NA.msg = ''; try{ history.replaceState({na: 'home', br: BR, pu: st && st.pu && st.up === '' ? 1 : 0}, '', '?na=home'); }catch(e){} window.scrollTo(0, 0); naDraw(); naZone(); }
@@ -2025,7 +2029,7 @@ function naEntry(fallback){
   if (k && k.canWork) { NA.me = k; naStart(); }
   naMe().then(function(j){ if (j.canWork) { if (!NA.only) naStart(); } else if (j.st === 'pending') { NA.only = true; NA.v = 'wait'; naDraw(); } else fallback(j); }, function(){ if (!NA.only) fallback(null); });
 }
-function naStart(){ NA.only = true; var b = NA.me && NA.me.br; if (b && BRS[b] && b !== BR) { BR = b; ls('uwc_branch', b); } var q = new URLSearchParams(location.search).get('na'); NA.v = /^(vs|turn|shift|meal|med|hyg|hand|sup|bed|tgrid|wt|alert|out|more|rep|chk|leave)$/.test(q || '') ? q : 'home'; naDraw(); naZone(); }
+function naStart(){ NA.only = true; var b = NA.me && NA.me.br; if (b && BRS[b] && b !== BR) { BR = b; ls('uwc_branch', b); } var q = new URLSearchParams(location.search).get('na'); NA.v = /^(vs|turn|shift|meal|med|hyg|hand|sup|bed|tgrid|wt|alert|out|more|rep|chk|leave)$/.test(q || '') ? q : 'home'; naDraw(); naZone(); naHistFor(NA.v); }
 function naZone(force){
   var br = BR, key = 'uwc_na_z_' + BR;
   if (!NA.z) { try{ var c = JSON.parse(ls(key) || 'null'); if (c && c.ok) NA.z = c; }catch(e){} }
