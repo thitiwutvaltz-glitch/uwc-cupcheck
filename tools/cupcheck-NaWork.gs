@@ -144,14 +144,25 @@ function naDecide_(me, req){
 /* 23/12/69 Note: คนที่จองไว้แต่ยังไม่ถึงวันเข้าพัก ต้องมีสัญลักษณ์ ไม่ปนกับคนที่พักอยู่ · คืนวันเข้า (yyyy-MM-dd) ถ้าเป็นวันหลังวันนี้ · เกณฑ์เดียวกับ UWC Sync ที่ใช้วันที่เข้าพัก */
 function naBk_(v){ var d = naDay_(v); return d && d > Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd') ? d : ''; }
 /* ผังชั้น/ห้องในหน้าแฟ้มคนไข้: อ่านแค่ชื่อ โซน ห้อง จาก Customer_Profile (ไม่แคช ได้ค่าปัจจุบันเสมอ) · กติกาคัดคนเหมือน naZone_ */
+/* 23/12/69 Note "ในวงกลมอยากทราบด้วยว่าแอดมิทกี่คน": ใครแอดมิทอยู่ รพ. ตอนนี้ จาก Patient_Out · เกณฑ์เดียวกับหน้าการเงิน (finOut_): ดูแถวที่ออกล่าสุดของแต่ละคน ถ้าเป็น "ไป รพ. / แอดมิท" และยังไม่ลงเวลากลับ
+   แถวที่เวลาออกเป็นวันข้างหน้า = พิมพ์ปีผิด ไม่ใช้ · คืน [ชื่อ, วันที่ออก yyyy-MM-dd หรือ '-'] */
+function naAdm_(ss){
+  var po = ss.getSheetByName('Patient_Out'), last = {}, lim = Date.now() + 86400e3; if (!po || po.getLastRow() < 2) return [];
+  var h = dvHead_(po), iN = h.indexOf('ชื่อคนไข้'), iK = h.indexOf('ประเภท'), iO = h.indexOf('เวลาออก'), iB = h.indexOf('เวลากลับ'); if (iN < 0 || iK < 0 || iO < 0 || iB < 0) return [];
+  po.getRange(2, 1, po.getLastRow() - 1, h.length).getValues().forEach(function(r){
+    var k = dvNorm_(r[iN]); if (!k) return; var d = typeof r[iO] === 'number' ? new Date((r[iO] - 25569) * 86400e3) : dvDate_(r[iO]), t = d ? d.getTime() : 0; if (t > lim) return;
+    if (!last[k] || t >= last[k].t) last[k] = {n: String(r[iN]).trim(), t: t, on: /แอดมิท/.test(String(r[iK])) && (r[iB] === '' || r[iB] == null)}; });
+  return Object.keys(last).filter(function(k){ return last[k].on; }).map(function(k){ return [last[k].n, last[k].t ? Utilities.formatDate(new Date(last[k].t), DVTZ, 'yyyy-MM-dd') : '-']; });
+}
 function naPos_(){
-  var v = dvSS_().getSheetByName('Customer_Profile').getDataRange().getValues(), h = v[0].map(function(x){ return String(x).trim(); });
+  var ss = dvSS_(), v = ss.getSheetByName('Customer_Profile').getDataRange().getValues(), h = v[0].map(function(x){ return String(x).trim(); });
   var iN = dvIdx_(h, ['ชื่อคนไข้']), iA = dvIdx_(h, ['Active/Not']), iZ = h.indexOf('Zone'), iR = dvIdx_(h, ['เลขห้อง']), iD = h.indexOf('วันที่เข้าพัก'), out = [];
   for (var i = 1; i < v.length; i++){
     var n = String(v[i][iN] || '').trim(), z = iZ >= 0 ? String(v[i][iZ] || '').trim() : ''; if (!n || String(v[i][iA]) !== 'Active') continue;
     if (/^(center|ส่วนกลาง)/i.test(n) || (iZ >= 0 && n === z)) continue;
     var o = {n:n, z:z, r: iR >= 0 ? String(v[i][iR] || '').trim() : ''}, bk = iD >= 0 ? naBk_(v[i][iD]) : ''; if (bk) o.bk = bk; out.push(o);
   }
+  naAdm_(ss).forEach(function(a){ var p = out.filter(function(x){ return x.n === a[0]; })[0] || out.filter(function(x){ return dvSame_(x.n, a[0]); })[0]; if (p && !p.bk) p.ad = a[1]; });
   return {ok:true, people:out};
 }
 
