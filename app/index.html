@@ -347,13 +347,6 @@ var PTDEFS = [
 ];
 function ptN(n){ return pName(n).replace(/^(คุณ|นางสาว|นาง|นาย|Mrs?\.?|Ms\.?)\s*/i, ''); }
 function ptD(d){ return +d.slice(8) + '/' + +d.slice(5, 7); }
-/* 23/12/69 ใบรับรองพนักงานหมด/ใกล้หมดอายุ ทุกสาขา: เห็นเฉพาะคนที่มีสิทธิ์หน้าสมัครงานเต็ม · ขึ้นเฉพาะเมื่อมีรายการ */
-var CERTDEF = ['cert','hr','bad','🪪 ใบรับรองพนักงาน','/app/hr/?tab=cert'];
-function certPut(j){
-  var it = j.items || [], ov = it.filter(function(x){ return x.d < 0; }).length; if (!it.length) { delete ROWS.cert; return; }
-  var sh = function(t){ return /การพยาบาลและ/.test(t) ? 'ใบพยาบาล' : /กายภาพ/.test(t) ? 'ใบกายภาพ' : String(t).replace(/ใบอนุญาตประกอบวิชาชีพ/, ''); };
-  ROWS.cert = {n: it.length, color: ov ? 'bad' : 'warn', sub: [ov ? 'หมดอายุแล้ว ' + ov : '', it.length - ov ? 'ใกล้หมด ' + (it.length - ov) : ''].filter(Boolean).join(' · '), items: list(it, function(x){ return x.nm + ' · ' + (x.br || '-'); }, function(x){ return sh(x.t) + ' · ' + (x.d < 0 ? 'หมดแล้ว ' + (-x.d) + ' วัน' : x.d ? 'อีก ' + x.d + ' วัน' : 'หมดวันนี้'); })};
-}
 var PTCDEF = ['ptcourse','roster','warn','⏱️ คอร์ส Extra ใกล้หมด แจ้งญาติต่อคอร์ส','/app/roster/?pt=1'];
 function ptPut(j){
   /* 22/12/69 Note: เตือน CS ก่อนคอร์สกายภาพ Extra หมด 7 วัน (หัวหน้ากายภาพ/แอดมินเห็นด้วย) */
@@ -381,7 +374,7 @@ function rowHtml(d){
   var pill = cnt == null ? (err ? '<span class="n n-0">–</span>' : '<span class="sk"></span>') : '<span class="n ' + (cnt ? 'n-' + (d[2] === 'pu' || d[2] === 'ok' ? (d[2] === 'ok' ? 'warn' : 'info') : d[2]) : 'n-0') + '">' + cnt + '</span>';
   var subt = err ? 'ดึงข้อมูลไม่ได้: ' + err : r ? (r.sub || (cnt ? '' : 'ไม่มีรายการ')) : 'กำลังโหลด…';
   var det = '';
-  if (r && r.items && r.items.length) det = r.items.slice(0, 40).map(function(x){ var pp = d[1] === 'supply' || d[1] === 'hr' ? null : personOf(x[0]);
+  if (r && r.items && r.items.length) det = r.items.slice(0, 40).map(function(x){ var pp = d[1] === 'supply' ? null : personOf(x[0]);
       return pp ? '<div class="r pl" onclick="event.stopPropagation();openP(\'' + esc(pp.app) + '\')"><span class="lk">' + esc(x[0]) + '</span> ›' + (x[1] ? '<small>' + esc(x[1]) + '</small>' : '') + '</div>'
         : '<div class="r">' + esc(x[0]) + (x[1] ? '<small>' + esc(x[1]) + '</small>' : '') + '</div>'; }).join('')
     + (r.items.length > 40 ? '<div class="r"><small>และอีก ' + (r.items.length - 40) + ' รายการ</small></div>' : '');
@@ -466,7 +459,7 @@ function featHtml(t, W){
   var boss = W.admin || t.fin || t.hr;   // ผู้บริหาร: ถ้ายังโหลดบทบาทไม่เสร็จ ใช้สิทธิ์การเงิน/สมัครงานแทน
   if (t.supply && (boss || W.cs)) mgr.push(['ค่าใช้จ่าย<br>คนไข้', 'receipt', "fGo('supply','/app/supply/?go=chg')", 0]);
   if (t.roster) mgr.push(['ตารางเวร', 'roster', "fGo('roster','/app/roster/')", 0]);
-  if (t.hr) mgr.push(['สมัครงาน', 'users', "fGo('hr','/app/hr/')", fN(['cert'])]);
+  if (t.hr) mgr.push(['สมัครงาน', 'users', "fGo('hr','/app/hr/')", 0]);
   if (t.fin) mgr.push(['การเงิน<br>ทุกสาขา', 'money', 'openFin()', FSN || 0]);
   if (t.bill) mgr.push(['ตรวจร่างบิล', 'check', 'openBill()', fBill()]);
   if (boss && t.med) mgr.push(['ประวัติ<br>การแก้ไข', 'hist', "fGo('med','/app/med/?go=log')", 0]);
@@ -534,7 +527,6 @@ function draw(){
   h += naCard();
   if (ROWS.ptmiss && (t.physio || t.roster)) { var pz = ROWS._pt || {}; h += '<div class="card"><div class="ct">🦵 กายภาพ: บันทึกไม่ตรงตาราง <small>' + (pz.from ? 'ตั้งแต่ ' + esc(ptD(pz.from)) + ' · ' : '') + (pz.at ? 'ข้อมูล ' + esc(String(pz.at).slice(11)) + ' น.' : 'แตะเพื่อดูรายชื่อ') + '</small></div>' + PTDEFS.map(rowHtml).join('') + '</div>'; }
   if (ROWS.ptcourse && (t.physio || t.roster)) h += '<div class="card"><div class="ct">🦵 คอร์สกายภาพ <small>แตะเพื่อดูรายชื่อ</small></div>' + rowHtml(PTCDEF) + '</div>';
-  if (ROWS.cert && t.hr) h += '<div class="card"><div class="ct">👥 พนักงาน <small>ทุกสาขา · แตะเพื่อดูรายชื่อ</small></div>' + rowHtml(CERTDEF) + '</div>';
   if (defs.length) h += '<div class="card"><div class="ct">ต้องทำวันนี้ <small>แตะเพื่อดูรายชื่อ</small></div>' + defs.map(rowHtml).join('')
     + (W.rn ? SOON : []).map(function(s){ return '<div class="it off"><span class="dot c-off"></span><div class="tx">' + esc(s[0]) + '<small>' + esc(s[1]) + '</small></div><span class="n n-0">เร็วๆ นี้</span></div>'; }).join('') + '</div>';
   h += '<p class="foot"><a href="#" onclick="refresh(\'btn\');return false" style="color:var(--pri)">↻ โหลดใหม่</a> · ตัวเลขมาจากระบบยา หัตถการ และเบิกของ ชุดเดียวกับแอปเดิม</p></div>';
@@ -1417,7 +1409,6 @@ function refresh(force){
   var t = {med: on('med'), proc: on('proc'), supply: on('supply')};
   if (TABS.fin && SUP && fsSeen()) slipsLoad().then(function(j){ var n = j ? fsNew(j.slips, fsSeen()) : 0; if (n !== FSN) { FSN = n; draw(); } }).catch(function(){});
   if (careOn()) careLoad(force);
-  if (TABS.hr && SUP) post(SUP, {action:'hrCertSum'}).then(function(j){ if (g !== GEN) return; certPut(j); keep(); draw(); }, function(){});   /* ไม่มีสิทธิ์/ระบบยังไม่มีคำสั่งนี้ = ไม่แสดง */
   if (t.med && MED) {
     var mv = function(view){ return post(MED, {action:'webView', view: view, branch: b.med}); };
     mv('low').then(put(g, 'low', function(j){ var it = (j.items || []).filter(function(x){ return /^(หมดแล้ว|ต้องแจ้งญาติ|ศูนย์ต้องเติม)/.test(String(x.status)); });   /* ไม่นับ ต้องทวนยอด / ไม่อยู่ศูนย์ (ดูในหน้ายา) */
