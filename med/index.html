@@ -232,6 +232,115 @@ html.prem .lnk{text-decoration:none !important;display:inline-flex;align-items:c
 html.prem div[style*="F59E0B"][style*="position:fixed"]{bottom:auto !important;top:calc(4px + env(safe-area-inset-top));left:auto !important;right:6px;opacity:.7 !important}
 html.prem .tabbar button.on b,html.prem .bottom button.on b{box-shadow:inset 0 0 0 1.5px var(--sl) !important}
 </style>
+<style id="uwczcss">
+.uz{margin:10px 0 8px}.uzb{display:flex;flex-wrap:wrap;gap:8px;padding:3px}
+.uz .uzb button{flex:1 1 0;min-width:0;border:0;border-radius:14px;padding:7px 2px 6px;color:#fff;font:inherit;line-height:1.2;text-align:center;cursor:pointer}.uz .uzb.many button{flex:0 0 calc(25% - 6px)}
+.uz .uzb button b{display:block;font-size:15px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.uz .uzb button small{display:block;margin:0;font-size:12px;color:#fff}.uz .uzb button.on{outline:3px solid #1f2a44;outline-offset:1px}
+.uzp{display:flex;align-items:center;gap:14px;background:#f5f7fc;border-radius:18px;padding:6px 12px;margin-top:8px}.uzp svg{width:42%;max-width:150px;flex:none}.uzp path,.uzp circle{cursor:pointer}.uzp text{pointer-events:none}
+.uzp small{display:block;color:#5b6680;font-size:13px}.uzp b{display:block;font-size:20px;line-height:1.3;color:var(--uzc)}.uzp strong{font-size:17px}
+.uzh{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#eef1f8;background:color-mix(in srgb,var(--uzc) 13%,#fff);color:var(--uzc);border-radius:10px;padding:4px 12px;margin:8px 0 0;font-size:14.5px;grid-column:1/-1}.uzh span{font-size:13px;color:#5b6680}
+.uz.mini .uzp{gap:10px;padding:8px 10px;margin-top:0;background:rgba(255,255,255,.75)}.uz.mini .uzp svg{width:112px}.uz.mini .uzp>div{flex:1;min-width:0}.uz.mini .uzb{gap:6px;padding:2px}.uz.mini .uzb button{flex:1 0 calc(33% - 6px);border-radius:11px;padding:4px 2px}.uz.mini .uzb button b{font-size:13.5px}.uz.mini .uzb button small{font-size:11px}
+.uzt{font-size:13px;color:#5b6680;margin-top:5px;padding-left:3px}.uz .uzt b{display:inline;font-size:14px}.uzt small{display:inline;margin-left:6px;font-size:12.5px}
+</style>
+<script id="uwczone">
+/* วงกลมเลือกชั้น/โซน ตอนหาคนไข้ ใช้ตัวเดียวกันทุกหน้า · 23/12/2569 (Note: เกือบทุกหน้าที่ต้องค้นหาคนไข้)
+   แก้ที่ tools/zone-pick.js แล้วรัน tools/zone-pick-apply.py ให้ทุกหน้าได้ชุดเดียวกัน อย่าแก้ในหน้าโดยตรง
+   uwcZ.view(scope, สาขา, รายชื่อ, opt) → {bar, list, head(i), empty, all}
+     bar   = ปุ่มชั้น + วงกลม (ว่างตอนพิมพ์ค้นหา หรือสาขานั้นมีโซนเดียว)
+     list  = รายชื่อที่กรองแล้ว · เลือกชั้น/โซนอยู่ = เรียงตามห้อง · head(i) = หัวห้องก่อนคนที่ i
+   opt: name(p) ชื่อ · zone(p)/room(p) ใช้เมื่อทะเบียนกลางไม่มีชื่อนี้ (own:1 = ใช้ค่านี้เสมอ) · q คำค้น (มีคำค้น = หาทั้งสาขา)
+        redraw ฟังก์ชันวาดใหม่ · keep:1 จำชั้นล่าสุดในเครื่อง (เฉพาะหน้าต่างเลือกคน · แบบใหญ่) · ไม่มี keep = แบบเตี้ย ไม่ดันรายการลงไป · flat:1 คงลำดับเดิม ไม่ใส่หัวห้อง · stat(list) บรรทัดสรุปข้างวงกลม
+   รายการงาน (จัดยา รายชื่อหน้าแรก) ไม่ใส่ keep: เปิดใหม่เห็นทุกคนเสมอ กันคนไข้หลุดเพราะลืมว่ากรองอยู่
+   ชั้น/ห้อง: ทะเบียนกลาง (UWC_CORE) · ถ้าเครื่องนี้มีชุดจากแอปสาขาไม่เกิน 24 ชม. (หน้าแฟ้มคนไข้โหลดไว้) ใช้ชุดนั้นก่อน */
+(function(){
+  var COL = {'1':'#2389cf','2':'#c2508c','3':'#7d5aa6','4':'#14848f','5':'#3f56a8','A':'#7d5aa6','B':'#2389cf','C':'#c2508c','VIP':'#a67c1a'};
+  var MB = {VIC:'Victory', SRI:'Srinakarin', RM3:'Rama3'}, C = {}, SEL = {}, POS = {}, DAY = 864e5;
+  function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(m){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]; }); }
+  function nm(n){ return uwcNm(n).replace(/^(คุณ|นางสาว|นาง|นาย|น\.ส\.|mrs?\.|ms\.|miss)/, ''); }
+  function br(b){ return (window.uwcBr && uwcBr(b)) || String(b || ''); }
+  function cmp(a, b){ return String(a).localeCompare(String(b), 'th', {numeric: true}); }
+  function floor(z){
+    z = String(z || '').trim(); var m = /^(?:Floor|ชั้น)\s*(\d+)\s*-?\s*(.*)$/i.exec(z); if (m) return {k: m[1], t: 'ชั้น ' + m[1], s: m[2], l: m[2] || m[1]};
+    m = /^(?:Zone|โซน)\s*(.+)$/i.exec(z); if (m) return {k: m[1], t: 'โซน ' + m[1], s: '', l: m[1]};
+    return z && z !== '-' ? {k: z, t: z, s: '', l: z} : {k: '~', t: 'ไม่ระบุ', s: '', l: '?'};
+  }
+  function roomOf(r){
+    var c = String(r || '').trim().split(/\s+/)[0], m; if (!c || c === '-') return {g: '', b: ''};
+    if ((m = /^([A-Za-z]+\d+)-(.+)$/.exec(c))) return {g: m[1], b: m[2]};
+    if ((m = /^([A-Za-z]+\d+)(\d{2})$/.exec(c))) return {g: m[1], b: c};
+    return {g: c, b: ''};
+  }
+  function posMap(b){
+    var core = window.UWC_CORE, raw = null, o = POS[b]; try{ raw = MB[b] && localStorage.getItem('uwc_pos_' + MB[b]); }catch(e){}
+    if (o && o.c === core && o.r === raw) return o.m;
+    var m = {}; ((core && core.patients) || []).forEach(function(p){ if (p.br !== b) return; var v = {z: p.zone, r: p.room}; [p.app, p.name].forEach(function(n){ n = nm(n); if (n) m[n] = v; }); });
+    try{ var j = JSON.parse(raw || 'null'); if (j && j.t && Date.now() - j.t < DAY) j.people.forEach(function(p){ var k = nm(p.n), was = m[k] || {}; if (k) m[k] = {z: p.z || was.z, r: p.r || was.r}; }); }catch(e){}
+    POS[b] = {c: core, r: raw, m: m}; return m;
+  }
+  function at(b, p, o){ var x = o.own ? null : posMap(b)[nm(o.name(p))]; return {z: (x && x.z) || (o.zone ? o.zone(p) : p.zone) || '', r: (x && x.r) || (o.room ? o.room(p) : p.room) || ''}; }
+  function getSel(sc, b, keep){
+    if (keep){ try{ return JSON.parse(localStorage.getItem('uwc_zsel_' + b) || 'null'); }catch(e){ return null; } }
+    return SEL[sc + '|' + b] || null;
+  }
+  function set(sc, k, s){
+    var c = C[sc]; if (!c) return; var v = k ? {k: k, s: s} : null;
+    if (c.o.keep){ try{ v ? localStorage.setItem('uwc_zsel_' + c.b, JSON.stringify(v)) : localStorage.removeItem('uwc_zsel_' + c.b); }catch(e){} } else SEL[sc + '|' + c.b] = v;
+    c.o.redraw();
+  }
+  function pie(S, sel){
+    var T = 0, a = -Math.PI / 2, o = ''; S.forEach(function(s){ T += s.n; });
+    S.forEach(function(s){
+      if (!s.n) return;
+      var on = sel && s.k === sel.k && (sel.s == null || s.s === sel.s), e = a + 2 * Math.PI * s.n / T, m = (a + e) / 2, one = s.n === T, k = on && !one ? 8 : 0, X = 100 + k * Math.cos(m), Y = 100 + k * Math.sin(m), R = 88;
+      var tag = ' fill="' + s.c + '" fill-opacity="' + ((!sel || on ? 1 : .5) - s.d) + '" stroke="#fff" stroke-width="2.5" data-k="' + esc(s.k) + '" data-s="' + esc(s.s) + '"';
+      o += one ? '<circle cx="100" cy="100" r="88"' + tag + '/>' : '<path d="M' + X.toFixed(1) + ' ' + Y.toFixed(1) + 'L' + (X + R * Math.cos(a)).toFixed(1) + ' ' + (Y + R * Math.sin(a)).toFixed(1) + 'A88 88 0 ' + (e - a > Math.PI ? 1 : 0) + ' 1 ' + (X + R * Math.cos(e)).toFixed(1) + ' ' + (Y + R * Math.sin(e)).toFixed(1) + 'Z"' + tag + '/>';
+      if (e - a > .3){ var x = one ? 100 : X + R * .66 * Math.cos(m), y = one ? 100 : Y + R * .66 * Math.sin(m);
+        o += '<text x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" text-anchor="middle" fill="#fff" font-weight="700" font-size="' + (s.l.length < 3 ? 20 : 14) + '">' + esc(s.l) + '</text><text x="' + x.toFixed(1) + '" y="' + (y + 15).toFixed(1) + '" text-anchor="middle" fill="#fff" font-size="13">' + s.n + '</text>'; }
+      a = e;
+    });
+    return '<svg viewBox="0 0 200 200" role="img" aria-label="จำนวนคนไข้แต่ละโซน">' + o + '</svg>';
+  }
+  function view(sc, branch, people, o){
+    o = o || {}; o.name = o.name || function(p){ return p.name; };
+    var b = br(branch), sel = getSel(sc, b, o.keep), q = String(o.q || '').trim(); C[sc] = {b: b, o: o};
+    var A = people.map(function(p){ var w = at(b, p, o), f = floor(w.z), r = roomOf(w.r); return {p: p, f: f, g: r.g, b: r.b}; });
+    var F = {}, Z = {}, seen = {}, T = 0;
+    A.forEach(function(x){ var n = nm(o.name(x.p)), z = x.f.k + '|' + x.f.s, d = z + '|' + n; if (seen[d]) return; seen[d] = 1; T++;
+      var g = F[x.f.k] = F[x.f.k] || {k: x.f.k, t: x.f.t, n: 0}; g.n++;
+      var y = Z[z] = Z[z] || {k: x.f.k, s: x.f.s, l: x.f.l, n: 0}; y.n++; });
+    var w = function(k){ return /^\d+$/.test(k) ? '0' : k === '~' ? '2' : '1'; }, W = ['', 'VIP', 'Share', 'Phase2'], wi = function(s){ var i = W.indexOf(s); return i < 0 ? 9 : i; };
+    var G = Object.keys(F).sort(function(a, c){ return w(a).localeCompare(w(c)) || cmp(a, c); }).map(function(k){ return F[k]; }), S = [];
+    G.forEach(function(g){ g.c = COL[g.k] || '#667085'; Object.keys(Z).map(function(z){ return Z[z]; }).filter(function(z){ return z.k === g.k; }).sort(function(a, c){ return wi(a.s) - wi(c.s) || cmp(a.s, c.s); }).forEach(function(z, i){ z.c = g.c; z.d = i * .14; S.push(z); }); });
+    if (q || (S.length < 2 && !(sel && !o.keep))) return {bar: '', all: true, list: people, head: function(){ return ''; }, empty: ''};
+    var hit = function(x){ return x.f.k === sel.k && (sel.s == null || x.f.s === sel.s); };
+    if (sel && o.keep && !A.some(hit)) sel = null;   // โซนที่จำไว้ไม่มีคนแล้ว = แสดงทุกคน
+    var L = sel ? A.filter(hit) : A;
+    if (sel && !o.flat) L = L.map(function(x, i){ x.i = i; return x; }).sort(function(a, c){ return !a.g - !c.g || cmp(a.g, c.g) || !a.b - !c.b || cmp(a.b, c.b) || a.i - c.i; });
+    var fl = sel ? floor(/^\d+$/.test(sel.k) ? 'Floor' + sel.k : sel.k) : null, t = !sel ? 'ทั้งหมด' : (F[sel.k] ? F[sel.k].t : fl.t) + (sel.s ? ' · ' + sel.s : ''), cur = !sel ? T : S.reduce(function(a, z){ return a + (z.k === sel.k && (sel.s == null || z.s === sel.s) ? z.n : 0); }, 0);
+    var col = sel ? COL[sel.k] || '#667085' : '#4a5878';
+    var bt = function(k, tt, n, c, on){ return '<button type="button" data-k="' + esc(k) + '" class="' + (on ? 'on' : '') + '" aria-pressed="' + !!on + '" style="background:' + c + '"><b>' + esc(tt) + '</b><small>' + n + ' คน</small></button>'; };
+    var btns = bt('', 'ทั้งหมด', T, '#4a5878', !sel) + G.map(function(g){ return bt(g.k, g.t, g.n, g.c, sel && sel.k === g.k); }).join(''), st = o.stat ? o.stat(L.map(function(x){ return x.p; })) : '';
+    var bar = '<div class="uz' + (o.keep ? '' : ' mini') + '" data-sc="' + esc(sc) + '" style="--uzc:' + col + '">' + (o.keep
+      ? '<div class="uzb' + (G.length > 4 ? ' many' : '') + '">' + btns + '</div><div class="uzp">' + pie(S, sel) + '<div><small>กำลังดู</small><b>' + esc(t) + '</b><strong>' + cur + ' คน</strong>' + (st || '<small>' + (sel ? 'จากทั้งหมด ' + T + ' คน' : 'แตะวงกลมเพื่อดูเฉพาะโซน') + '</small>') + '</div></div>'
+      : '<div class="uzp">' + pie(S, sel) + '<div><div class="uzb">' + btns + '</div><div class="uzt">กำลังดู <b>' + esc(t) + '</b> ' + cur + ' คน' + st + '</div></div></div>') + '</div>';
+    var cnt = {}; L.forEach(function(x){ cnt[x.g] = (cnt[x.g] || 0) + 1; });
+    return {bar: bar, all: !sel, list: L.map(function(x){ return x.p; }),
+      head: function(i){ if (!sel || o.flat) return ''; var x = L[i]; return i && L[i - 1].g === x.g ? '' : '<div class="uzh" style="--uzc:' + col + '"><b>' + (x.g ? 'ห้อง ' + esc(x.g) : 'ยังไม่ระบุห้อง') + '</b><span>' + cnt[x.g] + ' คน</span></div>'; },
+      empty: sel && !L.length ? '<div class="uzh" style="--uzc:' + col + ';padding:14px"><b>ไม่มีรายการใน' + esc(t) + '</b><span>แตะ "ทั้งหมด" เพื่อดูทุกคน</span></div>' : ''};
+  }
+  /* ข้อความสั้นบอกตำแหน่งคน เช่น "ชั้น 2 VIP · W2 2101" */
+  function where(branch, p, o){ o = o || {}; o.name = o.name || function(x){ return x.name; }; var w = at(br(branch), p, o), f = floor(w.z), r = String(w.r || '').trim(); return [f.k === '~' ? '' : f.t + (f.s ? ' ' + f.s : ''), r === '-' ? '' : r].filter(Boolean).join(' · '); }
+  /* คำค้นตรงกับเลขห้องด้วย */
+  function room(branch, p, o){ o = o || {}; o.name = o.name || function(x){ return x.name; }; return String(at(br(branch), p, o).r || '').toLowerCase(); }
+  document.addEventListener('click', function(e){
+    var t = e.target.closest && e.target.closest('.uz [data-k]'); if (!t) return; e.preventDefault(); e.stopPropagation();
+    var sc = t.closest('.uz').getAttribute('data-sc'), c = C[sc], k = t.getAttribute('data-k'), s = t.getAttribute('data-s');
+    var was = c && getSel(sc, c.b, c.o.keep); if (s !== null && was && was.k === k && was.s === s) k = '';   // แตะโซนเดิมซ้ำ = กลับไปดูทั้งหมด
+    set(sc, k, s);
+  }, true);
+  window.uwcZ = {view: view, where: where, room: room, set: set};
+})();
+</script>
 </head>
 <body>
 <div class="app" id="app"><div class="center"><div class="spin"></div>กำลังเปิด…</div></div>
@@ -376,7 +485,10 @@ const fmt = n => { const w = Math.floor(n), f = Math.round((n - w) * 100) / 100,
 // ขั้น +/− ของจำนวนเม็ด: ไม่เกิน 1 เม็ดทีละ ¼ เกิน 1 เม็ดทีละ ½ (มีคนไข้ทาน ¼ เม็ด — แจ้ง 26/11/2569)
 const qStep = (v, dir) => dir > 0 ? (v < 1 ? 0.25 : 0.5) : (v <= 1 ? -0.25 : -0.5);
 
+/* 23/12/69 หน้ายาจากญาติวาดจากสำเนาในเครื่องก่อน LINE พร้อม: คำขอที่กดระหว่างนั้นรอ LINE พร้อมก่อนค่อยส่ง */
+let lfOk; const lfP = new Promise(r=>{ lfOk = r; });
 async function api(action, data, ms){
+  if (!WEB && !window.__liffReady) await lfP;
   if (!WEB) await freshToken();
   const auth = WEB ? {key:WEB.key, by:WEB.by} : {idToken: liff.getIDToken()};
   /* 15/12/69 ms = รอได้นานสุด (บันทึกยาใหม่/เปลี่ยนวิธีกิน) เกินแล้วเลิกรอ โยน TIMEOUT · เดิมรอไม่มีกำหนด หน้าค้าง "กำลังบันทึกยาใหม่…" ทั้งที่บันทึกแล้ว */
@@ -581,19 +693,27 @@ function mPrefetch(){ if (WEB) return; const br = BRANCH; if (!br || Date.now() 
 function mPrefetchGo(br){
   api('list',{branch:br}).then(r=>{ if (Array.isArray(r.cups)) cSet('L:'+br+':check', {cups:r.cups, staff:r.staff||null}); }).catch(()=>{});
   api('list',{mode:'receive', branch:br}).then(r=>{ if (Array.isArray(r.cups)) cSet('L:'+br+':receive', {cups:r.cups, staff:r.staff||null}); }).catch(()=>{});
-  api('rxResidents',{branch:br}).then(r=>{ if (r.residents) cSet('R:'+br, r.residents); }).catch(()=>{}); }
+  rxGet(br).catch(()=>{}); }
 async function changeBranch(){ if (busy) return; const nb = await pickBranch(); BRANCH = nb; lsSet('uwc_branch', nb); cups = []; RXR = []; lastErr = ''; view = {screen:'list', tab: PREP?'รอจัด':RECV?'ตรวจแล้ว':'รอตรวจ'}; if (RECV){ NA = lsGet('uwc_na_' + BRANCH); ME = NA || 'เลือกชื่อ'; } loadList(); }
 function setMode(m, force){ const cur = RX?'rx':PREP?'prep':RECV?'recv':'check'; if ((m===cur && !force) || busy) return; PREP = m==='prep'; RX = m==='rx'; RECV = m==='recv'; cups = []; RXR = []; lastErr = ''; view = {screen:'list', tab: PREP?'รอจัด':RECV?'ตรวจแล้ว':'รอตรวจ'}; if (RECV){ NA = lsGet('uwc_na_' + BRANCH); ME = NA || 'เลือกชื่อ'; } else if (NURSE) ME = NURSE; document.title = (RX ? 'รับยาจากญาติ' : PREP ? '① จัดยาใส่ถ้วย' : RECV ? '③ กระดานรับถ้วยยา' : '② ตรวจนับถ้วยยา') + ' · U Well Care'; loadList().then(()=>{ if (RECV && !NA) pickNA(); }); }
 /* ---------- 💊 รับยาจากญาติ (เติมยาเดิม) ---------- */
-async function rxLoad(){ const key = 'R:' + BRANCH, c = cGet(key), ng = NAVGEN;
+/* 23/12/69 เปิดครั้งแรกของวันเกิน 8 วิ (Note): เดิมสำเนาหมดอายุทุกเที่ยงคืน และรอ LINE + ตรวจบัญชีก่อน → รายชื่อคนไข้ใช้สำเนาย้อนหลังได้ 7 วัน (ขึ้น "กำลังอัปเดต…" แล้วเปลี่ยนเป็นของใหม่เอง)
+   คำขอช้าเกิน 4 วิ ขอซ้ำอีกหนึ่ง ใช้คำตอบที่มาก่อน (อ่านอย่างเดียว) */
+function rxKept(br){ try{ const v = JSON.parse(lsGet('uwc$R:' + br) || 'null'); if (!v || !Array.isArray(v.v) || !v.v.length) return null; const a = String(v.d).split('-'), age = Date.now() - new Date(+a[0], a[1]-1, +a[2]); return age < 7*864e5 ? v.v : null; }catch(e){ return null; } }
+function rxGet(br){ if (rxGet.p && rxGet.br===br && Date.now() - rxGet.at < 6000) return rxGet.p; rxGet.br = br; rxGet.at = Date.now(); const p = rxGet.p = apiRace('rxResidents', {branch:br}, 4000, 25000).then(r=>{ cSet('R:'+br, r.residents); return r.residents; }).finally(()=>{ if (rxGet.p===p) rxGet.p = null; }); return p; }
+/* เครื่องที่เคยอนุมัติแล้ว + มีสำเนา → วาดรายชื่อทันที ไม่รอ LINE */
+function rxEarly(){ try{ if (!RX || WEB || !BRANCH || !Object.keys(localStorage).some(k=>k.indexOf('uwc_me_')===0 && /"approved"/.test(lsGet(k)||''))) return false; const c = rxKept(BRANCH); if (!c) return false; RXR = c; renderRxList(); upd(true); return true; }catch(e){ console.warn('rxEarly', e); return false; } }
+async function rxLoad(){ const br = BRANCH, c = rxKept(br), ng = NAVGEN;
   if (c){ RXR = c; lastErr=''; renderRxList(); upd(true); } else loading();
-  try{ const r = await api('rxResidents'); RXR = r.residents; cSet(key, RXR); lastErr=''; }catch(e){ lastErr = e.message; }
+  try{ const l = await rxGet(br); if (br!==BRANCH) return; RXR = l; lastErr=''; }catch(e){ if (br!==BRANCH) return; lastErr = e.message==='TIMEOUT' ? 'ระบบยาตอบช้าเกินไป กด ↻ โหลดใหม่' : e.message; }
   upd(false); if (RX && !work && ng===NAVGEN) renderRxList(); }
 let rxF = 'all';
 function rxRowHtml(r){ return `<div class="rxr" onclick="openRx('${esc(r.id)}')"><div class="rm"><small>ห้อง</small>${esc(r.room||'-')}</div><div style="flex:1;min-width:0"><div class="nm">${esc(r.name)}</div><div class="mt">ยา ${r.n} ตัว</div></div>${r.low?`<span class="lowb">⚠️ ใกล้หมด ${r.low}</span>`:''}<span class="chev">›</span></div>`; }
 const uwcK = r => !window.uwcActive || uwcActive(BRANCH, r.name); // ซ่อนคนไข้ที่ทะเบียนกลางบอกว่าออกแล้ว (รายชื่อชุดเดียวกันทุกระบบ)
+const zBar = v => v.bar ? `<div style="margin:0 12px">${v.bar}</div>` : '', zHead = (v, i) => { const h = v.head(i); return h ? `<div style="margin:0 12px">${h}</div>` : ''; };
 function rxFilter(){ const q = rxQ.trim().toLowerCase(); return RXR.filter(r=>uwcK(r) && (!q || (r.name+' '+r.room).toLowerCase().includes(q)) && (rxF!=='low' || r.low)); }
 function renderRxList(){
+  if ($('rxrows') && document.activeElement && document.activeElement.id==='rxq') return rxRows();   // กำลังพิมพ์ค้นหา: เปลี่ยนแค่รายชื่อ แป้นพิมพ์ไม่หุบ
   const RL = RXR.filter(uwcK), nLow = RL.filter(r=>r.low).length;
   $('app').innerHTML = head('💊 ยาจากญาติ', BTH() + ' · เลือกคนไข้') + modeBar() + errBox() +
     `<div class="rxs"><input id="rxq" type="search" placeholder="🔎 พิมพ์ชื่อหรือเลขห้อง" value="${esc(rxQ)}" oninput="rxQ=this.value;rxRows()"></div>
@@ -603,7 +723,8 @@ function renderRxList(){
   rxRows();
 }
 window.addEventListener('uwc-core', ()=>{ try{ if ($('rxrows')) rxRows(); if ($('nfrows')) nfRows(); }catch(e){} });
-function rxRows(){ const el = $('rxrows'); if (!el) return; el.innerHTML = rxFilter().map(rxRowHtml).join('') || '<p class="meta" style="text-align:center;padding:20px">ไม่พบคนไข้</p>'; }
+function rxRows(){ const el = $('rxrows'); if (!el) return; const v = uwcZ.view('rx', BRANCH, rxFilter(), {q:rxQ, redraw:rxRows});   // 23/12/69 วงกลมเลือกชั้น/โซน (tools/zone-pick.js)
+  el.innerHTML = zBar(v) + (v.empty || v.list.map((r, i)=>zHead(v, i) + rxRowHtml(r)).join('')) || '<p class="meta" style="text-align:center;padding:20px">ไม่พบคนไข้</p>'; }
 async function openRx(id, view){ const key = 'M:' + BRANCH + ':' + id, c = cGet(key);
   const mk = d => ({rx:true, view:view||'menu', res:d.resident, meds:rxObAdj(d.meds, id), qty:{}, exp:{}, dose:{}, photos:[], up:0, note:'', recent:d.recent||null, newMeds:d.newMeds||[], stopped:d.stopped||[]});
   if (c){ work = mk(c); lastErr=''; renderRx(); window.scrollTo(0,0); upd(true); } else loading();
@@ -1022,16 +1143,19 @@ async function start(){
       if (!inClient){ location.replace('/app/med/' + location.search); return; }
     }
     if (!C.LIFF_ID || !C.API_URL) throw new Error('ยังไม่ได้ตั้งค่า LIFF_ID / API_URL');
+    await 0;   // ให้สคริปต์ทั้งไฟล์โหลดจบก่อน (ตัวแปรที่ประกาศท้ายไฟล์ใช้ได้)
+    const early = rxEarly();
     if (!window.__liffReady){ await liff.init({liffId: C.LIFF_ID}); window.__liffReady = true; }
     if (!liff.isLoggedIn()){ if (!liff.isInClient() && uwcPhoneOutside()) return uwcLineCard('ระบบยา', C.LIFF_ID); liff.login({redirectUri: location.href}); return; }
+    lfOk();
     // โหลดเร็ว: ถ้าเครื่องนี้เคยยืนยันว่าอนุมัติแล้ว เข้าหน้าใช้งานทันที แล้วตรวจสถานะจริงเบื้องหลัง (ทุกคำขอยังตรวจสิทธิ์ที่ระบบอีกชั้น)
     let sub = ''; try{ sub = (liff.getDecodedIDToken()||{}).sub || ''; }catch(e){}
     const mk = 'uwc_me_' + sub, meP = api('me'); window.__meP = meP; let cm = null; try{ cm = JSON.parse(lsGet(mk) || 'null'); }catch(e){}
     let me;
     if (sub && cm && cm.status === 'approved' && cm.name){ me = cm;
       meP.then(m => { if (m.status === 'approved'){ lsSet(mk, JSON.stringify({status:'approved', name:m.name})); if (m.name !== cm.name){ NURSE = m.name; if (ME === cm.name) ME = m.name; } } else { lsSet(mk, ''); location.reload(); } }).catch(()=>{}); }
-    else { me = await meP; if (sub && me.status === 'approved') lsSet(mk, JSON.stringify({status:'approved', name:me.name})); }
-    if (me.status === 'approved'){ ME = NURSE = me.name; if (!QS.get('m')) return QS.get('go')==='appt' ? (NAVL = 'nurse', apList()) : QS.get('go')==='vit' ? (NAVL = 'nurse', apVit()) : QS.get('go')==='assess' ? (NAVL = 'nurse', paDueList()) : QS.get('go')==='supply' ? (NAVL = 'nurse', srHome('new')) : QS.get('go')==='sum' && QS.get('n') ? (NAVL = 'nurse', dvOpen(QS.get('n'), 'home')) : QS.get('go')==='log' ? (NAVL = 'more', elList({})) : QS.get('go')==='as' && AS_T[QS.get('t')] ? (NAVL = 'more', asOpen(QS.get('t'))) : pickMode(); view = {screen:'list', tab: PREP?'รอจัด':RECV?'ตรวจแล้ว':'รอตรวจ'}; if (RECV){ NA = lsGet('uwc_na_' + BRANCH); ME = NA || 'เลือกชื่อ'; } await loadList(); if (RECV && !NA) pickNA(); }
+    else { if (RX && BRANCH) rxGet(BRANCH).catch(()=>{}); me = await meP; if (sub && me.status === 'approved') lsSet(mk, JSON.stringify({status:'approved', name:me.name})); }
+    if (me.status === 'approved'){ ME = NURSE = me.name; if (early && !$('rxrows')){ upd(false); rxGet(BRANCH).catch(()=>{}); return; } /* กดไปหน้าอื่นแล้ว ไม่ดึงกลับ */ if (!QS.get('m')) return QS.get('go')==='appt' ? (NAVL = 'nurse', apList()) : QS.get('go')==='vit' ? (NAVL = 'nurse', apVit()) : QS.get('go')==='assess' ? (NAVL = 'nurse', paDueList()) : QS.get('go')==='supply' ? (NAVL = 'nurse', srHome('new')) : QS.get('go')==='sum' && QS.get('n') ? (NAVL = 'nurse', dvOpen(QS.get('n'), 'home')) : QS.get('go')==='log' ? (NAVL = 'more', elList({})) : QS.get('go')==='as' && AS_T[QS.get('t')] ? (NAVL = 'more', asOpen(QS.get('t'))) : pickMode(); view = {screen:'list', tab: PREP?'รอจัด':RECV?'ตรวจแล้ว':'รอตรวจ'}; if (RECV){ NA = lsGet('uwc_na_' + BRANCH); ME = NA || 'เลือกชื่อ'; } await loadList(); if (RECV && !NA) pickNA(); }
     else if (QS.get('go')==='supply' && await srNaTry()) return;
     else if (me.status === 'pending') showPending(me.name);
     else if (me.status === 'new' && Array.isArray(me.nurses)) showRegister(me);
@@ -1246,7 +1370,7 @@ async function cupSync(){ if (syncing || Date.now()-syncAt < 45000) return; sync
 function goList(){ if (RX){ work = null; if (RXR.length){ lastErr=''; renderRxList(); window.scrollTo(0,0); } else rxLoad(); return; } view = {screen:'list', tab:view.tab||(PREP?'รอจัด':RECV?'ตรวจแล้ว':'รอตรวจ'), by:view.by, q:view.q}; if ((PREP||RECV) && cups.length){ lastErr=''; renderList(); window.scrollTo(0,0); } else loadList(); }
 function renderList(){ if (!Array.isArray(cups)) cups = []; cups = obPatch(cups); if (RX) return renderRxList(); if (PREP) return renderPrepList(); if (RECV) return renderRecvList();
   const n = s => cups.filter(c=>c.status===s).length;
-  const items = cups.filter(c=>c.status===view.tab);
+  const zv = uwcZ.view('cups', BRANCH, cups.filter(c=>c.status===view.tab), {flat:1, redraw:renderList}), items = zv.list;
   let body = '', lastRound = '';
   items.forEach(c=>{
     if (c.round!==lastRound){ body += `<div class="round">มื้อ${esc(c.round)}</div>`; lastRound = c.round; }
@@ -1255,10 +1379,10 @@ function renderList(){ if (!Array.isArray(cups)) cups = []; cups = obPatch(cups)
       <div class="nm">${esc(c.name)}</div><div class="meta">ห้อง ${esc(c.room)} · ${esc(c.timing)} · ${c.drugs.length} ตัวยา${c.prepAt?' · จัด '+esc(c.prepAt)+' น.':''}</div>${tag}</div>
       ${phBtn(c)}${c.status==='รอตรวจ'?'<span class="chev">›</span>':''}</div>`;
   });
-  if (!items.length) body = `<div class="empty">${view.tab==='รอตรวจ'?'ไม่มีถ้วยรอตรวจตอนนี้':'ไม่มีรายการ'}</div>`;
+  if (!items.length) body = zv.empty || `<div class="empty">${view.tab==='รอตรวจ'?'ไม่มีถ้วยรอตรวจตอนนี้':'ไม่มีรายการ'}</div>`;
   $('app').innerHTML = head('② ตรวจนับถ้วยยา',BTH() + ' · วันนี้') + modeBar() + errBox() +
    `<div class="tabs">${['รอตรวจ','ไม่ตรง','ตรวจแล้ว'].map(t=>`<button class="tab ${view.tab===t?'on':''}" onclick="view.tab='${t}';renderList()">${t==='ไม่ตรง'?'ส่งกลับ':t} (${n(t)})</button>`).join('')}</div>
-   <div class="list">${body}</div>${listBottom('loadList()')}`;
+   ${zBar(zv)}<div class="list">${body}</div>${listBottom('loadList()')}`;
 }
 
 /* ---------- หน้าตรวจ ---------- */
@@ -1362,6 +1486,7 @@ function renderPrepList(){
   const q = String(view.q||'').trim().toLowerCase();
   const RO = {'เช้า':0,'กลางวัน':1,'เย็น':2,'ก่อนนอน':3};
   let items = cups.filter(c=>c.status===view.tab && (!q || (c.name+' '+c.room).toLowerCase().includes(q)));
+  const zv = uwcZ.view('cups', BRANCH, items, {q, flat:1, redraw:renderList}); items = zv.list;
   if (view.by==='person') items = items.slice().sort((a,b)=>String(a.room).localeCompare(String(b.room),'th',{numeric:true}) || String(a.name).localeCompare(String(b.name)) || (RO[a.round]-RO[b.round]));
   const card = (c, sub) => {
     const tag = c.status==='ไม่ตรง' ? `<span class="pill bad">❌ ตรวจนับไม่ตรง ต้องจัดใหม่</span>` : c.status==='รอตรวจ' ? `<span class="pill ok">ส่งตรวจแล้ว${c.prepAt?' '+esc(c.prepAt)+' น.':''}</span>` : '';
@@ -1380,13 +1505,13 @@ function renderPrepList(){
       body += card(c, false);
     }
   });
-  if (!items.length) body = `<div class="empty">${q ? 'ไม่พบชื่อ/ห้องที่ค้น' : 'ไม่มีรายการ'}</div>`;
+  if (!items.length) body = zv.empty || `<div class="empty">${q ? 'ไม่พบชื่อ/ห้องที่ค้น' : 'ไม่มีรายการ'}</div>`;
   const tg = (k,l) => `<button class="tab ${view.by===k?'on':''}" onclick="view.by='${k}';try{localStorage.setItem('uwc_prepBy','${k}')}catch(e){};renderList()">${l}</button>`;
   $('app').innerHTML = head('① จัดยาใส่ถ้วย',BTH() + ' · วันนี้') + modeBar() + errBox() +
    `<div class="tabs">${['รอจัด','ไม่ตรง','รอตรวจ'].map(t=>`<button class="tab ${view.tab===t?'on':''}" onclick="view.tab='${t}';renderList()">${t==='ไม่ตรง'?'ถูกส่งกลับ':t==='รอตรวจ'?'ส่งตรวจแล้ว':t} (${n(t)})</button>`).join('')}</div>
    <div class="tabs" style="margin-top:0">${tg('round','🕒 เรียงตามมื้อ')}${tg('person','👤 เรียงตามคนไข้')}</div>
    <div style="padding:0 12px 6px"><input id="pq" placeholder="🔎 ค้นชื่อ / ห้อง" value="${esc(view.q||'')}" oninput="view.q=this.value;renderList();const i=$('pq');i.focus();i.setSelectionRange(i.value.length,i.value.length)" style="width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid #d6dee0;border-radius:10px;font:inherit;font-size:16px"></div>
-   <div class="list">${body}</div>${listBottom('loadList()')}`;
+   ${zBar(zv)}<div class="list">${body}</div>${listBottom('loadList()')}`;
 }
 function openPrep(id){ view = {screen:'prep', cupId:id, tab:view.tab||'รอจัด', by:view.by, q:view.q}; work = {done:{}, photo:null, up:null, file:null, upErr:'', kind:'prep'}; renderPrep(true); }
 function renderPrep(top){
@@ -1458,7 +1583,7 @@ function pickNA(){
 function setNA(n){ NA = n; ME = n; lsSet('uwc_na_' + BRANCH, n); closeModal(); if (view.screen==='recv') renderRecv(); else renderList(); }
 function renderRecvList(){
   const n = s => cups.filter(c=>c.status===s).length;
-  const items = cups.filter(c=>c.status===view.tab);
+  const zv = uwcZ.view('cups', BRANCH, cups.filter(c=>c.status===view.tab), {flat:1, redraw:renderList}), items = zv.list;
   let body = '', lastRound = '';
   items.forEach(c=>{
     if (c.round!==lastRound){ body += `<div class="round">มื้อ${esc(c.round)}</div>`; lastRound = c.round; }
@@ -1469,10 +1594,10 @@ function renderRecvList(){
       <div class="nm">${esc(c.name)}</div><div class="meta">ห้อง ${esc(c.room)} · ${esc(c.timing)} · ${c.drugs.length} ตัวยา · ${fmt(c.drugs.reduce((a,d)=>a+d.q,0))} เม็ด</div>${tag}</div>
       ${phBtn(c)}${can?'<span class="chev">›</span>':''}</div>`;
   });
-  if (!items.length) body = `<div class="empty">${view.tab==='ตรวจแล้ว'?'ยังไม่มีถ้วยที่พยาบาลตรวจเสร็จ':'ไม่มีรายการ'}</div>`;
+  if (!items.length) body = zv.empty || `<div class="empty">${view.tab==='ตรวจแล้ว'?'ยังไม่มีถ้วยที่พยาบาลตรวจเสร็จ':'ไม่มีรายการ'}</div>`;
   $('app').innerHTML = head('③ กระดานรับถ้วยยา',BTH() + ' · วันนี้') + modeBar() + errBox() +
    `<div class="tabs">${['ตรวจแล้ว','รับแล้ว'].map(t=>`<button class="tab ${view.tab===t?'on':''}" onclick="view.tab='${t}';renderList()">${t==='ตรวจแล้ว'?'รอรับ':t} (${n(t)})</button>`).join('')}</div>
-   <div class="list">${body}</div>${listBottom('loadList()')}`;
+   ${zBar(zv)}<div class="list">${body}</div>${listBottom('loadList()')}`;
 }
 function openRecv(id){ if (!NA) return pickNA(); view = {screen:'recv', cupId:id, tab:'ตรวจแล้ว'}; work = {done:{}, photo:null, up:null, file:null, upErr:'', kind:'receive'}; renderRecv(true); }
 function renderRecv(top){
@@ -1613,9 +1738,10 @@ function nfRenderList(){ const d = (NFL[BRANCH]||{}).d, R = (d ? d.residents : [
     + `<div id="nfrows"></div>`; nfRows(); }
 function nfRows(){ const el = $('nfrows'); if (!el) return; const d = (NFL[BRANCH]||{}).d, q = nfQ.trim().toLowerCase();
   const R = (d ? d.residents : []).filter(r=>uwcK(r) && (!q || (r.name + ' ' + r.room).toLowerCase().includes(q)) && (nfPick || nfF==='all' || (nfF==='adl' ? r.adl.status!=='ปกติ' : r.file.indexOf('ครบถ้วน')<0)));
-  el.innerHTML = R.map(r=>{ const a = r.adl; return `<div class="rxr" onclick="nfTap('${esc(r.id)}')"><div class="rm"><small>ห้อง</small>${esc(r.room||'-')}</div><div style="flex:1;min-width:0"><div class="nm">${esc(r.name)}</div>`
+  const v = uwcZ.view('nf', BRANCH, R, {q:nfQ, redraw:nfRows});
+  el.innerHTML = zBar(v) + (v.empty || v.list.map((r, i)=>{ const a = r.adl; return zHead(v, i) + `<div class="rxr" onclick="nfTap('${esc(r.id)}')"><div class="rm"><small>ห้อง</small>${esc(r.room||'-')}</div><div style="flex:1;min-width:0"><div class="nm">${esc(r.name)}</div>`
     + (nfPick ? '' : `<div class="mt">ADL ${a.last ? esc(a.score) + ' คะแนน · ' + esc(a.group) : '-'}</div><span class="pill ${nfAdlTone(a.status)}">ADL ${esc(a.status)}${a.due && a.status!=='ปกติ' ? ' · ครบ ' + vDay(a.due) : ''}</span> <span class="pill ${nfTone(r.file)}">${esc(r.file)}</span>`)
-    + `</div><span class="chev">›</span></div>`; }).join('') || '<p class="meta" style="text-align:center;padding:20px">ไม่พบคนไข้</p>'; }
+    + `</div><span class="chev">›</span></div>`; }).join('') || '<p class="meta" style="text-align:center;padding:20px">ไม่พบคนไข้</p>'); }
 function nfTap(id){ if (nfPick) return nfPick(id); nfOpen(id); }
 
 /* ----- หน้าคนไข้ ----- */
@@ -2058,8 +2184,8 @@ function apForm(){ const w = apw, R = ' <b style="color:var(--bad)">*</b>';
     + `<div class="bottom"><button class="btn main" onclick="apSave()">บันทึกนัด</button></div>`; }
 function apWhoHtml(){ const w = apw, q = String(w.q||'').trim().toLowerCase();
   if (w.name) return `<div class="wvc" style="margin:0 0 8px;border-color:var(--pri)"><div class="rt"><button class="lnk" onclick="apw.name='';apWho()">เปลี่ยน</button></div><div class="nm">✓ ${esc(w.name)}</div></div>`;
-  const hits = w.people.filter(p=>!q || p.name.toLowerCase().includes(q) || String(p.room).toLowerCase().includes(q)).slice(0, q ? 30 : 12);
-  return hits.map(p=>`<button class="wvb" onclick="apPickWho(${w.people.indexOf(p)})">${esc(p.name)} <small class="meta">ห้อง ${esc(p.room||'-')}</small><span>›</span></button>`).join('') + (q || w.people.length<=12 ? '' : `<p class="meta">พิมพ์ชื่อเพื่อค้น (${w.people.length} คน)</p>`); }
+  const hits = w.people.filter(p=>!q || p.name.toLowerCase().includes(q) || String(p.room).toLowerCase().includes(q)), v = uwcZ.view('who', BRANCH, hits, {q, keep:1, redraw:apWho}), L = v.list.slice(0, q ? 30 : v.all ? 12 : 999);
+  return v.bar + L.map((p, i)=>v.head(i) + `<button class="wvb" onclick="apPickWho(${w.people.indexOf(p)})">${esc(p.name)} <small class="meta">ห้อง ${esc(p.room||'-')}</small><span>›</span></button>`).join('') + (q || !v.all || w.people.length<=12 ? '' : `<p class="meta">แตะชั้น/โซน หรือพิมพ์ชื่อเพื่อค้น (${w.people.length} คน)</p>`); }
 function apWho(){ const e = $('apwho'); if (e) e.innerHTML = apWhoHtml(); }
 function apPickWho(i){ apw.name = apw.people[i].name; apw.q = ''; apForm(); }
 function apChip(k){ const e = $('apdet'), c = AP_CHIPS[k]; apw.detail = (apw.detail.trim() ? apw.detail.replace(/\s+$/, '') + '\n' : '') + c; if (e) e.value = apw.detail; }
@@ -2083,10 +2209,10 @@ function apVitRender(){ const I = VIT.items;
 /* ----- 📄 ใบสรุปไปพบแพทย์ ----- */
 async function dvPick(){ if (busy) return; loading('กำลังโหลดรายชื่อ…'); let people; try{ people = await apPeople(); lastErr = ''; }catch(e){ lastErr = e.message; return apRender(); }
   apw = {pick:true, people, q:'', name:''}; dvPickRender(); window.scrollTo(0,0); }
-function dvPickRender(){ const w = apw, q = String(w.q||'').trim().toLowerCase(), hits = w.people.filter(p=>!q || p.name.toLowerCase().includes(q) || String(p.room).toLowerCase().includes(q));
+function dvPickRender(){ const w = apw, q = String(w.q||'').trim().toLowerCase(), hits = w.people.filter(p=>!q || p.name.toLowerCase().includes(q) || String(p.room).toLowerCase().includes(q)), v = uwcZ.view('who', BRANCH, hits, {q, keep:1, redraw:dvPickRender});
   $('app').innerHTML = vHead('📄 ใบสรุปไปพบแพทย์', 'เลือกผู้รับบริการ · ' + BTH(), 'apList()') + navMark('nurse') + errBox()
     + `<div class="sec"><input id="dvq" class="rxn" placeholder="🔍 ค้นชื่อ / ห้อง" value="${esc(w.q)}" oninput="apw.q=this.value;dvPickRender();const e=$('dvq');e.focus();e.setSelectionRange(e.value.length,e.value.length)"></div>`
-    + hits.map(p=>`<button class="wvb" onclick="dvOpen(apw.people[${w.people.indexOf(p)}].name,'pick')">${esc(p.name)} <small class="meta">ห้อง ${esc(p.room||'-')}</small><span>›</span></button>`).join(''); }
+    + zBar(v) + v.list.map((p, i)=>zHead(v, i) + `<button class="wvb" onclick="dvOpen(apw.people[${w.people.indexOf(p)}].name,'pick')">${esc(p.name)} <small class="meta">ห้อง ${esc(p.room||'-')}</small><span>›</span></button>`).join(''); }
 function dvClean(p){ ['age','weight','height'].forEach(k=>{ if (!Number(p[k])) p[k] = ''; }); ['disease','allergy','level','hosp','caution','food'].forEach(k=>{ if (/^(-|0|ใช้ข้อมูลระบบเก่า)$/.test(String(p[k]||'').trim())) p[k] = ''; }); return p; }
 async function dvOpen(name, from){ if (busy) return; const ng = NAVGEN; busy = true; loading('กำลังรวบรวมข้อมูล ' + name + '…');
   try{ const r = await apApi('sum', {name, days:DVD}, 60000); busy = false; if (ng!==NAVGEN) return; DVS = Object.assign(r, {from}); dvClean(DVS.person); lastErr = ''; dvRender(); window.scrollTo(0,0); }
