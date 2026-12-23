@@ -203,7 +203,7 @@ body{background:radial-gradient(120% 50% at 0% 0%,rgba(138,98,150,.16),transpare
 .fld{display:inline-block;width:12px;height:12px;border-radius:50%;flex:none;background:#d0313f}.fld.a{background:#f0a020}
 .flz{display:flex;justify-content:space-between;align-items:center;border-radius:12px;padding:5px 12px;margin:0 14px 8px;background:var(--fc);color:#fff;font-size:15px;font-weight:700}.flz span{font-size:13px;font-weight:400}
 .flg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:start;margin:0 14px 6px}.flr{background:#fff;border-radius:14px;margin-bottom:8px;overflow:hidden;box-shadow:0 5px 14px rgba(47,84,128,.09)}.flh{display:flex;justify-content:space-between;align-items:center;padding:3px 10px;background:#eaf0f8;color:var(--fc);font-size:15px;font-weight:700}.flh span{font-size:12px;font-weight:400;color:#667085}
-.flm{display:flex;align-items:center;gap:6px;padding:6px 7px;min-height:44px;border-top:1px solid #eef1f6;cursor:pointer}.flm:active{background:#eef2fa}.flm i{font-style:normal;font-size:11px;font-weight:600;color:#667085;width:36px;flex:none;overflow-wrap:anywhere;line-height:1.15}.flm div{flex:1;min-width:0;line-height:1.2}.flm div b{font-size:14.5px;color:#1f2a44;display:block;overflow-wrap:anywhere}.flm div small{font-size:11.5px;color:#667085;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.flm{display:flex;align-items:center;gap:6px;padding:6px 7px;min-height:44px;border-top:1px solid #eef1f6;cursor:pointer}.flm:active{background:#eef2fa}.flm .fbc{font-style:normal;font-size:12px;font-weight:600;color:#667085;display:block;overflow-wrap:anywhere}.flm div{flex:1;min-width:0;line-height:1.2}.flm div b{font-size:14.5px;color:#1f2a44;display:block;overflow-wrap:anywhere}.flm div small{font-size:11.5px;color:#667085;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* 22/12/69 งาน NA */
 .na .nal{display:flex;gap:4px}.na .nal button{border:1px solid rgba(47,84,128,.25);background:rgba(255,255,255,.85);border-radius:12px;padding:3px 9px;font:inherit;font-size:12.5px;color:#2f5480}.na .nal button.on{background:linear-gradient(120deg,#4f5fa3,#2f5480);color:#fff;border-color:transparent;font-weight:700}
 .nahm{margin:12px 10px 0;padding:4px 0 14px;border-radius:22px;background:linear-gradient(165deg,#d3c2f5 0%,#efc6e0 55%,#f5deb0 100%);box-shadow:0 14px 34px rgba(120,90,170,.18)}
@@ -693,7 +693,7 @@ function flOf(z){
 }
 function rmOf(r){
   var c = String(r || '').trim().split(/\s+/)[0], m; if (!c) return {g: '', b: ''};
-  if ((m = /^([A-Za-z]+\d+)-(.+)$/.exec(c))) return {g: m[1], b: m[2]};
+  if ((m = /^([A-Za-z]+\d+)-(.+)$/.exec(c))) return {g: m[1], b: c};   // 23/12/69 Note: เลขเตียงต้องมีรหัสห้องนำหน้า เช่น M1-5102
   if ((m = /^([A-Za-z]+\d+)(\d{2})$/.exec(c))) return {g: m[1], b: c};
   return {g: c, b: ''};
 }
@@ -731,7 +731,7 @@ function flRooms(L){
     var R = by[g].sort(function(a, b){ return !a.b - !b.b || a.b.localeCompare(b.b, 'th', {numeric: true}) || a.p.app.localeCompare(b.p.app, 'th'); }), c = ht[0] <= ht[1] ? 0 : 1; ht[c] += R.length + .75;
     cols[c] += '<div class="flr"><div class="flh">' + esc(g || 'ยังไม่ระบุห้อง') + '<span>' + R.length + ' คน</span></div>' + R.map(function(x){
       var w = String(x.p.app).replace(/^(คุณ|นางสาว|นาง|นาย)\s*/, '').trim().split(/\s+/), sn = w.slice(1).join(' ');
-      return '<div class="flm" onclick="flOpen(' + x.i + ')">' + (x.b ? '<i>' + esc(x.b) + '</i>' : '') + '<div><b>' + esc(w[0]) + '</b>' + (sn ? '<small>' + esc(sn) + '</small>' : '') + '</div>' + (x.st ? '<span class="fld' + (x.st === 'a' ? ' a' : '') + '"></span>' : '') + '<span class="chev">›</span></div>'; }).join('') + '</div>'; });
+      return '<div class="flm" onclick="flOpen(' + x.i + ')"><div>' + (x.b ? '<span class="fbc">' + esc(x.b) + '</span>' : '') + '<b>' + esc(w[0]) + '</b>' + (sn ? '<small>' + esc(sn) + '</small>' : '') + '</div>' + (x.st ? '<span class="fld' + (x.st === 'a' ? ' a' : '') + '"></span>' : '') + '<span class="chev">›</span></div>'; }).join('') + '</div>'; });
   return '<div class="flg"><div>' + cols[0] + '</div><div>' + cols[1] + '</div></div>';
 }
 function flMap(){
