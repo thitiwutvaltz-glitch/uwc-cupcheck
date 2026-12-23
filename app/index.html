@@ -712,6 +712,8 @@ function flGroups(){
   brPats().forEach(function(p, i){ var q = posOf(p), f = flOf(q.z), rm = rmOf(q.r), lv = (tg[i] || []).filter(function(t){ return t[0] !== 'เฝ้าระวัง'; }).map(function(t){ return t[1]; });   // เฝ้าระวัง = บันทึกติดตาม ไม่ใช่งานค้าง (ศรีนครินทร์มีเกือบทุกคน)
     var G = by[f.k] = by[f.k] || {k: f.k, t: f.t, s: f.s, n: 0, r: 0, a: 0, subs: {}}, st = lv.indexOf('bad') >= 0 ? 'r' : lv.indexOf('warn') >= 0 ? 'a' : '';
     G.n++; if (st) G[st]++; (G.subs[f.sub] = G.subs[f.sub] || []).push({i: i, p: p, g: rm.g, b: rm.b, st: st}); });
+  // 23/12/69 Note "ในวงกลมควรมีเขียนว่าจองกี่คน": นับคนจองแยก ไม่รวมใน n · โซนที่มีแต่คนจองก็ต้องเห็น
+  bkList().forEach(function(x){ var f = flOf(x.z), G = by[f.k] = by[f.k] || {k: f.k, t: f.t, s: f.s, n: 0, r: 0, a: 0, subs: {}}; G.subs[f.sub] = G.subs[f.sub] || []; G.bk = (G.bk || 0) + 1; G.sbk = G.sbk || {}; G.sbk[f.sub] = (G.sbk[f.sub] || 0) + 1; });
   // ชั้นตามเลขก่อน แล้วโซนอื่น (VIP) · ไม่ระบุอยู่ท้าย
   var w = function(k){ return /^\d+$/.test(k) ? '0' : k === '~' ? '2' : '1'; };
   return Object.keys(by).sort(function(a, b){ return w(a).localeCompare(w(b)) || a.localeCompare(b, 'th', {numeric: true}); }).map(function(k){ return by[k]; });
@@ -722,15 +724,16 @@ function flReady(){ return DEFS.filter(shows).every(function(d){ return d[1] ===
 function flPick(j){ var g = flGroups()[j]; if (!g) return; FLSEL[BR] = g.k; ls('uwc_floor_' + BR, g.k); draw(); }
 function flOpen(i){ var p = brPats()[i]; if (p) openP(p.app); }
 function allView(v){ ls('uwc_allv', v); PALLF = 'all'; draw(); }
+function flBkN(n, dot){ return n ? (dot ? ' · ' : '') + 'จอง ' + n : ''; }
 function flPie(G, sel){
-  var T = 0, a = -Math.PI / 2, o = '', S = []; G.forEach(function(g, j){ T += g.n; var ks = flSubs(g); ks.forEach(function(s, x){ S.push({j: j, n: g.subs[s].length, l: s || g.s, c: flCol(g.k), d: x * .16}); }); });
+  var T = 0, a = -Math.PI / 2, o = '', S = []; G.forEach(function(g, j){ T += g.n; var ks = flSubs(g); ks.forEach(function(s, x){ S.push({j: j, n: g.subs[s].length, bk: (g.sbk || {})[s] || 0, l: s || g.s, c: flCol(g.k), d: x * .16}); }); });
   if (!T) return '';
   S.forEach(function(s){
     var on = G[s.j] === sel, e = a + 2 * Math.PI * s.n / T, m = (a + e) / 2, one = S.length === 1, k = on && !one ? 8 : 0, X = 100 + k * Math.cos(m), Y = 100 + k * Math.sin(m), R = 88;
     var at = ' fill="' + s.c + '" fill-opacity="' + ((on ? 1 : .62) - s.d) + '" stroke="#fff" stroke-width="2.5" onclick="flPick(' + s.j + ')"';
     o += one ? '<circle cx="100" cy="100" r="88"' + at + '/>' : '<path d="M' + X.toFixed(1) + ' ' + Y.toFixed(1) + 'L' + (X + R * Math.cos(a)).toFixed(1) + ' ' + (Y + R * Math.sin(a)).toFixed(1) + 'A88 88 0 ' + (e - a > Math.PI ? 1 : 0) + ' 1 ' + (X + R * Math.cos(e)).toFixed(1) + ' ' + (Y + R * Math.sin(e)).toFixed(1) + 'Z"' + at + '/>';
-    if (e - a > .3) { var x = one ? 100 : X + R * .68 * Math.cos(m), y = one ? 100 : Y + R * .68 * Math.sin(m);
-      o += '<text x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" text-anchor="middle" fill="#fff" font-weight="700" font-size="' + (s.l.length < 3 ? 19 : 13) + '">' + esc(s.l) + '</text><text x="' + x.toFixed(1) + '" y="' + (y + 14).toFixed(1) + '" text-anchor="middle" fill="#fff" font-size="12">' + s.n + '</text>'; }
+    if (e - a > .3) { var x = one ? 100 : X + R * .68 * Math.cos(m), y = (one ? 100 : Y + R * .68 * Math.sin(m)) - (s.bk ? 6 : 0);
+      o += '<text x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" text-anchor="middle" fill="#fff" font-weight="700" font-size="' + (s.l.length < 3 ? 19 : 13) + '">' + esc(s.l) + '</text><text x="' + x.toFixed(1) + '" y="' + (y + 14).toFixed(1) + '" text-anchor="middle" fill="#fff" font-size="12">' + s.n + '</text>' + (s.bk ? '<rect x="' + (x - 20).toFixed(1) + '" y="' + (y + 17.5).toFixed(1) + '" width="40" height="14" rx="7" fill="#fff" style="pointer-events:none"/><text x="' + x.toFixed(1) + '" y="' + (y + 28.3).toFixed(1) + '" text-anchor="middle" fill="#5b47a8" font-weight="700" font-size="10.5">จอง ' + s.bk + '</text>' : ''); }
     a = e; });
   return '<svg viewBox="0 0 200 200" role="img" aria-label="จำนวนคนไข้แต่ละชั้น">' + o + '</svg>';
 }
@@ -747,13 +750,13 @@ function flRooms(L, K){
 }
 function flMap(){
   var G = flGroups(); if (!G.length) return '<p class="pm" style="text-align:center">ยังไม่มีรายชื่อของสาขานี้</p>';
-  var k = FLSEL[BR] || ls('uwc_floor_' + BR), g = G.filter(function(x){ return x.k === k; })[0] || G[0], T = G.reduce(function(a, x){ return a + x.n; }, 0), ok = flReady(), o = POS[BR] || {};
+  var k = FLSEL[BR] || ls('uwc_floor_' + BR), g = G.filter(function(x){ return x.k === k; })[0] || G[0], T = G.reduce(function(a, x){ return a + x.n; }, 0), TB = G.reduce(function(a, x){ return a + (x.bk || 0); }, 0), ok = flReady(), o = POS[BR] || {};
   var h = '<div style="--fc:' + flCol(g.k) + '"><div class="flb">' + G.map(function(x, j){ var n = x.r + x.a;
-      return '<button class="' + (x === g ? 'on' : '') + '" style="--c:' + flCol(x.k) + '" onclick="flPick(' + j + ')"><b>' + esc(x.t) + '</b><small>' + x.n + ' คน</small>' + (n ? '<s class="' + (x.r ? '' : 'a') + '">' + n + '</s>' : ok ? '<s class="k">✓</s>' : '') + '</button>'; }).join('') + '</div>'
-    + '<div class="flp">' + flPie(G, g) + '<div><small>กำลังดู</small><b>' + esc(g.t) + '</b><strong>' + g.n + ' คน</strong><small>จากทั้งสาขา ' + T + ' คน</small>'
+      return '<button class="' + (x === g ? 'on' : '') + '" style="--c:' + flCol(x.k) + '" onclick="flPick(' + j + ')"><b>' + esc(x.t) + '</b><small>' + x.n + ' คน' + flBkN(x.bk, 1) + '</small>' + (n ? '<s class="' + (x.r ? '' : 'a') + '">' + n + '</s>' : ok ? '<s class="k">✓</s>' : '') + '</button>'; }).join('') + '</div>'
+    + '<div class="flp">' + flPie(G, g) + '<div><small>กำลังดู</small><b>' + esc(g.t) + '</b><strong>' + g.n + ' คน</strong>' + (g.bk ? '<span class="bkb">📅 จอง ' + g.bk + ' คน</span>' : '') + '<small>จากทั้งสาขา ' + T + ' คน' + flBkN(TB, 1) + '</small>'
     + (ok || g.r + g.a ? '<p><span class="fld"></span>ด่วน ' + g.r + ' คน</p><p><span class="fld a"></span>ต้องทำ ' + g.a + ' คน</p>' : nutV() ? '' : '<p><span class="sk"></span> กำลังดูเรื่องค้าง</p>') + '</div></div>';
   if (!o.l && !nutV()) h += '<p class="pm" style="text-align:center">' + (o.err ? 'ดึงห้องล่าสุดจากแอปสาขาไม่ได้ ตอนนี้ใช้ห้องจากทะเบียนกลาง' : 'กำลังดึงห้องล่าสุดจากแอปสาขา…') + '</p>';
-  h += flSubs(g).map(function(s){ var L = g.subs[s]; return '<div class="flz">' + esc(s || g.t) + '<span>' + L.length + ' คน</span></div>' + flRooms(L, flBk(function(x){ return x.k === g.k && x.s === s; })); }).join('') + '</div>';
+  h += flSubs(g).map(function(s){ var L = g.subs[s]; return '<div class="flz">' + esc(s || g.t) + '<span>' + L.length + ' คน' + flBkN((g.sbk || {})[s], 1) + '</span></div>' + flRooms(L, flBk(function(x){ return x.k === g.k && x.s === s; })); }).join('') + '</div>';
   return h;
 }
 function drawAll(){
@@ -763,7 +766,7 @@ function drawAll(){
   ps.forEach(function(p){ zs[zoneOf(p)] = 1; });
   var seg = [['all', 'ทั้งหมด'], ['iss', 'มีเรื่อง ' + nIss]].concat(Object.keys(zs).sort(function(a, b){ return a.localeCompare(b, 'th', {numeric: true}); }).map(function(z){ return ['z:' + z, z]; }));
   var fo = document.activeElement && document.activeElement.id === 'aq';
-  $('root').innerHTML = '<div class="wrap psub"><header class="ph">' + HOMEP + '<div style="flex:1;min-width:0"><h1>แฟ้มคนไข้</h1><div class="sub">' + esc(BRS[BR].th) + ' · ' + ps.length + ' คน · <a href="#" onclick="pickBr();return false" style="color:var(--pri);font-weight:700">เปลี่ยนสาขา ▾</a></div></div></header>' + adBar()
+  $('root').innerHTML = '<div class="wrap psub"><header class="ph">' + HOMEP + '<div style="flex:1;min-width:0"><h1>แฟ้มคนไข้</h1><div class="sub">' + esc(BRS[BR].th) + ' · ' + ps.length + ' คน' + flBkN(bkList().length, 1) + ' · <a href="#" onclick="pickBr();return false" style="color:var(--pri);font-weight:700">เปลี่ยนสาขา ▾</a></div></div></header>' + adBar()
     + '<div class="srch" style="margin-top:12px"><input id="aq" type="search" placeholder="🔎 ค้นชื่อหรือเลขห้อง" value="' + esc(PALLQ) + '" oninput="allQ(this.value)" autocomplete="off"></div>'
     + '<div class="flv"><button class="' + (map ? 'on' : '') + '" onclick="allView(\'map\')">ผังชั้น / ห้อง</button><button class="' + (map ? '' : 'on') + '" onclick="allView(\'list\')">รายชื่อ</button></div>'
     + (map ? '' : '<div class="aseg">' + seg.map(function(x){ return '<button class="' + (PALLF === x[0] ? 'on' : '') + '" onclick="allF(\'' + esc(x[0]) + '\')">' + esc(x[1]) + '</button>'; }).join('') + '</div>')
@@ -4353,8 +4356,8 @@ function ambPl(G, g){
   var q = AMB.pq.trim().toLowerCase(), ps = brPats(), row = function(i){ var p = ps[i], x = posOf(p); return '<div class="amr" onclick="ambPicked(' + i + ')"><span class="ic" style="width:auto;min-width:46px;border-radius:12px;font-size:13px;font-weight:700;padding:0 5px">' + esc(x.r || '-') + '</span><div class="tx">' + esc(p.app) + (q ? '<small>' + esc(x.z) + '</small>' : '') + '</div><span class="chev">›</span></div>'; };
   if (q) { var L = ps.map(function(p, i){ return i; }).filter(function(i){ return (ps[i].app + ' ' + ps[i].name + ' ' + posOf(ps[i]).r).toLowerCase().indexOf(q) >= 0; }).slice(0, 30); return '<div class="amc">' + (L.map(row).join('') || '<div class="amr"><div class="tx" style="font-weight:400">ไม่พบชื่อที่ค้น</div></div>') + '</div>'; }
   G = G || flGroups(); if (!G.length) return '<div class="amc"><div class="amr"><div class="tx" style="font-weight:400">กำลังโหลดรายชื่อ…</div></div></div>'; g = g || G.filter(function(x){ return x.k === (FLSEL[BR] || ls('uwc_floor_' + BR)); })[0] || G[0];
-  return '<div class="flb" style="padding:0 0 9px">' + G.map(function(x, j){ return '<button class="' + (x === g ? 'on' : '') + '" style="--c:' + flCol(x.k) + '" onclick="flPick(' + j + ')"><b>' + esc(x.t) + '</b><small>' + x.n + ' คน</small></button>'; }).join('') + '</div><div class="flp" style="margin:0 0 9px;--fc:' + flCol(g.k) + '">' + flPie(G, g) + '<div><small>กำลังดู</small><b>' + esc(g.t) + '</b><strong>' + g.n + ' คน</strong></div></div>'
-    + flSubs(g).map(function(s){ var L = g.subs[s].slice().sort(function(a, b){ return posOf(a.p).r.localeCompare(posOf(b.p).r, 'th', {numeric: true}); }); return '<div class="amst">' + esc(s || g.t) + '<span>' + L.length + ' คน</span></div><div class="amc">' + L.map(function(x){ return row(x.i); }).join('') + '</div>'; }).join('');
+  return '<div class="flb" style="padding:0 0 9px">' + G.map(function(x, j){ return !x.n ? '' : '<button class="' + (x === g ? 'on' : '') + '" style="--c:' + flCol(x.k) + '" onclick="flPick(' + j + ')"><b>' + esc(x.t) + '</b><small>' + x.n + ' คน</small></button>'; }).join('') + '</div><div class="flp" style="margin:0 0 9px;--fc:' + flCol(g.k) + '">' + flPie(G, g) + '<div><small>กำลังดู</small><b>' + esc(g.t) + '</b><strong>' + g.n + ' คน</strong></div></div>'
+    + flSubs(g).filter(function(s){ return g.subs[s].length; }).map(function(s){ var L = g.subs[s].slice().sort(function(a, b){ return posOf(a.p).r.localeCompare(posOf(b.p).r, 'th', {numeric: true}); }); return '<div class="amst">' + esc(s || g.t) + '<span>' + L.length + ' คน</span></div><div class="amc">' + L.map(function(x){ return row(x.i); }).join('') + '</div>'; }).join('');
 }
 function ambPicked(i){ var p = brPats()[i]; if (!p) return; if (!AMB.f) ambNew(); AMB.f.hosp = ''; ambSetP(p.app); history.back(); }
 /* บันทึก: ขึ้นหน้าเที่ยวรถทันที (โทรรถได้เลย) แล้วส่งเบื้องหลัง · ส่งไม่สำเร็จเก็บไว้ในเครื่อง เปิดหน้านี้อีกครั้งส่งให้เอง (รหัสเดิม ไม่ลงซ้ำ) */
