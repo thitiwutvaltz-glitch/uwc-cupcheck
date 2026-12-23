@@ -2378,7 +2378,7 @@ function ncRenderCheck(sub){ const w = ncw, D = ncDone(), X = D.filter(x=>ncDiff
     + X.map(x=>`<div class="wvc"><div class="rt"><b>${ncF(x.bal)} → ${ncF(ncNum(w.qty[x.id]))}</b></div><div class="nm">${esc(x.name)}</div><div class="chips" style="margin-top:8px">${w.d.why.map((y,j)=>`<button class="chip${w.why[x.id]===y ? ' on' : ''}" onclick="ncWhy('${esc(x.id)}',${j})">${esc(y)}</button>`).join('')}</div></div>`).join('')
     + (E ? `<div class="wvc"><div class="rt"><span class="pill ok">✓ บันทึกว่านับแล้ว</span></div><div class="nm">ยอดตรงหรือตั้งยอดแรก ${E} ตัว</div></div>` : '')
     + (left ? `<p class="note">ยังไม่ได้นับ ${left} ตัว ยอดเดิมไม่เปลี่ยน</p>` : '')
-    + `<div class="wvc"><div class="mt">ผู้นับ</div>${w.d.me ? `<div class="nm">${esc(w.d.me)}</div>` : nfStaffSel(w.d.nurses)}</div><p class="note">เหตุผล "ไม่ทราบ" จะค้างในรายการนับไม่ตรงให้ตามต่อ</p><div style="height:100px"></div>`
+    + `<div class="wvc">${w.d.me ? `<div class="mt">ผู้นับ</div><div class="nm">${esc(w.d.me)}</div>` : nfStaffSel(w.d.nurses).replace('margin-top:12px','margin-top:0')}</div><p class="note">เหตุผล "ไม่ทราบ" จะค้างในรายการนับไม่ตรงให้ตามต่อ</p><div style="height:100px"></div>`
     + `<div class="bottom"><button class="btn main" style="width:100%" id="ncgo" onclick="ncGo()">${busy ? 'กำลังบันทึก…' : 'บันทึกยอดใหม่'}</button></div>`; }
 function ncWhy(id, j){ if (busy) return; ncw.why[id] = ncw.d.why[j]; ncKeep(); lastErr = ''; const y = window.scrollY; ncRender(); window.scrollTo(0, y); }
 async function ncGo(){ const w = ncw; if (busy) return; const D = ncDone(), miss = D.filter(x=>ncDiff(x)!==0 && !w.why[x.id]); let st;
