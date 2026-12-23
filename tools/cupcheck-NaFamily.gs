@@ -22,7 +22,9 @@ function famSS_(){ var id = FAM_SHEET[BRANCH]; if (!id) throw new Error('สา�
 function famRows_(sh, c1, c2){ var n = sh ? sh.getLastRow() : 0; return n < 2 ? [] : sh.getRange(2, c1, n - 1, c2 - c1 + 1).getDisplayValues(); }
 
 /* บันทึกว่าใครส่งเอง (ชีตระบบยา) แถวล่างสุดของคนนั้นในรอบนั้น = สถานะปัจจุบัน */
-function famLogSheet_(mk){ var s = ss_(), sh = s.getSheetByName(FAM_LOG); if (!sh && mk){ sh = s.insertSheet(FAM_LOG); sh.getRange('A:H').setNumberFormat('@'); sh.getRange(1, 1, 1, 8).setValues([['เวลา', 'สาขา', 'รอบรายงาน', 'ชื่อคนไข้', 'ทำอะไร', 'โดย', 'บทบาท', 'สถานะเดิม']]); } return sh; }
+function famLogSheet_(mk){ var s = ss_(), sh = s.getSheetByName(FAM_LOG); if (!sh && mk) sh = s.insertSheet(FAM_LOG, s.getNumSheets());
+  if (mk && sh.getLastRow() < 1) sh.getRange(1, 1, 1, 8).setValues([['เวลา', 'สาขา', 'รอบรายงาน', 'ชื่อคนไข้', 'ทำอะไร', 'โดย', 'บทบาท', 'สถานะเดิม']]);   // สร้างแท็บค้างกลางทาง (ชีตตอบช้า): เติมหัวตารางให้ก่อนจดแถวแรก
+  return sh; }
 function famHand_(day){
   var o = {}, sh = famLogSheet_(0), n = sh ? sh.getLastRow() : 0; if (n < 2) return o; var st = Math.max(2, n - 600);
   sh.getRange(st, 1, n - st + 1, 8).getDisplayValues().forEach(function(r){ if (r[1] !== BRANCH || r[2] !== day) return; var k = rpK_(r[3]); if (r[4] === 'ส่งเอง') o[k] = {by: r[5], role: r[6], at: r[0].slice(11, 16), was: r[7]}; else delete o[k]; });
@@ -81,21 +83,39 @@ function famMark_(me, req){
   if (!name) throw new Error('ไม่พบชื่อ'); if (req.day && req.day !== day) throw new Error('ขึ้นวันใหม่แล้ว โหลดหน้านี้ใหม่ก่อน');
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
   try{
-    var hand = famHand_(day)[k], sh = famSS_().getSheetByName(FAM_TAB), f = famFind_(sh, th, k), was = '';
+    var hand = famHand_(day)[k], sh = famSS_().getSheetByName(FAM_TAB), f = famFind_(sh, th, k);
+    var log = function(was){ var lg = famLogSheet_(1); lg.getRange(lg.getLastRow() + 1, 1, 1, 8).setNumberFormat('@').setValues([[at, BRANCH, day, name, off ? 'ยกเลิก' : 'ส่งเอง', who, role, was || '']]); SpreadsheetApp.flush(); };
     if (off){
       if (!hand) return {ok: true, none: 1};
       if (f){ var own = !f.r[7] && !f.r[8]; if (own) sh.getRange(f.row, 1, 1, 7).clearContent(); else { sh.getRange(f.row, 7).setValue(''); sh.getRange(f.row, 5).setValue(hand.was || '✅ พร้อมส่ง'); } }
+      log();
     } else {
       if (hand) return {ok: true, already: 1, by: hand.by, at: hand.at};
       if (f && f.r[6]) return {ok: true, already: 1, by: 'ระบบ', at: ''};
-      if (f){ was = f.r[4]; var ok = famStamp_(sh, f.row, th, name); if (!ok){ Utilities.sleep(1500); f = famFind_(sh, th, k); ok = !!f && famStamp_(sh, f.row, th, name); } if (!ok) throw new Error('ระบบกำลังเตรียมรายงานอยู่ รอสักครู่แล้วกดใหม่'); }
+      if (f){ log(f.r[4]);   // จดชื่อคนกดก่อน: ถ้าใส่เวลาในตารางไม่ทัน (ตารางกำลังถูกสร้างใหม่) เปิดรายการครั้งหน้า famList_ ใส่ให้เอง
+        if (!famStamp_(sh, f.row, th, name)){ Utilities.sleep(1500); f = famFind_(sh, th, k); if (f) famStamp_(sh, f.row, th, name); } }
       else {   // ระบบยังไม่ได้เตรียมรอบนี้: ฝากแถวไว้ท้ายตาราง ตอนระบบสร้างรอบนี้ทีหลังจะเห็นว่าส่งแล้ว
         if (!famRows_(sh, 2, 2).some(function(r){ return rpK_(r[0]) === k; })) throw new Error('ไม่พบชื่อนี้ในตารางส่งรายงาน');
-        var n = sh.getLastRow() + 1; if (n > sh.getMaxRows()) sh.insertRowsAfter(sh.getMaxRows(), 20); sh.getRange(n, 1).setNumberFormat('@'); sh.getRange(n, 1, 1, 7).setValues([[th, name, '', '', FAM_SENT, '', new Date()]]); }
+        log(); var n = sh.getLastRow() + 1; if (n > sh.getMaxRows()) sh.insertRowsAfter(sh.getMaxRows(), 20); sh.getRange(n, 1).setNumberFormat('@'); sh.getRange(n, 1, 1, 7).setValues([[th, name, '', '', FAM_SENT, '', new Date()]]); }
     }
-    var lg = famLogSheet_(1); lg.getRange(lg.getLastRow() + 1, 1, 1, 8).setValues([[at, BRANCH, day, name, off ? 'ยกเลิก' : 'ส่งเอง', who, role, was]]); SpreadsheetApp.flush();
     dvCDel_('fam1:' + BRANCH + ':' + day); return {ok: true, by: who, role: role, at: at.slice(11, 16)};
   } finally { lock.releaseLock(); }
 }
 /* รันในหน้าแก้สคริปต์ (อ่านอย่างเดียว): จำนวนแต่ละสถานะ ไม่พิมพ์ชื่อ */
 function famProbe(){ ['Srinakarin', 'Victory', 'Rama3'].forEach(function(b){ BRANCH = b; DVTZ = TZ; var j = famList_({fresh: 1}), c = {}; j.items.forEach(function(x){ c[x.st] = (c[x.st] || 0) + 1; if (x.st === 'sent' && !x.ok) c.noTime = (c.noTime || 0) + 1; }); console.log(b + ' made ' + j.made + ' ' + JSON.stringify(c) + ' ' + JSON.stringify(j.ms)); }); }
+/* รันในหน้าแก้สคริปต์: ลองกดส่งแล้ว/กดซ้ำ/ยกเลิก กับแท็บชั่วคราวในชีตระบบยา (ไม่แตะชีตจริงของสาขา) แล้วลบแท็บและแถวบันทึกที่ใช้ลอง · ห้ามใช้ DriveApp เขียนไฟล์ที่นี่ จะต้องขอสิทธิ์เพิ่ม */
+function famMarkTest(){
+  BRANCH = 'Srinakarin'; DVTZ = TZ; var keep = FAM_SHEET[BRANCH], tab = FAM_TAB, T = ss_(), sh = T.insertSheet('tmp_famtest_' + Date.now(), T.getNumSheets()), th = famTh_(famDay_()), old = famTh_(dvAddDay_(famDay_(), -1)), me = {ap: {kind: 'CS', name: 'ทดสอบ'}, approver: true}, A = 'ทดสอบ หนึ่ง', B = 'ทดสอบ สอง', C = 'ทดสอบ สาม', out = [];
+  var lg = famLogSheet_(1), n0 = lg.getLastRow(), see = function(){ return sh.getDataRange().getDisplayValues().slice(1).map(function(r){ return [r[0] === th ? 'รอบนี้' : 'รอบก่อน', r[1].slice(-4), r[4], r[6] ? 'มีเวลา' : '-'].join(','); }).join(' | '); }, ck = function(){ dvCDel_('fam1:' + BRANCH + ':' + famDay_()); }, st = function(){ return famList_({fresh: 1}).items.map(function(x){ return x.n.slice(-4) + ':' + x.st + (x.h ? '/' + x.h[0] : ''); }).join(' '); };
+  try{
+    FAM_SHEET[BRANCH] = T.getId(); FAM_TAB = sh.getName(); sh.getRange('A:A').setNumberFormat('@');
+    var row = function(d, n, ids){ return [d, n, 'Zone A', '🟢', '✅ พร้อมส่ง', '', '', 'ข้อความ', ids, '']; }, H = ['รอบรายงาน', 'ผู้ป่วย', 'Zone', 'ระดับ', 'สถานะ', 'อนุมัติส่ง', 'ส่งแล้วเมื่อ', 'ข้อความ', '_ids', '_media'];
+    sh.getRange(1, 1, 4, 10).setValues([H, row(th, A, 'Uaaa'), row(th, B, 'Ubbb;Uccc'), row(th, C, '')]); SpreadsheetApp.flush(); out.push('เริ่ม ' + st());
+    out.push('กด ' + JSON.stringify(famMark_(me, {name: B})), see(), 'กดซ้ำ ' + JSON.stringify(famMark_(me, {name: B})), st());
+    sh.getRange(3, 5).setValue('✅ พร้อมส่ง'); sh.getRange(3, 7).setValue(''); SpreadsheetApp.flush(); out.push('ระบบสร้างทับ แล้วเปิดรายการ ' + st(), see());
+    famMark_(me, {name: B, off: 1}); out.push('ยกเลิก ' + see());
+    sh.getRange(2, 1, 3, 10).setValues([row(old, A, 'Uaaa'), row(old, B, 'Ubbb'), row(old, C, '')]); SpreadsheetApp.flush(); out.push('ยังไม่เตรียมรอบ ' + st());
+    famMark_(me, {name: A}); out.push('กดก่อนเตรียมรอบ ' + see(), st()); famMark_(me, {name: A, off: 1}); out.push('ยกเลิก ' + see());
+    try{ fam_({approver: false}, {sub: 'rpfam'}); out.push('NA เข้าได้ = ผิด'); }catch(e){ out.push('NA: ' + e.message); }
+  } finally { FAM_SHEET[BRANCH] = keep; FAM_TAB = tab; ck(); var n = lg.getLastRow(); if (n > n0) lg.deleteRows(n0 + 1, n - n0); T.deleteSheet(sh); console.log(out.join('\n')); }
+}
