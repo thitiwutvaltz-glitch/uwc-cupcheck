@@ -24,7 +24,7 @@ var AD_DEF = {Srinakarin: {'Blood O2 %': 99, 'ค่าเฉลี่ยแพ�
 function admit_(me, req, who){
   if (!me.approver) throw new Error('ดูและแก้ข้อมูลคนไข้ได้เฉพาะ CS พยาบาล และแอดมิน');
   var op = String(req.op || 'list'), boss = adBoss_(me, who);
-  if (!boss && /^(save|out|undo|ret|aptset)$/.test(op)) throw new Error('สร้างคนไข้ แจ้งออก และรับกลับ ทำได้เฉพาะ CS กับแอดมิน');
+  if (!boss && /^(save|out|stay|undo|ret|aptset)$/.test(op)) throw new Error('สร้างคนไข้ แจ้งออก และรับกลับ ทำได้เฉพาะ CS กับแอดมิน');
   if (op === 'list') return adList_(boss);
   if (op === 'gone') return adGone_();
   if (op === 'medon') return adMedOn_(me, req);
@@ -35,6 +35,7 @@ function admit_(me, req, who){
   if (op === 'save') return adSave_(me, req);
   if (op === 'edit') return adEdit_(me, req);
   if (op === 'out') return adOut_(me, req);
+  if (op === 'stay') return adStay_(me, req);
   if (op === 'status') return adStatus_(req);
   if (op === 'photo') return adPhoto_(me, req);
   throw new Error('ไม่รู้จักคำสั่ง ' + op);
@@ -239,21 +240,21 @@ function adOut_(me, req){
   ambLock_(function(){
     var L = adLogs_(), was = L.rows.filter(function(x){ return x.id === id; })[0]; if (was){ R = was; book = /^ยกเลิกจอง/.test(was.why); return; }   // กดซ้ำ
     var C = adCP_(), o = C.rows.filter(function(x){ return x._n === name; })[0]; if (!o) throw new Error('ไม่พบชื่อนี้ในแอปสาขา');
-    if (o['Active/Not'] !== 'Active') throw new Error('คนนี้แจ้งออกไว้แล้ว');
+    var app = o['Active/Not'] !== 'Active' && adLeft_(C, adReg_()).some(function(x){ return x.o === o; }); if (o['Active/Not'] !== 'Active' && !app) throw new Error('คนนี้แจ้งออกไว้แล้ว');
     book = adYmd_(o['วันที่เข้าพัก']) > today; if (!book && !why) throw new Error('เลือกเหตุผลที่ออก'); if (!book && d < adYmd_(o['วันที่เข้าพัก'])) throw new Error('วันที่ออกอยู่ก่อนวันที่เข้าพัก');
-    R = adClose_(C, o, me, id, d, [book ? 'ยกเลิกจอง' : why, note].filter(String).join(' · '), true, book); });
+    R = adClose_(C, o, me, id, d, [book ? 'ยกเลิกจอง' : why, note].filter(String).join(' · '), true, book, app); });
   adBust_(name); return {ok: true, id: id, book: book, steps: R.steps, back: R.back};
 }
 /* ปิดหนึ่งคนในทุกระบบของสาขา BRANCH · แอปสาขาต้องสำเร็จ ส่วนอื่นถ้าพลาดจะบอกในผลลัพธ์ให้ทำเอง
    ไม่ลบประวัติ ไม่แตะค่าใช้จ่ายที่ยังไม่คิดเงิน · ค่าเดิมทุกช่องที่แตะเก็บใน bk เพื่อกด "ยกเลิกการแจ้งออก" ได้ */
-function adClose_(C, o, me, id, d, why, reg, book){
+function adClose_(C, o, me, id, d, why, reg, book, app){   // app = กด Inactive ในแอปสาขามาก่อน
   var name = o._n, th = BRANCHES[BRANCH].th, by = naWho_(me), today = adToday_(), k0 = adNorm_(name), bk = {}, back = [], S = [['แอปสาขา', 'ปิดแล้ว งานน้อง NA และรายงานถึงญาติหยุดตาม']];
   var run = function(k, fn){ try{ var t = fn(); if (t) S.push([k, t]); }catch(e){ S.push([k, 'ไม่สำเร็จ: ' + ((e && e.message) || e), 1]); } }, is = function(x){ return adNorm_(x) === k0 || dvNorm_(x) === dvNorm_(name); };
   adWrite_(C, o, {'Active/Not': 'Inactive'}, me, id, name, 'แจ้งออก ' + d + ' · ' + why); SpreadsheetApp.flush();
   if (reg) run('ทะเบียนกลาง', function(){ var G = adReg_(), R = adRegHit_(G, AD_CODE[BRANCH], name); if (!R) return 'ยังไม่มีรหัส'; bk.reg = {id: String(R.ResidentID), st: String(R.Status), out: adRegDate_(R['วันที่ออก']), nt: String(R['หมายเหตุ'] || '')};
     var nt = bk.reg.nt, t = (book ? '' : 'ออก ' + d + ': ') + why; adRegSet_(G, R, {Status: book ? 'ยกเลิกจอง' : 'ออกแล้ว', 'วันที่ออก': d, 'หมายเหตุ': (nt ? nt + ' · ' : '') + t}); return book ? 'ยกเลิกจองแล้ว' : 'ลงวันที่ออกแล้ว เบิกของและหัตถการปิดตาม'; });
   run('ระบบยา', function(){ var t = table_('Residents'), L = t.rows.filter(function(r){ return r.Branch === BRANCH && adNorm_(r.Name) === k0; }), on = L.filter(function(r){ return nfTF_(r.Active); }); if (!L.length) return 'ไม่มีชื่อในระบบยา';
-    on.forEach(function(r){ writeCells_(t, r._row, {Active: false}); }); bk.res = on.map(function(r){ return String(r.ResidentID); }); if (on.length) naEditLog_(me, 'Residents', bk.res[0], name, [['Active', '', 'TRUE', 'FALSE']]);
+    on.forEach(function(r){ writeCells_(t, r._row, {Active: false}); }); bk.res = (app ? L.slice(-1) : on).map(function(r){ return String(r.ResidentID); }); if (on.length) naEditLog_(me, 'Residents', bk.res[0], name, [['Active', '', 'TRUE', 'FALSE']]);
     var ids = {}; L.forEach(function(r){ ids[r.ResidentID] = 1; }); var med = {}; table_('Medications').rows.forEach(function(m){ if (ids[m.ResidentID] && nfTF_(m.Active)) med[m.MedID] = m; });
     table_('calc_Stock').rows.forEach(function(s){ var m = med[s.MedID]; if (!m) return; var q = Number(s.Balance); back.push({k: 'ยา', n: String(s.Drug || m.DrugName), q: q > 0 ? Math.round(q * 100) / 100 : null, u: String(m.Unit || '')}); delete med[s.MedID]; });
     Object.keys(med).forEach(function(x){ back.push({k: 'ยา', n: [med[x].DrugName, med[x].Strength].filter(String).join(' '), q: null, u: String(med[x].Unit || '')}); });
@@ -341,15 +342,20 @@ function adRet_(me, req){
 }
 /* คนที่ออกแล้ว: รายการแจ้งออก 60 วัน + ของที่ยังไม่คืน */
 function adGone_(){ var cut = dvAddDay_(adToday_(), -60), u = dvAddDay_(adToday_(), -7); return {ok: true, L: adLogs_().rows.filter(function(o){ return o.st === 'ออก' && o.at.slice(0, 10) >= cut; }).reverse().map(function(o){ return {id: o.id, n: o.n, d: o.d, why: o.why, by: o.by, at: o.at, steps: o.steps || [], back: o.back || [], undo: o.at.slice(0, 10) >= u ? 1 : 0}; })}; }
-/* CS กด Inactive ในแอปสาขา: เก็บกวาดระบบอื่นให้เหมือนกดบนเว็บ
-   แค่บอกรายชื่อจนกว่าจะเปิดใช้จริง (Script Property AD_SWEEP = on) เพราะชีตเป็นของจริงทั้งเว็บทดสอบและเว็บจริง */
+/* ใครกด Inactive ในแอปสาขา: ไม่เก็บกวาดเอง (แอปใครกดก็ได้) ขึ้นรายชื่อให้ CS/แอดมินยืนยันบนเว็บก่อน (Note 23/12 16:04)
+   ยืนยัน = op out ตามปกติ · กดผิด = op stay กลับเป็น Active */
 function adLeft_(C, G){
-  var cut = dvAddDay_(adToday_(), -7), code = AD_CODE[BRANCH], seen = {}; adLogs_().rows.forEach(function(o){ if (o.at.slice(0, 10) >= dvAddDay_(cut, -1)) seen[adNorm_(o.n)] = 1; });
+  var cut = dvAddDay_(adToday_(), -14), code = AD_CODE[BRANCH], seen = {}; adLogs_().rows.forEach(function(o){ if (o.at.slice(0, 10) >= dvAddDay_(cut, -1)) seen[adNorm_(o.n)] = 1; });
   return C.rows.filter(function(o){ return o['Active/Not'] === 'Inactive' && !seen[adNorm_(o._n)] && !adSkip_(o._n, String(o.Zone || '').trim()); }).map(function(o){ var R = adRegHit_(G, code, o._n), d = R && R.Status === 'ออกแล้ว' ? adRegDate_(R['วันที่ออก']) : ''; return d && d >= cut ? {o: o, d: d} : null; }).filter(Boolean);
 }
-function adSweep_(){
-  if (PropertiesService.getScriptProperties().getProperty('AD_SWEEP') !== 'on') return 0; var me = {ap: {name: 'อัตโนมัติ (แอปสาขา)'}}, n = 0;
-  ambLock_(function(){ var C = adCP_(); adLeft_(C, adReg_()).slice(0, 3).forEach(function(x){ adClose_(C, x.o, me, naId_({}), x.d, 'ปิดในแอปสาขา', false, false); adBust_(x.o._n); n++; }); }); return n;
+function adStay_(me, req){
+  var name = String(req.name || '').trim(), S = [];
+  ambLock_(function(){ var C = adCP_(), G = adReg_(), x = adLeft_(C, G).filter(function(x){ return x.o._n === name; })[0]; if (!x) throw new Error('คนนี้ไม่ได้รอยืนยันแล้ว');
+    adWrite_(C, x.o, {'Active/Not': 'Active'}, me, naId_(req), name, 'ยังไม่ออก แก้ที่กดในแอปสาขา'); S.push(['แอปสาขา', 'กลับมา Active']); SpreadsheetApp.flush();
+    var R = adRegHit_(G, AD_CODE[BRANCH], name); if (R) adRegSet_(G, R, {Status: 'Active', 'วันที่ออก': ''});
+    var t = table_('Residents'), L = t.rows.filter(function(r){ return r.Branch === BRANCH && adNorm_(r.Name) === adNorm_(name); }).slice(-1); if (L.length && !nfTF_(L[0].Active)) writeCells_(t, L[0]._row, {Active: true});
+    var F = adFeed_(name); if (F && F.o.status === 'home') F.set({status: 'current', prevStatus: ''}); });
+  adBust_(name); return {ok: true, n: name};
 }
 /* ---------- สิทธิ์: สร้างคนไข้ รับกลับ ย้าย แจ้งออก = CS กับแอดมินเท่านั้น (คุณ Note 23/12) · พยาบาลแก้และยืนยันข้อมูลดูแล ---------- */
 function adBoss_(me, who){
