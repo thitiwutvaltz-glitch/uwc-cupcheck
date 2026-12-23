@@ -36,6 +36,7 @@ function bhItems_(t, name){
   var nm = String(name || '').split(/\s+/).filter(function(w){ return w.length > 2; });
   if (out.length && nm.length){ var w0 = out[0].split(/\s+/), k = 0; while (k < w0.length && nm.indexOf(w0[k]) >= 0) k++; if (k === w0.length) out.shift(); else if (k) out[0] = w0.slice(k).join(' '); }
   if (out.length > 1 && /^(คุณ|นาย|นาง|นางสาว)\s*[ก-๙]{2,20}(\s+[ก-๙]{2,25})?$/.test(out[out.length - 1])) out.pop();
+  if (out.length) out[out.length - 1] = out[out.length - 1].replace(/\s+[FMRUW]\d\.$/, '');   // ป้ายห้องของคนถัดไปที่ค้างท้ายรายการ เช่น "W1."
   return out.filter(function(x){ return !/^\(?\d{1,2}\)?$/.test(x); });
 }
 /* กุญแจเทียบ: ไม่สน ✅ จำนวนเม็ดที่เหลือ วันที่เต็ม เว้นวรรค · ตัวเลขขนาด เวลา ทศนิยม และเศษส่วนต้องตรงทุกตัว */
@@ -57,6 +58,7 @@ function bhPair_(a, b){
   if (x && y && x !== y && bhLev_(x, y) > 1) return 0;
   var s = bhSim_(a, b); if (x && x === y && x.length >= 4) s += .25; return s;
 }
+var BH_NOTE = /^ข้อมูลจากโพสต์กลุ่มวันที่/;   // หมายเหตุที่เติมไว้ 23/12/69 หายไปเมื่อพยาบาลโพสต์ใหม่ = ไม่ใช่การหยุดยา
 /* → [{k:'n'|'a'|'c'|'x', t:ข้อความ, o:ข้อความเดิม(เฉพาะ c)}] เรียงตามรายการใหม่ แล้วตามด้วยที่หยุด */
 function bhDiff_(oldT, newT, name){
   var O = bhItems_(oldT, name), N = bhItems_(newT, name), uo = {}, res = [], cnt = {};
@@ -70,7 +72,7 @@ function bhDiff_(oldT, newT, name){
   // แบ่งบรรทัดใหม่แต่เนื้อความเดิม: ตัวอักษรที่ต่างรวมกันแล้วเท่ากันทุกตัว = ไม่ใช่การเปลี่ยน
   var ch = res.filter(function(r){ return r.k !== 'n'; }), ox = left;
   if (ch.length && bhKey_(ch.map(function(r){ return r.t; }).join(' ')) === bhKey_(ox.map(function(i){ return O[i]; }).join(' '))) return N.map(function(s){ return {k:'n', t:s}; });
-  left.forEach(function(i){ if (!uo[i]) res.push({k:'x', t:O[i]}); });
+  left.forEach(function(i){ if (!uo[i] && !BH_NOTE.test(O[i])) res.push({k:'x', t:O[i]}); });
   return res;
 }
 function bhOnly_(d){ return d.filter(function(r){ return r.k !== 'n'; }); }
@@ -117,7 +119,7 @@ function bhEvents_(ss, ln, wb){
 }
 function bhList_(me){
   var t0 = Date.now(), ss = dvSS_(), ln = bhLineSheet_(ss), wb = ss.getSheetByName(BH_WEB);
-  var k = 'bshl1:' + BRANCH + ':' + (ln ? ln.getLastRow() : 0) + ':' + (wb ? wb.getLastRow() : 0) + ':' + today_(), hit = dvCGet_(k);
+  var k = 'bshl2:' + BRANCH + ':' + (ln ? ln.getLastRow() : 0) + ':' + (wb ? wb.getLastRow() : 0) + ':' + today_(), hit = dvCGet_(k);
   if (!hit){
     var E = bhEvents_(ss, ln, wb), lastWeb = {}, out = [];
     E.ev.forEach(function(e){
