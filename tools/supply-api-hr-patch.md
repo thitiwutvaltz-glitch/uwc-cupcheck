@@ -9,4 +9,4 @@ Add file `Hr.js` = tools/supply-api-Hr.gs. Then in Code.js:
    `function hrOk_(sub){ try { return hrAllowed_(sub); } catch (e) { return false; } }`
 
 # ใบรับรองพนักงาน (23/12/2569)
-Add file `HrCert` = tools/supply-api-HrCert.gs. In `Hr` `hr_()` add the one `hrCert` line before `var fn` (see tools/supply-api-Hr.gs). No Code.js change: actions start with `hr`.
+Add file `HrCert` = tools/supply-api-HrCert.gs (bank account + สบส./RN/PT certificates). In `Hr` `hr_()` add the one `hrCert` line before `var fn` (see tools/supply-api-Hr.gs). No Code.js change: actions start with `hr`.

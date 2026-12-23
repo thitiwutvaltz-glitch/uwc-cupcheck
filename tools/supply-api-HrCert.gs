@@ -1,15 +1,16 @@
 /**
- * ใบรับรองพนักงาน + เตือนใกล้หมดอายุ (แท็บที่ 3 ในหน้า 👥 สมัครงาน) · ไฟล์เพิ่มในโปรเจกต์ UWC Supply API · 23/12/2569
+ * บัญชีธนาคาร + ใบวิชาชีพของพนักงาน (แท็บที่ 3 ในหน้า 👥 สมัครงาน) · ไฟล์เพิ่มในโปรเจกต์ UWC Supply API · 23/12/2569
+ * Note: ใช้แค่ เลขบัญชี/ธนาคาร + ใบ สบส. (NA/CG) + ใบพยาบาล (RN) + ใบกายภาพ (PT)
  * ใช้ชีต "ทะเบียนพนักงาน - Uwellcare" ชุดเดียวกับแอป AppSheet: แท็บ ใบรับรอง, ประเภทใบรับรอง, พนักงาน + ฟอร์มข้อมูลพนักงาน (คนที่ยังไม่อยู่ในแท็บ พนักงาน เช่น นักกายภาพ)
- * เรียกจาก hr_ (action ขึ้นต้นด้วย hrCert) เฉพาะสิทธิ์เต็มของหน้าสมัครงาน · ไม่ส่งเลขบัตร/บัญชี/ค่าจ้าง · ไม่มีการลบ
+ * เรียกจาก hr_ (action ขึ้นต้นด้วย hrCert) เฉพาะสิทธิ์เต็มของหน้าสมัครงาน · ไม่มีการลบ
+ * เลขบัญชี: อ่านอย่างเดียว รายชื่อส่งแค่ 4 ตัวท้าย เลขเต็มส่งทีละคนเมื่อแตะดู (hrCertBank) และบันทึกว่าใครดู · ไม่ส่งเลขบัตร/ค่าจ้าง
  * คนที่ไม่มี ID ในแท็บ พนักงาน ใช้รหัส "R" + แฮชของชื่อ (คงที่ทุกครั้ง) เขียนในช่อง พนักงาน และใส่ชื่อไว้ในหมายเหตุ
  */
 var HRC_T = { cert: 'ใบรับรอง', type: 'ประเภทใบรับรอง', emp: 'พนักงาน' };
 var HRC_DIR = '1P_46eHyeyeo22j11pl5OqIgKD6zQ53TA';   // โฟลเดอร์ ใบรับรอง_Images ของแอป
-var HRC_NOEXP = '[ไม่มีวันหมดอายุ]';
 
 function hrCert_(b, who) {
-  var fn = { hrCertList: hrcList_, hrCertSum: hrcSum_, hrCertSave: hrcSave_, hrCertPhoto: hrcPhoto_ }[b.action];
+  var fn = { hrCertList: hrcList_, hrCertSave: hrcSave_, hrCertPhoto: hrcPhoto_, hrCertBank: hrcBank_ }[b.action];
   if (!fn) return { ok: false, error: 'ไม่รู้จักคำสั่ง' };
   var out = fn(b, who) || {}; out.ok = true; return out;
 }
@@ -39,71 +40,69 @@ function hrcBr_(s) { s = String(s || ''); return /VIC|อนุสาวรี�
 function hrcKey_(nm) {
   return 'R' + Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, nm, Utilities.Charset.UTF_8).slice(0, 4).map(function (x) { return ('0' + ((x + 256) % 256).toString(16)).slice(-2); }).join('');
 }
+// 3 ใบที่ใช้ → ชื่อชนิดตามชีต
 function hrcTypes_() {
-  return hrcObjs_(HRC_T.type).filter(function (t) { return t['ประเภทใบรับรอง']; }).map(function (t) {
-    var e = t['มีวันหมดอายุ'], n = t['ประเภทใบรับรอง'];
-    var pos = t['ใช้กับตำแหน่ง'].split(',').map(function (x) { return hrcPos_(x.trim()); }).filter(Boolean);
-    return { n: n, pos: pos, exp: e === 'มี' ? 1 : e === 'ไม่มี' ? 0 : 2, warn: +t['แจ้งเตือนล่วงหน้าวัน'] || 60,
-      // need = ต้องมีใบ + ต้องรู้วันหมด · ตรวจสุขภาพประจำปียังไม่นับรอบแรก (ต้องเก็บจากทุกคน)
-      need: t['บังคับ'] === 'Y' && e === 'มี' && !/ตรวจสุขภาพ/.test(n) ? 1 : 0 };
-  });
+  return hrcObjs_(HRC_T.type).map(function (t) {
+    var n = t['ประเภทใบรับรอง'], g = /สพส\.?\s?14/.test(n) ? 'NA' : /การพยาบาลและการผดุงครรภ์/.test(n) ? 'RN' : /วิชาชีพกายภาพ/.test(n) ? 'PT' : '';
+    return { n: n, g: g, warn: +t['แจ้งเตือนล่วงหน้าวัน'] || 90 };
+  }).filter(function (t) { return t.g; });
 }
 // รายชื่อคนทำงานอยู่: แท็บ พนักงาน + ฟอร์มลงทะเบียนที่ยังไม่มีในแท็บ พนักงาน (ชื่อหรือเบอร์เดียวกัน = คนเดียวกัน)
+// _bk = บัญชีที่เจอ [{src,bank,no,name}] เลขซ้ำกันเก็บครั้งเดียว · ใช้ภายในเท่านั้น ห้ามส่งออกทั้งก้อน
 function hrcPeople_() {
   var seen = {}, out = [];
-  var mark = function (nm, tel) { if (nm.length > 2) seen['n' + nm] = 1; if (tel) seen['t' + tel] = 1; };
+  var mark = function (nm, tel, p) { if (nm.length > 2 && !seen['n' + nm]) seen['n' + nm] = p; if (tel && !seen['t' + tel]) seen['t' + tel] = p; };
+  var bank = function (p, src, r) {
+    var no = r['เลขบัญชี'].replace(/[\s\-']/g, ''), key = no.replace(/^0+/, ''); if (key.replace(/\D/g, '').length < 6) return;
+    var same = p._bk.filter(function (x) { return x.no.replace(/^0+/, '') === key; })[0];
+    if (same) { if (no.length > same.no.length) same.no = no; same.bank = same.bank || r['ธนาคาร']; same.name = same.name || r['ชื่อบัญชี'] || ''; return; }
+    p._bk.push({ src: src, bank: r['ธนาคาร'], no: no, name: r['ชื่อบัญชี'] || '' });
+  };
   hrcObjs_(HRC_T.emp).forEach(function (e) {
     var full = [e['ชื่อ'], e['นามสกุล']].filter(Boolean).join(' '), nm = hrcNm_(full);
     if (!e.ID || !nm) return;
-    mark(nm, hrcTel_(e['เบอร์โทร']));
+    var p = { k: e.ID, k2: hrcKey_(nm), nm: full, nick: e['ชื่อเล่น'], pos: hrcPos_(e['ตำแหน่ง']), br: hrcBr_(e['สาขา']), _bk: [] };
+    mark(nm, hrcTel_(e['เบอร์โทร']), p);
     if (/ลาออก|พ้นสภาพ|เลิกจ้าง|ไม่ผ่าน/.test(e['สถานะพนักงาน']) || e['วันที่ออก']) return;
-    out.push({ k: e.ID, k2: hrcKey_(nm), nm: full, nick: e['ชื่อเล่น'], pos: hrcPos_(e['ตำแหน่ง']), br: hrcBr_(e['สาขา']) });
+    bank(p, 'ทะเบียนพนักงาน', e); out.push(p);
   });
-  hrcObjs_(HR_T.reg).reverse().forEach(function (r) {   // แถวใหม่สุดชนะ
+  hrcObjs_(HR_T.reg).reverse().forEach(function (r) {   // แถวใหม่สุดก่อน
     var full = [r['ชื่อ'], r['นามสกุล']].filter(Boolean).join(' '), nm = hrcNm_(full), tel = hrcTel_(r['เบอร์โทรศัพท์']);
-    if (!nm || seen['n' + nm] || (tel && seen['t' + tel])) return;
-    mark(nm, tel);
-    out.push({ k: hrcKey_(nm), nm: full, nick: r['ชื่อเล่น'], pos: hrcPos_(r['ตำแหน่ง']), br: hrcBr_(r['สาขา']) });
+    if (!nm) return;
+    var p = seen['n' + nm] || (tel && seen['t' + tel]);
+    if (!p) { p = { k: hrcKey_(nm), nm: full, nick: r['ชื่อเล่น'], pos: hrcPos_(r['ตำแหน่ง']), br: hrcBr_(r['สาขา']), _bk: [] }; mark(nm, tel, p); out.push(p); }
+    bank(p, 'ฟอร์มลงทะเบียน ' + r['ประทับเวลา'].split(/[ ,]/)[0], r);
   });
   return out;
 }
 function hrcOut_(c) {
-  return { id: c.ID, t: c['ประเภทใบรับรอง'], no: c['เลขที่ใบ'], by: c['หน่วยงานที่ออก'], iss: hrcDay_(c['วันที่ออก']), exp: hrcDay_(c['วันหมดอายุ']),
-    ph: c['รูปใบรับรอง'] ? 1 : 0, nx: c['หมายเหตุ'].indexOf(HRC_NOEXP) >= 0 ? 1 : 0 };
+  return { id: c.ID, t: c['ประเภทใบรับรอง'], no: c['เลขที่ใบ'], by: c['หน่วยงานที่ออก'], iss: hrcDay_(c['วันที่ออก']), exp: hrcDay_(c['วันหมดอายุ']), ph: c['รูปใบรับรอง'] ? 1 : 0 };
 }
 function hrcList_() {
-  var P = hrcPeople_(), by = {};
-  P.forEach(function (p) { p.certs = []; by[p.k] = p; if (p.k2) { by[p.k2] = p; delete p.k2; } });
-  hrcObjs_(HRC_T.cert).forEach(function (c) { var p = by[c['พนักงาน']]; if (c.ID && p) p.certs.push(hrcOut_(c)); });
-  return { types: hrcTypes_(), people: P, today: Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd') };
-}
-// ตัวเลขสำหรับหน้าแรก: ต่อคนต่อชนิดดูใบที่หมดช้าสุด (ต่ออายุแล้วใบเก่าไม่เตือน)
-function hrcSum_() {
-  var c = CacheService.getScriptCache(), h = c.get('hrcsum'); if (h) return JSON.parse(h);
-  var L = hrcList_(), warn = {}, now = Date.parse(L.today), items = [];
-  L.types.forEach(function (t) { warn[t.n] = t.warn; });
-  L.people.forEach(function (p) {
-    var best = {};
-    p.certs.forEach(function (x) { if (x.nx) best[x.t] = 'x'; else if (x.exp && best[x.t] !== 'x' && (!best[x.t] || x.exp > best[x.t])) best[x.t] = x.exp; });
-    Object.keys(best).forEach(function (t) {
-      if (best[t] === 'x') return;
-      var d = Math.round((Date.parse(best[t]) - now) / 864e5);
-      if (d <= (warn[t] || 60)) items.push({ nm: p.nick || p.nm, br: p.br, t: t, exp: best[t], d: d });
-    });
+  var P = hrcPeople_(), by = {}, T = hrcTypes_(), ok = {};
+  T.forEach(function (t) { ok[t.n] = 1; });
+  P.forEach(function (p) {
+    p.certs = []; by[p.k] = p; if (p.k2) by[p.k2] = p;
+    p.bank = p._bk.length ? p._bk[0].bank : ''; p.no = p._bk.length ? hrMask_(p._bk[0].no) : ''; p.nb = p._bk.length;
   });
-  items.sort(function (a, b) { return a.d - b.d; });
-  var out = { items: items, today: L.today };
-  try { c.put('hrcsum', JSON.stringify(out), 600); } catch (e) {}
-  return out;
+  hrcObjs_(HRC_T.cert).forEach(function (c) { var p = by[c['พนักงาน']]; if (c.ID && p && ok[c['ประเภทใบรับรอง']]) p.certs.push(hrcOut_(c)); });
+  P.forEach(function (p) { delete p._bk; delete p.k2; });
+  return { types: T, people: P, today: Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd') };
+}
+// เลขบัญชีเต็มของ 1 คน · มากกว่า 1 แถว = เลขในทะเบียนกับฟอร์มไม่ตรงกัน
+function hrcBank_(b, who) {
+  var p = hrcPeople_().filter(function (x) { return x.k === b.k; })[0]; if (!p) throw new Error('ไม่พบพนักงานคนนี้ กรุณาโหลดใหม่');
+  hrLog_(who, 'hrCertBank', p.k, p.nm);
+  return { list: p._bk };
 }
 // เพิ่มใบ (id ใหม่จากหน้าเว็บ) หรือแก้ใบเดิม (id เดิม) · ส่งซ้ำด้วย id เดิม = แถวเดียว
 function hrcSave_(b, who) {
-  var id = String(b.id || ''), t = String(b.t || ''), exp = hrcDay_(b.exp), iss = hrcDay_(b.iss), nx = b.nx ? 1 : 0;
+  var id = String(b.id || ''), t = String(b.t || ''), exp = hrcDay_(b.exp), iss = hrcDay_(b.iss);
   if (!/^[0-9a-f]{8}$/.test(id)) throw new Error('รหัสใบไม่ถูกต้อง');
   if (!hrcTypes_().some(function (x) { return x.n === t; })) throw new Error('กรุณาเลือกชนิดใบ');
-  if (!nx && !exp) throw new Error('กรุณาใส่วันหมดอายุ หรือกด "ใบนี้ไม่มีวันหมดอายุ"');
-  if (!nx && (exp < '2015-01-01' || exp > '2060-01-01')) throw new Error('วันหมดอายุไม่ถูกต้อง');
-  if (iss && exp && !nx && iss >= exp) throw new Error('วันที่ออกต้องก่อนวันหมดอายุ');
+  if (b.exp && !exp) throw new Error('วันหมดอายุไม่ถูกต้อง');
+  if (exp && (exp < '2015-01-01' || exp > '2060-01-01')) throw new Error('วันหมดอายุไม่ถูกต้อง');
+  if (iss && exp && iss >= exp) throw new Error('วันที่ออกต้องก่อนวันหมดอายุ');
   var p = hrcPeople_().filter(function (x) { return x.k === b.k; })[0]; if (!p) throw new Error('ไม่พบพนักงานคนนี้ กรุณาโหลดใหม่');
   var ph = '', m = String(b.photo || '').match(/^data:image\/jpeg;base64,([A-Za-z0-9+\/=]+)$/);
   if (b.photo && !m) throw new Error('รูปไม่ถูกต้อง');
@@ -123,8 +122,8 @@ function hrcSave_(b, who) {
     }
     var safe = function (s) { s = String(s || '').trim().slice(0, 120); return /^[=+\-@]/.test(s) ? "'" + s : s; };
     var dt = function (s) { var a = s.split('-'); return s ? new Date(+a[0], +a[1] - 1, +a[2]) : ''; };
-    var note = old ? old[col('หมายเหตุ')].replace(HRC_NOEXP, '').trim() : (p.k.charAt(0) === 'R' && p.k.length === 9 ? 'ชื่อ: ' + p.nm + ' · ' : '') + 'เพิ่มจากเว็บ โดย ' + who.name;
-    var set = { 'ประเภทใบรับรอง': t, 'เลขที่ใบ': safe(b.no), 'วันที่ออก': dt(iss), 'วันหมดอายุ': nx ? '' : dt(exp), 'หมายเหตุ': (nx ? HRC_NOEXP + ' ' : '') + note };
+    var note = old ? old[col('หมายเหตุ')] : (p.k.charAt(0) === 'R' && p.k.length === 9 ? 'ชื่อ: ' + p.nm + ' · ' : '') + 'เพิ่มจากเว็บ โดย ' + who.name;
+    var set = { 'ประเภทใบรับรอง': t, 'เลขที่ใบ': safe(b.no), 'วันที่ออก': dt(iss), 'วันหมดอายุ': dt(exp), 'หมายเหตุ': note };
     if (ph) set['รูปใบรับรอง'] = ph;
     if (!old) {
       set.ID = id; set['พนักงาน'] = p.k; set['วันที่บันทึก'] = dt(Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd'));
@@ -139,9 +138,8 @@ function hrcSave_(b, who) {
     });
     SpreadsheetApp.flush();
   } finally { lock.releaseLock(); }
-  try { CacheService.getScriptCache().remove('hrcsum'); } catch (e) {}
-  hrLog_(who, 'hrCertSave', id, (old ? 'แก้' : 'เพิ่ม') + ' ' + p.nm + ' | ' + t + ' | หมด ' + (nx ? 'ไม่มี' : exp) + (old ? ' | เดิม ' + old[col('ประเภทใบรับรอง')] + ' ' + old[col('วันหมดอายุ')] : '') + (ph ? ' | รูปใหม่' : ''));
-  return { cert: { id: id, t: t, no: String(b.no || '').trim().slice(0, 120), by: old ? old[col('หน่วยงานที่ออก')] : '', iss: iss, exp: nx ? '' : exp, ph: ph || (old && old[col('รูปใบรับรอง')]) ? 1 : 0, nx: nx } };
+  hrLog_(who, 'hrCertSave', id, (old ? 'แก้' : 'เพิ่ม') + ' ' + p.nm + ' | ' + t + ' | หมด ' + (exp || '-') + (old ? ' | เดิม ' + old[col('ประเภทใบรับรอง')] + ' ' + old[col('วันหมดอายุ')] : '') + (ph ? ' | รูปใหม่' : ''));
+  return { cert: { id: id, t: t, no: String(b.no || '').trim().slice(0, 120), by: old ? old[col('หน่วยงานที่ออก')] : '', iss: iss, exp: exp, ph: ph || (old && old[col('รูปใบรับรอง')]) ? 1 : 0 } };
 }
 function hrcPhoto_(b, who) {
   var c = hrcObjs_(HRC_T.cert).filter(function (x) { return x.ID === String(b.id || ''); })[0];

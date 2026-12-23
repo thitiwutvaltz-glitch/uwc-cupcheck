@@ -44,7 +44,7 @@ textarea{width:100%;min-height:70px;border:1px solid #CBD5E1;border-radius:12px;
 .toast{position:fixed;left:50%;bottom:40px;transform:translateX(-50%);background:#1E293B;color:#fff;padding:10px 16px;border-radius:12px;z-index:40;font-size:15px;max-width:90%}
 .more{display:block;width:100%;padding:12px;border:1px dashed #CBD5E1;border-radius:12px;background:#fff;color:var(--mut);margin-top:4px}
 
-/* แท็บใบ สบส. */
+/* แท็บบัญชี + ใบ */
 .chero{display:flex;gap:8px;padding:10px;border-radius:22px;background:linear-gradient(125deg,#7a4f8c,#a184c9);box-shadow:0 12px 26px rgba(122,79,140,.26)}
 .chero button{flex:1;border:2px solid transparent;border-radius:15px;background:#fff;padding:8px 2px;font-size:12.5px;color:#475569;cursor:pointer}.chero button.on{border-color:#1f2a44}.chero b{display:block;font-size:23px;line-height:1.3}
 .csec{display:flex;justify-content:space-between;align-items:baseline;margin:14px 4px 7px;font-size:14px}.csec span{font-size:12.5px;color:#64748B}
@@ -54,7 +54,7 @@ textarea{width:100%;min-height:70px;border:1px solid #CBD5E1;border-radius:12px;
 .cl{font-size:13px;font-weight:700;margin:14px 2px 6px;color:#4b3f7a}.cg{display:flex;gap:8px;flex-wrap:wrap}.cg button{border:1.5px solid #dcd6ee;background:#fff;color:#4b3f7a;border-radius:13px;padding:11px 13px;font-size:14px;font-weight:700;cursor:pointer}.cg button.on{background:#7a4f8c;border-color:#7a4f8c;color:#fff}
 .ccam{display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;min-height:104px;border:1.5px dashed #b9b2d6;border-radius:15px;background:#faf8ff;color:#7a4f8c;font-weight:700;font-size:14px;cursor:pointer;padding:8px}.ccam i{font-style:normal;font-size:27px}.ccam img{max-width:100%;max-height:240px;border-radius:10px}
 .cdt{-webkit-appearance:none;appearance:none;display:block;min-width:0;min-height:46px;text-align:left}
-.cact{display:flex;gap:8px;margin-top:8px}.cact button{border:1px solid #dcd6ee;background:#faf8ff;color:#7a4f8c;border-radius:10px;padding:8px 12px;font-size:13px;font-weight:700;cursor:pointer}
+.cln{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:14px}.cln>div{flex:1;min-width:0;overflow-wrap:anywhere}.cln button{flex:none;border:1px solid #dcd6ee;background:#faf8ff;color:#7a4f8c;border-radius:10px;padding:8px 11px;font-size:13px;font-weight:700;cursor:pointer}.cno{color:#b91c1c;font-weight:700}
 .cbig{position:fixed;inset:0;z-index:50;background:rgba(15,20,35,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:12px}.cbig img{max-width:100%;max-height:88vh}.cbig span{color:#fff;font-size:14px}
 
 /* 19/12/69 ธีมโลโก้ U well care: แถบหัวไล่สีเดียวกับหน้าแรก (สีปุ่มของแต่ละระบบคงเดิม) */
@@ -259,7 +259,7 @@ html.prem .tabbar button.on b,html.prem .bottom button.on b{box-shadow:inset 0 0
 var C = window.HR_CONFIG || {};
 var $ = function(id){ return document.getElementById(id); };
 function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(m){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]; }); }
-var D = null, V = {tab:'app', st:'ใหม่', br:'', pos:'', dep:'', rbr:'', q:'', rst:'todo', n:40, cbr:'', cs:''}, OPEN = null;
+var D = null, V = {tab:'app', st:'ใหม่', br:'', pos:'', dep:'', rbr:'', q:'', rst:'todo', n:40, cbr:'', cs:'', cg:''}, OPEN = null;
 var TH_M = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
 /* "29/10/2026 07:36:33" → "29 ต.ค." (+ เวลา) */
 function thD(s, withTime){ var m = String(s||'').match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}:\d{2}))?/); if (!m) return esc(s); var y = +m[3]; if (y > 2400) y -= 543; return +m[1] + ' ' + TH_M[+m[2]-1] + (y !== new Date().getFullYear() ? ' ' + ((y + 543) % 100) : '') + (withTime && m[4] ? ' ' + m[4] : ''); }
@@ -316,7 +316,7 @@ function hdr(){ return '<div class="top"><div class="uwcbar" style="padding:0;ba
 function draw(){
   if (OPEN) return drawOpen();
   if (D.appsOnly) V.tab = 'app';   // บัญชีที่ดูได้เฉพาะผู้สมัครงาน (เช่น พยาบาลผู้สัมภาษณ์)
-  var h = hdr() + '<main>' + (D.appsOnly ? '' : '<div class="seg"><button class="' + (V.tab==='app'?'on':'') + '" onclick="setV(\'tab\',\'app\')">ผู้สมัครงาน</button><button class="' + (V.tab==='reg'?'on':'') + '" onclick="setV(\'tab\',\'reg\')">พนักงาน</button><button class="' + (V.tab==='cert'?'on':'') + '" onclick="setV(\'tab\',\'cert\')">ใบ สบส.</button></div>');
+  var h = hdr() + '<main>' + (D.appsOnly ? '' : '<div class="seg"><button class="' + (V.tab==='app'?'on':'') + '" onclick="setV(\'tab\',\'app\')">ผู้สมัครงาน</button><button class="' + (V.tab==='reg'?'on':'') + '" onclick="setV(\'tab\',\'reg\')">พนักงาน</button><button class="' + (V.tab==='cert'?'on':'') + '" onclick="setV(\'tab\',\'cert\')">บัญชี + ใบ</button></div>');
   h += V.tab === 'app' ? listApps() : V.tab === 'cert' ? listCerts() : listRegs();
   $('app').innerHTML = h + '</main>'; showCur();
 }
@@ -419,38 +419,59 @@ async function checkReg(){
   try{ var j = await api('hrCheckReg', {ts: r['ประทับเวลา']}); r._chk = {by: j.by, at: j.at}; toast('บันทึกว่าตรวจแล้ว'); draw(); }
   catch(e){ b.disabled = false; b.textContent = '✔️ กดเมื่อตรวจข้อมูลแล้ว'; $('er').innerHTML = '<div class="err">⚠️ ' + esc(e.message) + '</div>'; }
 }
-/* ---------- 🪪 ใบ สบส. (สพส.14) ของ NA/CG (23/12/2569) ----------
-   Note: สนใจเฉพาะใบ สบส. ของ NA ที่เจ้าหน้าที่มาตรวจ ใบชนิดอื่นไม่แสดง · ใบนี้ไม่มีวันหมดอายุบนหน้าใบ จึงไม่มีการเตือน
-   ข้อมูลจากแท็บ ใบรับรอง ของชีตทะเบียนพนักงาน (ชุดเดียวกับแอป) ผ่าน UWC Supply API (hrCert*) */
+/* ---------- 🏦 บัญชีธนาคาร + 🪪 ใบวิชาชีพ (23/12/2569) ----------
+   Note: สนใจเฉพาะ เลขบัญชี/ธนาคาร + ใบ สบส. (NA/CG) + ใบพยาบาล (RN) + ใบกายภาพ (PT)
+   ข้อมูลจากชีตทะเบียนพนักงาน (ชุดเดียวกับแอป) ผ่าน UWC Supply API (hrCert*) · รายชื่อได้แค่ 4 ตัวท้าย เลขเต็มขอทีละคนเมื่อแตะดู */
 var CD = null, CERR = '', CBUSY = 0, F = null, C_NOBR = 'ไม่ระบุสาขา';
-function cIs(t){ return /สพส\.?\s?14/.test(t); }
+var C_G = {NA:'ใบ สบส.', RN:'ใบพยาบาล', PT:'ใบกายภาพ'}, C_GN = {NA:'NA / CG', RN:'พยาบาล', PT:'กายภาพ', '-':'อื่นๆ'};
 function cDay(s){ var m = String(s||'').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? +m[3] + ' ' + TH_M[+m[2]-1] + ' ' + (+m[1] + 543) % 100 : ''; }
 function cName(p){ return esc(p.nm) + (p.nick ? ' (' + esc(p.nick) + ')' : ''); }
+function cPos(p){ return p.pos === 'RN' ? 'พยาบาล' : p.pos === 'PT' ? 'นักกายภาพ' : p.pos || 'ไม่ระบุตำแหน่ง'; }
 function certLoad(){
   if (CBUSY) return; CBUSY = 1; CERR = '';
   api('hrCertList').then(function(j){
-    var ty = j.types.filter(function(t){ return cIs(t.n); })[0]; if (!ty) throw new Error('ไม่พบชนิดใบ สบส. ในชีต');
-    j.type = ty.n; j.people = j.people.filter(function(p){ return p.pos === 'NA' || p.pos === 'CG'; });
-    j.people.forEach(function(p){ p.br = p.br || C_NOBR; p.certs = p.certs.filter(function(c){ return cIs(c.t); }); }); CD = j;
+    var T = {}; j.types.forEach(function(t){ T[t.g] = t; }); j.T = T;
+    j.people.forEach(function(p){ p.br = p.br || C_NOBR; p.g = p.pos === 'CG' ? 'NA' : T[p.pos] ? p.pos : '-';
+      /* ใบของตำแหน่งนี้ ใบที่ใช้ได้นานสุดอยู่หน้า */
+      p.certs = p.g === '-' ? [] : p.certs.filter(function(c){ return c.t === T[p.g].n; }).sort(function(a,b){ return (a.exp || a.iss || '') < (b.exp || b.iss || '') ? 1 : -1; }); }); CD = j;
   }).catch(function(e){ CERR = e.message || String(e); }).then(function(){ CBUSY = 0; if (V.tab === 'cert' && D && !(OPEN && F)) draw(); });
 }
-function cHas(p){ return p.certs.length > 0; }
+function cNoC(p){ return p.g !== '-' && !p.certs.length; }
+function cIn(p){ return (!V.cbr || p.br === V.cbr) && (!V.cg || p.g === V.cg); }
 function listCerts(){
-  if (!CD) { if (!CBUSY && !CERR) certLoad(); return CERR ? '<div class="err">⚠️ ' + esc(CERR) + '</div><button class="save" onclick="CERR=\'\';draw()">ลองใหม่</button>' : '<div class="msg"><div class="spin"></div>กำลังโหลดใบ สบส.…</div>'; }
-  var P = CD.people.filter(function(p){ return !V.cbr || p.br === V.cbr; }), has = P.filter(cHas).length;
-  var h = '<div class="chero">' + [['has','มีใบ สบส.','#15803d',has],['miss','ยังไม่มีใบ','#b91c1c',P.length - has]].map(function(x){ return '<button class="' + (V.cs === x[0] ? 'on' : '') + '" onclick="setV(\'cs\',V.cs===\'' + x[0] + '\'?\'\':\'' + x[0] + '\')"><b style="color:' + x[2] + '">' + x[3] + '</b>' + x[1] + '</button>'; }).join('') + '</div>';
+  if (!CD) { if (!CBUSY && !CERR) certLoad(); return CERR ? '<div class="err">⚠️ ' + esc(CERR) + '</div><button class="save" onclick="CERR=\'\';draw()">ลองใหม่</button>' : '<div class="msg"><div class="spin"></div>กำลังโหลดบัญชีและใบ…</div>'; }
+  var P = CD.people.filter(cIn), nb = P.filter(function(p){ return !p.nb; }).length, nc = P.filter(cNoC).length;
+  var h = '<div class="chero">' + [['','ทั้งหมด','#1f2a44',P.length],['bank','ไม่มีเลขบัญชี','#b91c1c',nb],['cert','ไม่มีใบ','#b91c1c',nc]].map(function(x){ return '<button class="' + (V.cs === x[0] ? 'on' : '') + '" onclick="setV(\'cs\',\'' + x[0] + '\')"><b style="color:' + x[2] + '">' + x[3] + '</b>' + x[1] + '</button>'; }).join('') + '</div>';
+  h += '<div class="cg" style="margin:10px 0">' + ['','NA','RN','PT','-'].map(function(g){ return '<button class="' + (V.cg === g ? 'on' : '') + '" onclick="setV(\'cg\',\'' + g + '\')">' + (g ? C_GN[g] : 'ทุกตำแหน่ง') + '</button>'; }).join('') + '</div>';
   var B = CD.people.map(function(p){ return p.br; }).filter(function(x, i, a){ return a.indexOf(x) === i; }).sort(function(a,b){ return (a === C_NOBR) - (b === C_NOBR) || a.localeCompare(b, 'th'); });
-  h += '<div class="cg" style="margin-top:10px">' + [''].concat(B).map(function(b){ var L = CD.people.filter(function(p){ return !b || p.br === b; }); return '<button class="' + (V.cbr === b ? 'on' : '') + '" data-b="' + esc(b) + '" onclick="setV(\'cbr\',this.dataset.b)">' + esc(b || 'ทุกสาขา') + ' ' + L.filter(cHas).length + '/' + L.length + '</button>'; }).join('') + '</div>';
+  h += '<select class="q" style="font-weight:600" onchange="setV(\'cbr\',this.value)"><option value="">🏠 ทุกสาขา</option>' + B.map(function(b){ return '<option value="' + esc(b) + '"' + (V.cbr === b ? ' selected' : '') + '>' + esc(b) + '</option>'; }).join('') + '</select>';
   h += '<input class="q" id="q" type="search" placeholder="🔍 ค้นชื่อ / ชื่อเล่น" value="' + esc(V.q) + '" oninput="V.q=this.value;$(\'lst\').innerHTML=certCards()">';
   return h + '<div id="lst">' + certCards() + '</div>';
 }
 function certCards(){
-  var P = CD.people.filter(function(p){ return (!V.cbr || p.br === V.cbr) && qOk(p, ['nm','nick']); }).sort(function(a,b){ return (a.br + a.nm).localeCompare(b.br + b.nm, 'th'); });
-  var has = P.filter(cHas), miss = P.filter(function(p){ return !cHas(p); }), h = '';
-  if (V.cs !== 'miss') h += '<div class="csec"><b>มีใบ สบส. แล้ว</b><span>' + has.length + ' คน</span></div>' + (has.length ? '<div class="clist">' + has.map(function(p){ var c = p.certs[p.certs.length - 1];
-    return '<div class="crow" style="cursor:default"><div><b>' + cName(p) + '</b><small>' + [esc(p.br), c.no ? esc(c.no) : 'ยังไม่ใส่เลขที่', c.iss ? 'ออก ' + cDay(c.iss) : ''].filter(Boolean).join(' · ') + '</small><span class="cact">' + (c.ph ? '<button onclick="cPhoto(\'' + esc(c.id) + '\',this)">🖼️ ดูใบ</button>' : '') + '<button data-k="' + esc(p.k) + '" data-c="' + esc(c.id) + '" onclick="openCert(this.dataset.k,this.dataset.c)">✏️ แก้</button></span></div><span class="bdg b-ok">✓ มีใบ</span></div>'; }).join('') + '</div>' : '<div class="cnone">ไม่มีรายชื่อ</div>');
-  if (V.cs !== 'has') h += '<div class="csec"><b>ยังไม่มีใบ สบส.</b><span>' + miss.length + ' คน · แตะเพื่อเพิ่มใบ</span></div>' + (miss.length ? '<div class="clist">' + miss.map(function(p){ return '<div class="crow" data-k="' + esc(p.k) + '" onclick="openCert(this.dataset.k)"><div><b>' + cName(p) + '</b><small>' + esc(p.br) + '</small></div><span class="bdg b-int">＋ เพิ่มใบ</span></div>'; }).join('') + '</div>' : '<div class="cnone">' + (V.q ? 'ไม่พบชื่อนี้' : 'ครบแล้ว') + '</div>');
-  return h;
+  var P = CD.people.filter(function(p){ return cIn(p) && qOk(p, ['nm','nick']) && (V.cs === 'bank' ? !p.nb : V.cs === 'cert' ? cNoC(p) : true); }).sort(function(a,b){ return (a.br + a.nm).localeCompare(b.br + b.nm, 'th'); });
+  return '<div class="csec"><b>รายชื่อ</b><span>' + P.length + ' คน</span></div>' + (P.length ? '<div class="clist">' + P.map(cCard).join('') + '</div>' : '<div class="cnone">ไม่มีรายชื่อ</div>');
+}
+function cCard(p){
+  var k = 'data-k="' + esc(p.k) + '"', h = '<div class="crow" style="cursor:default"><div><b>' + cName(p) + '</b><small>' + esc(cPos(p)) + ' · ' + esc(p.br) + '</small>';
+  if (V.cs !== 'cert') {
+    h += '<div class="cln"><span>🏦</span>';
+    if (p.full) h += '<div>' + p.full.map(function(x){ return '<b>' + esc(x.no) + '</b> <button data-n="' + esc(x.no) + '" onclick="cCopy(this)">คัดลอก</button><small>' + [esc(x.bank || 'ไม่ระบุธนาคาร'), x.name ? 'ชื่อบัญชี ' + esc(x.name) : '', p.full.length > 1 ? 'จาก' + esc(x.src) : ''].filter(Boolean).join(' · ') + '</small>'; }).join('') + (p.full.length > 1 ? '<small style="color:#b45309;font-weight:700">⚠️ เลขไม่ตรงกัน ตรวจกับพนักงานก่อนโอน</small>' : '') + '</div>';
+    else h += p.nb ? '<div>' + esc(p.bank || 'ไม่ระบุธนาคาร') + ' ' + esc(p.no) + (p.nb > 1 ? ' <small style="color:#b45309;font-weight:700">⚠️ มี ' + p.nb + ' เลขไม่ตรงกัน</small>' : '') + '</div><button ' + k + ' onclick="cBank(this)">👁 ดูเลขเต็ม</button>' : '<div class="cno">ยังไม่มีเลขบัญชี</div>';
+    h += '</div>';
+  }
+  if (p.g !== '-' && V.cs !== 'bank') {
+    var c = p.certs[0], d = c && c.exp ? Math.round((Date.parse(c.exp) - Date.parse(CD.today)) / 864e5) : null;
+    h += '<div class="cln"><span>🪪</span>' + (c ? '<div>' + C_G[p.g] + ' ' + esc(c.no) + '<small>' + [c.iss ? 'ออก ' + cDay(c.iss) : '', c.exp ? '<span style="' + (d < 0 ? 'color:#b91c1c;font-weight:700' : d <= CD.T[p.g].warn ? 'color:#b45309;font-weight:700' : '') + '">' + (d < 0 ? 'หมดอายุแล้ว ' : 'หมด ') + cDay(c.exp) + '</span>' : ''].filter(Boolean).join(' · ') + '</small></div>' + (c.ph ? '<button onclick="cPhoto(\'' + esc(c.id) + '\',this)">🖼️ ดูใบ</button>' : '') + '<button ' + k + ' data-c="' + esc(c.id) + '" onclick="openCert(this.dataset.k,this.dataset.c)">✏️ แก้</button>'
+      : '<div class="cno">ยังไม่มี' + C_G[p.g] + '</div><button ' + k + ' onclick="openCert(this.dataset.k)">＋ เพิ่มใบ</button>') + '</div>';
+  }
+  return h + '</div></div>';
+}
+function cCopy(b){ try{ navigator.clipboard.writeText(b.dataset.n).then(function(){ toast('คัดลอกเลขบัญชีแล้ว'); }, function(){ toast('คัดลอกไม่ได้ กดค้างที่เลขแทน'); }); }catch(e){ toast('คัดลอกไม่ได้ กดค้างที่เลขแทน'); } }
+async function cBank(b){
+  var p = cPerson(b.dataset.k), t = b.textContent; b.disabled = true; b.textContent = 'กำลังเปิด…';
+  try{ p.full = (await api('hrCertBank', {k: p.k})).list; if ($('lst')) $('lst').innerHTML = certCards(); }
+  catch(e){ toast(e.message); b.disabled = false; b.textContent = t; }
 }
 function cPerson(k){ return CD && CD.people.filter(function(p){ return p.k === k; })[0]; }
 function cId(){ var a = new Uint8Array(4), s = ''; crypto.getRandomValues(a); for (var i = 0; i < 4; i++) s += ('0' + a[i].toString(16)).slice(-2); return s; }
@@ -461,10 +482,11 @@ function openCert(k, id){
 }
 function drawCert(){
   var p = cPerson(OPEN.k); if (!p || !F){ OPEN = null; return ''; }
-  return '<h2>' + (F.edit ? 'แก้ใบ สบส.' : 'เพิ่มใบ สบส.') + '</h2><div class="s">' + cName(p) + ' · ' + esc(p.pos) + ' · ' + esc(p.br) + '</div>'
+  return '<h2>' + (F.edit ? 'แก้' : 'เพิ่ม') + C_G[p.g] + '</h2><div class="s">' + cName(p) + ' · ' + esc(cPos(p)) + ' · ' + esc(p.br) + '</div>'
     + '<div class="cl">รูปใบ</div><button class="ccam" onclick="cPick()">' + (F.photo ? '<img alt="รูปใบ" src="' + F.photo + '">' : '<i>📷</i>' + (F.ph ? 'มีรูปแล้ว · แตะเพื่อเปลี่ยนรูป' : 'ถ่ายรูป / เลือกรูป')) + '</button>'
-    + '<div class="cl">เลขที่ใบ</div><input class="q" maxlength="120" value="' + esc(F.no) + '" oninput="F.no=this.value" placeholder="เช่น ผส 100000000-69">'
+    + '<div class="cl">เลขที่ใบ</div><input class="q" maxlength="120" value="' + esc(F.no) + '" oninput="F.no=this.value" placeholder="' + (p.g === 'NA' ? 'เช่น ผส 100000000-69' : 'พิมพ์เลขที่ใบ') + '">'
     + '<div class="cl">วันที่ออก (ถ้ามี)</div><input class="q cdt" type="date" value="' + esc(F.iss) + '" oninput="F.iss=this.value">'
+    + (p.g === 'NA' && !F.exp ? '' : '<div class="cl">วันหมดอายุ (ถ้ามี)</div><input class="q cdt" type="date" value="' + esc(F.exp) + '" oninput="F.exp=this.value">')
     + '<button class="save" id="sv" onclick="cSave()">💾 บันทึก</button><div id="er"></div>';
 }
 async function cSave(){
@@ -472,8 +494,8 @@ async function cSave(){
   if (!f.photo && !f.ph){ $('er').innerHTML = '<div class="err">ใส่รูปใบก่อน</div>'; return; }
   b.disabled = true; b.textContent = 'กำลังบันทึก…'; $('er').innerHTML = '';
   try{
-    var j = await api('hrCertSave', {id: f.id, k: f.k, t: CD.type, no: f.no, iss: f.iss, exp: f.exp, nx: f.exp ? 0 : 1, photo: f.photo || undefined}), p = cPerson(f.k), i = p.certs.map(function(c){ return c.id; }).indexOf(f.id);
-    if (i >= 0) p.certs[i] = j.cert; else p.certs.push(j.cert);
+    var p = cPerson(f.k), j = await api('hrCertSave', {id: f.id, k: f.k, t: CD.T[p.g].n, no: f.no, iss: f.iss, exp: f.exp, photo: f.photo || undefined}), i = p.certs.map(function(c){ return c.id; }).indexOf(f.id);
+    if (i >= 0) p.certs[i] = j.cert; else p.certs.unshift(j.cert);
     toast('บันทึกแล้ว'); if (F !== f) return; F = null; OPEN = null; if (history.state && history.state.o) history.back(); draw();
   }catch(e){ if (F !== f || !$('sv')) return toast('บันทึกไม่สำเร็จ: ' + e.message); b = $('sv'); b.disabled = false; b.textContent = '💾 บันทึก'; $('er').innerHTML = '<div class="err">⚠️ ' + esc(e.message) + '</div>'; }
 }
