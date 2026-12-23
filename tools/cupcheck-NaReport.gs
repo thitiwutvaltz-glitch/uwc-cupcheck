@@ -64,7 +64,7 @@ function rpTail_(sh, cols, dc, cut, ck){
    แอปนับย้อนจากเวลาที่กดเปิดฟอร์ม · เว็บยึดปลายเวร เพื่อให้ลงช้าก็ได้ค่าของเวรนั้น ไม่ปนเวรถัดไป */
 function rpHeadC_(sh, tab){ var c = CacheService.getScriptCache(), k = 'rphd:' + BRANCH + ':' + tab, g = c.get(k); if (g) try{ return JSON.parse(g); }catch(e){} var h = dvHead_(sh); try{ c.put(k, JSON.stringify(h), 600); }catch(e){} return h; }
 function rpPre_(ss, cyc, pt){   // pt 2 = อาหาร+พลิกตัว · 3 = สัญญาณชีพ · 0 = รวม
-  var tb = Date.now(), base = naBase_(); if (!base){ try{ naZone_({}); base = naBase_(); }catch(e){} }
+  var tb = Date.now(), base = pt === 3 ? null : naBase_(); if (!base && pt !== 3){ try{ naZone_({}); base = naBase_(); }catch(e){} }
   var tube = {}; ((base && base.people) || []).forEach(function(p){ if (p.tube) tube[rpK_(p.n)] = 1; });
   var T0 = Date.now(), tk = function(x){ (cyc.ms = cyc.ms || []).push(x + (Date.now() - T0)); }; tk('base' + (Date.now() - tb) + '/');
   var P = {}, day0 = new Date(cyc.D + 'T00:00:00Z').getTime(), cut = new Date(cyc.D + 'T00:00:00+07:00').getTime() - 20 * 36e5;
