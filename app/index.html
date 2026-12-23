@@ -532,6 +532,7 @@ function featHtml(t, W){
 }
 function draw(){
   if (AMB.v) return ambDraw();
+  if (AD.v) return adDraw();
   if (NA.v) return naDraw();
   if (PCUR) return drawP();
   if (PALL) return drawAll();
@@ -569,7 +570,7 @@ function pickBr(){
   var d = document.createElement('div'); d.className = 'sheet';
   d.innerHTML = '<div class="in"><div style="font-weight:700;margin:0 0 6px">เลือกสาขา</div>' + Object.keys(BRS).map(function(k){ return '<button class="' + (k === BR ? 'on' : '') + '" data-k="' + k + '">' + esc(BRS[k].th) + '</button>'; }).join('') + '<button data-k="">ปิด</button></div>';
   d.onclick = function(e){ var k = e.target.getAttribute && e.target.getAttribute('data-k'); if (k === null && e.target !== d) return; document.body.removeChild(d);
-    if (k && k !== BR) { GEN++; NRAT = ''; BR = k; ls('uwc_branch', k); OPEN = {}; loadKept(); CAREP = null; careKept(); if (AMB.v) { AMB.f = null; openAmb('home', '', true); } draw(); refresh(true); setTimeout(pWarm, 1500); } };
+    if (k && k !== BR) { GEN++; NRAT = ''; BR = k; ls('uwc_branch', k); OPEN = {}; loadKept(); CAREP = null; careKept(); if (AMB.v) { AMB.f = null; openAmb('home', '', true); } if (AD.v) { AD.f = null; openAdm('home', '', true); } draw(); refresh(true); setTimeout(pWarm, 1500); } };
   document.body.appendChild(d);
 }
 /* ---------- แฟ้มรายคน (16/12/2569) ----------
@@ -578,7 +579,7 @@ function pickBr(){
 var HOMEP = '<div class="hrow"><a class="hmp" href="/app/" onclick="goHome();return false"><i>\u2039</i>หน้าแรก</a></div>';
 function goHome(){
   if (typeof BILL !== 'undefined' && BILL.dirty && !confirm('ยังไม่ได้บันทึกที่แก้ ออกจากหน้านี้เลยไหม')) return;
-  AMB.v = ''; PCUR = null; PALL = false; PSET = false; if (typeof CAREV !== 'undefined') CAREV = ''; if (typeof NA !== 'undefined' && !NA.only) NA.v = '';
+  AMB.v = ''; AD.v = ''; PCUR = null; PALL = false; PSET = false; if (typeof CAREV !== 'undefined') CAREV = ''; if (typeof NA !== 'undefined' && !NA.only) NA.v = '';
   if (typeof BILL !== 'undefined') { BILL.on = false; BILL.id = ''; BILL.ed = null; BILL.dirty = false; }
   if (typeof FIN !== 'undefined') FIN.on = false;
   try{ history.replaceState(null, '', location.pathname); }catch(e){}
@@ -611,7 +612,7 @@ function openP(name, back){
   window.scrollTo(0, 0); drawP(); loadP(p);
 }
 function closeP(){ if (history.state && history.state.p) history.back(); else { PCUR = null; try{ history.replaceState(null, '', location.pathname); }catch(e){} draw(); } }
-window.addEventListener('popstate', function(e){ var st = e.state; if ($('ambdoc')) { ambDocClose(); if (st && st.amb && st.amb === AMB.v) return; } if (st && st.amb && TABS) { if (st.br && st.br !== BR && BRS[st.br]) { BR = st.br; } return openAmb(st.amb === 'new' && !AMB.f ? 'home' : st.amb, st.id, true); } AMB.v = ''; if (st && st.p && TABS) { openP(st.p, true); } else { PCUR = null; PALL = !!(st && st.all && TABS); PSET = !!(st && st.set && TABS); CAREV = st && st.care && TABS ? st.care : ''; if (!NA.only) NA.v = st && st.na && TABS ? st.na : ''; else if (st && st.na) NA.v = st.na; draw(); if (PALL || CAREV) window.scrollTo(0, 0); } });
+window.addEventListener('popstate', function(e){ var st = e.state; if ($('ambdoc')) { ambDocClose(); if (st && st.amb && st.amb === AMB.v) return; } if (st && st.amb && TABS) { if (st.br && st.br !== BR && BRS[st.br]) { BR = st.br; } return openAmb(st.amb === 'new' && !AMB.f ? 'home' : st.amb, st.id, true); } AMB.v = ''; if (st && st.adm && TABS) { if (st.br && st.br !== BR && BRS[st.br]) BR = st.br; return openAdm(st.adm, st.n, true); } AD.v = ''; if (st && st.p && TABS) { openP(st.p, true); } else { PCUR = null; PALL = !!(st && st.all && TABS); PSET = !!(st && st.set && TABS); CAREV = st && st.care && TABS ? st.care : ''; if (!NA.only) NA.v = st && st.na && TABS ? st.na : ''; else if (st && st.na) NA.v = st.na; draw(); if (PALL || CAREV) window.scrollTo(0, 0); } });
 /* 👤 ดูรายชื่อทุกคน: รายชื่อทั้งสาขาจากทะเบียนกลาง แยกโซน + ป้ายเรื่องค้างจากแถว "ต้องทำวันนี้" · แตะชื่อ → แฟ้มรายคน */
 var PALL = false, PALLF = 'all', PALLQ = '';
 /* 19/12/69 (Note) ⚙️ ตั้งค่า: รวมทางลัดหน้าตั้งค่าที่ซ่อนอยู่ในแท็บ "เพิ่มเติม" ของแต่ละระบบ · ผู้บริหารเท่านั้น · แต่ละหน้ายังตรวจสิทธิ์เองอีกชั้น */
@@ -749,7 +750,7 @@ function drawAll(){
   ps.forEach(function(p){ zs[zoneOf(p)] = 1; });
   var seg = [['all', 'ทั้งหมด'], ['iss', 'มีเรื่อง ' + nIss]].concat(Object.keys(zs).sort(function(a, b){ return a.localeCompare(b, 'th', {numeric: true}); }).map(function(z){ return ['z:' + z, z]; }));
   var fo = document.activeElement && document.activeElement.id === 'aq';
-  $('root').innerHTML = '<div class="wrap psub"><header class="ph">' + HOMEP + '<div style="flex:1;min-width:0"><h1>แฟ้มคนไข้</h1><div class="sub">' + esc(BRS[BR].th) + ' · ' + ps.length + ' คน · <a href="#" onclick="pickBr();return false" style="color:var(--pri);font-weight:700">เปลี่ยนสาขา ▾</a></div></div></header>'
+  $('root').innerHTML = '<div class="wrap psub"><header class="ph">' + HOMEP + '<div style="flex:1;min-width:0"><h1>แฟ้มคนไข้</h1><div class="sub">' + esc(BRS[BR].th) + ' · ' + ps.length + ' คน · <a href="#" onclick="pickBr();return false" style="color:var(--pri);font-weight:700">เปลี่ยนสาขา ▾</a></div></div></header>' + adBar()
     + '<div class="srch" style="margin-top:12px"><input id="aq" type="search" placeholder="🔎 ค้นชื่อหรือเลขห้อง" value="' + esc(PALLQ) + '" oninput="allQ(this.value)" autocomplete="off"></div>'
     + '<div class="flv"><button class="' + (map ? 'on' : '') + '" onclick="allView(\'map\')">ผังชั้น / ห้อง</button><button class="' + (map ? '' : 'on') + '" onclick="allView(\'list\')">รายชื่อ</button></div>'
     + (map ? '' : '<div class="aseg">' + seg.map(function(x){ return '<button class="' + (PALLF === x[0] ? 'on' : '') + '" onclick="allF(\'' + esc(x[0]) + '\')">' + esc(x[1]) + '</button>'; }).join('') + '</div>')
@@ -1108,6 +1109,7 @@ function drawP(){
   if (full) h += pfTabs();
   if (PFM) h += '<div class="dbar ' + (/ไม่สำเร็จ/.test(PFM) ? 'r' : 'g') + '">' + esc(PFM) + '</div>';
   if (full && PF && pfD().d) { h += pfForm(); return fin(); }
+  if (adCan()) h += '<div class="amb" style="margin:10px 12px 0"><button class="b2 wh" style="margin:0;font-size:15.5px;box-shadow:inset 0 0 0 1px #cfc8e6" onclick="openAdm(\'edit\',PCUR.app)">✏️ แก้ห้อง เบอร์ญาติ แพ้ยา' + (adBoss() ? ' / แจ้งออก' : '') + '</button></div>';
   if (t.med) h += algBox(S, o.sumErr);
   h += dietBar(o);
   if (full && PTAB === 'fill') { h += pfFill(o); return fin(); }
@@ -1598,6 +1600,7 @@ function start(tabs){
   if (qp && !PCUR && !start.opened) { start.opened = 1; try{ history.replaceState({p: qp, br: BR}, '', location.search); }catch(e){} PCUR = {app: qp, name: qp}; }
   var qn = new URLSearchParams(location.search).get('na'); if (qn && !start.opened && /^(home|vs|turn|users|shift|meal|med|hyg|hand|sup|bed|tgrid|wt|alert|out|more|rep|chk|leave)$/.test(qn)) { start.opened = 1; NA.v = qn; try{ history.replaceState({na: qn, br: BR}, '', location.search); }catch(e){} }
   var qa = new URLSearchParams(location.search), qv = qa.get('amb'); if (qv && !start.opened && !NA.only) { start.opened = 1; qv = /^(t|fam)$/.test(qv) && qa.get('id') ? qv : 'home'; try{ history.replaceState({amb: qv, id: qa.get('id') || '', br: BR}, '', '?amb=' + qv + (qv === 'home' ? '' : '&id=' + encodeURIComponent(qa.get('id')))); }catch(e){} openAmb(qv, qv === 'home' ? '' : String(qa.get('id')).replace(/\W/g, ''), true); }
+  var qd = qa.get('adm'); if (qd && !start.opened && !NA.only) { start.opened = 1; var dn = qa.get('n') || ''; qd = /^(edit|out)$/.test(qd) && dn ? qd : 'home'; if (qd === 'home') dn = ''; try{ history.replaceState({adm: qd, n: dn, br: BR}, '', '?adm=' + qd + (dn ? '&n=' + encodeURIComponent(dn) : '')); }catch(e){} openAdm(qd, dn, true); }
   draw(); if (PCUR) loadP(PCUR);
   // เปิดตรงเข้าหน้างาน NA (?na=…): โหลดของ NA ก่อน แล้วค่อยโหลดหน้าแรก (หน้าแรกยิงหลายสิบคำขอพร้อมกัน ทำให้งาน NA ช้า 23/12/69)
   var naFirst = NA.v && NA.v !== 'users';
@@ -3764,6 +3767,241 @@ function ask(tok, n){ STAGE = 'ตรวจสิทธิ์ที่เซิ�
 }
 /* LINE ส่งกลับมาที่ /app/ พร้อม liff.state (หน้าที่จะไป เช่น /physio/): ให้ LIFF พาไปหน้านั้นเอง ถ้าไม่ไปภายใน 5 วิ พาไปเอง */
 var ST = new URLSearchParams(location.search).get('liff.state');
+/* ---------- ➕ รับคนไข้ใหม่ / แก้ข้อมูล / แจ้งออก (23/12/2569 Note เลือก "รับใหม่ + แก้ข้อมูล + แจ้งออก") ----------
+   หลังบ้าน: tools/cupcheck-Admit.gs เขียน Customer_Profile ของชีตสาขา ชุดเดียวกับปุ่ม + ในแอป · รหัส UWC ออกโดย UWC Sync ภายใน 5 นาที
+   ?adm=home รายการ · who ชื่อ+เช็กซ้ำ · room ห้อง/ร่างกาย · fam แพ้/ญาติ/รูป · done บันทึกแล้ว · edit&n= แก้ข้อมูล · out&n= แจ้งออก */
+var AD = {v: '', n: '', d: {}, p: {}, f: null, was: null, mode: 'new', ref: '', q: '', msg: '', bad: 0, busy: '', res: null, st: null, got: {}};
+function adPost(op, b){ return naPost(Object.assign({sub: 'admit', op: op}, b || {})); }
+function adCan(){ naKept(); return !!((TABS || {}).med || (TABS || {}).supply) && !!(NA.me && NA.me.approver); }
+function adBoss(){ var d = AD.d[BR]; return d ? !!d.boss : !!(NA.me && (NA.me.admin || /CS|แอดมิน/.test(NA.me.apKind || ''))); }   // สร้าง แจ้งออก รับกลับ = CS กับแอดมิน (หลังบ้านเช็กซ้ำ)
+function adD(){ if (!AD.d[BR]) { try{ AD.d[BR] = JSON.parse(ls('uwc_adm_' + BR) || 'null'); }catch(e){} } return AD.d[BR]; }
+function adLoad(force){ var br = BR; if (AD.p[br] && !force) return; adD();
+  AD.p[br] = adPost('list').then(function(j){ AD.d[br] = j; AD.err = ''; ls('uwc_adm_' + br, JSON.stringify(j)); }, function(e){ AD.err = (e && e.message) || 'ลองใหม่'; }).then(function(){ AD.p[br] = null; if (br === BR && AD.v && AD.v !== 'done') adDraw(); }); }
+function openAdm(v, n, back){
+  if (/^(who|room|fam|gone)$/.test(v) && AD.d[BR] && !adBoss()) v = 'home';
+  if (/^(who|room|fam)$/.test(v) && !AD.f) { if (v !== 'who') v = 'home'; else adNew(); }
+  if (v === 'done' && !AD.res) v = 'home';
+  AD.v = v; AD.n = n || ''; AD.msg = ''; AD.busy = '';
+  if (!back) try{ history.pushState({adm: v, n: AD.n, br: BR}, '', '?adm=' + v + (n ? '&n=' + encodeURIComponent(n) : '')); }catch(e){}
+  if (v === 'home' || !adD()) adLoad(); if (/^(edit|out)$/.test(v)) adGet(AD.n); if (v === 'gone') adGoneLoad(); window.scrollTo(0, 0); adDraw();
+}
+function adNew(){ AD.f = {n: '', d: ambNow().slice(0, 10), z: '', r: '', bt: '', age: '', w: '', food: '', cau: [], al: '', alw: '', fa: '', faw: '', rn: '', rr: '', t1: '', t2: '', en: '', memo: '', noTel: 0}; AD.mode = 'new'; AD.ref = ''; AD.q = ''; AD.sure = 0; AD.id = adId(); AD.ph = ''; AD.old = null; }
+function adId(){ return 'a' + (crypto.getRandomValues(new Uint32Array(1))[0].toString(16) + '0000000').slice(0, 7); }
+function adBack(){ if (history.state && history.state.adm && history.length > 1) history.back(); else openAdm('home'); }
+function adHead(t, s){ var hm = AD.v === 'home' || AD.v === 'done'; return '<div class="wrap psub amb"><header class="ph"><div class="hrow"><a class="hmp" href="#" onclick="' + (hm ? 'adExit()' : 'adBack()') + ';return false"><i>‹</i>' + (hm ? 'แฟ้มคนไข้' : 'กลับ') + '</a></div><div style="flex:1;min-width:0"><h1>' + t + '</h1><div class="sub">' + s + '</div></div></header><div class="amp">' + (AD.msg ? '<div class="amm' + (AD.bad ? ' bad' : '') + '">' + esc(AD.msg) + '</div>' : ''); }
+function adExit(){ AD.v = ''; AD.f = null; openAll(); }
+function adEnd(btn){ return (btn || '') + '</div><p class="foot">ลงชีตเดียวกับแอปสาขา แอปยังใช้ได้เหมือนเดิม</p></div>'; }
+function adErr(m){ AD.msg = m; AD.bad = 1; adDraw(); window.scrollTo(0, 0); }
+function adDay(d){ if (!d) return '-'; var p = d.split('-'); return d === ambNow().slice(0, 10) ? 'วันนี้' : +p[2] + ' ' + THM[+p[1] - 1] + ' ' + (+p[0] + 543); }
+function adDraw(){
+  if (!AD.v) return; var a = document.activeElement, id = a && a.id && $('root').contains(a) ? a.id : '';
+  $('root').innerHTML = ({who: adWho, room: adRoom, fam: adFam, done: adDone, edit: adEditH, out: adOutH, gone: adGoneH}[AD.v] || adHome)();
+  if (id && $(id)) { var i = $(id); i.focus(); try{ i.setSelectionRange(i.value.length, i.value.length); }catch(e){} }
+}
+function adWait(){ return '<div class="amc"><div class="amr" style="cursor:default"><div class="tx" style="font-weight:400">' + (AD.err ? esc(AD.err) + ' · <a href="#" onclick="adLoad(1);AD.err=\'\';adDraw();return false">โหลดใหม่</a>' : '<span class="sk"></span> กำลังโหลด…') + '</div></div></div>'; }
+/* แถบบนหน้าแฟ้มคนไข้ */
+function adBar(){
+  if (!adCan()) return ''; var d = adD(), n = d ? d.fresh.filter(function(x){ return x.miss.length; }).length : 0, b = d ? d.book.length : 0, boss = adBoss();
+  var sub = [b ? 'จองไว้ ' + b + ' คน' : '', n ? (boss ? 'ข้อมูลยังไม่ครบ ' : 'รอยืนยันข้อมูล ') + n + ' คน' : ''].filter(Boolean).join(' · ');
+  return '<div class="amb" style="margin:12px 12px 0"><button class="b2 ' + (boss ? 'pu' : 'wh') + '" style="margin:0" onclick="openAdm(\'home\')">' + (boss ? '＋ รับคนไข้ใหม่ / รับกลับ' : 'คนไข้เข้าใหม่') + '<small>' + (sub || (boss ? 'รับเข้า จองล่วงหน้า คนที่ออกแล้ว' : 'ดูและยืนยันข้อมูลดูแล')) + '</small></button></div>';
+}
+/* ① */
+function adHome(){
+  var d = adD(), h = adHead(adBoss() ? 'รับคนไข้' : 'คนไข้เข้าใหม่', '<a href="#" onclick="pickBr();return false" style="color:inherit;text-decoration:none;border-bottom:1px dashed currentColor">' + esc(BRS[BR].th) + ' ▾</a>') + (adBoss() ? '<button class="b2 pu" style="font-size:18px" onclick="adNew();openAdm(\'who\')">＋ เริ่มรับคนไข้</button><button class="b2 wh" onclick="openAdm(\'gone\')">คนที่ออกแล้ว<small>รับกลับ · ของที่ต้องคืน · ยกเลิกเมื่อแจ้งออกผิด</small></button>' : '<p style="margin:4px 6px 10px;font-size:14px;color:#4b3f7a">CS เป็นคนสร้างชื่อก่อน พยาบาลแตะชื่อเพื่อเติมและยืนยันแพ้ยา แพ้อาหาร และข้อมูลดูแล</p>');
+  if (!d) return h + adWait() + adEnd();
+  AD.rows = d.book.concat(d.fresh);
+  var row = function(x, i, bk){ return '<div class="amr" onclick="openAdm(\'edit\',AD.rows[' + i + '].n)"><span class="ic">' + (bk ? '📅' : x.miss.length ? '📝' : '✓') + '</span><div class="tx">' + esc(x.n) + '<small>' + esc((bk ? 'เข้า ' : '') + adDay(x.d) + (x.r ? ' · ห้อง ' + x.r : '') + (x.z ? ' · ' + x.z : '')) + (bk ? '' : x.miss.length ? '<br>' + adMissT(x.miss) : '') + '</small></div><span class="ampl ' + (bk ? 'in">จองไว้' : x.miss.length ? 'wa">เติม ›' : 'ok">ครบ') + '</span></div>'; };
+  if (d.book.length) h += '<div class="amst">กำลังจะเข้าพัก<span>' + d.book.length + ' คน</span></div><div class="amc">' + d.book.map(function(x, i){ return row(x, i, 1); }).join('') + '</div>';
+  h += '<div class="amst">เข้าพักใน 3 สัปดาห์นี้<span>' + d.fresh.length + ' คน</span></div><div class="amc">' + (d.fresh.map(function(x, i){ return row(x, i + d.book.length, 0); }).join('') || '<div class="amr" style="cursor:default"><div class="tx" style="font-weight:400">ไม่มีคนเข้าใหม่</div></div>') + '</div>';
+  return h + adEnd('<p style="margin:4px 6px;font-size:13.5px;color:#4b3f7a">คนที่อยู่มานานแล้ว แก้ข้อมูลหรือแจ้งออกได้จากปุ่มในแฟ้มของคนนั้น' + (AD.p[BR] ? '<br><span class="sk"></span> กำลังอัปเดต…' : '') + '</p>');
+}
+function adMissT(m){ var a = m.filter(function(x){ return /^แพ้/.test(x); }), b = m.filter(function(x){ return !/^แพ้/.test(x); }); return (a.length ? '<b style="color:#a31616">รอพยาบาลยืนยัน: ' + esc(a.join(', ')) + '</b>' : '') + (b.length ? (a.length ? '<br>' : '') + 'ยังขาด: ' + esc(b.join(', ')) : ''); }
+/* ② ชื่อ + เช็กซ้ำทุกสาขา (เทียบในเครื่อง ขึ้นทันทีที่พิมพ์ · หลังบ้านเช็กซ้ำอีกครั้งตอนบันทึก) */
+var ADBR = {RM3: 'พระราม 3', SRI: 'ศรีนครินทร์', VIC: 'อนุสาวรีย์'};
+function adSk(s){ return nn(s).replace(/[\u0e31\u0e34-\u0e3a\u0e47-\u0e4e.\u200b]/g, '').toLowerCase(); }
+function adLike(a, b, full){
+  if (!a || !b) return false; if (a === b || (a.length >= 4 && b.indexOf(a) === 0)) return true; if (!full || a.length < 6 || Math.abs(a.length - b.length) > 2) return false;
+  var p = [], i, j, c; for (j = 0; j <= b.length; j++) p[j] = j; for (i = 1; i <= a.length; i++) { c = [i]; for (j = 1; j <= b.length; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); p = c; } return p[b.length] <= 2; }
+function adHits(){
+  var d = adD(), q = adSk(AD.f.n), full = /\S\s+\S{2,}/.test(AD.f.n.trim().replace(/^(คุณ|นางสาว|นาง|นาย)\s*/, '')), o = []; if (!d || q.length < 3) return [];
+  d.ppl.forEach(function(x){ if (adLike(q, adSk(x[0]), full)) o.push({k: 'in', n: x[0], s: 'พักอยู่สาขานี้' + (x[2] ? ' ห้อง ' + x[2] : '') + ' · เข้า ' + adDay(x[3])}); });
+  d.old.forEach(function(x){ if (adLike(q, adSk(x[0]), full)) o.push({k: 'back', n: x[0], ref: x[0], s: 'เคยพักสาขานี้ · เข้า ' + adDay(x[1])}); });
+  d.reg.forEach(function(x){ if (adLike(q, adSk(x[0]), full)) o.push({k: 'move', n: x[0], ref: x[6], code: x[1], live: /^(Active|จองล่วงหน้า)$/.test(x[2]), s: (/^(Active|จองล่วงหน้า)$/.test(x[2]) ? 'พักอยู่ที่' : 'เคยพักที่') + (ADBR[x[1]] || x[1]) + (x[3] ? ' ห้อง ' + x[3] : '') + ' · ' + x[6]}); });
+  return o.slice(0, 8);
+}
+function adWhoL(){
+  var d = adD(); if (!d) return adWait(); var H = AD.hits = adHits(), t = AD.f.n.trim(), A = AD.apt = (d.apt || []).filter(function(x){ return !t || adSk(x[0]).indexOf(adSk(t)) >= 0; }).slice(0, 8);
+  var ap = A.length ? '<div class="amst">มีสัญญาใน apartmentery ยังไม่อยู่ในแอป<span>แตะเพื่อใช้ชื่อนี้</span></div><div class="amc">' + A.map(function(x, i){ return '<div class="amr" onclick="adApt(' + i + ')"><div class="tx">' + esc(x[0]) + '<small>' + esc('เริ่ม ' + adDay(x[1]) + (x[2] ? ' · ห้อง ' + x[2] : '')) + '</small></div><span class="ampl in">ใช้ชื่อนี้ ›</span></div>'; }).join('') + '</div>' : '';
+  if (t.length < 3) return ap; if (!H.length) return '<div class="amc"><div class="amr" style="cursor:default"><span class="ic">✓</span><div class="tx" style="font-weight:400">ไม่พบชื่อนี้ในทั้ง 3 สาขา</div></div></div>' + ap;
+  return '<div class="amst">ชื่อที่ตรงหรือคล้ายกัน<span>' + H.length + ' คน</span></div><div class="amc">' + H.map(function(x, i){ return '<div class="amr"' + (x.k === 'in' ? ' onclick="openAdm(\'edit\',AD.hits[' + i + '].n)"' : ' onclick="adPickOld(' + i + ')"') + '><div class="tx">' + esc(x.n) + '<small>' + esc(x.s) + '</small></div><span class="ampl ' + (x.k === 'in' ? 'ok">ดู / แก้ข้อมูล ›' : 'in">' + (x.k === 'back' ? 'รับกลับเข้าพัก ›' : x.live ? 'ย้ายมาสาขานี้ ›' : 'มาพักสาขานี้ ›')) + '</span></div>'; }).join('') + '</div>';
+}
+function adWho(){
+  return adHead('รับคนไข้ใหม่', '1 จาก 3 · ชื่อ') + '<div class="amc"><div class="amq"><label>ชื่อ - นามสกุล</label><input id="adn" value="' + esc(AD.f.n) + '" placeholder="เช่น คุณสมใจ ใจดี" oninput="AD.f.n=this.value;$(\'adwl\').innerHTML=adWhoL();$(\'adgo\').innerHTML=adGoT()" autocomplete="off"><small style="display:block;margin-top:6px;color:#5f6680">สะกดให้ตรงกับ apartmentery และเป็นชื่อที่ญาติจะพิมพ์ลงทะเบียนใน LINE</small></div></div><div id="adwl">' + adWhoL() + '</div>'
+    + adEnd('<button class="b2 pu" id="adgo" style="font-size:18px" onclick="adWhoGo()">' + adGoT() + '</button>');
+}
+function adGoT(){ return (adD() ? adHits() : []).length ? 'เป็นคนใหม่ คนละคนกับด้านบน<small>ไปต่อ</small>' : 'ไปต่อ'; }
+function adApt(i){ var x = AD.apt[i]; if (!x) return; AD.f.n = x[0].replace(/\s+/g, ' ').trim(); AD.f.d = x[1]; adDraw(); }
+function adWhoGo(){
+  var f = AD.f, n = f.n.replace(/\s+/g, ' ').trim(); if (nn(n).length < 4 || !/\S\s\S/.test(n.replace(/^(คุณ|นางสาว|นาง|นาย)\s*/, ''))) return adErr('ใส่ทั้งชื่อและนามสกุล'); if (!adD()) return adErr('รอเช็กชื่อซ้ำสักครู่');
+  var H = adHits(), d0 = AD.f.d; if (H.some(function(x){ return x.k !== 'move' && x.n.replace(/\s+/g, ' ') === n; })) return adErr('แอปสาขามีชื่อนี้อยู่แล้ว ถ้าเป็นคนเดิมให้แตะชื่อด้านล่าง ถ้าคนละคนให้เติมต่อท้ายชื่อ เช่น (2)');
+  AD.sure = H.length ? 1 : 0; if (AD.mode !== 'new') { adNew(); AD.sure = H.length ? 1 : 0; } AD.f.n = n; AD.f.d = d0 || AD.f.d; AD.mode = 'new'; openAdm('room');
+}
+function adPickOld(i){
+  var x = AD.hits[i], q = AD.f.n; if (!x || AD.busy) return; AD.busy = 'get'; AD.msg = 'กำลังดึงข้อมูลเดิมของ ' + x.n + '…'; AD.bad = 0; adDraw(); var br = BR;
+  adPost('get', {name: x.n, from: x.k === 'move' ? x.code || '' : ''}).then(function(j){ return j.p; }, function(e){ if (/ไม่พบชื่อ/.test(e && e.message)) return null; throw e; }).then(function(p){
+    AD.busy = ''; if (br !== BR || AD.v !== 'who') return; adNew(); var f = AD.f; AD.mode = x.k; AD.ref = x.ref; AD.sure = 1; f.n = x.n; AD.old = {live: x.live, code: x.code};
+    if (p) { ['w', 'food', 'cau', 'al', 'alw', 'fa', 'faw', 'rn', 'rr', 't1', 't2', 'en', 'fFood', 'fMeal', 'fMed', 'fDtx'].forEach(function(k){ f[k] = p[k]; }); f.bt = adBt(p.birth); f.age = p.birth ? '' : p.age; f.alo = p.al === 'yes' ? p.alw : p.al === 'no' ? 'ไม่แพ้ยา' : ''; f.fao = p.fa === 'yes' ? p.faw : p.fa === 'no' ? 'ไม่แพ้อาหาร' : ''; f.al = f.fa = ''; }   // คนเดิม: ถามแพ้ยา แพ้อาหาร ห้อง ใหม่ทุกครั้ง
+    openAdm('room');
+  }).catch(function(e){ AD.busy = ''; AD.f.n = q; adErr((e && e.message) || 'ดึงข้อมูลเดิมไม่ได้ ลองใหม่'); });
+}
+/* ช่องกรอกที่ใช้ร่วมกันระหว่างรับใหม่กับแก้ข้อมูล */
+function adSet(k, v){ AD.f[k] = v; adDraw(); }
+function adIn(k, ph, mode, id){ return '<input id="' + (id || 'ad_' + k) + '" placeholder="' + ph + '" value="' + esc(AD.f[k] == null ? '' : AD.f[k]) + '"' + (mode ? ' inputmode="' + mode + '"' : '') + ' oninput="AD.f.' + k + '=this.value' + (k === 'bt' ? ';adBtS()' : k === 'r' ? ';adRmS()' : '') + '" autocomplete="off">'; }
+function adQ(l, i, body){ return '<div class="amq"><label>' + l + (i ? ' <i>' + i + '</i>' : '') + '</label>' + body + '</div>'; }
+function adBt(y){ var p = String(y || '').split('-'); return p.length === 3 ? +p[2] + '/' + +p[1] + '/' + (+p[0] + 543) : ''; }
+function adBirth(t){ var m = String(t || '').trim().match(/^(\d{1,2})[\/.\- ](\d{1,2})[\/.\- ](\d{4})$/); if (!m) return ''; var y = +m[3] > 2300 ? +m[3] - 543 : +m[3], d = new Date(Date.UTC(y, +m[2] - 1, +m[1])), s = d.toISOString().slice(0, 10); return d.getUTCDate() === +m[1] && y >= 1900 && s <= ambNow().slice(0, 10) ? s : ''; }
+function adBtT(){ var f = AD.f, b = adBirth(f.bt); if (!String(f.bt || '').trim()) return ''; if (!b) return 'พิมพ์แบบ วัน/เดือน/ปี พ.ศ. เช่น 5/8/2490'; var n = ambNow().slice(0, 10); return 'อายุ ' + (+n.slice(0, 4) - +b.slice(0, 4) - (n.slice(5) < b.slice(5) ? 1 : 0)) + ' ปี'; }
+function adBtS(){ var e = $('adbt'); if (e) e.textContent = adBtT(); }
+function adRmT(){ var f = AD.f, d = adD(), r = String(f.r || '').trim(); if (!d || !r) return ''; var L = d.ppl.filter(function(x){ return x[2] === r && x[0] !== AD.n && x[0] !== f.n; }); return L.length ? '⚠️ ห้องนี้มีอยู่แล้ว: ' + L.map(function(x){ return x[0]; }).join(', ') + ' (ถ้าเป็นห้องรวมบันทึกต่อได้)' : '✓ ยังไม่มีใครใช้เลขนี้'; }
+function adRmS(){ var e = $('adrm'); if (e) e.textContent = adRmT(); }
+function adRooms(){ var d = adD(), f = AD.f, c = {}; if (!d || !f.z) return []; d.ppl.forEach(function(x){ if (x[1] === f.z && x[2] && x[0] !== AD.n) c[x[2]] = (c[x[2]] || 0) + 1; }); return Object.keys(c).sort(function(a, b){ return a.localeCompare(b, 'th', {numeric: true}); }).map(function(k){ return [k, c[k]]; }); }
+function adSecRoom(){
+  var f = AD.f, d = adD() || {zones: [], opt: {food: [], cau: []}}, t = ambNow().slice(0, 10), Z = d.zones.slice(); if (f.z && Z.indexOf(f.z) < 0) Z.push(f.z); AD.Z = Z; var R = AD.R = adRooms();
+  return adQ('วันที่เข้าพัก', '', '<div class="amh">' + ambBtn(f.d === t, 'วันนี้', "adSet('d','" + t + "')") + '</div><input id="ad_d" type="date" value="' + esc(f.d) + '" onchange="adSet(\'d\',this.value)">' + (f.d > t ? '<small style="display:block;margin-top:6px;color:#5f6680">จองล่วงหน้า: ขึ้นว่าเข้าพักเองเมื่อถึงวันที่ ' + adDay(f.d) + '</small>' : ''))
+    + adQ('โซน', '', '<div class="amh">' + Z.map(function(z, i){ return ambBtn(f.z === z, esc(z), 'adSet(\'z\',AD.Z[' + i + '])'); }).join('') + '</div>')
+    + adQ('ห้อง / เตียง', 'เว้นไว้เติมทีหลังได้', adIn('r', 'พิมพ์เลขห้อง') + '<small id="adrm" style="display:block;margin-top:6px;color:#5f6680">' + esc(adRmT()) + '</small>' + (R.length ? '<details style="margin-top:6px"><summary style="font-size:14px;color:#4b3f7a">เลขห้องที่มีคนอยู่ในโซนนี้ (' + R.length + ')</summary><div class="amh" style="margin-top:7px">' + R.map(function(x, i){ return ambBtn(f.r === x[0], esc(x[0]) + (x[1] > 1 ? ' · ' + x[1] + ' คน' : ''), 'adSet(\'r\',AD.R[' + i + '][0])'); }).join('') + '</div></details>' : ''));
+}
+function adSecBody(){
+  var f = AD.f, o = (adD() || {}).opt || {food: [], cau: []};
+  return adQ('วันเกิด', 'ไม่รู้ ใส่อายุแทนได้', '<div class="two">' + adIn('bt', 'วว/ดด/พ.ศ.') + adIn('age', 'หรืออายุ (ปี)', 'numeric') + '</div><small id="adbt" style="display:block;margin-top:6px;color:#5f6680">' + esc(adBtT()) + '</small>')
+    + adQ('น้ำหนัก (กก.)', 'ไม่ใส่ก็ได้', adIn('w', 'เช่น 52', 'decimal'))
+    + adQ('อาหาร', '', '<div class="amh">' + o.food.map(function(x, i){ return ambBtn(f.food === x, esc(x), 'adSet(\'food\',adD().opt.food[' + i + '])'); }).join('') + '</div>')
+    + adQ('ข้อควรระวัง', 'แตะได้หลายข้อ', '<div class="amh">' + o.cau.map(function(x, i){ return ambBtn((f.cau || []).indexOf(x) >= 0, esc(x), 'adCau(' + i + ')'); }).join('') + '</div>');
+}
+function adCau(i){ var x = adD().opt.cau[i], c = (AD.f.cau || []).slice(), j = c.indexOf(x); if (j < 0) c.push(x); else c.splice(j, 1); adSet('cau', c); }
+function adSecAl(){
+  var f = AD.f, tri = function(k){ return '<div class="amh">' + ambBtn(f[k] === 'no', 'ถามแล้ว ไม่แพ้', "adSet('" + k + "','no')") + ambBtn(f[k] === 'yes', 'แพ้', "adSet('" + k + "','yes')", 'rd') + ambBtn(f[k] === 'unknown', 'ยังไม่ทราบ', "adSet('" + k + "','unknown')") + '</div>'; };
+  return adQ('แพ้ยา', f.alo ? 'เดิม: ' + esc(f.alo) + ' ถามซ้ำอีกครั้ง' : 'ต้องตอบ', tri('al') + (f.al === 'yes' ? adIn('alw', 'ชื่อยา และอาการที่แพ้') : '')) + adQ('แพ้อาหาร', f.fao ? 'เดิม: ' + esc(f.fao) + ' ถามซ้ำอีกครั้ง' : 'ต้องตอบ', tri('fa') + (f.fa === 'yes' ? adIn('faw', 'เช่น กุ้ง ปู นม') : ''));
+}
+function adSecRel(isNew){
+  var f = AD.f, R = ((adD() || {}).opt || {rel: []}).rel;
+  return adQ('ญาติผู้ติดต่อ', '', adIn('rn', 'ชื่อญาติ') + '<div class="amh" style="margin-top:8px">' + R.map(function(x, i){ return ambBtn(f.rr === x, esc(x), 'adSet(\'rr\',adD().opt.rel[' + i + '])'); }).join('') + '</div>' + (isNew && f.noTel ? '' : adIn('t1', 'เบอร์โทร', 'tel') + adIn('t2', 'เบอร์สำรอง (ไม่ใส่ก็ได้)', 'tel')) + (isNew ? '<div class="amh" style="margin-top:8px">' + ambBtn(f.noTel, 'ยังไม่มีเบอร์', "adSet('noTel'," + (f.noTel ? 0 : 1) + ')') + '</div>' : ''));
+}
+function adSecFlag(){ var f = AD.f; return adQ('ญาติขอรับรูป', 'ถามญาติก่อน แตะเฉพาะที่ขอ', '<div class="amh">' + [['fFood', 'รูปอาหาร'], ['fMeal', 'ก่อน-หลังทาน'], ['fMed', 'รูปให้ยา'], ['fDtx', 'รูปเจาะน้ำตาล']].map(function(x){ return ambBtn(f[x[0]], x[1], "adSet('" + x[0] + "'," + (f[x[0]] ? 0 : 1) + ')'); }).join('') + '</div><small style="display:block;margin-top:6px;color:#5f6680">แตะแล้ว ระบบจะส่งรูปชนิดนั้นให้ญาติทาง LINE</small>'); }
+function adSecMore(memo){ return adQ('ชื่อภาษาอังกฤษ', 'ให้น้อง NA อ่าน', adIn('en', 'เช่น Somjai')) + adQ(memo, 'ไม่ใส่ก็ได้', '<textarea id="ad_memo" rows="3" placeholder="อาการแรกรับ โรคประจำตัว สิ่งที่ญาติฝากไว้" oninput="AD.f.memo=this.value">' + esc(AD.f.memo || '') + '</textarea>'); }
+function adPhB(js){ return adQ('รูปคนไข้', 'ถ่ายทีหลังได้', '<label class="b2 wh" style="display:block;box-shadow:inset 0 0 0 1px #cfc8e6;margin:0">' + (AD.ph ? '✓ เลือกรูปแล้ว แตะเพื่อเปลี่ยน' : '📷 ถ่ายหรือเลือกรูป') + '<input type="file" accept="image/*" style="display:none" onchange="adPh(this,' + js + ')"></label>' + (AD.ph ? '<img src="' + AD.ph + '" alt="" style="display:block;width:110px;height:110px;object-fit:cover;border-radius:14px;margin-top:8px">' : '')); }
+function adPh(el, now){
+  var fl = el.files && el.files[0]; if (!fl) return; var im = new Image(), u = URL.createObjectURL(fl);
+  im.onload = function(){ var k = Math.min(1, 1000 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u); AD.ph = c.toDataURL('image/jpeg', .8); adDraw(); };
+  im.onerror = function(){ URL.revokeObjectURL(u); adErr('เปิดรูปนี้ไม่ได้ ลองรูปอื่น'); }; im.src = u;
+}
+/* ③ ④ */
+function adTag(){ return AD.mode === 'back' ? 'รับกลับเข้าพัก' : AD.mode === 'move' ? 'ย้ายมาจาก' + (ADBR[(AD.old || {}).code] || 'สาขาอื่น') : 'คนใหม่'; }
+function adRoom(){
+  var h = adHead(esc(AD.f.n), '2 จาก 3 · ห้องและร่างกาย · ' + adTag());
+  if (AD.mode === 'move' && AD.old && AD.old.live) h += '<div class="amm" style="background:#fff3d6;color:#7a4a08">พอบันทึก ระบบจะปิดชื่อที่สาขาเดิมและแก้ทะเบียนกลางให้ · รายการยาไม่ย้ายตาม ให้พยาบาลเช็กยาในระบบยา</div>';
+  if (AD.mode === 'back') h += '<div class="amm" style="background:#fff3d6;color:#7a4a08">ข้อมูลเดิมกลับมาแล้ว เลือกโซนและห้องใหม่ · ยาเดิมจะพักไว้จนกว่าพยาบาลยืนยัน</div>';
+  return h + (adD() ? '<div class="amc">' + adSecRoom() + '</div><div class="amc">' + adSecBody() + '</div>' : adWait()) + adEnd('<button class="b2 pu" style="font-size:18px" onclick="adRoomGo()">ไปต่อ</button>');
+}
+function adBad(){ var f = AD.f, a = String(f.age || '').trim(); return !f.d ? 'เลือกวันที่เข้าพัก' : !f.z ? 'เลือกโซนก่อน' : !f.food ? 'เลือกประเภทอาหารก่อน' : String(f.bt || '').trim() && !adBirth(f.bt) ? 'วันเกิดไม่ถูกต้อง พิมพ์แบบ 5/8/2490' : a && !(+a > 0 && +a < 121) ? 'อายุไม่ถูกต้อง' : String(f.w || '').trim() && !(+f.w >= 10 && +f.w <= 250) ? 'น้ำหนักไม่ถูกต้อง' : ''; }
+function adRoomGo(){ var e = adBad() || (AD.mode === 'move' && AD.f.d > ambNow().slice(0, 10) ? 'ย้ายสาขาให้กดในวันที่ย้ายจริง' : ''); if (e) return adErr(e); openAdm('fam'); }
+function adFam(){
+  return adHead(esc(AD.f.n), '3 จาก 3 · แพ้ยา แพ้อาหาร ญาติ · ' + adTag()) + '<div class="amc">' + adSecAl() + '</div><div class="amc">' + adSecRel(1) + adSecFlag() + '</div><div class="amc">' + adPhB(0) + adSecMore('บันทึกแรกรับ') + '</div>'
+    + adEnd('<button class="b2 pu" style="font-size:18px" onclick="adSave()"' + (AD.busy ? ' disabled' : '') + '>' + (AD.busy ? 'กำลังบันทึก…' : AD.f.d > ambNow().slice(0, 10) ? 'บันทึกการจอง' : 'บันทึกรับเข้า') + '<small>' + esc([adDay(AD.f.d), AD.f.z, AD.f.r ? 'ห้อง ' + AD.f.r : 'ยังไม่ระบุห้อง'].join(' · ')) + '</small></button>');
+}
+function adAlBad(f){ return !f.al ? 'ตอบเรื่องแพ้ยาก่อน' : f.al === 'yes' && !String(f.alw || '').trim() ? 'ใส่ชื่อยาที่แพ้' : !f.fa ? 'ตอบเรื่องแพ้อาหารก่อน' : f.fa === 'yes' && !String(f.faw || '').trim() ? 'ใส่อาหารที่แพ้' : ''; }
+function adTelBad(f){ var b = function(t){ t = String(t || '').replace(/\D/g, ''); return t && t.length < 9; }; return b(f.t1) || b(f.t2) ? 'เบอร์โทรไม่ครบ' : ''; }
+function adP(f){ var p = {}; ['n', 'd', 'z', 'r', 'age', 'w', 'food', 'cau', 'al', 'alw', 'fa', 'faw', 'rn', 'rr', 't1', 't2', 'en', 'memo', 'fFood', 'fMeal', 'fMed', 'fDtx'].forEach(function(k){ if (f[k] !== undefined) p[k] = f[k]; }); p.birth = adBirth(f.bt); return p; }
+function adSave(){
+  var f = AD.f, e = adBad() || adAlBad(f) || (f.noTel ? '' : !String(f.t1 || '').trim() ? 'ใส่เบอร์ญาติ หรือกด "ยังไม่มีเบอร์"' : adTelBad(f)); if (e) return adErr(e); if (AD.busy) return;
+  var p = adP(f), br = BR, id = AD.id, ph = AD.ph; if (f.noTel) { p.t1 = ''; p.t2 = ''; } AD.busy = 'save'; AD.msg = ''; adDraw();
+  adPost('save', {id: id, mode: AD.mode, ref: AD.ref, sure: AD.sure ? 1 : 0, noTel: f.noTel ? 1 : 0, p: p}).then(function(j){
+    AD.busy = ''; AD.res = {br: br, n: j.n, st: j.st, uid: j.uid, mode: j.mode, steps: j.steps || [], f: f, ph: ph ? 'wait' : ''}; AD.st = null; AD.f = null; if (br !== BR) return;
+    AD.v = 'done'; AD.msg = ''; try{ history.replaceState({adm: 'done', br: BR}, '', '?adm=done'); }catch(x){} window.scrollTo(0, 0); adDraw(); adLoad(1);
+    if (ph) adPost('photo', {id: id, name: j.n, photo: ph}).then(function(){ AD.res.ph = 'ok'; adLoad(1); }, function(e){ AD.res.ph = (e && e.message) || 'ส่งรูปไม่สำเร็จ'; }).then(function(){ if (AD.v === 'done') adDraw(); });
+    adPoll(0);
+  }, function(e){ AD.busy = ''; adErr((e && e.message) || 'บันทึกไม่สำเร็จ ลองใหม่'); });
+}
+/* ⑤ หลังบันทึก: เช็กว่าระบบอื่นได้ชื่อหรือยัง ที่ 1 3 6 นาที */
+function adPoll(i){ var R = AD.res, w = [60, 120, 180][i]; if (!R || !w) return; clearTimeout(AD.tm); AD.tm = setTimeout(function(){ if (AD.v !== 'done' || AD.res !== R || BR !== R.br) return; adCheck().then(function(){ if (AD.st && AD.st.uid && AD.st.med && AD.st.line > 0) return; adPoll(i + 1); }); }, w * 1000); }
+function adCheck(){ var R = AD.res; AD.chk = 1; adDraw(); return adPost('status', {name: R.n}).then(function(j){ AD.st = j; }, function(){}).then(function(){ AD.chk = 0; if (AD.v === 'done') adDraw(); }); }
+function adDone(){
+  var R = AD.res, S = AD.st || {}, bk = R.st === 'จองล่วงหน้า', uid = S.uid || R.uid, row = function(ok, t, s){ return '<div class="amr" style="cursor:default"><span class="ic">' + (ok ? '✓' : '⏳') + '</span><div class="tx">' + t + '<small>' + esc(s) + '</small></div></div>'; };
+  var h = adHead(bk ? 'จองไว้แล้ว' : 'รับเข้าพักแล้ว', esc(BRS[BR].th)) + '<div class="amc"><div class="amr" style="cursor:default"><span class="ic">✓</span><div class="tx">' + esc(R.n) + '<small>' + esc(R.f ? [adDay(R.f.d), R.f.z, R.f.r ? 'ห้อง ' + R.f.r : 'ยังไม่ระบุห้อง'].join(' · ') : '') + '</small></div></div></div>'
+    + '<div class="amst">ระบบอื่น<span>' + (AD.chk ? '<span class="sk"></span>' : '<a href="#" onclick="adCheck();return false" style="color:#4b3f7a">↻ เช็กอีกครั้ง</a>') + '</span></div><div class="amc">' + row(1, 'แอปสาขา', 'ขึ้นในแอปเมื่อกด Sync') + (R.ph ? row(R.ph === 'ok', 'รูปคนไข้', R.ph === 'ok' ? 'บันทึกแล้ว' : R.ph === 'wait' ? 'กำลังส่งรูป' : R.ph) : '')
+    + row(!!uid, 'ทะเบียนกลาง เบิกของ หัตถการ กายภาพ', uid ? 'รหัส ' + uid : 'ได้รหัสเองภายใน 5 นาที') + row(!!S.med, 'ระบบยา', S.med ? 'มีชื่อแล้ว ลงรายการยาได้' : 'ขึ้นเอง ปกติไม่เกิน 1 ชั่วโมง') + '</div>' + (S.apt ? adAptH(S.apt, R.n) : '') + adLineH(S.line, R.n, bk) + adSteps(R.steps);
+  return h + adEnd('<button class="b2 pu" onclick="openAdm(\'edit\',AD.res.n)">เปิดข้อมูลคนนี้</button><button class="b2 wh" onclick="adNew();openAdm(\'who\')">＋ รับคนต่อไป</button>');
+}
+/* เชื่อมบัญชี apartmentery (เก็บเลขลูกค้า) + LINE ญาติ (คัดลอกข้อความเอง เว็บไม่ส่งให้) */
+function adAptH(a, n){
+  AD.aptN = n; var ok = a.st === 'link' || a.st === 'same';
+  return '<div class="amst">บัญชี apartmentery' + (a.at ? '<span>ข้อมูลเมื่อ ' + esc(a.at) + '</span>' : '') + '</div><div class="amc"><div class="amr" style="cursor:default"><span class="ic">' + (ok ? '✓' : '⏳') + '</span><div class="tx">' + (ok ? esc(a.n) : 'ยังไม่ได้เชื่อม') + '<small>' + esc(ok ? (a.u ? 'ห้อง ' + a.u + ' · ' : '') + (a.st === 'link' ? 'ยืนยันแล้ว' : 'ชื่อตรงกัน') : a.st === 'nodata' ? 'ยังไม่มีข้อมูลจาก apartmentery' : 'ไม่พบชื่อที่ตรงกัน' + ((a.cand || []).length && adBoss() ? ' ถ้าเป็นคนด้านล่างให้แตะ' : ' ถ้าเพิ่งเปิดสัญญา รอรอบดึงข้อมูลถัดไป')) + '</small></div></div>'
+    + (adBoss() ? (a.cand || []).map(function(x){ return '<div class="amr" onclick="adAptSet(\'' + esc(x.c).replace(/\W/g, '') + '\')"><div class="tx">' + esc(x.n) + '<small>' + esc((x.u ? 'ห้อง ' + x.u + ' · ' : '') + 'เริ่ม ' + adDay(x.s)) + '</small></div><span class="ampl in">คนนี้ ›</span></div>'; }).join('') : '') + '</div>';
+}
+function adAptSet(c){ if (AD.busy) return; AD.busy = 'apt'; AD.msg = 'กำลังเชื่อม…'; AD.bad = 0; adDraw(); adPost('aptset', {name: AD.aptN, c: c}).then(function(j){ AD.busy = ''; AD.msg = 'เชื่อมบัญชีแล้ว'; if (AD.st) AD.st.apt = j.apt; adDraw(); }, function(e){ AD.busy = ''; adErr((e && e.message) || 'ไม่สำเร็จ ลองใหม่'); }); }
+function adInv(n){ return 'สวัสดีค่ะ U Well Care สาขา' + BRS[BR].th + '\nรับรายงานประจำวันของ ' + n + ' ทาง LINE นี้ได้ค่ะ\nกรุณาพิมพ์ตอบกลับตามบรรทัดนี้ทั้งบรรทัด\n\nลงทะเบียน ' + n; }
+function adLineH(k, n, bk){
+  AD.invN = n; return '<div class="amst">LINE ญาติ' + '</div><div class="amc"><div class="amr" style="cursor:default"><span class="ic">' + (k > 0 ? '✓' : '⏳') + '</span><div class="tx">' + (k > 0 ? 'ลงทะเบียนแล้ว ' + k + ' แชท' : k == null || k < 0 ? 'ยังไม่ได้เช็ก' : 'ญาติยังไม่ลงทะเบียน') + '<small>' + (k > 0 ? 'รายงานประจำวันส่งตามปกติ' : bk ? 'ลงทะเบียนได้ตั้งแต่วันเข้าพัก' : 'คัดลอกข้อความนี้ส่งในแชทญาติ ชื่อต้องตรงทุกตัว') + '</small></div></div></div>'
+    + (k > 0 ? '' : '<div class="ammsg">' + esc(adInv(n)) + '</div><button class="b2 wh" onclick="adCopy(this)">คัดลอกข้อความ</button>');
+}
+function adCopy(b){ var t = adInv(AD.invN), ok = function(){ b.textContent = '✓ คัดลอกแล้ว'; }, old = function(){ var x = document.createElement('textarea'); x.value = t; document.body.appendChild(x); x.select(); try{ document.execCommand('copy'); ok(); }catch(e){} x.remove(); }; if (navigator.clipboard) navigator.clipboard.writeText(t).then(ok, old); else old(); }
+function adSteps(L){ return (L || []).length ? '<div class="amst">' + (AD.v === 'done' ? (AD.res.mode === 'move' ? 'ที่สาขาเดิม' : 'ตรวจต่อ') : 'ผลในแต่ละระบบ') + '</div><div class="amc">' + L.map(function(x){ return '<div class="amr" style="cursor:default"><span class="ic">' + (x[2] ? '⚠️' : '✓') + '</span><div class="tx">' + esc(x[0]) + '<small>' + esc(x[1]) + '</small></div></div>'; }).join('') + '</div>' : ''; }
+/* ⑥ แก้ข้อมูล / แจ้งออก */
+function adGet(n){ var br = BR; AD.f = null; AD.was = null; AD.ph = ''; AD.gerr = ''; AD.ores = null; AD.o = {d: ambNow().slice(0, 10), why: '', note: '', sure: 0}; AD.id = adId();
+  adPost('get', {name: n}).then(function(j){ if (br !== BR || AD.n !== n) return; var p = j.p; p.bt = adBt(p.birth); if (p.birth) p.age = ''; p.memo = ''; AD.cur = p; AD.miss = j.miss; AD.held = j.held || []; AD.hs = {}; AD.f = JSON.parse(JSON.stringify(p)); AD.was = JSON.parse(JSON.stringify(p)); }, function(e){ AD.gerr = (e && e.message) || 'ลองใหม่'; }).then(function(){ if (AD.n === n && /^(edit|out)$/.test(AD.v)) adDraw(); }); }
+function adGetW(){ return '<div class="amc"><div class="amr" style="cursor:default"><div class="tx" style="font-weight:400">' + (AD.gerr ? esc(AD.gerr) + ' · <a href="#" onclick="adGet(AD.n);adDraw();return false">โหลดใหม่</a>' : '<span class="sk"></span> กำลังโหลดข้อมูล…') + '</div></div></div>'; }
+function adEditH(){
+  var h = adHead(esc(AD.n), 'แก้ข้อมูล · ' + esc(BRS[BR].th)), f = AD.f; if (!f || !AD.was || !adD()) return h + (f ? adWait() : adGetW()) + adEnd();
+  if (!f.act) h += '<div class="amm" style="background:#fff3d6;color:#7a4a08">คนนี้แจ้งออกแล้ว ถ้ากลับมาพักให้กดรับคนไข้ใหม่ แล้วเลือก "รับกลับเข้าพัก"</div>';
+  else if (AD.miss.length) h += '<div class="amm" style="background:#fff3d6;color:#7a4a08">' + adMissT(AD.miss) + '</div>';
+  if (f.act && AD.held.length) h += adHeldH();
+  h += '<div class="amc">' + adSecRoom() + '</div><div class="amc">' + adSecAl() + '</div><div class="amc">' + adSecRel(0) + adSecFlag() + '</div><div class="amc">' + adSecBody() + '</div><div class="amc">' + adPhB(1) + adSecMore('เพิ่มบันทึกแรกรับ') + '</div>'
+    + '<button class="b2 pu" style="font-size:18px" onclick="adEditGo()"' + (AD.busy ? ' disabled' : '') + '>' + (AD.busy ? 'กำลังบันทึก…' : 'บันทึกที่แก้') + '</button>';
+  if (f.act) h += AD.st && AD.stN === AD.n ? (AD.st.apt ? adAptH(AD.st.apt, AD.n) : '') + adLineH(AD.st.line, AD.n, 0) : '<button class="b2 wh" onclick="adLink(this)">ดูการเชื่อม apartmentery และ LINE ญาติ</button>';
+  return h + adEnd(f.act && adBoss() ? '<button class="b2 wh" style="color:#a31616" onclick="openAdm(\'out\',AD.n)">' + (AD.was.d > ambNow().slice(0, 10) ? 'ยกเลิกการจอง' : 'แจ้งออก') + '</button>' : '');
+}
+function adLink(b){ var n = AD.n; b.innerHTML = '<span class="sk"></span> กำลังเช็ก…'; adPost('status', {name: n}).then(function(j){ AD.st = j; AD.stN = n; if (AD.n === n && AD.v === 'edit') adDraw(); }, function(e){ adErr((e && e.message) || 'ลองใหม่'); }); }
+function adHeldH(){ var rn = NA.me && (NA.me.admin || NA.me.apKind === 'พยาบาล'), k = Object.keys(AD.hs).filter(function(x){ return AD.hs[x]; }).length; return '<div class="amst">ยาเดิมที่พักไว้<span>' + AD.held.length + ' รายการ</span></div><div class="amc">' + AD.held.map(function(m, i){ return '<div class="amr"' + (rn ? ' onclick="AD.hs[' + i + ']=!AD.hs[' + i + '];adDraw()"' : ' style="cursor:default"') + '><span class="ic">' + (AD.hs[i] ? '✓' : '○') + '</span><div class="tx">' + esc(m.n) + (m.f ? '<small>' + esc(m.f) + '</small>' : '') + '</div></div>'; }).join('') + '</div>' + (rn ? '<button class="b2 wh" onclick="adHeldGo()">' + (k ? 'ใช้ต่อ ' + k + ' รายการที่เลือก' : 'แตะเลือกยาที่ยังใช้อยู่') + '</button>' : '<p style="margin:0 6px 10px;font-size:13.5px;color:#4b3f7a">รอพยาบาลยืนยันว่าตัวไหนใช้ต่อ</p>'); }
+function adHeldGo(){ var ids = AD.held.filter(function(m, i){ return AD.hs[i]; }).map(function(m){ return m.id; }), n = AD.n; if (!ids.length || AD.busy) return; AD.busy = 'med'; AD.msg = 'กำลังบันทึกยา…'; AD.bad = 0; adDraw(); adPost('medon', {name: n, ids: ids}).then(function(j){ AD.busy = ''; AD.held = AD.held.filter(function(m){ return ids.indexOf(m.id) < 0; }); AD.hs = {}; AD.msg = 'ใช้ต่อ ' + j.n + ' รายการ'; adDraw(); window.scrollTo(0, 0); }, function(e){ AD.busy = ''; adErr((e && e.message) || 'ไม่สำเร็จ ลองใหม่'); }); }
+/* คนที่ออกแล้ว: ของที่ต้องคืน · ยกเลิกเมื่อกดผิด (7 วัน) · รับกลับ */
+function adGoneLoad(){ var br = BR; AD.g = null; AD.gerr = ''; AD.gq = AD.gq || ''; adPost('gone').then(function(j){ if (br === BR) AD.g = j.L; }, function(e){ AD.gerr = (e && e.message) || 'ลองใหม่'; }).then(function(){ if (AD.v === 'gone') adDraw(); }); }
+function adBackL(x){ return x.back.map(function(b, i){ return '<div class="amr" onclick="adTick(\'' + esc(x.id) + '\',' + i + ')"><span class="ic">' + (b.ok ? '✓' : '○') + '</span><div class="tx" style="font-weight:500">' + esc(b.n) + '<small>' + esc(b.ok ? 'คืนแล้ว ' + b.ok : b.k === 'ยา' ? (b.q ? 'ในระบบเหลือ ' + b.q + ' ' + b.u + ' นับจริงก่อนคืน' : 'ยอดในระบบใช้ไม่ได้ ต้องนับจริง') : b.s ? b.s + ' นับที่เหลือก่อนคืน' : b.k) + '</small></div></div>'; }).join(''); }
+function adFindG(id){ return (AD.g || []).filter(function(x){ return x.id === id; })[0] || (AD.ores && AD.ores.id === id ? AD.ores : null); }
+function adTick(id, i){ var x = adFindG(id); if (!x) return; var b = x.back[i], on = !b.ok, was = b.ok; b.ok = on ? 'กำลังบันทึก' : ''; adDraw(); adPost('ret', {id: id, i: i, ok: on ? 1 : 0}).then(function(j){ b.ok = j.back[i].ok; }, function(e){ b.ok = was; AD.msg = (e && e.message) || 'บันทึกไม่สำเร็จ'; AD.bad = 1; }).then(function(){ if (/^(gone|out)$/.test(AD.v)) adDraw(); }); }
+function adGoneS(){ var d = adD(), q = adSk(AD.gq || ''); if (!d) return adWait(); AD.go = d.old.filter(function(x){ return q.length >= 2 && adSk(x[0]).indexOf(q) >= 0; }).slice(0, 15); return q.length < 2 ? '' : '<div class="amc">' + (AD.go.map(function(x, i){ return '<div class="amr" onclick="adBackGo(AD.go[' + i + '][0])"><div class="tx">' + esc(x[0]) + '<small>เข้าพักครั้งก่อน ' + esc(adDay(x[1])) + '</small></div><span class="ampl in">รับกลับ ›</span></div>'; }).join('') || '<div class="amr" style="cursor:default"><div class="tx" style="font-weight:400">ไม่พบชื่อนี้ในคนที่ออกแล้ว</div></div>') + '</div>'; }
+function adBackGo(n){ adNew(); AD.f.n = n; AD.hits = [{k: 'back', n: n, ref: n}]; openAdm('who'); AD.hits = [{k: 'back', n: n, ref: n}]; adPickOld(0); }
+function adGoneH(){
+  var h = adHead('คนที่ออกแล้ว', esc(BRS[BR].th)) + '<div class="amc"><div class="amq"><label>รับกลับเข้าพัก</label><input id="adgq" placeholder="ค้นชื่อคนที่เคยพัก" value="' + esc(AD.gq || '') + '" oninput="AD.gq=this.value;$(\'adgs\').innerHTML=adGoneS()" autocomplete="off"></div></div><div id="adgs">' + adGoneS() + '</div>', d = adD();
+  if (d && (d.left || []).length) h += '<div class="amst">ปิดในแอปสาขา ระบบอื่นยังไม่ได้เก็บ<span>' + d.left.length + ' คน</span></div><div class="amc">' + d.left.map(function(x){ return '<div class="amr" style="cursor:default"><div class="tx">' + esc(x[0]) + '<small>ออก ' + esc(adDay(x[1])) + '</small></div></div>'; }).join('') + '</div>';
+  h += '<div class="amst">แจ้งออกบนเว็บ<span>60 วัน</span></div>'; if (!AD.g) return h + (AD.gerr ? '<div class="amm bad">' + esc(AD.gerr) + '</div>' : '<div class="amc"><div class="amr" style="cursor:default"><div class="tx" style="font-weight:400"><span class="sk"></span> กำลังโหลด…</div></div></div>') + adEnd();
+  h += AD.g.map(function(x){ var k = x.back.filter(function(b){ return !b.ok; }).length, op = AD.go1 === x.id; return '<div class="amc"><div class="amr" onclick="AD.go1=AD.go1===\'' + esc(x.id) + '\'?\'\':\'' + esc(x.id) + '\';adDraw()"><div class="tx">' + esc(x.n) + '<small>' + esc('ออก ' + adDay(x.d) + ' · ' + x.why + ' · ' + x.by) + '</small></div><span class="ampl ' + (k ? 'wa">คืนอีก ' + k : 'ok">คืนครบ') + '</span></div>' + (op ? adBackL(x) : '') + '</div>' + (op ? adSteps(x.steps) + (x.undo ? '<button class="b2 wh" onclick="adUndo(\'' + esc(x.id) + '\',this)">แจ้งออกผิด ยกเลิก</button>' : '') : ''); }).join('') || '<div class="amc"><div class="amr" style="cursor:default"><div class="tx" style="font-weight:400">ยังไม่มี</div></div></div>';
+  return h + adEnd();
+}
+function adUndo(id, b){ if (AD.busy) return; if (b && b.dataset.y !== '1') { b.dataset.y = '1'; b.innerHTML = 'แตะอีกครั้งเพื่อยืนยัน<small>คืนชื่อ ยา คิวกายภาพ และนัด กลับที่เดิม</small>'; return; } AD.busy = 'undo'; AD.msg = 'กำลังคืนข้อมูล…'; AD.bad = 0; adDraw(); window.scrollTo(0, 0);
+  adPost('undo', {id: id}).then(function(j){ AD.busy = ''; AD.ores = null; AD.v = 'gone'; AD.bad = j.steps.some(function(s){ return s[2]; }) ? 1 : 0; AD.msg = 'ยกเลิกการแจ้งออก ' + j.n + ' แล้ว · ' + j.steps.map(function(s){ return s[0] + ' ' + s[1]; }).join(' · '); if (POS[BR]) POS[BR].t = 0; adLoad(1); adGoneLoad(); adDraw(); }, function(e){ AD.busy = ''; adErr((e && e.message) || 'ไม่สำเร็จ ลองใหม่'); }); }
+function adEditGo(){
+  if (AD.busy) return; var f = AD.f, w = AD.was, a = adP(f), b = adP(w), p = {}, e; Object.keys(a).forEach(function(k){ if (JSON.stringify(a[k] == null ? '' : a[k]) !== JSON.stringify(b[k] == null ? '' : b[k])) p[k] = a[k]; }); delete p.n;
+  if (p.alw !== undefined) p.al = f.al; if (p.faw !== undefined) p.fa = f.fa; if (p.al === 'yes') p.alw = f.alw; if (p.fa === 'yes') p.faw = f.faw; if ('rn' in p || 'rr' in p) { p.rn = f.rn; p.rr = f.rr; } if (p.birth === '') delete p.birth;
+  e = ('z' in p && !f.z ? 'เลือกโซนก่อน' : '') || ('d' in p && !f.d ? 'เลือกวันที่เข้าพัก' : '') || (String(f.bt || '').trim() && !adBirth(f.bt) ? 'วันเกิดไม่ถูกต้อง พิมพ์แบบ 5/8/2490' : '') || (p.al === 'yes' && !String(f.alw || '').trim() ? 'ใส่ชื่อยาที่แพ้' : '') || (p.fa === 'yes' && !String(f.faw || '').trim() ? 'ใส่อาหารที่แพ้' : '') || ('t1' in p || 't2' in p ? adTelBad(f) : '');
+  if (e) return adErr(e); if (!Object.keys(p).length && !AD.ph) return adErr('ยังไม่ได้แก้อะไร');
+  var n = AD.n, ph = AD.ph, id = AD.id, br = BR; AD.busy = 'edit'; AD.msg = ''; adDraw();
+  (Object.keys(p).length ? adPost('edit', {id: id, name: n, p: p}) : Promise.resolve()).then(function(){ return ph ? adPost('photo', {id: id, name: n, photo: ph}) : null; }).then(function(){ AD.busy = ''; if (br !== BR || AD.v !== 'edit' || AD.n !== n) return; AD.ph = ''; AD.msg = 'บันทึกแล้ว'; AD.bad = 0; if (POS[br]) POS[br].t = 0; adGet(n); adLoad(1); adDraw(); window.scrollTo(0, 0); }, function(e){ AD.busy = ''; adErr((e && e.message) || 'บันทึกไม่สำเร็จ ลองใหม่'); });
+}
+function adOutH(){
+  var c = AD.cur, o = AD.o || {}, t = ambNow().slice(0, 10), bk = c && c.d > t, W = ((adD() || {}).opt || {why: []}).why, h = adHead(esc(AD.n), (bk ? 'ยกเลิกการจอง' : 'แจ้งออก') + ' · ' + esc(BRS[BR].th));
+  if (AD.ores) return h + '<div class="amm">' + (AD.ores.book ? 'ยกเลิกการจองแล้ว' : 'แจ้งออกแล้ว') + '</div>' + (AD.ores.back.length ? '<div class="amst">ของที่ต้องคืนญาติ<span>แตะเมื่อคืนแล้ว</span></div><div class="amc">' + adBackL(AD.ores) + '</div>' : '') + adSteps(AD.ores.steps) + adEnd('<button class="b2 wh" onclick="adUndo(AD.ores.id,this)">กดผิด ยกเลิก</button><button class="b2 pu" onclick="adExit()">กลับแฟ้มคนไข้</button>');
+  if (!AD.was || !adD()) return h + (AD.was ? adWait() : adGetW()) + adEnd();
+  if (!c.act) return h + '<div class="amm">คนนี้แจ้งออกไว้แล้ว</div>' + adEnd();
+  h += '<div class="amc"><div class="amr" style="cursor:default"><span class="ic">👤</span><div class="tx">' + esc(c.n) + '<small>' + esc([c.r ? 'ห้อง ' + c.r : '', c.z, 'เข้า ' + adDay(c.d)].filter(Boolean).join(' · ')) + '</small></div></div></div><div class="amc">';
+  if (!bk) h += adQ('วันที่ออก', '', '<input id="ado_d" type="date" style="margin-top:0" value="' + esc(o.d) + '" max="' + t + '" onchange="AD.o.d=this.value;adDraw()">') + adQ('เหตุผล', '', '<div class="amh">' + W.map(function(x, i){ return ambBtn(o.why === x, esc(x), 'AD.o.why=adD().opt.why[' + i + '];adDraw()'); }).join('') + '</div>');
+  h += adQ('หมายเหตุ', 'ไม่ใส่ก็ได้', '<input id="ado_n" value="' + esc(o.note) + '" oninput="AD.o.note=this.value" autocomplete="off">') + '</div>'
+    + '<div class="ammsg">' + (bk ? 'ชื่อจะหายจากรายการจอง แฟ้มยังเก็บไว้' : 'เอาออกจากทุกระบบ: งาน NA ยา กายภาพ นัดหมอ อาหาร ใบขอของ และรายงานถึงญาติ\nประวัติและค่าใช้จ่ายที่ยังไม่คิดเงินเก็บไว้ครบ บิลไม่เปลี่ยน\nกดแล้วจะขึ้นรายการของที่ต้องคืนญาติ · กดผิดยกเลิกได้ 7 วัน\nถ้าแค่ไปโรงพยาบาลหรือกลับบ้านชั่วคราว ไม่ต้องแจ้งออก') + '</div><div class="amc">' + adQ('ตรวจอีกครั้ง', '', '<div class="amh">' + ambBtn(o.sure, (o.sure ? '✓ ' : '') + 'ใช่ ' + esc(c.n) + (bk ? ' ยกเลิกจองจริง' : ' ออกจริง'), 'AD.o.sure=' + (o.sure ? 0 : 1) + ';adDraw()') + '</div>') + '</div>';
+  return h + adEnd('<button class="b2 red" style="font-size:18px" onclick="adOutGo()"' + (AD.busy ? ' disabled' : '') + '>' + (AD.busy ? 'กำลังบันทึก…' : bk ? 'ยกเลิกการจอง' : 'แจ้งออก') + '</button>');
+}
+function adOutGo(){
+  var o = AD.o, bk = AD.cur.d > ambNow().slice(0, 10), n = AD.n, br = BR; if (AD.busy) return; if (!bk && !o.d) return adErr('เลือกวันที่ออก'); if (!bk && !o.why) return adErr('เลือกเหตุผลที่ออก'); if (!o.sure) return adErr('แตะยืนยันชื่อก่อน');
+  AD.busy = 'out'; AD.msg = ''; adDraw(); adPost('out', {id: AD.id, name: n, d: bk ? ambNow().slice(0, 10) : o.d, why: o.why, note: o.note, sure: 1}).then(function(j){ AD.busy = ''; if (br !== BR || AD.n !== n) return; AD.ores = j; if (POS[br]) POS[br].t = 0; adLoad(1); adDraw(); window.scrollTo(0, 0); }, function(e){ AD.busy = ''; adErr((e && e.message) || 'ไม่สำเร็จ ลองใหม่'); });
+}
 /* ---------- 🚑 เรียกรถพยาบาล (23/12/2569 Note: แอปชีตใช้ยาก แยกมาทำในเว็บ แอปเดิมยังใช้คู่กันได้) ----------
    หลังบ้าน: tools/cupcheck-Ambulance.gs (เขียนชีตสาขาชุดเดียวกับแอป) · แจ้งญาติ: tools/supply-api-AmbNotify.gs
    ?amb=home รายการ · new ฟอร์ม · pick เลือกคนไข้ · t&id= เที่ยวรถ · fam&id= แจ้งญาติ · ใบสรุปเปิดทับเป็น #ambdoc */
