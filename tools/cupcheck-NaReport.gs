@@ -195,3 +195,12 @@ function rpLeaveOff_(me, req){
     throw new Error('ไม่พบรายการนี้แล้ว');
   } finally { lock.releaseLock(); }
 }
+/* รันในหน้าแก้สคริปต์ (อ่านอย่างเดียว): เทียบค่าที่เว็บเติมให้กับแถวจริงจากแอป + จับเวลา · ไม่พิมพ์ชื่อผู้รับบริการ */
+function rpProbe(){
+  ['Srinakarin', 'Rama3', 'Victory'].forEach(function(b){ BRANCH = b; DVTZ = TZ; [1, 2].forEach(function(back){
+    var t0 = Date.now(), j = rpList_({day: dvAddDay_(rpToday_(), -back), fresh: 1}), ms = Date.now() - t0, S = {}, ex = [];
+    Object.keys(j.rows).forEach(function(k){ ['D', 'N'].forEach(function(s){ var r = j.rows[k][s], q = (j.pre[k] || {D: {}, N: {}})[s]; if (!r || r.f.away) return;
+      ['sys', 'dia', 'pr', 'rr', 'o2', 't', 'dtx', 'food', 'win', 'wout', 's1', 's2', 's3', 's4', 's5', 's6', 's7', 's8'].forEach(function(c){ var a = r.f[c] == null ? '' : r.f[c], w = q[c] == null ? '' : q[c]; if (a === '' && w === '') return; var g = c.charAt(0) === 's' && c.length === 2 ? 'slot' + s : c, x = S[g] = S[g] || [0, 0, 0, 0];
+        var same = String(a) === String(w) || (a !== '' && w !== '' && Number(a) === Number(w)); x[same ? 0 : a === '' ? 1 : w === '' ? 2 : 3]++; if (!same && ex.length < 14 && /^(slot|food|sys|t$)/.test(g)) ex.push(s + c + ' app=' + a + ' | web=' + w); }); }); });
+    console.log(b + ' -' + back + ' ' + ms + 'ms ' + JSON.stringify(j.ms) + ' rows ' + Object.keys(j.rows).length + ' [เท่ากัน, แอปว่าง, เว็บว่าง, ต่างกัน] ' + JSON.stringify(S)); console.log(ex.join('\n')); }); });
+}
