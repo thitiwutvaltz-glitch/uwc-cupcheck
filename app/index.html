@@ -4009,7 +4009,7 @@ function bhDraw(){
   var from = naDayAdd(naTd(), 1 - rg), ev = d.ev.filter(function(e){ return e.at.slice(0, 10) >= from && bhInZ(e.n); }), days = {}, miss = d.miss || {};
   ev.forEach(function(e){ (days[e.at.slice(0, 10)] = days[e.at.slice(0, 10)] || []).push(e); });
   [d.same || {}, miss].forEach(function(o){ Object.keys(o).forEach(function(k){ if (k >= from && !days[k]) days[k] = []; }); });
-  h += '<div class="nahm">' + (d.edit || (NA.me && NA.me.approver) ? '<div class="nasc"><button class="b rpb bhw" onclick="openNa(\'bht\')">ข้อความลงกลุ่มไลน์</button></div>' : '');
+  h += '<div class="nahm">' + (d.edit ? '<div class="nasc"><button class="b rpb bhw" onclick="openNa(\'bht\')">ข้อความลงกลุ่มไลน์</button></div>' : '');
   var ks = Object.keys(days).sort().reverse();
   if (!ev.length) h += '<div class="nasc"><div class="nacd fmc"><p class="fmn" style="margin:0">' + (rg === 1 ? 'วันนี้ยังไม่มีอะไรเปลี่ยน<br><a href="#" onclick="NA.bhr=7;naDraw();return false" style="color:#5b3fb0;font-weight:700">ดูย้อนหลัง 7 วัน</a>' : 'ไม่มีอะไรเปลี่ยนในช่วงนี้') + '</p></div></div>';
   ks.forEach(function(k){

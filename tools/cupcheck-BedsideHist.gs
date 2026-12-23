@@ -14,7 +14,8 @@ function bh_(sub, me, req){
   if (sub === 'editbs') return bhEdit_(me, req);
   return null;
 }
-function bhCanEdit_(me){ return !!(me.ap && /^(พยาบาล|แอดมิน)$/.test(me.ap.kind)); }   // CS และ NA ดูได้อย่างเดียว
+var BH_EDIT_ON = false;   // 23/12/69 Note: "bedside ยังมาจากไลน์ ... ค่อยๆเปลี่ยน เดี๋ยวเค้างง" = ดูอย่างเดียวก่อน · เปิดแก้บนเว็บเมื่อ Note สั่ง
+function bhCanEdit_(me){ return !!(BH_EDIT_ON && me.ap && /^(พยาบาล|แอดมิน)$/.test(me.ap.kind)); }   // CS และ NA ดูได้อย่างเดียว
 
 /* ---------- เทียบข้อความ (ไม่แตะชีต ทดสอบแยกได้) ---------- */
 /* แตกข้อความเป็นข้อๆ แบบเดียวกับหน้า "ให้ยา" · ตัดส่วนที่เป็นของคนถัดไปในโพสต์ · บรรทัดต่อของข้อเดิมรวมเข้าด้วยกัน */
@@ -151,7 +152,7 @@ function bhOne_(me, req){
   return {ok:true, name:name, text:cell ? cell.t : '', now:cell ? bhItems_(cell.t, name) : [], ev:out.reverse().slice(0, 15), edit:!!cell && bhCanEdit_(me), err:err};
 }
 function bhEdit_(me, req){
-  if (!bhCanEdit_(me)) throw new Error('แก้รายการ Bedside ได้เฉพาะพยาบาล');
+  if (!bhCanEdit_(me)) throw new Error(BH_EDIT_ON ? 'แก้รายการ Bedside ได้เฉพาะพยาบาล' : 'ยังไม่เปิดให้แก้บนเว็บ ใช้โพสต์ในไลน์ตามเดิม');
   var name = String(req.name || '').trim(), ops = (req.ops || []).slice(0, 40), id = naId_(req); if (!name || !ops.length) throw new Error('ไม่มีอะไรให้บันทึก');
   if (ops.some(function(p){ return /[\u1000-\u109F]/.test(String(p.t || '')); })) throw new Error('กรุณาพิมพ์ภาษาไทยหรืออังกฤษ');
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
