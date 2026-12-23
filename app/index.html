@@ -3058,7 +3058,8 @@ function naMsgHtml(){ return NA.msg ? '<p class="namsg' + (NA.bad ? ' bad' : '')
 function naSaveBtn(fn, n){ return '<button class="b p" ' + (NA.busy ? 'disabled' : '') + ' onclick="' + fn + '">' + esc(NA.busy ? L('saving') : L('save')) + (n != null ? ' (' + n + ')' : '') + '</button>'; }
 function naSend(body, done){
   if (NA.busy) return; NA.busy = true; NA.msg = ''; naDraw();
-  body.id = NA.rid || Math.random().toString(16).slice(2, 10);
+  /* 23/12/69: ห้ามทับ id ที่ส่งมา (กลับแล้ว / อัปเดตแจ้งอาการ / แก้งานประจำ ใช้ id ของแถวเดิม · งานประจำใหม่ส่ง id ว่าง) · ใส่ id ใหม่เฉพาะคำขอที่ไม่มี id */
+  if (!('id' in body)) body.id = NA.rid || Math.random().toString(16).slice(2, 10);
   naPost(body).then(function(j){ NA.msg = L('saved'); NA.bad = false; NA.rid = ''; NA.ph = {}; if (done) done(j); naStatLoad(1); },
     function(e){ NA.msg = (e && e.message) || 'บันทึกไม่สำเร็จ'; NA.bad = true; }).then(function(){ NA.busy = false; naDraw(); });
 }
