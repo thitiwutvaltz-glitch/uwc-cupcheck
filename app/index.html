@@ -412,6 +412,7 @@ function featHtml(t, W){
   if (t.feed) care.push(['อาหาร', 'food', "fGo('feed','/app/feed/')", 0]);
   if (W.rn && t.med) care.push(['แฟ้มรายคน', 'folder', 'openAll()', 0], ['ส่งเวร', 'roster', "openCare('hand')", careIss() + sokBad()]); /* 23/12/69 Note: รวมส่งเวร + ความครบท้ายเวร เป็นปุ่มเดียว แยก 2 แท็บข้างใน */
   if (W.rn && t.med) care.push(['ขอเบิกของ', 'box', "fGo('med','/app/med/?go=supply')", 0]);   // พยาบาลขอของจาก CS สาขา (Note 20 ธ.ค.)
+  if (typeof NA !== 'undefined') naKept();
   if (typeof NA !== 'undefined' && NA.me && NA.me.approver) { care.push(['งาน NA', 'clip', "openNa('home')", 0]); mgr.push(['อนุมัติ NA', 'users', "openNa('users')", NA.me.pending || 0]); }   // 22/12/69 งาน NA บนเว็บ (ทดสอบ)
   if (nr) care.push(['ยังไม่ได้<br>บันทึก', 'alarm', 'fNr()', fN(NRDEFS.map(function(d){ return d[0]; })), 1]);
   if (t.supply) mgr.push(['เบิกของ', 'box', "fGo('supply','/app/supply/')", 0]);
@@ -1975,7 +1976,9 @@ function naBr(){
       NA.z = null; NA.st = null; NA.zone = ''; NA.open = ''; NA.turn = {}; NA.zp = null; NA.sp = null; NA.users = null; naDraw(); if (NA.v === 'users') naUsers(); else { naZone(1); naStatLoad(1); } } };
   document.body.appendChild(d);
 }
-function naMe(){ return naPost({sub: 'me'}).then(function(j){ NA.me = j; try{ ls('uwc_na_me_' + sub(), JSON.stringify(j)); }catch(e){} return j; }); }
+function naMe(){ return naPost({sub: 'me'}).then(function(j){ NA.me = j; try{ ls('uwc_na_me_' + sub(), JSON.stringify(j)); ls('uwc_na_me_last', JSON.stringify(Object.assign({}, j, {s: sub()}))); }catch(e){} return j; }); }
+/* ใช้สิทธิ์ที่จำไว้ในเครื่อง ให้ปุ่มงาน NA ขึ้นทันที (เช็คใหม่เบื้องหลังเสมอ) */
+function naKept(){ if (NA.me) return; try{ var u = sub(), k = JSON.parse(ls(u ? 'uwc_na_me_' + u : 'uwc_na_me_last') || 'null'); if (k && (!u || !k.s || k.s === u)) NA.me = k; }catch(e){} }
 /* บัญชีที่ไม่มีสิทธิ์ระบบอื่น: ถาม NA ก่อนแสดง "ยังไม่ได้รับสิทธิ์" */
 function naEntry(fallback){
   var k = null; try{ k = JSON.parse(ls('uwc_na_me_' + sub()) || 'null'); }catch(e){}
@@ -3103,7 +3106,9 @@ function naDrawSup(){
 /* แถวบนหน้าแรกของพยาบาล/CS */
 function naCard(){
   var t = TABS || {}; if (!t.med && !t.supply) return '';
-  if (!NA.me && !NA.mp) { NA.mp = naMe().then(function(){ NA.mp = null; if (!NA.v && !PCUR && !PALL && !PSET && !CAREV) draw(); }, function(){ NA.mp = null; }); }
+  /* 23/12/69 Note: ปุ่มงาน NA ขึ้นช้า → ใช้สิทธิ์ที่จำไว้ในเครื่องก่อน แล้วค่อยเช็คใหม่เบื้องหลัง */
+  naKept();
+  if (!NA.mf && !NA.mp) { NA.mp = naMe().then(function(){ NA.mp = null; NA.mf = 1; if (!NA.v && !PCUR && !PALL && !PSET && !CAREV) draw(); }, function(){ NA.mp = null; NA.mf = 1; }); }
   var me = NA.me; if (!me || !me.approver) return '';
   var n = me.pending || 0;
   return '<div class="card"><div class="ct">📝 งาน NA บนเว็บ <small>ทดสอบ · เพิ่มทางเลือก</small></div>'
