@@ -81,19 +81,21 @@ function famMark_(me, req){
   if (!name) throw new Error('ไม่พบชื่อ'); if (req.day && req.day !== day) throw new Error('ขึ้นวันใหม่แล้ว โหลดหน้านี้ใหม่ก่อน');
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
   try{
-    var hand = famHand_(day)[k], sh = famSS_().getSheetByName(FAM_TAB), f = famFind_(sh, th, k), was = '';
+    var hand = famHand_(day)[k], sh = famSS_().getSheetByName(FAM_TAB), f = famFind_(sh, th, k);
+    var log = function(was){ var lg = famLogSheet_(1); lg.getRange(lg.getLastRow() + 1, 1, 1, 8).setValues([[at, BRANCH, day, name, off ? 'ยกเลิก' : 'ส่งเอง', who, role, was || '']]); SpreadsheetApp.flush(); };
     if (off){
       if (!hand) return {ok: true, none: 1};
       if (f){ var own = !f.r[7] && !f.r[8]; if (own) sh.getRange(f.row, 1, 1, 7).clearContent(); else { sh.getRange(f.row, 7).setValue(''); sh.getRange(f.row, 5).setValue(hand.was || '✅ พร้อมส่ง'); } }
+      log();
     } else {
       if (hand) return {ok: true, already: 1, by: hand.by, at: hand.at};
       if (f && f.r[6]) return {ok: true, already: 1, by: 'ระบบ', at: ''};
-      if (f){ was = f.r[4]; var ok = famStamp_(sh, f.row, th, name); if (!ok){ Utilities.sleep(1500); f = famFind_(sh, th, k); ok = !!f && famStamp_(sh, f.row, th, name); } if (!ok) throw new Error('ระบบกำลังเตรียมรายงานอยู่ รอสักครู่แล้วกดใหม่'); }
+      if (f){ log(f.r[4]);   // จดชื่อคนกดก่อน: ถ้าใส่เวลาในตารางไม่ทัน (ตารางกำลังถูกสร้างใหม่) เปิดรายการครั้งหน้า famList_ ใส่ให้เอง
+        if (!famStamp_(sh, f.row, th, name)){ Utilities.sleep(1500); f = famFind_(sh, th, k); if (f) famStamp_(sh, f.row, th, name); } }
       else {   // ระบบยังไม่ได้เตรียมรอบนี้: ฝากแถวไว้ท้ายตาราง ตอนระบบสร้างรอบนี้ทีหลังจะเห็นว่าส่งแล้ว
         if (!famRows_(sh, 2, 2).some(function(r){ return rpK_(r[0]) === k; })) throw new Error('ไม่พบชื่อนี้ในตารางส่งรายงาน');
-        var n = sh.getLastRow() + 1; if (n > sh.getMaxRows()) sh.insertRowsAfter(sh.getMaxRows(), 20); sh.getRange(n, 1).setNumberFormat('@'); sh.getRange(n, 1, 1, 7).setValues([[th, name, '', '', FAM_SENT, '', new Date()]]); }
+        log(); var n = sh.getLastRow() + 1; if (n > sh.getMaxRows()) sh.insertRowsAfter(sh.getMaxRows(), 20); sh.getRange(n, 1).setNumberFormat('@'); sh.getRange(n, 1, 1, 7).setValues([[th, name, '', '', FAM_SENT, '', new Date()]]); }
     }
-    var lg = famLogSheet_(1); lg.getRange(lg.getLastRow() + 1, 1, 1, 8).setValues([[at, BRANCH, day, name, off ? 'ยกเลิก' : 'ส่งเอง', who, role, was]]); SpreadsheetApp.flush();
     dvCDel_('fam1:' + BRANCH + ':' + day); return {ok: true, by: who, role: role, at: at.slice(11, 16)};
   } finally { lock.releaseLock(); }
 }
