@@ -54,25 +54,43 @@ function dc2Get_(req){
   res.items.forEach(function(x){ var s = seen[x.n]; x.seen = s && s.s >= x.s ? {by:s.by, at:s.at} : null; });
   return res;
 }
+/* เวลาในชีต → ms ตามเวลาไทยที่เห็น (ไม่เรียก Utilities ทีละแถว เพราะช้า) */
+function dc2Ms_(){
+  var off = {};
+  return function(v){
+    if (v instanceof Date){ var t = v.getTime(); if (isNaN(t)) return null; var d = Math.floor(t / 86400e3);
+      if (off[d] === undefined) off[d] = Utilities.parseDate(Utilities.formatDate(v, DVTZ, 'yyyy-MM-dd HH:mm:ss'), TZ, 'yyyy-MM-dd HH:mm:ss').getTime() - Math.floor(t / 1000) * 1000;
+      return t + off[d]; }
+    var m = String(v || '').match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2}))?/);
+    return m ? Date.UTC(+m[3], m[1] - 1, +m[2], +(m[4] || 0) - 7, +(m[5] || 0)) : null;
+  };
+}
+/* อ่านเฉพาะแถวตั้งแต่ cut และเฉพาะช่วงคอลัมน์ที่ใช้: ดูช่องเวลาก่อน แล้วอ่านครั้งเดียว → fn(ค่าในคอลัมน์ i, ms) */
+function dc2Read_(sh, cols, cut, toMs, fn){
+  var last = sh.getLastRow(); if (last < 2) return;
+  var from = Math.max(2, last - 8999), T = sh.getRange(from, cols[0] + 1, last - from + 1, 1).getValues().map(function(r){ return toMs(r[0]); }), i = 0;
+  while (i < T.length && !(T[i] >= cut)) i++; if (i >= T.length) return;
+  var use = cols.filter(function(c){ return c >= 0; }), lo = Math.min.apply(null, use), hi = Math.max.apply(null, use);
+  sh.getRange(from + i, lo + 1, T.length - i, hi - lo + 1).getValues().forEach(function(r, j){ var t = T[i + j]; if (t >= cut) fn(function(c){ return c < 0 ? '' : r[c - lo]; }, t); });
+}
 function dc2Build_(){
-  var T0 = Date.now(), ms = {}, ss = dvSS_(), nowD = new Date(), nowS = Utilities.formatDate(nowD, TZ, 'yyyy-MM-dd HH:mm');
-  var toMs = function(d){ return Utilities.parseDate(Utilities.formatDate(d, DVTZ, 'yyyy-MM-dd HH:mm'), TZ, 'yyyy-MM-dd HH:mm').getTime(); };   // เวลาในชีต = เวลาไทยตามที่เห็น
+  var T0 = Date.now(), ms = {}, ss = dvSS_(), nowD = new Date(), nowS = Utilities.formatDate(nowD, TZ, 'yyyy-MM-dd HH:mm'), toMs = dc2Ms_();
   var now = nowD.getTime(), cut = now - 16 * 86400e3, S = {};
   var ser = function(n, k){ var p = S[n] || (S[n] = {}); return p[k] || (p[k] = []); };
+  ms.open = Date.now() - T0;
   var vs = ss.getSheetByName('Vitals_Log'), vh = dvHead_(vs);
   var V = {at:dvIdx_(vh, ['เวลาวัด']), n:dvIdx_(vh, ['ชื่อคนไข้']), sbp:dvIdx_(vh, ['ความดันบน']), hr:dvIdx_(vh, ['ชีพจร']), rr:dvIdx_(vh, ['หายใจ']), o2:dvIdx_(vh, ['ออกซิเจน']), t:dvIdx_(vh, ['อุณหภูมิ']), out:dvIdx_(vh, ['น้ำออก (ml)', 'น้ำออก'])};
-  dvTail_(vs, V.at, cut, 9000).forEach(function(r){
-    var n = String(r[V.n] || '').trim(), d = dvDate_(r[V.at]); if (!n || !d) return; var at = toMs(d); if (at < cut || at > now + 3600e3) return;
-    DC2_K.forEach(function(k){ var x = V[k] >= 0 ? dvNum_(r[V[k]]) : null; if (x != null && x >= DC2_RG[k][0] && x <= DC2_RG[k][1]) ser(n, k).push([at, x]); });
-    var w = V.out >= 0 ? dvNum_(r[V.out]) : null; if (w != null) ser(n, 'out').push([at, w]);
+  dc2Read_(vs, [V.at, V.n, V.sbp, V.hr, V.rr, V.o2, V.t, V.out], cut, toMs, function(g, at){
+    var n = String(g(V.n) || '').trim(); if (!n || at > now + 3600e3) return;
+    DC2_K.forEach(function(k){ var x = dvNum_(g(V[k])); if (x != null && x >= DC2_RG[k][0] && x <= DC2_RG[k][1]) ser(n, k).push([at, x]); });
+    var w = dvNum_(g(V.out)); if (w != null) ser(n, 'out').push([at, w]);
   });
   ms.vit = Date.now() - T0;
   var me = ss.getSheetByName('Meal_Log');
   if (me && me.getLastRow() >= 2){
     var mh = dvHead_(me), M = {at:dvIdx_(mh, ['เวลาบันทึก']), n:dvIdx_(mh, ['ชื่อคนไข้']), v:mh.indexOf('ทานได้')};
-    if (M.at >= 0 && M.v >= 0) dvTail_(me, M.at, cut, 9000).forEach(function(r){
-      var v = DC2_MEAL[String(r[M.v] || '').trim()]; if (v === undefined) return; var n = String(r[M.n] || '').trim(), d = dvDate_(r[M.at]); if (!n || !d) return;
-      var at = toMs(d); if (at >= cut && at <= now + 3600e3) ser(n, 'meal').push([at, v]); });
+    if (M.at >= 0 && M.v >= 0) dc2Read_(me, [M.at, M.n, M.v], cut, toMs, function(g, at){
+      var v = DC2_MEAL[String(g(M.v) || '').trim()], n = String(g(M.n) || '').trim(); if (v !== undefined && n && at <= now + 3600e3) ser(n, 'meal').push([at, v]); });
   }
   ms.meal = Date.now() - T0;
   var pv = ss.getSheetByName('Customer_Profile').getDataRange().getValues(), ph = pv[0].map(function(x){ return String(x).trim(); });
