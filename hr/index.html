@@ -149,7 +149,7 @@ html.prem .tabbar button.on b,html.prem .bottom button.on b{box-shadow:inset 0 0
       if (h.classList.contains('noic') !== ic) h.classList.toggle('noic', ic); } };
     new MutationObserver(function(){ if (!_hq) { _hq = 1; (window.requestAnimationFrame || setTimeout)(_hp); } }).observe(document.documentElement, {childList:true, subtree:true});
   } }catch(e){}
-  var SYS = [['fin','💰','การเงิน','/app/#fin'],['med','💊','ยา','/med/'],['physio','🦵','กายภาพ','/physio/'],['proc','🩺','หัตถการ','/proc/'],['supply','📦','เบิกของ','/supply/'],['feed','🍼','อาหาร','/feed/'],['roster','🗓️','ตารางเวร','/roster/'],['hr','👥','สมัครงาน','/hr/']];
+  var SYS = [['fin','💰','การเงิน','/app/#fin'],['med','💊','ยา','/med/'],['physio','🦵','กายภาพ','/physio/'],['proc','🩺','หัตถการ','/proc/'],['supply','📦','เบิกของ','/supply/'],['feed','🍼','โภชนาการ','/feed/'],['roster','🗓️','ตารางเวร','/roster/'],['hr','👥','สมัครงาน','/hr/']];
   /* หน้าใหม่อยู่ใต้ /app/ (ทางเข้าเดียว LINE login เดียว) ลิงก์แถบระบบจึงต้องอยู่ใต้ /app/ ด้วย · 13/12/2569 */
   var UB = location.pathname.indexOf('/app/') === 0 ? '/app' : ''; SYS.forEach(function(x){ if (x[3].indexOf('/app/') !== 0) x[3] = UB + x[3]; });  /* 💰 /app/#fin อยู่ใต้ /app/ แล้ว ไม่เติมซ้ำ (เคยเป็น /app/app/#fin · 19/12/2569) */
   /* เปิดนอกแอป LINE บนมือถือ (เช่นพิมพ์ลิงก์เองใน Safari): ให้เปิดในแอป LINE เท่านั้น (ปุ่มเข้าสู่ระบบในเบราว์เซอร์มือถือพาไปหน้าอีเมล/รหัสผ่าน จึงเอาออก) · 13/12/2569 */
