@@ -20,7 +20,7 @@ function medSheet_(u, req){
   });
 
   // เวลาจริงจาก MAR: วันล่าสุดที่มีแถวของยานั้น (ไม่เกินพรุ่งนี้)
-  var times = msTimes_(meds.map(function(m){ return m.MedID; }), msAddDay_(today, 1));
+  var times = msTimes_(meds.filter(function(m){ return String(m.Type || '') !== 'PRN'; }).map(function(m){ return m.MedID; }), msAddDay_(today, 1))   /* PRN ไม่มีเวลาบนใบ ไม่ต้องหา */;
 
   var R = [['Morning','เช้า'],['Noon','กลางวัน'],['Evening','เย็น'],['Bedtime','ก่อนนอน']];
   var out = meds.map(function(m){
@@ -54,7 +54,7 @@ function medSheet_(u, req){
 }
 /* 23/12/69 ใบ MedSheet ช้า 6-14 วิ: อ่านตาราง MAR ทั้งตาราง (5.5 หมื่นแถว) กินเวลา 5-6 วิ
    MAR ต่อท้ายทุกวันเรียงตามวันที่ → อ่านจากท้ายทีละ MS_CHUNK แถว (ก้อนละราว 0.5 วิ) หยุดเมื่อได้วันล่าสุดของยาครบทุกตัว
-   ยาที่ไม่มีแถวในก้อนท้าย (หยุดแล้ว/PRN/หัวเตียง) ต้องไล่ย้อนทั้งตารางครั้งแรก แล้วจำผลไว้ 6 ชม. · ก้อนท้ายอ่านสดเสมอ ยาที่กลับมามีแถวใหม่จึงใช้ค่าใหม่ทันที
+   ยาที่ไม่มีแถวในก้อนท้าย (หยุดแล้ว/หัวเตียง) หาแถวสุดท้ายจากดัชนี msIndex_ แล้วอ่านเฉพาะก้อนนั้น และจำผลไว้ 6 ชม. · ก้อนท้ายอ่านสดเสมอ ยาที่กลับมามีแถวใหม่จึงใช้ค่าใหม่ทันที
    คืน {MedID: {'HH:mm': จำนวน}} ของวันล่าสุดที่มีแถว (ไม่เกิน hi ไม่นับแถว PRN) */
 var MS_CHUNK = 8000;
 function msTimes_(ids, hi){
@@ -65,9 +65,8 @@ function msTimes_(ids, hi){
   var at = {}; ['DoseDate', 'SlotTime', 'MedID', 'Qty', 'IsPRN'].forEach(function(k){ at[k] = h.lastIndexOf(k); if (at[k] < 0) throw new Error('ไม่พบคอลัมน์ ' + k); });
   var pos = Object.keys(at).map(function(k){ return at[k]; }), lo = Math.min.apply(null, pos), n = Math.max.apply(null, pos) - lo + 1;
   Object.keys(at).forEach(function(k){ at[k] -= lo; });
-  var open = {}, day = {}; ids.forEach(function(id){ open[id] = 1; });
-  var kept = null, end = last;
-  while (end >= 2 && Object.keys(open).length){
+  var open = {}, day = {}; ids.forEach(function(id){ open[id] = last; });   // open[id] = แถวล่างสุดที่ยังต้องอ่านของยานั้น
+  var scan = function(end){   // อ่านหนึ่งก้อนที่จบที่แถว end แล้วปิดยาที่ได้ครบ
     var start = Math.max(2, end - MS_CHUNK + 1), v = sh.getRange(start, lo + 1, end - start + 1, n).getValues();
     for (var i = v.length - 1; i >= 0; i--){
       var r = v[i], id = r[at.MedID]; if (!open[id] || nfTF_(r[at.IsPRN])) continue;
@@ -76,14 +75,33 @@ function msTimes_(ids, hi){
       if (d === day[id]){ var tm = msHM_(r[at.SlotTime]); if (!(tm in out[id])) out[id][tm] = Number(r[at.Qty]) || 0; }
     }
     var top = msDay_(v[0][at.DoseDate]);
-    Object.keys(open).forEach(function(id){ if (day[id] && top && top < day[id]) delete open[id]; });   // ก้อนนี้เริ่มก่อนวันล่าสุดของยาแล้ว = ได้แถวของวันนั้นครบ
-    if (!kept){ kept = c.getAll(Object.keys(open).map(function(id){ return 'mst:' + id; })) || {};
-      Object.keys(open).forEach(function(id){ var k = kept['mst:' + id]; if (day[id] || k == null) return; var o = JSON.parse(k); if (o) out[id] = o; delete open[id]; }); kept = {}; var old = Object.keys(open).filter(function(id){ return !day[id]; }); }
-    end = start - 1;
+    Object.keys(open).forEach(function(id){
+      if (open[id] < start) return;
+      if (start <= 2 || (day[id] && top && top < day[id])) delete open[id];   // ก้อนนี้เริ่มก่อนวันล่าสุดของยาแล้ว = ได้แถวของวันนั้นครบ
+      else open[id] = start - 1;
+    });
+    return start;
+  };
+  var from = last >= 2 ? scan(last) : 2, old = Object.keys(open).filter(function(id){ return !day[id]; });
+  if (old.length){
+    var kept = c.getAll(old.map(function(id){ return 'ms2:' + id; })) || {};
+    old = old.filter(function(id){ var k = kept['ms2:' + id]; if (k == null) return true; var o = JSON.parse(k); if (o) out[id] = o; delete open[id]; return false; });
   }
-  var put = {}; (old || []).forEach(function(id){ put['mst:' + id] = JSON.stringify(out[id] || null); });
-  if (Object.keys(put).length) try{ c.putAll(put, 21600); }catch(e){}
+  if (old.length){ var ix = msIndex_(sh, lo + 1 + at.MedID, from - 1); old.forEach(function(id){ if (ix[id]) open[id] = Math.min(open[id], ix[id]); else delete open[id]; }); }
+  while (Object.keys(open).length) scan(Math.max.apply(null, Object.keys(open).map(function(id){ return open[id]; })));
+  var put = {}; old.forEach(function(id){ put['ms2:' + id] = JSON.stringify(out[id] || null); });
+  if (old.length) try{ c.putAll(put, 21600); }catch(e){}
   return out;
+}
+/* แถวสุดท้ายของยาแต่ละตัวใน MAR ตั้งแต่แถว 2 ถึงอย่างน้อย upto (อ่านคอลัมน์ MedID คอลัมน์เดียว ราว 1.5 วิ แล้วจำ 6 ชม.)
+   MAR ต่อท้ายอย่างเดียว · ถ้ามีการลบแถวเก่า แถวจริงจะอยู่สูงกว่าที่จำไว้เสมอ ซึ่ง scan ไล่ขึ้นไปเจอเอง */
+function msIndex_(sh, col, upto){
+  if (upto < 2) return {};
+  var c = CacheService.getScriptCache(), hit = c.get('msix');
+  if (hit) try{ var o = JSON.parse(Utilities.ungzip(Utilities.newBlob(Utilities.base64Decode(hit), 'application/x-gzip')).getDataAsString()); if (o.to >= upto) return o.ix; }catch(e){}
+  var to = sh.getLastRow(), v = sh.getRange(2, col, to - 1, 1).getValues(), ix = {}; for (var i = 0; i < v.length; i++) if (v[i][0] !== '') ix[v[i][0]] = i + 2;
+  try{ c.put('msix', Utilities.base64Encode(Utilities.gzip(Utilities.newBlob(JSON.stringify({to: to, ix: ix}), 'application/json')).getBytes()), 21600); }catch(e){}
+  return ix;
 }
 function msQ_(n){ return {0.25:'¼', 0.5:'½', 0.75:'¾', 1.5:'1½', 2.5:'2½'}[n] || String(n); }
 function msPad_(n){ return ('0' + n).slice(-2); }
