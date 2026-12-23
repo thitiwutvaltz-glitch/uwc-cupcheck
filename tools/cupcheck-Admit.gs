@@ -68,7 +68,7 @@ function adRegHit_(G, code, name){ var k = adNorm_(name); return G.rows.filter(f
 function adRegDate_(v){ return v instanceof Date ? Utilities.formatDate(v, TZ, 'yyyy-MM-dd') : String(v || '').slice(0, 10); }
 function adRegSet_(G, o, set){ Object.keys(set).forEach(function(k){ var c = G.h.indexOf(k); if (c >= 0) G.sh.getRange(o._row, c + 1).setValue(k === 'ห้อง/เตียง' ? adTxt_(set[k]) : set[k]); }); }
 function adBust_(name){
-  try{ CacheService.getScriptCache().removeAll(['naz8:' + BRANCH, dtKey_(name)]); }catch(e){}
+  try{ CacheService.getScriptCache().removeAll(['naz7:' + BRANCH, 'naz8:' + BRANCH, dtKey_(name)]); }catch(e){}
   try{ dvCDel_('dvp3:' + BRANCH); }catch(e){} naMoreDel_();
 }
 function adFoodAl_(first){ var t = dvAlgText_(first); if (t.denyFood) return 'no'; return t.pos.some(function(s){ return DV_ALG_FOOD.test(s.slice(Math.max(0, s.indexOf('แพ้')))); }) ? 'yes' : ''; }
