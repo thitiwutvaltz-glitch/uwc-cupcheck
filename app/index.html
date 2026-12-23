@@ -206,6 +206,13 @@ body{background:radial-gradient(120% 50% at 0% 0%,rgba(138,98,150,.16),transpare
 .flm{display:flex;align-items:center;gap:6px;padding:6px 7px;min-height:44px;border-top:1px solid #eef1f6;cursor:pointer}.flm:active{background:#eef2fa}.flm i{font-style:normal;font-size:11px;font-weight:600;color:#667085;width:36px;flex:none;overflow-wrap:anywhere;line-height:1.15}.flm div{flex:1;min-width:0;line-height:1.2}.flm div b{font-size:14.5px;color:#1f2a44;display:block;overflow-wrap:anywhere}.flm div small{font-size:11.5px;color:#667085;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* 22/12/69 งาน NA */
 .na .nal{display:flex;gap:4px}.na .nal button{border:1px solid rgba(47,84,128,.25);background:rgba(255,255,255,.85);border-radius:12px;padding:3px 9px;font:inherit;font-size:12.5px;color:#2f5480}.na .nal button.on{background:linear-gradient(120deg,#4f5fa3,#2f5480);color:#fff;border-color:transparent;font-weight:700}
+.nasc{margin:12px 12px 0}.nst{font-size:14px;font-weight:700;color:#4b5573;margin:0 4px 6px;display:flex;justify-content:space-between;gap:8px}.nst span{font-weight:400;color:#8a93a8}
+.nacd{background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 2px 8px rgba(31,42,68,.07)}.naal{background:#fff7ed;border:1.5px solid #fdba74}.naal .tx{color:#9a3412}
+.nar{display:flex;align-items:center;gap:12px;padding:12px 14px;border-top:1px solid #eef0f6;text-decoration:none;color:#1f2a44}.nar:first-child{border-top:0}
+.nar .nn{flex:none;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff;background:#3b4f86;font-size:15px}.nar.ok .nn{background:#16a34a}
+.nar .ni{flex:none;width:30px;text-align:center;font-size:20px}.nar .tx{flex:1;min-width:0;font-size:16.5px;font-weight:700}.nar .tx small{display:block;font-weight:400;font-size:13px;color:#6b7489;margin-top:1px}
+.nar i{flex:none;font-style:normal;border-radius:999px;padding:4px 10px;font-size:13px;font-weight:700;max-width:45%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.nar i.ok{background:#dcfce7;color:#166534}.nar i.wa{background:#fef3c7;color:#92400e}.nar i.er{background:#fee2e2;color:#b91c1c}.nar i.in{background:#e0ecff;color:#1e40af}
+.nar .chv{flex:none;color:#b6bccb;font-size:20px;font-weight:400}
 .natl{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:12px 16px}.natl a{position:relative;display:block;border-radius:16px;padding:11px 12px;color:#fff;font-weight:700;font-size:15px;text-decoration:none;min-height:70px;box-shadow:0 8px 18px rgba(79,95,163,.22)}
 .natl a small{display:block;font-weight:400;font-size:12px;opacity:.92;margin-top:3px;padding-right:4px}.natl .nn{display:inline-flex;width:22px;height:22px;border-radius:50%;background:#fff;color:#4f5fa3;font-size:12px;align-items:center;justify-content:center;margin-right:6px}
 .natl .c2{background:linear-gradient(120deg,#4f5fa3,#2f5480)}.natl .c3{background:linear-gradient(120deg,#3f86c4,#5aa6d8)}
@@ -2053,16 +2060,22 @@ function naDraw(){
     var tl = [['shift', '1', L2('shiftst'), sDone ? '✓ ' + sDone[0] : (S ? '–' : '…'), sDone ? 'ok' : 'er', 'c2', sDone ? sDone[1] : sh],
       ['vs', '2', L5('vsAll'), vsDone + '/' + ps.length, vsDone >= ps.length ? 'ok' : 'wa', 'c3', sh + (function(){ var M0 = naMo(); if (!M0) return ''; var n = ps.filter(function(p){ var c = naPP(p.n).dtx; return c && c.due && !p.dtx; }).length; return n ? ' · 🩸 DTX ' + n : ''; })()],
       ['turn', '3', L('turn'), r ? '✓ ' + r[0].slice(11) : '–', rOk ? 'ok' : 'er', 'c2', tps.length + ' ' + L('people') + (r ? ' · ' + L('turnLast') + ' ' + rAgo : '')],
-      ['meal', '5', L2('meal'), mN == null ? '…' : mN + '/' + ps.length, mN ? 'in' : 'wa', 'c2', L2('todayL')],
-      ['med', '6', L2('med'), dN == null ? '…' : dN + '/' + ps.length, dN ? 'in' : 'wa', 'c3', L2('todayL')],
-      ['hyg', '8', L2('hyg'), gN == null ? '…' : gN + '/' + ps.length, gN ? 'in' : 'wa', 'c3', L2('todayL')],
-      ['bed', '10', L3('bed'), '', '', 'c3', 'Kardex']];
+      ['meal', '4', L2('meal'), mN == null ? '…' : mN + '/' + ps.length, mN ? 'in' : 'wa', 'c2', L2('todayL')],
+      ['med', '5', L2('med'), dN == null ? '…' : dN + '/' + ps.length, dN ? 'in' : 'wa', 'c3', L2('todayL')],
+      ['hyg', '6', L2('hyg'), gN == null ? '…' : gN + '/' + ps.length, gN ? 'in' : 'wa', 'c3', L2('todayL')],
+      ['bed', '📋', L3('bed'), '', '', 'c3', 'Kardex']];
     var M = naMo(), alW = M ? M.al.filter(function(a){ return a.st === 'รอพยาบาล'; }).length : null, bmN = M ? naAll().filter(function(p){ var b = naPP(p.n).bm; return b && b[1] >= 2; }).length : null, cdN = M ? M.cs.filter(function(c){ return c.due && !M.ctl[c.id] && ps.some(function(p){ return p.n === c.n; }); }).length : null;
     var tl2 = [['wt', '⚖️', L4('wt').replace('⚖️ ', ''), '', '', 'c4', L4('hygW')], ['alert', '📣', L4('al').replace('📣 ', ''), alW ? alW + ' ' + L4('alWait') : '', 'er', 'c5', M ? M.al.length + ' · 3 วัน' : ''],
       ['out', '🚑', L4('out').replace('🚑 ', ''), M ? (M.out.length ? M.out.length + ' ' + L('people') : '0') : '…', M && M.out.length ? 'wa' : 'ok', 'c4', L4('outNow')], ['more', '➕', L4('more').replace('➕ ', ''), cdN || bmN ? (cdN ? cdN + ' งาน' : '') + (cdN && bmN ? ' · ' : '') + (bmN ? '🚽' + bmN : '') : '', 'in', 'c5', L4('care').replace('📅 ', '') + ' · ' + L4('bm').replace('🚽 ', '')]];
-    tl = tl.concat(tl2);
-    h += '<div class="natl">' + tl.map(function(x){ var go = /^(vs|dtx|io)$/.test(x[0]) ? 'NA.tab=\'all\';NA.open=\'\';openNa(\'vs\')' : 'NA.form={};NA.open=\'\';openNa(\'' + x[0] + '\')';
-      return '<a href="#" class="' + x[5] + '" onclick="' + go + ';return false"><span class="nn"' + (/^\d+$/.test(x[1]) ? '' : ' style="background:none;width:auto"') + '>' + x[1] + '</span>' + esc(x[2]) + '<small>' + esc(x[6] || '') + '</small>' + (x[3] ? '<i class="' + x[4] + '">' + esc(x[3]) + '</i>' : '') + '</a>'; }).join('') + '</div>';
+    /* 23/12/69 Note: จัดหมวดใหม่ (ภาพ na-home-layout-v2): ① งานประจำเวร เลข 1–6 · ② แจ้งพยาบาล · ③ ดูข้อมูล/บันทึกอื่น · แถวยาว ป้ายสถานะด้านขวา */
+    var SEC = {th: ['งานประจำเวร', 'ทำตามลำดับ 1 → 6', 'แจ้งพยาบาล', 'ดูข้อมูล / บันทึกอื่น'], my: ['တာဝန်ချိန် လုပ်ငန်း', '1 → 6 အစဉ်လိုက်', 'သူနာပြုကို အကြောင်းကြား', 'အချက်အလက် / အခြား'], en: ['Shift routine', 'In order 1 → 6', 'Tell the nurse', 'Info / other records']}[NAL] || null;
+    SEC = SEC || ['งานประจำเวร', 'ทำตามลำดับ 1 → 6', 'แจ้งพยาบาล', 'ดูข้อมูล / บันทึกอื่น'];
+    var byK = {}; tl.concat(tl2).forEach(function(x){ byK[x[0]] = x; });
+    var row = function(x){ if (!x) return ''; var go = /^(vs|dtx|io)$/.test(x[0]) ? 'NA.tab=\'all\';NA.open=\'\';openNa(\'vs\')' : 'NA.form={};NA.open=\'\';openNa(\'' + x[0] + '\')', num = /^\d+$/.test(x[1]), done = num && x[4] === 'ok' && x[3];
+      return '<a href="#" class="nar' + (done ? ' ok' : '') + '" onclick="' + go + ';return false"><span class="' + (num ? 'nn' : 'ni') + '">' + (done ? '✓' : x[1]) + '</span><span class="tx">' + esc(x[2]) + '<small>' + esc(x[6] || '') + '</small></span>' + (x[3] ? '<i class="' + x[4] + '">' + esc(x[3]) + '</i>' : '') + '<b class="chv">›</b></a>'; };
+    h += '<div class="nasc"><div class="nst">① ' + esc(SEC[0]) + ' <span>' + esc(SEC[1]) + '</span></div><div class="nacd">' + ['shift', 'vs', 'turn', 'meal', 'med', 'hyg'].map(function(k){ return row(byK[k]); }).join('') + '</div></div>'
+      + '<div class="nasc"><div class="nst">② ' + esc(SEC[2]) + '</div><div class="nacd naal">' + row(byK.alert) + '</div></div>'
+      + '<div class="nasc"><div class="nst">③ ' + esc(SEC[3]) + '</div><div class="nacd">' + ['bed', 'wt', 'out', 'more'].map(function(k){ return row(byK[k]); }).join('') + '</div></div>';
     /* ขอเบิกของ แยกจากงาน NA เปิดหน้าเดียวกับพยาบาล (Note 23/12/69) */
     h += '<a class="b" style="display:block;margin:10px 16px 0;text-align:center;background:#b45309;color:#fff;border-color:#b45309" href="/app/med/?go=supply&b=' + encodeURIComponent(BR) + '">📦 ' + esc(L2('sup')) + '</a>';
     var miss = ps.filter(function(p){ return !(p.vs && p.vs[0] >= sS); });
