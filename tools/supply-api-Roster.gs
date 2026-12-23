@@ -1040,14 +1040,14 @@ function ptWeeklySend() {
 /* 22/12/2569 (Note): กติกาเฉพาะคนไข้ · แท็บ "กายภาพ_เฉพาะคน" = สาขา|คนไข้|นักกายภาพ|หมายเหตุ|เพิ่มเมื่อ|ไม่ทำวัน (เช่น "ส,อา")|Extra ทุกวัน (นาที)|ถึงวันที่ yyyy-MM-dd (คนไข้จะออก: ไม่จัดให้หลังวันนั้น)
    → { ชื่อ: { p: นักกายภาพคนเดียวที่เข้าได้, off: [0=จันทร์ … 6=อาทิตย์], x: นาที Extra ต่อวัน } } (ไม่มีแท็บ = ไม่มีกติกา) */
 var PT_WDN = ['จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส', 'อา'];
-var PT_RULE = 'กายภาพ_เฉพาะคน'; /* ช่อง I "Extra ต่อเดือน" เช่น 30x8 = ครั้งละ 30 นาที เดือนละ 8 ครั้ง (คนที่ซื้อทุกเดือน) จัดให้เสมอแม้ยอดคอร์สติดลบ · ช่อง J "เวลาประจำ" เช่น 10.00 = จัดให้เวลานี้เวลาเดียว */
+var PT_RULE = 'กายภาพ_เฉพาะคน'; /* ช่อง I "Extra ต่อเดือน" เช่น 30x8 = ครั้งละ 30 นาที เดือนละ 8 ครั้ง (คนที่ซื้อทุกเดือน) จัดให้เสมอแม้ยอดคอร์สติดลบ · หลายแบบ เช่น 60x18+30x6 · เติมคำว่า "แทน Standard" = ไม่จัด Standard 12 ครั้งให้อีก · ช่อง J "เวลาประจำ" เช่น 10.00 = จัดให้เวลานี้เวลาเดียว */
 var ptRuleT_ = function (v) { var m = String(v == null ? '' : v).trim().match(/^(\d{1,2})(?:[.:](\d{1,2}))?$/); return m ? ('0' + m[1]).slice(-2) + '.' + ((m[2] || '') + '00').slice(0, 2) : ''; };
 function ptRules_(br) {
   var sh = PT_PRE ? null : rosSs_().getSheetByName(PT_RULE), o = {}; if (!PT_PRE && !sh) return o;
   ptVals_(PT_RULE, function () { return sh; }).slice(1).forEach(function (r) {
     if (String(r[0]).trim() !== br || !r[1]) return;
     var off = String(r[5] || '').split(/[\s,]+/).map(function (w) { return PT_WDN.indexOf(w.replace(/\./g, '')); }).filter(function (i) { return i >= 0; });
-    o[ptNk_(r[1])] = { p: String(r[2] || '').trim(), off: off, x: +r[6] || 0, t: ptRuleT_(r[9]), xm: (String(r[8] || '').match(/^\s*(20|30|60)\s*[xX×*]\s*(\d{1,2})\s*$/) || []).slice(1).map(Number), end: /^\d{4}-\d{2}-\d{2}$/.test(String(r[7] || '').trim()) ? String(r[7]).trim() : '' };
+    o[ptNk_(r[1])] = { p: String(r[2] || '').trim(), off: off, x: +r[6] || 0, t: ptRuleT_(r[9]), xm: (String(r[8] || '').match(/(20|30|60)\s*[xX×*]\s*\d{1,2}/g) || []).map(function (w) { return w.split(/[xX×*]/).map(Number); }).sort(function (a, z) { return z[0] - a[0]; }), nos: /แทน/.test(String(r[8] || '')), end: /^\d{4}-\d{2}-\d{2}$/.test(String(r[7] || '').trim()) ? String(r[7]).trim() : '' };
   });
   return o;
 }
@@ -1216,7 +1216,7 @@ function ptPlan_(b) {
   var pn = Object.keys(P).concat(gone).map(ptNm2_), fresh = (b.act || []).filter(function (a) { var nm = ptNm2_(a); return !pn.some(function (x) { return ptSame_(x, nm); }); });
   // Extra: ตามรูปแบบเดือนก่อน หยุดเมื่อคอร์สหมด (b.cont = คนที่จะต่อคอร์ส จัดต่อได้เลย)
   /* กติกา "Extra ทุกวัน": จัดก่อนคนอื่น ทุกวันที่เปิด ไม่หยุดเมื่อคอร์สหมด (ป้ายเตือนคอร์สใกล้หมดบอก CS แทน) */
-  var exOut = {}, xd = function (n) { return ruleOf(n).x; }, xmN = function (n) { return (ruleOf(n).xm || [])[1] || 0; };
+  var exOut = {}, xd = function (n) { return ruleOf(n).x; }, xmN = function (n) { return (ruleOf(n).xm || []).reduce(function (a, z) { return a + z[1]; }, 0); };
   Object.keys(P).filter(xd).concat(Object.keys(P).filter(function (n) { return !xd(n) && ruleOf(n).t; }), Object.keys(P).filter(function (n) { return !xd(n) && !ruleOf(n).t; })).forEach(function (n) {
     var p = P[n], rx = xd(n); if (xmN(n) || (!rx && !Object.keys(p.ex).length)) return; var c = CK[ptNk_(n)], cont = !!rx || has(b.cont, n), left = c ? c.left - (c.sched || 0) : null, cnt = 0, stop = '';
     /* วันละครั้ง · ระยะห่างตามที่ทำเดือนก่อน (ทุกวัน / วันเว้นวัน นับเฉพาะ จ.–ส.) · เวลาและคนที่ทำบ่อยสุด */
@@ -1234,7 +1234,7 @@ function ptPlan_(b) {
   });
   /* Standard (กฎ Note 22/12/2569): สัปดาห์ละ 3 วัน จ.พ.ศ. หรือ อ.พฤ.ส. · เว้น 1–2 วันระหว่างครั้ง ไม่ติดกัน ไม่เว้นเกิน 2 วัน · ไม่เกิน 12 ครั้งต่อเดือน และไม่เกิน 12 ต่อรอบบิล
      แพ็กเกจ 24 ครั้ง = ทำได้ทุกวัน · เลือกวันของทั้งเดือนต่อคนพร้อมกัน แล้ววนปรับให้แต่ละวันไม่เกินช่องที่มี */
-  var out = {}, JOB = [], names = Object.keys(P).filter(function (n) { return P[n].n > 0; }).sort(function (a, c) { return P[c].n - P[a].n; });
+  var out = {}, JOB = [], names = Object.keys(P).filter(function (n) { return P[n].n > 0 && !ruleOf(n).nos; }).sort(function (a, c) { return P[c].n - P[a].n; });
   var J1 = ds(1), JN = ds(nd), dn = function (s) { return Math.round(new Date(s + 'T00:00:00Z') / 864e5); }, JZ = dn(JN) + 1;
   var hasOv = PP.some(function (p) { return ov[p]; }); useOv = hasOv;
   var AV = {}; days.forEach(function (s) { AV[s] = avail(s); });
@@ -1250,16 +1250,16 @@ function ptPlan_(b) {
   });
   /* กติกา "Extra ต่อเดือน": กระจายทั้งเดือน จองช่องก่อน Standard ไม่งั้นวันที่เคสเต็มจะลงไม่ได้ */
   Object.keys(P).filter(xmN).forEach(function (n) {
-    var p = P[n], ru = ruleOf(n), m = ru.xm[0], K = ru.xm[1], c = CK[ptNk_(n)], has1 = {}, stdD = {}, cT = {}, cnt = 0;
+    var p = P[n], ru = ruleOf(n), K = xmN(n), c = CK[ptNk_(n)], has1 = {}, hasM = {}, stdD = {}, cT = {}, cnt = 0, needN = 0;
     Object.keys(p.ex).forEach(function (s) { var t = p.ex[s].t; if (t) cT[t] = (cT[t] || 0) + 1; });
-    cur.forEach(function (r) { if (ptNk_(r[5]) === ptNk_(n) && r[8] === 'คิว' && r[9] !== 'งด' && ((+r[7] || 20) > 20 || /Extra/i.test(r[6]))) has1[r[1]] = 1; });
+    cur.forEach(function (r) { if (ptNk_(r[5]) === ptNk_(n) && r[8] === 'คิว' && r[9] !== 'งด' && ((+r[7] || 20) > 20 || /Extra/i.test(r[6]))) { has1[r[1]] = 1; hasM[+r[7] || 20] = (hasM[+r[7] || 20] || 0) + 1; } });
     (fixStd[ptNk_(n)] || []).forEach(function (s) { stdD[s] = 1; }); items.forEach(function (x) { if (x.n === n && x.s === 'คิว' && !x.e) stdD[x.d] = 1; });
-    var can = days.filter(function (s) { return ru.off.indexOf(wd(s)) < 0 && !(ru.end && s > ru.end); }), need = Math.max(0, K - Object.keys(has1).length);
-    for (var i = 0; i < need; i++) {
+    var can = days.filter(function (s) { return ru.off.indexOf(wd(s)) < 0 && !(ru.end && s > ru.end); });
+    ru.xm.forEach(function (z) { var m = z[0], need = Math.max(0, z[1] - (hasM[m] || 0)); needN += need; for (var i = 0; i < need; i++) {
       var aim = (i + 0.5) * can.length / Math.max(1, need), sc = function (s) { return Math.abs(can.indexOf(s) + 0.5 - aim) + (stdD[s] ? 3 : 0) + (has1[ptAddD_(s, 1)] || has1[ptAddD_(s, -1)] ? 2 : 0); };
       can.filter(function (s) { return !has1[s]; }).sort(function (a, z) { return sc(a) - sc(z); }).some(function (s) { if (!place(s, top(p.ph), top(cT) || top(p.t) || '15.00', { n: n, s: 'คิว', m: m, k: 'PT Extra', e: true, x: '' }, m >= 60 ? 2 : 1)) return false; has1[s] = 1; cnt++; return true; });
-    }
-    if (cnt < need) warn.push(n + ' Extra รายเดือนลงได้ ' + cnt + ' จาก ' + need + ' ครั้ง'); exOut[n] = { n: cnt, left: c ? c.left - (c.sched || 0) : null, stop: '', course: !!c, cont: true };
+    } });
+    if (cnt < needN) warn.push(n + ' Extra รายเดือนลงได้ ' + cnt + ' จาก ' + needN + ' ครั้ง'); exOut[n] = { n: cnt, left: c ? c.left - (c.sched || 0) : null, stop: '', course: !!c, cont: true };
   });
   var xmD = {}; Object.keys(P).filter(xmN).forEach(function (n) { var o = xmD[n] = {}; items.forEach(function (x) { if (x.n === n && x.e) o[x.d] = 1; }); });
   /* กฎ Note 22/12/2569 21:32-21:42 (แทนกฎเว้นวันเดิม): นักกายภาพที่ขึ้นเวรได้ 13-14 เคสต่อวันทุกคน · Standard ครบ 12 ครั้งในรอบบิล · เว้นวันเป็นเรื่องรอง
