@@ -42,6 +42,8 @@ function admit_(me, req, who){
 }
 
 /* ---------- ตัวช่วย ---------- */
+// แท็บที่ไม่เหลือแถวว่างท้ายตาราง: เพิ่มแถวก่อนเขียน
+function adRoom_(sh, n){ var need = sh.getLastRow() + n - sh.getMaxRows(); if (need > 0) sh.insertRowsAfter(sh.getMaxRows(), need); return sh; }
 function adToday_(){ return Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd'); }
 function adYmd_(v){ var d = dvDate_(v); return d ? Utilities.formatDate(d, DVTZ, 'yyyy-MM-dd') : /^\d{4}-\d\d-\d\d/.test(String(v)) ? String(v).slice(0, 10) : ''; }
 function adMdy_(ymd){ var p = ymd.split('-'); return Number(p[1]) + '/' + Number(p[2]) + '/' + p[0]; }
@@ -79,6 +81,25 @@ function adMiss_(o){
   return m;
 }
 
+/* ---------- ห้องและเตียง (คุณ Note 23/12: เลขเตียงใช้นับคนให้ครบตามชนิดห้อง ห้อง 4 คนจะมี 5 คนไม่ได้) ----------
+   โซน: 'ห้อง:ต้นรหัส:จำนวนเตียง' → รหัสเตียง = ต้นรหัส + 01.. · จำนวนเตียง 0 = ห้องเดี่ยว ใช้ชื่อห้องเป็นรหัสเลย */
+var AD_BED = {
+  Victory: {'Floor1-Share': 'M1:M1-51:5 F1:F1-41:4 T1:T1-31:3 C1:C1-21:2', 'Floor1-VIP': 'O1:O1-41:4 V2:V2-21:2 V3:V3-21:2 V1:V1-11:1 V4:V4-11:1 P1:P1-11:1 P2:P2-11:1 P3:P3-11:1 P4:P4-11:1 P5:P5-11:1 P6:P6-11:1',
+    'Floor2-Share': 'M2:M2-81:8 F2:F2-41:4 T2:T2-31:3 C2:C2-11:1', 'Floor2-VIP': 'U2:U2-31:3 U3:U3-31:3 U4:U4-31:3 W1:W1-21:2 W2:W2-21:2 U1:U1-11:1 P7:P7-11:1 P8:P8-11:1 Q1:Q1-11:1 Q2:Q2-11:1 R1:R1-11:1 R2:R2-11:1 R3:R3-11:1',
+    'Floor2-Phase2': 'F3:F3-41:4 F4:F4-41:4 C3:C3-21:2 C4:C4-21:2 C5:C5-11:1 D1:D1-11:1 D2:D2-11:1 D3:D3-11:1'},
+  Srinakarin: {'Zone A': 'E1:E1:8 E2:E2:8 F1:F1:4 F2:F2:4', 'Zone B': 'S1:S1:6 T1:T1:3 T2:T2:3 C3:C3:2 C4:C4:2', 'Zone C': 'C1:C1:2 C2:C2:2 D1::0 D2::0 D3::0 D4::0 D5::0 P1::0 P2::0 P3::0 P4::0 P5::0'},
+  Rama3: {VIP: 'R1::0 R2::0 R3::0 R4::0 R5::0 V1::0 V2::0 V4::0 V301::0 V302::0', Floor1: 'C1:C1:2 S1:S1:2 R6::0 R7::0', Floor2: 'X2:X2:10 F2:F2:4 D201::0 D202::0 D203::0 D204::0 P201::0 P202::0',
+    Floor3: 'X3:X3:10 F31:F31:4 F32:F32:4 F33:F33:4 C3:C3:4 P301::0 P302::0', Floor4: 'F41:F41:4 F42:F42:4 F43:F43:4 C401::0 D401::0 D402::0 D403::0 D404::0', Floor5: 'M5:M5:5 D501::0 P501::0 P502::0'}
+};
+function adBeds_(){ var Z = AD_BED[BRANCH], out = []; Object.keys(Z).forEach(function(z){ Z[z].split(' ').forEach(function(t){ var a = t.split(':'), n = Number(a[2]), L = []; if (!n) L = [a[0]]; for (var i = 1; i <= n; i++) L.push(a[1] + ('0' + i).slice(-2)); out.push({z: z, r: a[0], b: L}); }); }); return out; }
+function adBedK_(v){ return String(v == null ? '' : v).trim().split(/\s+/)[0].toUpperCase(); }   // "F4201 ห้อง4เตียง…" → F4201
+function adBedIn_(rm, k){ return rm.b.indexOf(k) >= 0 || k === rm.r; }                           // คนที่มีแค่ชื่อห้อง ยังไม่มีเลขเตียง ก็นับเป็นคนในห้องนั้น
+/* ตรวจก่อนบันทึก: เตียงต้องมีอยู่จริง ว่าง และห้องยังไม่เต็ม · คืนโซนของเตียงนั้น */
+function adBedChk_(C, bed, name){
+  var k = adBedK_(bed); if (!k) return ''; var rm = adBeds_().filter(function(x){ return x.b.indexOf(k) >= 0; })[0]; if (!rm) throw new Error('ไม่มีเตียง ' + k + ' ในผังห้องของสาขานี้ เลือกจากเตียงที่ว่าง');
+  var L = C.rows.filter(function(o){ return o['Active/Not'] === 'Active' && o._n !== name && !adSkip_(o._n, String(o.Zone || '').trim()) && adBedIn_(rm, adBedK_(o['เลขห้อง'])); }), own = L.filter(function(o){ return adBedK_(o['เลขห้อง']) === k; })[0];
+  if (own) throw new Error('เตียง ' + k + ' มี ' + own._n + ' อยู่แล้ว เลือกเตียงอื่น'); if (L.length >= rm.b.length) throw new Error('ห้อง ' + rm.r + ' เต็มแล้ว (' + L.length + ' คน จาก ' + rm.b.length + ' เตียง) เลือกห้องอื่น'); return rm.z;
+}
 /* ---------- หน้าแรก: จองไว้ / เพิ่งเข้าพัก / ชื่อทั้งหมดสำหรับเช็กซ้ำ ---------- */
 function adList_(boss){
   var C = adCP_(), G = adReg_(), today = adToday_(), cut = dvAddDay_(today, -21), code = AD_CODE[BRANCH], zones = AD_ZONE[BRANCH].slice(), ppl = [], old = [], book = [], fresh = [];
@@ -90,7 +111,7 @@ function adList_(boss){
   var reg = G.rows.filter(function(o){ return o.Branch !== code; }).map(function(o){ return [String(o['ชื่อในแอปสาขา'] || o['ชื่อ-สกุล']), String(o.Branch), String(o.Status), String(o['ห้อง/เตียง'] || ''), adRegDate_(o['วันที่เข้าพัก']), adRegDate_(o['วันที่ออก']), String(o.ResidentID)]; });
   var apt = []; if (boss) try{ var act = ppl.map(function(x){ return x[0]; }); apt = adApt_().L.filter(function(x){ return x.s >= dvAddDay_(today, -21) && !act.some(function(n){ return dvNorm_(n) === dvNorm_(x.n) || adNear_(n, x.n); }); }).map(function(x){ return [x.n, x.s, x.u]; }); }catch(e){}
   var left = boss ? adLeft_(C, G).map(function(x){ return [x.o._n, x.d]; }) : [];
-  return {ok: true, boss: boss ? 1 : 0, apt: apt, left: left, today: today, zones: zones, ppl: ppl, old: old, book: book, fresh: fresh, reg: reg, opt: {food: AD_FOOD, cau: AD_CAU.concat(BRANCH === 'Rama3' ? ['⛔ ไม่ต้องลงระบบ'] : []), rel: PF_REL, why: AD_WHY}};
+  return {ok: true, boss: boss ? 1 : 0, apt: apt, left: left, today: today, zones: zones, beds: adBeds_(), ppl: ppl, old: old, book: book, fresh: fresh, reg: reg, opt: {food: AD_FOOD, cau: AD_CAU.concat(BRANCH === 'Rama3' ? ['⛔ ไม่ต้องลงระบบ'] : []), rel: PF_REL, why: AD_WHY}};
 }
 /* ค่าปัจจุบันของหนึ่งคน (หน้าแก้ข้อมูล / เติมฟอร์มตอนรับกลับ / ย้ายสาขา) */
 function adGet_(req){
@@ -144,7 +165,8 @@ function adWrite_(C, o, set, me, id, name, tag){   // เขียนเฉพ�
 }
 function adAppend_(C, set){
   var def = AD_DEF[BRANCH] || AD_DEF['*'], o = Object.assign({}, def, {'เจาะน้ำตาล': false, 'อายุ': 0, 'DTX รอบเริ่ม': adMdy_(adToday_())}, set);
-  C.sh.getRange(C.sh.getLastRow() + 1, 1, 1, C.h.length).setValues([C.h.map(function(k){ return o[k] === undefined ? '' : o[k]; })]);
+  // ต่อจากคนสุดท้ายที่มีชื่อ (แถวล่างที่มีแค่ค่า 0 ค้างอยู่ไม่นับ) แบบเดียวกับที่แอปสาขาเขียน
+  var r = C.rows.reduce(function(m, x){ return Math.max(m, x._row); }, 1) + 1; if (r > C.sh.getMaxRows()) C.sh.insertRowsAfter(C.sh.getMaxRows(), 1); C.sh.getRange(r, 1, 1, C.h.length).setValues([C.h.map(function(k){ return o[k] === undefined ? '' : o[k]; })]);
 }
 // บอก UWC Sync ล่วงหน้าว่าคนกดยืนยันแล้วว่าเป็นคนละคน จะได้ออกรหัสใหม่ให้เลย ไม่ค้างในแท็บ ต้องตรวจ
 function adReview_(type, id, name, code, by){
@@ -171,6 +193,7 @@ function adSave_(me, req){
       if (C.rows.some(function(o){ return o._n === n; })) throw new Error('แอปสาขามีชื่อนี้อยู่แล้ว ถ้าเป็นคนเดิมให้เลือก "รับกลับเข้าพัก" ถ้าคนละคนให้เติมคำต่อท้ายชื่อ เช่น (2)');
       if (!req.sure && (same.length || G.rows.some(function(o){ return adNorm_(o['ชื่อในแอปสาขา']) === adNorm_(n) || dvNorm_(o['ชื่อ-สกุล']) === dvNorm_(n); }))) throw new Error('มีชื่อนี้ในทะเบียนแล้ว เลือกก่อนว่าเป็นคนเดิมหรือคนละคน');
     }
+    if (p.r){ p.r = adBedK_(p.r); p.z = adBedChk_(C, p.r, n); cells.Zone = p.z; cells['เลขห้อง'] = adTxt_(p.r); }   // ก่อนแตะข้อมูลสาขาเดิม
     if (mode === 'move'){   // ข้อมูลเดิมจากสาขาเก่าตามมาด้วย ยกเว้นห้อง โซน รูป
       var keep = BRANCH, fb = Object.keys(AD_CODE).filter(function(b){ return AD_CODE[b] === R.Branch; })[0];
       try{ BRANCH = fb; var F = adCP_(), fo = F.rows.filter(function(o){ return adNorm_(o._n) === adNorm_(n); })[0];
@@ -224,6 +247,7 @@ function adEdit_(me, req){
   var name = String(req.name || '').trim(), p = req.p || {}, id = naId_(req), cells = adCells_(p, false), nCh = 0;
   ambLock_(function(){
     var C = adCP_(), o = C.rows.filter(function(x){ return x._n === name; })[0]; if (!o) throw new Error('ไม่พบชื่อนี้ในแอปสาขา');
+    if (p.r && adBedK_(p.r) !== adBedK_(o['เลขห้อง'])){ p.r = adBedK_(p.r); p.z = adBedChk_(C, p.r, name); cells.Zone = p.z; cells['เลขห้อง'] = adTxt_(p.r); }
     if (p.fa === 'yes' || p.fa === 'no' || p.memo) cells['อาการคนไข้แรกรับ'] = adTxt_(adFirst_(o['อาการคนไข้แรกรับ'], p));
     nCh = adWrite_(C, o, cells, me, id, name, '');
     if (p.z != null || p.r != null || p.d){ var G = adReg_(), R = adRegHit_(G, AD_CODE[BRANCH], name), s = {}; if (!R) return;   // ทะเบียนกลางไม่ตามตอนย้ายห้อง จึงแก้ให้พร้อมกัน
@@ -291,7 +315,7 @@ var AD_LOG = 'Web_แจ้งออก', AD_LOGH = ['ID', 'สาขา', 'ช�
 function adLogs_(){ var ss = SpreadsheetApp.openById(AD_REG), sh = ss.getSheetByName(AD_LOG); if (!sh){ sh = ss.insertSheet(AD_LOG); sh.getRange(1, 1, 1, AD_LOGH.length).setValues([AD_LOGH]); sh.getRange(1, 1, sh.getMaxRows(), AD_LOGH.length).setNumberFormat('@'); }
   var n = sh.getLastRow(), v = n < 2 ? [] : sh.getRange(2, 1, n - 1, AD_LOGK.length).getDisplayValues();
   return {sh: sh, rows: v.map(function(r, i){ var o = {_row: i + 2}; AD_LOGK.forEach(function(k, j){ o[k] = r[j]; if (j > 7){ try{ o[k] = JSON.parse(r[j] || 'null'); }catch(e){ o[k] = null; } } }); return o; }).filter(function(o){ return o.id && o.br === BRANCH; })}; }
-function adLogPut_(o){ var L = adLogs_(), sh = L.sh, r = AD_LOGK.map(function(k, j){ return j > 7 ? JSON.stringify(o[k] || null) : String(o[k] || ''); }); sh.getRange(sh.getLastRow() + 1, 1, 1, r.length).setNumberFormat('@').setValues([r]); }
+function adLogPut_(o){ var L = adLogs_(), sh = L.sh, r = AD_LOGK.map(function(k, j){ return j > 7 ? JSON.stringify(o[k] || null) : String(o[k] || ''); }); adRoom_(sh, 1).getRange(sh.getLastRow() + 1, 1, 1, r.length).setNumberFormat('@').setValues([r]); }
 function adLogSet_(L, o, set){ Object.keys(set).forEach(function(k){ var j = AD_LOGK.indexOf(k); L.sh.getRange(o._row, j + 1).setValue(j > 7 ? JSON.stringify(set[k]) : set[k]); }); }
 /* ชีตนักโภชนาการ: แถวของคนนี้ในสาขานี้ · ปกติซิงก์เองตอนเปิดหน้าอาหาร แต่คนที่กลับมาซิงก์ไม่คืนให้ จึงเขียนที่นี่ทั้งสองทาง */
 var AD_FEED = '1SkAKfXXk5qk2iPU_RDOk0_pU8aI41POtsTPFlynfmuA';
@@ -308,7 +332,7 @@ function adPhysio_(name, d, by, C){
   ask = Object.keys(ask).map(function(n){ return n + ' ' + ask[n] + ' คิว'; }); if (!hit.length) return {ids: [], ask: ask};
   var bk = ss.getSheetByName('กายภาพ_ออกแล้ว'); if (!bk){ bk = ss.insertSheet('กายภาพ_ออกแล้ว'); bk.getRange(1, 1, 1, v[0].length + 2).setValues([v[0].concat(['เอาออกโดย', 'เอาออกเมื่อ'])]); }
   var now = naNowTxt_(), rows = hit.map(function(i){ return v[i].concat([by, now]); });
-  bk.getRange(bk.getLastRow() + 1, 1, rows.length, rows[0].length).setNumberFormat('@').setValues(rows); SpreadsheetApp.flush();
+  adRoom_(bk, rows.length).getRange(bk.getLastRow() + 1, 1, rows.length, rows[0].length).setNumberFormat('@').setValues(rows); SpreadsheetApp.flush();
   var ids = {}, out = []; hit.forEach(function(i){ ids[v[i][0]] = 1; }); var col = sh.getRange(1, 1, sh.getLastRow(), 1).getDisplayValues();
   for (var r = col.length - 1; r >= 1; r--) if (col[r][0] && ids[col[r][0]] && sh.getRange(r + 1, 1).getDisplayValue() === col[r][0]){ sh.deleteRow(r + 1); out.push(col[r][0]); }
   return {ids: out, ask: ask};
@@ -318,7 +342,7 @@ function adPutBack_(ss, from, to, idCol, ids, keep){
   if (!ids || !ids.length) return 0; var a = ss.getSheetByName(from), b = ss.getSheetByName(to), h = dvHead_(b), w = h.length, v = a.getRange(2, 1, a.getLastRow() - 1, w).getValues(), have = {}, last = {};
   b.getRange(1, idCol + 1, b.getLastRow(), 1).getValues().forEach(function(r){ have[String(r[0])] = 1; }); v.forEach(function(r){ last[String(r[idCol])] = r; });
   var rows = ids.filter(function(x){ return last[x] && !have[x] && (!keep || keep(last[x])); }).map(function(x){ return last[x]; }); if (!rows.length) return 0;
-  var n = b.getLastRow(); b.getRange(n, 1, 1, w).copyFormatToRange(b, 1, w, n + 1, n + rows.length); b.getRange(n + 1, 1, rows.length, w).setValues(rows); return rows.length;
+  adRoom_(b, rows.length); var n = b.getLastRow(); b.getRange(n, 1, 1, w).copyFormatToRange(b, 1, w, n + 1, n + rows.length); b.getRange(n + 1, 1, rows.length, w).setValues(rows); return rows.length;
 }
 
 /* ---------- กดผิด: ยกเลิกการแจ้งออก คืนทุกอย่างกลับที่เดิม ภายใน 7 วัน ---------- */
@@ -351,7 +375,7 @@ function adGone_(){ var cut = dvAddDay_(adToday_(), -60), u = dvAddDay_(adToday_
 /* ใครกด Inactive ในแอปสาขา: ไม่เก็บกวาดเอง (แอปใครกดก็ได้) ขึ้นรายชื่อให้ CS/แอดมินยืนยันบนเว็บก่อน (Note 23/12 16:04)
    ยืนยัน = op out ตามปกติ · กดผิด = op stay กลับเป็น Active */
 function adLeft_(C, G){
-  var cut = dvAddDay_(adToday_(), -14), code = AD_CODE[BRANCH], seen = {}; adLogs_().rows.forEach(function(o){ if (o.at.slice(0, 10) >= dvAddDay_(cut, -1)) seen[adNorm_(o.n)] = 1; });
+  var cut = dvAddDay_(adToday_(), -14), code = AD_CODE[BRANCH], seen = {}; adLogs_().rows.forEach(function(o){ if (o.st === 'ออก' && o.at.slice(0, 10) >= dvAddDay_(cut, -1)) seen[adNorm_(o.n)] = 1; });
   return C.rows.filter(function(o){ return o['Active/Not'] === 'Inactive' && !seen[adNorm_(o._n)] && !adSkip_(o._n, String(o.Zone || '').trim()); }).map(function(o){ var R = adRegHit_(G, code, o._n), d = R && R.Status === 'ออกแล้ว' ? adRegDate_(R['วันที่ออก']) : ''; return d && d >= cut ? {o: o, d: d} : null; }).filter(Boolean);
 }
 function adStay_(me, req){
