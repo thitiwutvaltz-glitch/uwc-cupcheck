@@ -252,10 +252,14 @@ function appendRows_(t, objs, formats) {
   dropCopies_(t.sh.getName(), true);
   var row = t.sh.getLastRow() + 1, need = row + objs.length - 1;
   if (need > t.sh.getMaxRows()) t.sh.insertRowsAfter(t.sh.getMaxRows(), Math.max(50, need - t.sh.getMaxRows()));
+  // รหัส 8 ตัวที่บังเอิญเป็นเลขล้วนหรือแบบ 12e34567 ชีตจะแปลงเป็นตัวเลข (0 หน้าหาย) → ตั้งช่องรหัสเป็นข้อความก่อนเขียน
+  t.h.forEach(function (k, i) { if (/^รหัส(ครั้ง|รอบ|รายงาน)?$/.test(k)) t.sh.getRange(row, i + 1, objs.length, 1).setNumberFormat('@'); });
   t.sh.getRange(row, 1, objs.length, t.h.length).setValues(objs.map(function (o) { return rowArray_(t, o); }));
   Object.keys(formats || {}).forEach(function (k) { var i = t.h.indexOf(k); if (i >= 0) t.sh.getRange(row, i + 1, objs.length, 1).setNumberFormat(formats[k]); });
   return row;
 }
+// รหัสในชีตตรงกับรหัสที่ส่งมาไหม: แถวเก่าที่ชีตแปลงรหัสเป็นตัวเลขไปแล้วก็ต้องจับได้ ไม่อย่างนั้นมือถือส่งซ้ำ = บันทึกซ้ำ
+function sameId_(v, id) { return String(v) === id || (typeof v === 'number' && v === Number(id)); }
 function setCells_(t, rowNum, obj) {
   dropCopies_(t.sh.getName());
   Object.keys(obj).forEach(function (k) { t.sh.getRange(rowNum, colIdx_(t, k)).setValue(obj[k]); });
@@ -583,7 +587,7 @@ function saveVisit_(b, u) {
   var lock = LockService.getScriptLock(); lock.waitLock(25000);
   try {
     var vt = table_(VISITS);
-    if (vt.rows.some(function (r) { return String(r['รหัสครั้ง']) === vid; })) throw new Error('รายการนี้บันทึกไปแล้ว');
+    if (vt.rows.some(function (r) { return sameId_(r['รหัสครั้ง'], vid); })) throw new Error('รายการนี้บันทึกไปแล้ว');
     appendRows_(vt, [{ 'รหัสครั้ง': vid, 'วันที่': dateFrom_(day), 'เวลา': time, 'สาขา': pt.branch, 'ผู้ป่วย': pt.key, 'พยาบาล': nurse, 'หมายเหตุ': str_(b.note, 2000), 'บันทึกเมื่อ': now }],
       { 'วันที่': FMT_D, 'บันทึกเมื่อ': FMT_DT });
     var lt = { sh: ss_().getSheetByName(LOGS) }; lt.h = lt.sh.getRange(1, 1, 1, lt.sh.getLastColumn()).getValues()[0].map(function (x) { return String(x).trim(); });
@@ -607,7 +611,7 @@ function editItem_(b, u) {
   try {
     var sh = ss_().getSheetByName(LOGS), h = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(function (x) { return String(x).trim(); });
     var n = sh.getLastRow(), ids = sh.getRange(2, 1, n - 1, 1).getValues(), rn = 0;
-    for (var i = ids.length - 1; i >= 0; i--) if (String(ids[i][0]) === id) { rn = i + 2; break; }
+    for (var i = ids.length - 1; i >= 0; i--) if (sameId_(ids[i][0], id)) { rn = i + 2; break; }
     if (!rn) { if (b.del) return { id: id, gone: true }; throw new Error('ไม่พบรายการ'); }   // ลบซ้ำ (เน็ตหลุดตอนรอคำตอบ) = ลบไปแล้ว
     var cur = sh.getRange(rn, 1, 1, h.length).getValues()[0], get = function (k) { return cur[h.indexOf(k)]; };
     br = String(get('สาขา')).trim() || branchOfKey_(get('ผู้ป่วย')); needBranch_(u, br);
@@ -694,7 +698,7 @@ function saveRound_(b, u) {
   var lock = LockService.getScriptLock(); lock.waitLock(25000);
   try {
     var t = table_(ROUNDS);
-    if (t.rows.some(function (r) { return String(r['รหัส']) === id; })) throw new Error('รายการนี้บันทึกไปแล้ว');
+    if (t.rows.some(function (r) { return sameId_(r['รหัส'], id); })) throw new Error('รายการนี้บันทึกไปแล้ว');
     appendRows_(t, [o], { 'วันที่': FMT_D, 'บันทึกเมื่อ': FMT_DT }); SpreadsheetApp.flush();
   } finally { lock.releaseLock(); }
   audit_(u, 'saveRound', id, pt.key + ' ' + level);
@@ -726,7 +730,7 @@ function saveDocRound_(b, u) {
   var lock = LockService.getScriptLock(); lock.waitLock(25000);
   try {
     var t = table_(DOCR);
-    if (t.rows.some(function (r) { return String(r['รหัส']) === id; })) throw new Error('รายการนี้บันทึกไปแล้ว');
+    if (t.rows.some(function (r) { return sameId_(r['รหัส'], id); })) throw new Error('รายการนี้บันทึกไปแล้ว');
     appendRows_(t, [o], { 'วันที่': FMT_D, 'บันทึกเมื่อ': FMT_DT }); SpreadsheetApp.flush();
   } finally { lock.releaseLock(); }
   audit_(u, 'saveDocRound', id, b.branch + ' ' + doctor);
@@ -735,7 +739,7 @@ function saveDocRound_(b, u) {
 function saveDocPatient_(b, u) {
   var id = checkId_(b.id), rid = checkId_(b.round), pt = checkPatient_(u, b.patient);
   var says = str_(b.says, 4000).trim(); if (!says) throw new Error('กรุณาเขียนสิ่งที่แพทย์แจ้ง');
-  var round = ctable_(DOCR).rows.filter(function (r) { return String(r['รหัส']) === rid; })[0];
+  var round = ctable_(DOCR).rows.filter(function (r) { return sameId_(r['รหัส'], rid); })[0];
   if (!round) throw new Error('ไม่พบรอบแพทย์เยี่ยม');
   if (String(round['สาขา']).trim() !== pt.branch) throw new Error('ผู้ป่วยไม่อยู่ในสาขาของรอบนี้');
   var ph = (b.photos || []).slice(0, 2);
@@ -745,7 +749,7 @@ function saveDocPatient_(b, u) {
   var lock = LockService.getScriptLock(); lock.waitLock(25000);
   try {
     var t = table_(DOCP);
-    if (t.rows.some(function (r) { return String(r['รหัส']) === id; })) throw new Error('รายการนี้บันทึกไปแล้ว');
+    if (t.rows.some(function (r) { return sameId_(r['รหัส'], id); })) throw new Error('รายการนี้บันทึกไปแล้ว');
     appendRows_(t, [o], { 'วันที่': FMT_D, 'บันทึกเมื่อ': FMT_DT }); SpreadsheetApp.flush();
   } finally { lock.releaseLock(); }
   audit_(u, 'saveDocPatient', id, pt.key + ' ส่งญาติ ' + o['ส่งให้ญาติ']);
@@ -770,7 +774,7 @@ function saveShift_(b, u) {
   var lock = LockService.getScriptLock(); lock.waitLock(25000);
   try {
     var t = table_(SHIFTS);
-    if (t.rows.some(function (r) { return String(r['รหัส']) === id; })) throw new Error('รายการนี้บันทึกไปแล้ว');
+    if (t.rows.some(function (r) { return sameId_(r['รหัส'], id); })) throw new Error('รายการนี้บันทึกไปแล้ว');
     appendRows_(t, [o], { 'วันที่': FMT_D, 'บันทึกเมื่อ': FMT_DT }); SpreadsheetApp.flush();
   } finally { lock.releaseLock(); }
   audit_(u, 'saveShift', id, b.branch + ' ' + day + ' ' + shift);
@@ -803,7 +807,7 @@ function saveIncident_(b, u) {
   var lock = LockService.getScriptLock(); lock.waitLock(25000);
   try {
     var t = table_(INC);
-    if (t.rows.some(function (r) { return String(r['รหัส']) === id; })) throw new Error('รายการนี้บันทึกไปแล้ว');
+    if (t.rows.some(function (r) { return sameId_(r['รหัส'], id); })) throw new Error('รายการนี้บันทึกไปแล้ว');
     appendRows_(t, [o], { 'วันที่': FMT_D, 'บันทึกเมื่อ': FMT_DT }); SpreadsheetApp.flush();
   } finally { lock.releaseLock(); }
   audit_(u, 'saveIncident', id, pt.key + ' ' + b.type + ' ' + b.level);
@@ -813,7 +817,7 @@ function updIncident_(b, u) {
   needAdmin_(u);
   var id = checkId_(b.id), lock = LockService.getScriptLock(); lock.waitLock(25000);
   try {
-    var t = table_(INC), r = t.rows.filter(function (x) { return String(x['รหัส']) === id; })[0];
+    var t = table_(INC), r = t.rows.filter(function (x) { return sameId_(x['รหัส'], id); })[0];
     if (!r) throw new Error('ไม่พบรายการ');
     needBranch_(u, String(r['สาขา']).trim());
     var o = {}, now = new Date();
