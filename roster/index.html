@@ -1073,7 +1073,7 @@ function ptAll(){let a=[];Object.keys(PT).forEach(k=>{if(k.indexOf(ptBr+"|")===0
 let ptDraft=null,ptPlanR=null,ptEdSave=null,ptPlanO={skip:[],keep:[],cont:[]};
 const PT_THM=["ม.ค.","ก.พ.","มี.ค.","เม.ย.","พ.ค.","มิ.ย.","ก.ค.","ส.ค.","ก.ย.","ต.ค.","พ.ย.","ธ.ค."];
 function ptYmTh(ym){const [y,m]=ym.split("-").map(Number);return PT_THM[m-1]+" "+((y+543)%100)}
-async function ptPlan(o){const br=ptBr,ym=ptPlanR&&o?ptPlanR.ym:ptNextYm(ptToday());if(!o)ptPlanO={skip:[],keep:[],cont:[]};ptNote("🪄 กำลังร่างตาราง "+ptYmTh(ym)+" …",1);
+async function ptPlan(o,m){const br=ptBr,ym=ptPlanR&&o?ptPlanR.ym:m||ptNextYm(ptToday());if(!o)ptPlanO={skip:[],keep:[],cont:[]};ptNote("🪄 กำลังร่างตาราง "+ptYmTh(ym)+" …",1);
   const act=(ptRegRows(br)||[]).map(r=>(r[0]+" "+(r[1]||"")).trim()).filter(Boolean);
   try{const j=await apiRead("rosterPtPlan",Object.assign({br,ym,act,redo:1},ptPlanO),3500);if(!j.ok)throw new Error(j.error||"ร่างไม่สำเร็จ");if(ptBr!==br)return;ptPlanR=j;ptPlanView();ptNote("🪄 ร่างเสร็จแล้ว ยังไม่บันทึก")}
   catch(e){ptNote("⚠️ "+(e.message||e),1);toast("⚠️ "+(e.message||e))}}
@@ -1410,7 +1410,7 @@ function ptMonthView(all){const ym=ptDate.slice(0,7),[y,mo]=ym.split("-").map(Nu
   const pats=Object.keys(pk).sort((a,b)=>{const A=zk(a),B=zk(b);return A[0]-B[0]||A[1].localeCompare(B[1],"th")||A[2].localeCompare(B[2],"th",{numeric:true})||pk[a].localeCompare(pk[b],"th")});
   const ref=td.slice(0,7)===ym?td:ds[nd-1],S=ptStdCnt(ref);
   let h='<div class="ptnav"><button id="ptMP">‹</button><b>'+TH[mo-1]+' '+(y+543)+'</b><button id="ptMN">›</button></div>';
-  if(ed&&(ym===ptNextYm(td)||ym===td.slice(0,7)))h+='<div class="ptbar"><button class="pri" style="flex:1" id="ptPlanB">🪄 จัดตาราง '+ptYmTh(ptNextYm(td))+' อัตโนมัติ (ดูร่างก่อน ยังไม่บันทึก)</button></div>';
+  const pm=ym===ptNextYm(ptNextYm(td))?ym:ptNextYm(td);if(ed&&(ym===pm||ym===td.slice(0,7)))h+='<div class="ptbar"><button class="pri" style="flex:1" id="ptPlanB" data-ym="'+pm+'">🪄 จัดตาราง '+ptYmTh(pm)+' อัตโนมัติ (ดูร่างก่อน ยังไม่บันทึก)</button></div>';
   {const T=ptPlanCnt(M);if(T.s+T.e)h+='<div class="ptplt">📋 วางไว้เดือนนี้: Std <b>'+T.s+'</b> ครั้ง · Extra <b>'+T.e+'</b> ครั้ง'+(T.m?' ('+ptHM(T.m)+')':'')+' · ทำแล้ว Std <b>'+T.ds+'</b> · Extra <b>'+T.de+'</b></div>'}
   if(nd&&ds[nd-1]>=td)h+=ptAdStrip();
   h+='<div class="ptw ptm"><table><thead><tr><th class="nm">คนไข้</th><th class="sm pl">วางไว้<br>เดือนนี้</th><th class="sm pcy">Std ยกมา<br>ในรอบบิล</th><th class="sm">ทำแล้ว<br>Std /12</th><th class="sm">Extra<br>เหลือ</th>'+ds.map(d=>{const x=ptD(d),w=x.getUTCDay();return '<th class="'+(d===td?"tdy":w===0||w===6?"we":"")+'">'+DOW[w]+'<br>'+x.getUTCDate()+'</th>'}).join("")+'</tr></thead><tbody>';
@@ -1582,7 +1582,7 @@ function ptBind(){const v=$("ptv");v.querySelectorAll(".ptg [data-hp]").forEach(
     toast("กำลังคัดลอก…");try{const j=await api("rosterPtCopy",{br:ptBr,from,to:wk[0]});(j.list||[]).forEach(ptPut);ptRender();
       toast("คัดลอกแล้ว "+j.added+" รายการ"+(j.skipped&&j.skipped.length?" · ข้าม "+j.skipped.length+" วันที่มีคิวอยู่แล้ว":""))}catch(e){toast("⚠️ "+(e.message||e))}};
   if($("ptImpB"))$("ptImpB").onclick=()=>ptImp();
-  if($("ptPlanB"))$("ptPlanB").onclick=()=>ptPlan();
+  if($("ptPlanB"))$("ptPlanB").onclick=()=>ptPlan(null,$("ptPlanB").dataset.ym);
   if($("ptDrOff"))$("ptDrOff").onclick=()=>ptDraftOff();
   if($("ptDrBack"))$("ptDrBack").onclick=()=>ptPlanView();
   v.querySelectorAll("[data-g2]").forEach(c=>c.onclick=()=>{if(ME.ptEdit)ptEdit(ptFind(c.dataset.g2))});
