@@ -88,6 +88,7 @@ header.ph{display:flex;align-items:center;gap:8px;position:sticky;top:0;z-index:
 .bh h1{margin:0;font-size:18px;flex:1;min-width:0}.bh .sub{font-size:12.5px;opacity:.88;margin-top:3px}
 .chips{display:flex;gap:6px;overflow-x:auto;padding:8px 12px 0;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
 .chips button{flex:none;border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font:inherit;font-size:13.5px;color:var(--mut)}
+.nagr{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px!important;overflow:visible!important}.nagr button{width:100%;min-height:46px;white-space:normal;line-height:1.25;font-size:15px}.nasec{border-top:1px solid var(--line);margin-top:14px;padding-top:4px}
 .ctab{padding:10px 12px 0}.ctab button{flex:1;font-size:15px;padding:9px 10px}
 .chips button.on{background:var(--pri);border-color:var(--pri);color:#fff;font-weight:700}.chips b{margin-left:4px}
 .tg{display:inline-block;font-size:11.5px;border-radius:8px;padding:1px 7px;font-weight:700;margin-left:4px;vertical-align:1px}
@@ -3044,17 +3045,19 @@ function naDrawShift(){
   h += '<div class="card">' + (done ? '<p class="namsg">✓ ' + esc(L2('shiftst')) + ' ' + esc(done[0]) + ' · ' + esc(done[1]) + '</p>' : '')
     + '<p class="pm" style="margin:4px 0">' + esc(L2('count')) + ' ' + (tot.length - away) + '/' + tot.length + ' · ' + esc(L('away')) + ' ' + away + '</p>'
     + '<div class="naf" style="border:0;padding-top:0">'
-    + naChips(E.shift, f.shift, 'X', 0).replace(/X\((\d+)\)/g, "naSet('shift',$1,'shift')")
+    /* 23/12/69 Note "กดยาก / จัดหน้าให้ง่าย": ปุ่มเต็มช่อง 2 คอลัมน์ ไม่ต้องเลื่อนขวา + แบ่งเป็นกลุ่ม (เวร · อุปกรณ์ · คนไข้ใช้ O2 · ปิดท้าย) */
+    + naGr(naChips(E.shift, f.shift, 'X', 0).replace(/X\((\d+)\)/g, "naSet('shift',$1,'shift')"))
     + '<div class="lb">' + esc(L2('recv')) + '</div>' + naStaffPick('recv')
-    + '<div class="lb">' + esc(L2('eq')) + '</div>' + naChips(E.eq, f.eq, 'X', 1).replace(/X\((\d+)\)/g, "naSet('eq',$1,'eq',1)")
-    + '<div class="lb">' + esc(L2('o2')) + '</div>' + naChips(E.o2, f.o2, 'X', 0).replace(/X\((\d+)\)/g, "naSet('o2',$1,'o2')")
-    + '<div class="lb">' + esc(L2('ambu')) + '</div>' + naChips(E.ambu, f.ambu, 'X', 0).replace(/X\((\d+)\)/g, "naSet('ambu',$1,'ambu')")
-    + '<div class="lb">' + esc(L2('o2p')) + '</div><div class="chips" style="padding:4px 0 0">' + zp.filter(function(p){ return !p.away; }).map(function(p){ var on = (f.o2p || []).indexOf(p.n) >= 0; return '<button class="' + (on ? 'on' : '') + '" onclick="naTog(\'o2p\',\'' + esc(p.n) + '\')">' + naN(p.n) + '</button>'; }).join('') + '</div>'
+    + '<div class="nasec"><div class="lb">' + esc(L2('eq')) + '</div>' + naGr(naChips(E.eq, f.eq, 'X', 1).replace(/X\((\d+)\)/g, "naSet('eq',$1,'eq',1)"))
+    + '<div class="lb">' + esc(L2('o2')) + '</div>' + naGr(naChips(E.o2, f.o2, 'X', 0).replace(/X\((\d+)\)/g, "naSet('o2',$1,'o2')"))
+    + '<div class="lb">' + esc(L2('ambu')) + '</div>' + naGr(naChips(E.ambu, f.ambu, 'X', 0).replace(/X\((\d+)\)/g, "naSet('ambu',$1,'ambu')"))
+    + '<div class="naph">' + naCam('รูปอุปกรณ์', L2('phE') + ' 1', 'Shift_Checkin') + naCam('รูปอุปกรณ์ 2', '2', 'Shift_Checkin') + naCam('รูปอุปกรณ์ 3', '3', 'Shift_Checkin') + '</div></div>'
+    + '<div class="nasec"><div class="lb">' + esc(L2('o2p')) + '</div><div class="chips nagr" style="padding:4px 0 0">' + zp.filter(function(p){ return !p.away; }).map(function(p){ var on = (f.o2p || []).indexOf(p.n) >= 0; return '<button class="' + (on ? 'on' : '') + '" onclick="naTog(\'o2p\',\'' + esc(p.n) + '\')">' + (on ? '✓ ' : '') + naN(p.n) + '</button>'; }).join('') + '</div>'
     + (groups.length ? '<div class="lb">' + esc(L2('rooms')) + '</div>' + groups.slice(0, 8).map(function(g){ return '<div style="display:flex;gap:6px;align-items:center;margin:3px 0"><b style="min-width:70px;font-size:13px">' + esc(g) + '</b>' + naSel('rm:' + g, (f['rm:' + g] || f.recv[0] || '')) + '</div>'; }).join('') : '')
-    + '<div class="naph">' + naCam('รูปอุปกรณ์', L2('phE') + ' 1', 'Shift_Checkin') + naCam('รูปอุปกรณ์ 2', '2', 'Shift_Checkin') + naCam('รูปอุปกรณ์ 3', '3', 'Shift_Checkin') + '</div>'
-    + naNoteIn('note') + naSaveBtn('naSaveShift()') + '</div></div>';
+    + '</div><div class="nasec">' + naNoteIn('note') + naSaveBtn('naSaveShift()') + '</div></div></div>';
   $('root').innerHTML = h + naMsgHtml() + '<p class="foot">' + esc(L('appNote')) + '</p></div>';
 }
+function naGr(html){ return html.replace('class="chips"', 'class="chips nagr"'); }
 function naTog(k, v){ var a = NA.form[k] || []; NA.form[k] = a.indexOf(v) >= 0 ? a.filter(function(x){ return x !== v; }) : a.concat([v]); naDraw(); }
 function naSel(k, cur){ var st = (NA.z && NA.z.staff) || []; return '<select class="nasel" style="margin:0;flex:1" onchange="NA.form[\'' + esc(k) + '\']=this.value">' + '<option value="">—</option>' + st.map(function(n){ return '<option' + (n === cur ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('') + '</select>'; }
 function naStaffPick(k){ var a = NA.form[k] || []; return '<div class="chips" style="padding:4px 0 0">' + a.map(function(n){ return '<button class="on" onclick="naTog(\'' + k + '\',\'' + esc(n) + '\')">' + esc(n) + ' ✕</button>'; }).join('') + '</div>'
