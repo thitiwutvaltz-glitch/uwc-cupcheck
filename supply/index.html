@@ -44,6 +44,9 @@ button.chip{cursor:pointer}
 .seg button.on{border-color:var(--pri);background:var(--pri-3);color:var(--pri);font-weight:700}
 .chips{display:flex;gap:6px;flex-wrap:wrap}.chips button{border:1.5px solid var(--line);background:#fff;border-radius:999px;font:inherit;font-size:14px;padding:6px 12px;cursor:pointer}
 .chips button.on{border-color:var(--pri);background:var(--pri-3);color:var(--pri);font-weight:600}
+.slr{display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex:none}.slsum{margin-bottom:10px}
+.slg{border-bottom:1px solid var(--line)}.slg:last-child{border-bottom:0}.slg summary,.slw{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 14px}.slg summary{cursor:pointer;list-style:none;min-height:48px;box-sizing:border-box}.slg summary::-webkit-details-marker{display:none}.slg summary b{font-size:20px;color:var(--pri)}.slg summary small{color:var(--warn)}.slw{padding:8px 14px 8px 28px;font-size:15px}.slw small{color:var(--muted);white-space:pre-line}
+.slk{flex-wrap:nowrap}.slk button{flex:1 1 0;min-height:44px;white-space:nowrap;padding:6px 8px;font-size:15px}.slk button b{font-weight:600;margin-left:2px}
 label.f{display:block;font-size:14px;font-weight:600;margin:4px 0 6px}
 textarea,input[type=text],input[type=number],input[type=date],input[type=month],input[type=time],select{width:100%;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font:inherit;font-size:16px;background:#fff;color:var(--ink)}
 textarea{min-height:90px;resize:vertical;line-height:1.55}
@@ -766,8 +769,13 @@ function drawPtPick(){
 function pickPtDone(i){ const p = PICK.list[i], cb = PICK.cb; closeSheet(); cb(p); }
 
 /* ---------------- ใบขอจากแอปสาขา ---------------- */
-let SL = {f:'รอเตรียม', q:'', d:null};
+let SL = {f:'รอเตรียม', k:'all', q:'', d:null};
 const SLIP_ST = ['รอเตรียม','รอส่วนกลาง','เตรียมแล้ว','ปิดแล้ว'];
+/* กรองส่วนกลาง / ญาติ (Note 23 ธ.ค.) · ใบที่ไม่เข้าทั้งสองกลุ่มยังเห็นใน "ทั้งหมด" */
+const SLIP_KIND = [['all','ทั้งหมด'],['cen','ส่วนกลาง'],['rel','ญาติ']];
+const slipCen = s => !slipRel(s) && (s.zone.trim() === 'ส่วนกลาง' || /^Center\s*\(/i.test(s.patient));
+const slipInKind = (s, k) => k === 'cen' ? slipCen(s) : k === 'rel' ? slipRel(s) : true;
+const slipInSt = (s, f) => f === 'ปิดแล้ว' ? !SLIP_OPEN_ST.includes(s.status) : s.status === f;
 const stCls = s => s === 'รอเตรียม' ? 'warn' : s === 'รอส่วนกลาง' ? 'bad' : s === 'เตรียมแล้ว' ? 'pri' : s === 'รับของแล้ว' ? 'ok' : '';
 /* "ผู้ขอ: เปา (ญาติ) • 🧻 ทิชชู x2 • หมายเหตุ: ..." -> {by, items[], note} */
 function parseSlip(t){
@@ -782,14 +790,15 @@ SCREENS.slips = function(){
 };
 function drawSlips(){
   const all = (SL.d || []).filter(s => s.store === STORE);
-  const n = k => all.filter(s => k === 'ปิดแล้ว' ? !['รอเตรียม','รอส่วนกลาง','เตรียมแล้ว'].includes(s.status) : s.status === k).length;
-  const q = SL.q.trim().toLowerCase();
-  const list = all.filter(s => (SL.f === 'ปิดแล้ว' ? !['รอเตรียม','รอส่วนกลาง','เตรียมแล้ว'].includes(s.status) : s.status === SL.f) && (!q || (s.patient + ' ' + s.zone + ' ' + s.text).toLowerCase().includes(q)));
+  const n = f => all.filter(s => slipInSt(s, f) && slipInKind(s, SL.k)).length;
+  const nk = k => all.filter(s => slipInSt(s, SL.f) && slipInKind(s, k)).length;
+  const list = all.filter(s => slipInSt(s, SL.f) && slipInKind(s, SL.k));
   if (SL.f !== 'ปิดแล้ว') list.sort((a,b) => a.at < b.at ? -1 : 1);
   SL.list = list;
   $('app').innerHTML = head('ใบขอจากแอปสาขา', 'NA และญาติขอในแอปสาขา') + `<main>
     ${brBar()}
     <div class="seg">${SLIP_ST.map(k => `<button class="${SL.f===k?'on':''}" onclick="SL.f='${k}';drawSlips()">${k}<br><small>${n(k)}</small></button>`).join('')}</div>
+    <div class="chips slk" role="group" aria-label="กรองผู้ขอ">${SLIP_KIND.map(([k,t]) => `<button class="${SL.k===k?'on':''}" aria-pressed="${SL.k===k}" onclick="SL.k='${k}';drawSlips()">${t} <b>${nk(k)}</b></button>`).join('')}</div>
     ${slipOldBanner(all)}
     <input class="search" placeholder="🔍 ค้นหาชื่อคนไข้ โซน หรือของ" value="${esc(SL.q)}" oninput="SL.q=this.value;clearTimeout(window._sq);window._sq=setTimeout(drawSlipList,250)">
     <div id="slist"></div>
@@ -798,9 +807,34 @@ function drawSlips(){
   drawSlipList();
 }
 function drawSlipList(){
-  const q = SL.q.trim().toLowerCase(), list = SL.list.filter(s => !q || (s.patient + ' ' + s.zone + ' ' + s.text).toLowerCase().includes(q));
-  $('slist').innerHTML = list.length ? `<div class="list">${list.slice(0, 150).map(s => { const p = parseSlip(s.text); const i = SL.list.indexOf(s);
-    return `<div class="row" onclick="openSlip(${i})"><div style="min-width:0"><div class="nm">${esc(s.patient)}</div><div class="mt">${esc(s.zone)} · ${esc(p.by)} · ${thStamp(s.at)}</div><div class="mt" style="color:var(--ink)">${esc(p.items.join(' · '))}</div></div><span class="chip ${stCls(s.status)}">${esc(s.status)}</span></div>`; }).join('')}</div>${list.length>150?'<div class="meta">แสดง 150 ใบแรก ค้นหาเพื่อดูใบอื่น</div>':''}` : '<div class="card meta">ไม่มีใบขอในกลุ่มนี้</div>';
+  const list = slipShown();
+  $('slist').innerHTML = list.length ? `${SLIP_PREP_ST.includes(SL.f) ? `<button class="btn sec slsum" onclick="slipSum()">🧺 รวมของที่ต้องเตรียม (${list.length} ใบ)</button>` : ''}<div class="list">${list.slice(0, 150).map(s => { const p = parseSlip(s.text); const i = SL.list.indexOf(s);
+    return `<div class="row" onclick="openSlip(${i})"><div style="min-width:0"><div class="nm">${esc(s.patient)}</div><div class="mt">${esc(s.zone)} · ${esc(p.by)} · ${thStamp(s.at)}</div><div class="mt" style="color:var(--ink)">${esc(p.items.join(' · '))}</div></div><div class="slr"><span class="chip ${stCls(s.status)}">${esc(s.status)}</span>${slipAgeChip(s)}</div></div>`; }).join('')}</div>${list.length>150?'<div class="meta">แสดง 150 ใบแรก ค้นหาเพื่อดูใบอื่น</div>':''}` : `<div class="card meta">ไม่มีใบขอในกลุ่มนี้${SL.k!=='all'?` · <a href="#" onclick="event.preventDefault();SL.k='all';drawSlips()">ดูทั้งหมด</a>`:''}</div>`;
+}
+const slipShown = () => { const q = SL.q.trim().toLowerCase(); return SL.list.filter(s => !q || (s.patient + ' ' + s.zone + ' ' + s.text).toLowerCase().includes(q)); };
+
+/* ป้าย "ค้าง N วัน" ใบที่ยังไม่ปิด: 3 วันขึ้นไปสีส้ม 7 วันขึ้นไปสีแดง (Note 23 ธ.ค.) */
+const slipAge = s => SLIP_OPEN_ST.includes(s.status) && /^\d{4}-\d\d-\d\d/.test(s.at) ? Math.round((Date.parse(slipDay(0)) - Date.parse(s.at.slice(0,10))) / 864e5) : 0;
+const slipAgeChip = s => { const d = slipAge(s); return d >= 3 ? `<span class="chip ${d >= 7 ? 'bad' : 'warn'}">⏰ ค้าง ${d} วัน</span>` : ''; };
+
+/* รวมของที่ต้องเตรียม: รวมจำนวนจากทุกใบที่กรอง/ค้นหาอยู่ แตะแต่ละรายการเพื่อดูว่าของใคร */
+const SLIP_PREP_ST = ['รอเตรียม','รอส่วนกลาง'];
+function slipTotals(list){
+  const m = new Map(), free = [];
+  list.forEach(s => { const p = parseSlip(s.text), who = slipRel(s) ? s.patient : [s.patient, p.by.replace(/\s*\(.*$/, '')].filter(Boolean).join(' · '), note = /[\p{L}\p{N}]{2}/u.test(p.note) ? p.note : '';
+    p.items.forEach(t => { const x = t.match(/^([\s\S]*\S)\s+x\s*(\d+(?:\.\d+)?)$/i);
+      if (!x){ free.push({who, t, note}); return; }
+      const k = x[1].replace(/\s+/g, ' '), g = m.get(k) || {k, n:0, by:[]}; g.n += +x[2]; g.by.push({who, zone:s.zone, n:+x[2], at:s.at, note}); m.set(k, g); }); });
+  const rows = [...m.values()].sort((a,b) => b.n - a.n || a.k.localeCompare(b.k, 'th'));
+  rows.forEach(g => { const c = {}; g.by.forEach(b => c[b.who] = (c[b.who] || 0) + 1); g.dup = Object.keys(c).filter(w => c[w] > 1).length; });
+  return {rows, free};
+}
+function slipSum(){
+  const list = slipShown(), t = slipTotals(list), num = n => String(Math.round(n * 100) / 100), kind = SLIP_KIND.find(x => x[0] === SL.k)[1];
+  sheet(`<h3>🧺 รวมของที่ต้องเตรียม<button class="chip" onclick="closeSheet()">ปิด</button></h3>
+    <div class="meta" style="margin-bottom:8px">${esc(BR_TH[STORE]||STORE)} · ${esc(SL.f)} · ${esc(kind)}${SL.q.trim() ? ' · ค้นหา "' + esc(SL.q.trim()) + '"' : ''} · ${list.length} ใบ<br>แตะรายการเพื่อดูว่าของใคร</div>
+    <div class="list">${t.rows.map(g => `<details class="slg"><summary><span>${esc(g.k)}${g.dup ? '<br><small>⚠️ มีคนขอมากกว่า 1 ใบ อาจขอซ้ำ</small>' : ''}</span><b>${num(g.n)}</b></summary>${g.by.map(b => `<div class="slw"><span>${esc(b.who)}<br><small>${esc(b.zone)} · ${thStamp(b.at)}${b.note ? '<br>📝 ' + esc(b.note) : ''}</small></span><b>${num(b.n)}</b></div>`).join('')}</details>`).join('')}</div>
+    ${t.free.length ? `<div class="card" style="margin-top:10px"><b>ไม่ได้ระบุจำนวน</b>${t.free.map(f => `<div style="padding:4px 0">${esc(f.t)}<div class="meta">${esc(f.who)}${f.note ? ' · ' + esc(f.note) : ''}</div></div>`).join('')}</div>` : ''}`);
 }
 function openSlip(i){
   const s = SL.list[i], p = parseSlip(s.text), open = ['รอเตรียม','รอส่วนกลาง','เตรียมแล้ว'].includes(s.status), rel = /ญาติ/.test(p.by);
