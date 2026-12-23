@@ -27,6 +27,7 @@ function doctor_(u, req){
   if (op === 'daily') return dcDaily_(req);   // 19/12/69 แฟ้มรายคน บันทึกประจำวัน + กราฟ (ดูอย่างเดียว) อยู่ในไฟล์ DailyCare.gs
   if (op === 'care') return dcCare_(req);
   if (op === 'shiftok') return dcShiftOk_(req);   // 19/12/69 งานในเวร + ส่งเวรอัตโนมัติ + เหตุการณ์ผิดปกติ (ดูอย่างเดียว) อยู่ในไฟล์ DailyCare.gs
+  if (op === 'weight') return weight_(u, req);   // 23/12/69 ⚖️ น้ำหนัก อยู่ในไฟล์ Weight.gs
   if (op === 'decline') return decline_(u, req);   // 23/12/69 📈 เริ่มต่างจากปกติ อยู่ในไฟล์ Decline.gs
   return {ok:false, error:'ไม่รู้จักคำสั่ง ' + op};
 }

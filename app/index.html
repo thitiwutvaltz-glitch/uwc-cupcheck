@@ -73,6 +73,7 @@ header.ph{display:flex;align-items:center;gap:8px;position:sticky;top:0;z-index:
 .dbtn{display:block;width:100%;margin:10px 0 8px;padding:12px;border:0;border-radius:13px;background:linear-gradient(120deg,#8a6296,#4f6aa8);color:#fff;font:inherit;font-weight:700;font-size:16px}.dbtn:disabled{opacity:.6}.dfl{font-weight:700;font-size:15px;margin:13px 0 6px}.dch{display:flex;flex-wrap:wrap;gap:7px}.dch button{border:0;border-radius:13px;padding:9px 13px;font:inherit;font-size:14.5px;background:#e6eaf3;color:#3b4763}.dch .on{background:#4f6aa8;color:#fff;font-weight:700}.dch .on.r{background:#c42d3a}.din{width:100%;border:1.5px solid #c9d2e3;border-radius:12px;padding:10px 12px;font:inherit;font-size:16px;margin-top:7px;background:#fff}
 .alg{margin:10px 12px;border-radius:14px;padding:10px 14px;font-size:16px;line-height:1.4}.alg+.alg{margin-top:-4px}.alg b{display:block}.alg i{font-style:normal;font-weight:500;font-size:12.5px;opacity:.85}.alg small{display:block;font-size:13px;margin-top:2px;line-height:1.45}.alg.r{background:#c0362c;color:#fff}.alg.w{background:#fff1d6;color:#8a5200}.alg.g{background:#e2f4ec;color:#14694a;padding:7px 14px;font-size:14px}.alg.l{background:#eef1f6;color:#5b6678;font-size:14px}
 .ptab{display:flex;gap:4px;margin:10px 14px 4px;background:#e6eaf3;border-radius:14px;padding:3px}.ptab button{flex:1;border:0;background:none;font:inherit;font-size:14px;padding:9px 2px;color:#46506a;border-radius:12px;white-space:nowrap}.ptab button.on{background:linear-gradient(120deg,#8a6296,#4f6aa8);color:#fff;font-weight:700}
+.wtb{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin:2px 0 6px;font-size:15px}.wtb b{font-size:34px;line-height:1.1}.wtb small{display:block;color:var(--mut);font-size:13px;font-weight:400}.wtb .d{text-align:right;font-weight:700;padding-top:5px}.wtb .pill{display:inline-block;margin-top:3px}.wtm,.wtk{border:0;background:none;font:inherit;font-size:14px;font-weight:700;color:var(--pri);padding:6px 0 6px 12px;cursor:pointer}.wtk{padding:10px 16px 2px}.wtt{font-size:14px;color:#7a2018;background:#fdf1f0;border-radius:11px;padding:7px 11px;margin:4px 0 8px}.wtr{align-items:center}.wtr small{display:block;color:var(--mut);font-size:12.5px}.wtr .v{display:flex;align-items:baseline;gap:8px;white-space:nowrap}.wtr .v b{font-size:17px}.wtr i{font-style:normal;color:var(--mut);font-size:13.5px;min-width:44px;text-align:right}.wtr s{color:#98a0b3}
 .pfb{flex:none;border:0;border-radius:11px;padding:7px 14px;font:inherit;font-size:14px;font-weight:700;background:#4f6aa8;color:#fff;text-decoration:none;cursor:pointer}.pfb.r{background:#c42d3a}.pfb.g{background:#e6eaf3;color:#3b4763;font-weight:400;padding:5px 10px}.pfn{display:inline-block;background:#fff1d6;color:#8a5200;border-radius:9px;padding:2px 9px;font-size:13px;font-weight:700}
 .pfr .pk{flex:none;width:92px;color:var(--mut);font-size:13.5px}.pfr .pv{flex:1;min-width:0;overflow-wrap:anywhere}.pfr .pv small{display:block}.pfcs{display:flex;flex-wrap:wrap;gap:7px;padding:2px 0 10px}.pfcs:empty{display:none}.pfc{background:#1f8a5b;color:#fff;border-radius:12px;padding:9px 14px;font-weight:700;font-size:15px;text-decoration:none}
 .prem .pemg,.pemg{border-left:6px solid #c0362c}.pft{font-size:15px;line-height:1.5;margin:4px 0 8px}.pfd{margin:8px 0;font-size:14px}.pfd summary{color:#4f6aa8;font-weight:700;cursor:pointer}.pfd p{line-height:1.5;margin:6px 0}
@@ -611,7 +612,7 @@ function qFind(v){
 }
 function openP(name, back){
   var p = brPats().filter(function(x){ return x.app === name; })[0] || {app: name, name: name};
-  PCUR = p; PDAYS = 7; DF = null; PF = null; PTAB = 'o'; PFM = ''; if (!back) try{ history.pushState({p: name, br: BR}, '', '?p=' + encodeURIComponent(name)); }catch(e){}
+  PCUR = p; PDAYS = 7; DF = null; PF = null; WTF = null; PTAB = 'o'; PFM = ''; if (!back) try{ history.pushState({p: name, br: BR}, '', '?p=' + encodeURIComponent(name)); }catch(e){}
   window.scrollTo(0, 0); drawP(); loadP(p);
 }
 function closeP(){ if (history.state && history.state.p) history.back(); else { PCUR = null; try{ history.replaceState(null, '', location.pathname); }catch(e){} draw(); } }
@@ -791,7 +792,7 @@ function loadP(p){
   var k = pKey(p), o = PD[k] = PD[k] || {}, b = BRS[BR], t = TABS || {};
   if (t.med && MED && !o.sum && !o.sumP) o.sumP = askTwice(function(){ return post(MED, {action:'doctor', op:'sum', name: p.app, days: Math.max(PDAYS, 7), branch: b.med}); })
     .then(function(j){ o.sum = j; o.sumErr = ''; }, function(e){ o.sumErr = (e && e.message) || 'ลองใหม่'; }).then(function(){ o.sumP = null; if (PCUR === p) drawP(); });
-  dlyLoad(p); dietLoad(p); pfLoad(p);
+  dlyLoad(p); dietLoad(p); pfLoad(p); wtLoad(p);
   if (t.proc && PROC && !o.proc && !o.procP) o.procP = post(PROC, {action:'patient', key: p.app + ' · ' + b.proc})
     .then(function(j){ o.proc = j; o.procErr = ''; }, function(e){ o.procErr = (e && e.message) || 'ลองใหม่'; }).then(function(){ o.procP = null; if (PCUR === p) drawP(); });
 }
@@ -1021,7 +1022,7 @@ function pfFam(){
 function pfItems(o){
   var d = pfD().d, S = o.sum; if (!d || !d.id || !S) return null;
   var f = d.f, A = algOf(S), pr = S.person || {}, dt = dietD().d, L = d.last, m = d.rel.filter(function(x){ return x.name; }), hos = [f['โรงพยาบาลประจำ'] || pr.hosp ? '' : 'รพ.', f.HN ? '' : 'HN', f['สิทธิการรักษา'] ? '' : 'สิทธิ'].filter(String);
-  var asm = ['morse', 'braden'].filter(function(k){ return !(d.assess || {})[k]; }), W = +pr.weight > 0 || +f['น้ำหนัก'] > 0, H = +pr.height > 0 || +f['ส่วนสูง'] > 0;
+  var asm = ['morse', 'braden'].filter(function(k){ return !(d.assess || {})[k]; }), W = +pr.weight > 0 || +f['น้ำหนัก'] > 0 || (((WTD[wtKey(PCUR)] || {}).d || {}).rows || []).some(function(x){ return !x.bad; }), H = +pr.height > 0 || +f['ส่วนสูง'] > 0;
   return [
     ['ต้องรู้ก่อนเกิดเหตุ', 'แพ้ยา', !A.none, 'ถามญาติ แล้วเลือกว่าแพ้หรือไม่แพ้', 'alg'],
     ['', 'แพ้อาหารและข้อห้าม', dt ? !!(dt.rec && dt.rec.al && dt.rec.al !== 'unknown') : null, dietD().err ? 'ดึงข้อมูลไม่ได้' : 'ยังไม่มีคนบันทึก', 'diet'],
@@ -1110,16 +1111,109 @@ function pfDel(id, sure){
   var p = PCUR; PFDEL = ''; PFM = 'กำลังลบ…'; drawP();
   post(MED, {action:'doctor', op:'pfile', sub:'void', name: p.app, branch: BRS[BR].med, id: id}).then(function(){ PFM = 'ลบแล้ว'; pfLoad(p, 1); }, function(e){ PFM = 'ลบไม่สำเร็จ: ' + ((e && e.message) || 'ลองใหม่'); }).then(function(){ if (PCUR === p) drawP(); });
 }
+/* ---------- ⚖️ น้ำหนัก (23/12/69 Note: ชั่งกันอยู่แล้ว ต้องเห็นในแฟ้มพร้อมกราฟ) ----------
+   ชุดคำสั่ง doctor/weight (tools/cupcheck-Weight.gs) · ภาพ weight-mockup v1 · ค่าที่พิมพ์ผิด (bad) ไม่นำไปคิด
+   ป้ายลดเร็ว: เกิน 5% เทียบราว 1 เดือนก่อน หรือเกิน 10% ใน 6 เดือน (เกณฑ์ร่าง รอหัวหน้าพยาบาลตรวจ) */
+var WTD = {}, WTF = null, WTR = 180, WT_LATE = 14;
+function wtKey(p){ return BR + '|' + p.app; }
+function wtLoad(p, force){
+  if (!((TABS || {}).med && MED)) return; var k = wtKey(p), D = WTD[k] = WTD[k] || {}, bm = BRS[BR].med;
+  if (D.p || (!force && D.at && Date.now() - D.at < 300000)) return;
+  D.p = askTwice(function(){ return post(MED, {action:'doctor', op:'weight', sub:'get', name: p.app, branch: bm}); })
+    .then(function(j){ D.d = j; D.at = Date.now(); D.err = ''; }, function(e){ D.err = (e && e.message) || 'ลองใหม่'; }).then(function(){ D.p = null; if (PCUR === p) drawP(); });
+}
+function wtGap(a, b){ return Math.round((Date.parse(b) - Date.parse(a)) / 864e5); }
+function wtF(n){ return String(Math.round(n * 100) / 100); }
+function wtDif(z){ z = Math.round(z * 100) / 100; return z ? (z > 0 ? '▲ ' : '▼ ') + wtF(Math.abs(z)) : '='; }
+function wtEval(d){
+  var g = d.rows.filter(function(x){ return !x.bad; }), L = g[g.length - 1]; if (!L) return {g: g};
+  var ago = wtGap(L.d, d.today), prev = g.slice(0, -1), near = null, old = null;
+  prev.forEach(function(x){ var n = wtGap(x.d, L.d); if (n >= 20 && n <= 45 && (!near || Math.abs(n - 30) < Math.abs(wtGap(near.d, L.d) - 30))) near = x; if (n <= 183 && !old) old = x; });
+  var pc = function(x){ return x ? (L.w - x.w) / x.w * 100 : 0; }, ref = near || prev[prev.length - 1] || null;
+  var fast = pc(near) < -5 ? 1 : 0, big = pc(old) < -10 ? 1 : 0; if (big && !fast) ref = old;
+  return {g: g, L: L, ago: ago, ref: ref, pct: pc(ref), fast: fast || big, up: pc(near) > 5, tip: fast ? 'ลดเกิน 5% ใน 1 เดือน' : 'ลดเกิน 10% ใน 6 เดือน'};
+}
+function wtSvg(g, today, days, H){
+  var a = days ? g.filter(function(x){ return wtGap(x.d, today) <= days; }) : g; if (!a.length) return '<p class="pm">ไม่มีการชั่งในช่วงนี้</p>';
+  var W = 340, l = 30, r = 14, t = 20, b = 20, vs = a.map(function(x){ return x.w; }), mn = Math.min.apply(null, vs), mx = Math.max.apply(null, vs), st = mx - mn > 24 ? 10 : mx - mn > 9 ? 5 : 2;
+  var lo = Math.floor((mn - 1) / st) * st, hi = Math.ceil((mx + .5) / st) * st, d0 = a[0].d, sp = Math.max(1, wtGap(d0, today));
+  var X = function(d){ return l + wtGap(d0, d) / sp * (W - l - r); }, Y = function(v){ return t + (hi - v) / (hi - lo) * (H - t - b); }, s = '';
+  for (var v = lo; v <= hi; v += st) s += '<line x1="' + l + '" x2="' + (W - r) + '" y1="' + Y(v) + '" y2="' + Y(v) + '" stroke="#ece8f5"/><text x="' + (l - 6) + '" y="' + (Y(v) + 4) + '" text-anchor="end">' + v + '</text>';
+  var m = d0.slice(0, 7), lx = -99; for (;;) { var q = m.split('-'), nx = +q[1] === 12 ? (+q[0] + 1) + '-01' : q[0] + '-' + ('0' + (+q[1] + 1)).slice(-2); m = nx; if (m + '-01' > today) break; var x = X(m + '-01'); if (x - lx > 34) { s += '<text x="' + x + '" y="' + (H - 4) + '" text-anchor="middle">' + THM[+m.slice(5) - 1] + '</text>'; lx = x; } }
+  if (sp < 28 && lx < 0) s += '<text x="' + l + '" y="' + (H - 4) + '">' + fmtD(d0) + '</text>';
+  var P = a.map(function(o){ return X(o.d).toFixed(1) + ',' + Y(o.w).toFixed(1); });
+  if (a.length > 1) s += '<path d="M' + X(d0).toFixed(1) + ',' + Y(lo) + ' L' + P.join(' L') + ' L' + X(a[a.length - 1].d).toFixed(1) + ',' + Y(lo) + 'Z" fill="#5b3f9b" opacity=".08"/><polyline points="' + P.join(' ') + '" fill="none" stroke="#5b3f9b" stroke-width="2.2" stroke-linejoin="round"/>';
+  a.forEach(function(o, i){ var z = i === a.length - 1; if (z || a.length <= 24) s += '<circle cx="' + X(o.d) + '" cy="' + Y(o.w) + '" r="' + (z ? 5 : 3.4) + '" fill="#5b3f9b" stroke="#fff" stroke-width="1.6"><title>' + fmtD(o.d) + ' ' + wtF(o.w) + ' กก.</title></circle>'; });
+  var L = a[a.length - 1], up = a.length > 1 && a[a.length - 2].w < L.w, ly = Y(L.w) + (up ? -9 : 18); if (ly > H - b - 2) ly = Y(L.w) - 9;
+  s += '<text x="' + Math.min(W - 2, X(L.d) + 6) + '" y="' + ly + '" text-anchor="' + (X(L.d) < 60 ? 'start' : 'end') + '" style="font-weight:700;font-size:14px;fill:#1f2a44">' + wtF(L.w) + '</text>';
+  return '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" font-size="11" fill="#7a8094" role="img" aria-label="กราฟน้ำหนัก ล่าสุด ' + wtF(L.w) + ' กก.">' + s + '</svg>';
+}
+function wtHead(d, E){
+  var L = E.L, tag = E.ago > WT_LATE ? '<span class="pill warn">ไม่ได้ชั่ง ' + E.ago + ' วัน</span>' : '';
+  if (E.fast) tag = '<span class="pill bad">! ลดเร็ว</span> ' + tag; else if (E.up) tag = '<span class="pill warn">เพิ่มเร็ว</span> ' + tag; else if (E.ref && !tag && Math.abs(E.pct) < 3) tag = '<span class="pill ok">✓ คงที่</span>';
+  return '<div class="wtb"><div><b>' + wtF(L.w) + '</b> กก.<small>ชั่ง ' + fmtD(L.d) + ' · ' + (E.ago < 1 ? 'วันนี้' : E.ago + ' วันก่อน') + '</small></div><div class="d">'
+    + (E.ref ? wtDif(L.w - E.ref.w) + (L.w === E.ref.w ? ' เท่าเดิม' : ' กก.') + '<small>จาก ' + fmtD(E.ref.d) + ' (' + Math.abs(E.pct).toFixed(1) + '%)</small>' : '') + tag + '</div></div>';
+}
+function wtRecBtn(d){ return d.can ? '<button class="dbtn" onclick="wtOpen()">⚖️ บันทึกน้ำหนักวันนี้</button>' : ''; }
+function wtMissing(d){ return '<p class="pm">' + (d.rows.length ? 'มีแต่ตัวเลขที่น่าจะพิมพ์ผิด (' + wtF(d.rows[d.rows.length - 1].w) + ' กก.) ควรชั่งใหม่' : 'ยังไม่มีบันทึกการชั่ง') + '</p>'; }
+function wtBad(D){ return '<p class="pm">' + (D.err ? 'ดึงน้ำหนักไม่ได้: ' + esc(D.err) + ' <button class="pfb" onclick="wtLoad(PCUR,1);drawP()">ลองใหม่</button>' : '<span class="sk"></span> กำลังโหลด…') + '</p>'; }
+/* การ์ดในแท็บภาพรวม */
+function wtCard(){
+  var D = WTD[wtKey(PCUR)] || {}, d = D.d, h = function(x, more){ return '<div class="card" id="pwt"><div class="ct">⚖️ น้ำหนัก' + (more ? ' <button class="wtm" onclick="wtGo()">ดูทั้งหมด ›</button>' : '') + '</div>' + x + '</div>'; };
+  if (!d) return h(wtBad(D)); var E = wtEval(d); if (!E.L) return h(wtMissing(d) + wtRecBtn(d), d.rows.length);
+  return h(wtHead(d, E) + (E.g.length > 1 ? wtSvg(E.g, d.today, wtGap(E.L.d, d.today) > 60 ? 0 : 92, 140) : '') + (E.fast ? '<p class="wtt">' + E.tip + ' ควรชั่งซ้ำ แล้วดูเรื่องการกิน</p>' : ''), 1);
+}
+function wtGo(){ WTR = 180; WTF = null; pfTab('wt'); }
+function wtBack(){ WTF = null; pfTab('o'); }
+function wtOpen(){ WTF = {v: '', id: 'w' + Math.random().toString(36).slice(2, 10)}; if (PTAB !== 'wt') pfTab('wt'); else drawP(); WTF = WTF || {v: ''}; var i = $('wtin'); if (i) i.focus(); }
+function wtX(){ if (WTF && WTF.busy) return; WTF = null; dietDraw(); }
+function wtForm(E){
+  var F = WTF; return '<div class="card"><div class="ct">บันทึกน้ำหนักวันนี้</div><input class="din" id="wtin" inputmode="decimal" autocomplete="off" placeholder="เช่น ' + (E.L ? wtF(E.L.w) : '52.5') + '" value="' + esc(F.v) + '" oninput="WTF.v=this.value;WTF.sure=0"' + (F.busy ? ' disabled' : '') + '>'
+    + (E.L ? '<p class="pm">ครั้งก่อน ' + wtF(E.L.w) + ' กก. (' + fmtD(E.L.d) + ')</p>' : '') + (F.msg ? '<div class="warnb">' + esc(F.msg) + '</div>' : '')
+    + '<button class="dbtn"' + (F.busy ? ' disabled' : '') + ' onclick="wtSave()">' + (F.busy ? 'กำลังบันทึก…' : F.sure ? 'ยืนยัน บันทึกเลขนี้' : 'บันทึก') + '</button><button class="dbtn" style="background:#e6eaf3;color:#3b4763" onclick="wtX()">ยกเลิก</button></div>';
+}
+function wtSave(){
+  var F = WTF, p = PCUR, br = BR, k = wtKey(p), d = (WTD[k] || {}).d; if (!F || F.busy || !d) return;
+  var s = String(F.v).trim().replace(',', '.'), w = /^\d+(\.\d+)?$/.test(s) ? +s : NaN, E = wtEval(d);
+  if (!(w >= 25 && w <= 200)) { F.msg = 'กรอกน้ำหนักเป็นตัวเลข 25–200 กก.'; return dietDraw(); }
+  if (E.L && !F.sure && Math.abs(w - E.L.w) / E.L.w > .1) { F.sure = 1; F.msg = 'ต่างจากครั้งก่อน ' + wtF(Math.abs(w - E.L.w)) + ' กก. ดูตัวเลขอีกครั้ง ถ้าถูกแล้วกดยืนยัน'; return dietDraw(); }
+  F.msg = ''; F.busy = true; dietDraw();
+  post(MED, {action:'doctor', op:'weight', sub:'save', name: p.app, branch: BRS[br].med, w: w, id: F.id}).then(function(){
+    d.rows = d.rows.filter(function(x){ return x.d !== d.today; }).concat([{d: d.today, w: w, s: 'z', by: '', bad: 0}]); (WTD[k] || {}).at = 0; if (WTF === F) WTF = null;
+    if (PCUR !== p || BR !== br) return; PFM = 'บันทึกน้ำหนัก ' + wtF(w) + ' กก. แล้ว'; dietDraw(); wtLoad(p, 1);
+  }, function(e){ F.busy = false; F.msg = 'บันทึกไม่สำเร็จ: ' + ((e && e.message) || 'ลองใหม่'); if (PCUR === p) dietDraw(); });
+}
+/* รายการ: เลขเดิมซ้ำติดกันจากรายงานประจำวัน 4 ครั้งขึ้นไป หรือค่าพิมพ์ผิดซ้ำ รวมเป็นบรรทัดเดียว */
+function wtRuns(rows){
+  var out = [], i = 0; while (i < rows.length) { var j = i, x = rows[i]; while (j + 1 < rows.length && rows[j + 1].w === x.w && rows[j + 1].s === 'r' && x.s === 'r' && wtGap(rows[j].d, rows[j + 1].d) <= 2) j++;
+    if (j - i >= 3 || (x.bad && j > i)) { out.push({a: x.d, d: rows[j].d, w: x.w, s: x.s, bad: x.bad, n: j - i + 1}); i = j + 1; } else { out.push(x); i++; } }
+  return out;
+}
+function wtPage(){
+  var D = WTD[wtKey(PCUR)] || {}, d = D.d, h = '<button class="wtk" onclick="wtBack()">‹ แฟ้มคนไข้</button>'; if (!d) return h + '<div class="card"><div class="ct">⚖️ น้ำหนัก</div>' + wtBad(D) + '</div>';
+  var E = wtEval(d); if (WTF && d.can) return h + wtForm(E);
+  if (E.L) h += '<div class="card"><div class="ct">⚖️ น้ำหนัก</div>' + wtHead(d, E) + (E.fast ? '<p class="wtt">' + E.tip + ' ควรชั่งซ้ำ แล้วดูเรื่องการกิน</p>' : '')
+    + '<div class="seg">' + [[92, '3 เดือน'], [180, '6 เดือน'], [0, 'ทั้งหมด']].map(function(x){ return '<button class="' + (WTR === x[0] ? 'on' : '') + '" onclick="WTR=' + x[0] + ';drawP()">' + x[1] + '</button>'; }).join('') + '</div>' + wtSvg(E.g, d.today, WTR, 200) + '</div>';
+  else h += '<div class="card"><div class="ct">⚖️ น้ำหนัก</div>' + wtMissing(d) + '</div>';
+  if (d.can) h += '<div style="padding:0 12px">' + wtRecBtn(d) + '</div>';
+  var R = wtRuns(d.rows.filter(function(x){ return !WTR || wtGap(x.d, d.today) <= WTR; })), pv = null;
+  R.forEach(function(x){ if (!x.bad) { x.df = pv == null ? '' : wtDif(x.w - pv); pv = x.w; } });
+  if (R.length) h += '<div class="card"><div class="ct">ทุกครั้งที่ชั่ง</div>' + R.slice().reverse().map(function(x){
+    return '<div class="vr wtr"><span>' + (x.n ? fmtD(x.a) + ' – ' : '') + fmtD(x.d) + '<small>' + (x.s === 'z' ? 'งานชั่งน้ำหนัก' + (x.by ? ' · ' + esc(x.by) : '') : 'รายงานประจำวัน' + (x.n ? ' ' + x.n + ' ครั้ง' : '')) + '</small></span><span class="v">'
+      + (x.bad ? '<s>' + wtF(x.w) + '</s> <span class="pill warn">น่าจะพิมพ์ผิด · ไม่นับ</span>' : (x.n ? '<span class="pill warn">เลขเดิมทุกครั้ง</span> ' : '') + '<b>' + wtF(x.w) + '</b><i>' + (x.df || '') + '</i>') + '</span></div>'; }).join('') + '</div>';
+  return h;
+}
 function drawP(){
-  if ((DF || PF) && document.activeElement && document.activeElement.className === 'din') return;   // กำลังพิมพ์ในฟอร์มข้อห้าม: ข้อมูลส่วนอื่นมาถึง ไม่วาดทับ
+  if ((DF || PF || WTF) && document.activeElement && document.activeElement.className === 'din') return;   // กำลังพิมพ์ในฟอร์มข้อห้าม: ข้อมูลส่วนอื่นมาถึง ไม่วาดทับ
   var p = PCUR, o = PD[pKey(p)] || {}, S = o.sum, b = BRS[BR], t = TABS || {};
   var pr = (S && S.person) || {}, room = (S && S.resident && S.resident.room) || pr.room || p.room || '';
   var h = '<div class="wrap psub"><header class="ph">' + HOMEP + '<button class="bk" onclick="closeP()" aria-label="กลับ">‹</button><div style="flex:1;min-width:0"><h1>' + esc(p.app) + '</h1><div class="sub">ห้อง ' + esc(room || '-') + ' · ' + esc(b.th) + (pr.age && pr.age !== '0' ? ' · ' + esc(pr.age) + ' ปี' : '') + (p.zone ? ' · Zone ' + esc(p.zone) : '') + '</div></div>'
     + (t.med ? '<a class="me2" href="/app/med/?go=sum&b=' + b.med + '&n=' + encodeURIComponent(p.app) + '">📄 ใบสรุป</a>' : '') + '</header>';
   var fin = function(){ $('root').innerHTML = h + '<p class="foot">' + (t.med ? 'แท็บนี้บันทึกได้เฉพาะช่องที่มีปุ่มกรอก · ยาและหัตถการบันทึกในหน้าเดิม' : 'ดูอย่างเดียว') + '</p></div>'; };
   var full = !!t.med, on = function(k){ return !full || PTAB === k; };   // คนที่ไม่มีสิทธิ์ระบบยาเห็นหน้าเดียวแบบเดิม
-  if (full) h += pfTabs();
+  if (full && PTAB !== 'wt') h += pfTabs();
   if (PFM) h += '<div class="dbar ' + (/ไม่สำเร็จ/.test(PFM) ? 'r' : 'g') + '">' + esc(PFM) + '</div>';
+  if (full && PTAB === 'wt') { h += wtPage(); return fin(); }
   if (full && PF && pfD().d) { h += pfForm(); return fin(); }
   if (adCan()) h += '<div class="amb" style="margin:10px 12px 0"><button class="b2 wh" style="margin:0;font-size:15.5px;box-shadow:inset 0 0 0 1px #cfc8e6" onclick="openAdm(\'edit\',PCUR.app)">✏️ แก้ห้อง เบอร์ญาติ แพ้ยา' + (adBoss() ? ' / แจ้งออก' : '') + '</button></div>';
   if (t.med) h += algBox(S, o.sumErr);
@@ -1143,7 +1237,7 @@ function drawP(){
     var st = V && V.stats && V.stats.sys, hiN = rows.filter(function(x){ return x.sys >= lim.sys[1] || (x.sys > 0 && x.sys < lim.sys[0]); }).length;
     h += '<div class="card" id="pvit"><div class="ct">❤️ ความดัน' + (rows.length ? ' <span class="pill ' + (hiN ? 'bad' : 'ok') + '">' + (hiN ? 'ผิดปกติ ' + hiN + '/' + rows.filter(function(x){ return x.sys > 0; }).length + ' ครั้ง' : 'ปกติ') + '</span>' : '') + '</div>'
       + (S ? bpSvg(rows, lim) : o.sumErr ? errP(o.sumErr) : wait)
-      + '<div class="seg">' + [7, 30, 60].map(function(n){ return '<button class="' + (PDAYS === n ? 'on' : '') + '" onclick="pDays(' + n + ')">' + n + ' วัน</button>'; }).join('') + '</div></div>';
+      + '<div class="seg">' + [7, 30, 60].map(function(n){ return '<button class="' + (PDAYS === n ? 'on' : '') + '" onclick="pDays(' + n + ')">' + n + ' วัน</button>'; }).join('') + '</div></div>' + wtCard();
     if (S) {
       var all = V.rows, lv = function(k, unit, label, ic){ var x = lastOf(all, k); if (!x) return ''; var v = x[k], L = lim[k], bad = L && (v < L[0] || v >= L[1]);
         return '<div class="vr"><span>' + ic + ' ' + label + '</span><span><b style="color:' + (bad ? 'var(--bad)' : 'inherit') + '">' + v + '</b> ' + unit + '<small> · ' + fmtD(x.at) + '</small></span></div>'; };
