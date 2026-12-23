@@ -1204,7 +1204,7 @@ SCREENS.more = function(){
   $('app').innerHTML = head('เพิ่มเติม') + `<main>${brBar()}
     <div class="list">
       ${b('🚚', 'ขอของจากส่วนกลาง', isCentral() ? 'ใบที่สาขาขอ รอจ่ายของ' : 'ขอของจากคลังพระราม 3 และบันทึกรับของ', 'openTr()')}
-      ${price() ? b('🧾', 'รอเรียกเก็บ (รวมใส่บิล)', 'ค่ารถ คนพาไป ของที่เบิก ค่าใช้จ่าย ที่ยังไม่อยู่ในร่างบิล', 'openBill()') : ''}
+      ${price() ? b('🧾', 'รอเรียกเก็บ (รวมใส่บิล)', 'ค่ารถ คนพาไป ค่าใช้จ่าย ที่ยังไม่อยู่ในร่างบิล', 'openBill()') : ''}
       ${price() ? b('💰', 'ค่าใช้จ่ายคนไข้', 'ค่าติดตามไป รพ. ของที่ซื้อให้ สำรองจ่าย', 'openChg()') : ''}
       ${b('🔧', 'แจ้งซ่อม', 'แจ้งและปิดงานซ่อม', 'openRep()')}
       ${b('❄️', 'ล้างแอร์ / ซักผ้าม่าน', 'บันทึกรอบล้างแอร์และซักผ้าม่าน', 'openAir()')}
@@ -1253,7 +1253,7 @@ function drawBill(){
     ${BILL.warn.map(w=>`<div class="err">⚠️ ${esc(w)}</div>`).join('')}
     ${BILL.hidden.length ? `<details class="card meta" style="font-size:13px"><summary>ซ่อนไว้ ${BILL.hidden.length} รายการ เพราะอยู่ในร่างบิลแล้ว (แตะดู)</summary>${BILL.hidden.map(h=>`<div style="padding:4px 0;border-top:1px solid var(--line)">${esc(h.patient)} · ${esc(h.text)} ฿${baht(h.amount)}<br><small>ร่างบิล ${esc(h.draft)}</small></div>`).join('')}</details>` : ''}
     ${P.length ? `<div class="list">${P.map((p,i)=>`<div class="row" onclick="BP=${JSON.stringify(p.name).replace(/"/g,'&quot;')};drawBill();window.scrollTo(0,0)"><div style="flex:1;min-width:0"><div class="nm">${esc(p.name)}</div><div class="mt">${p.lines.length} รายการ · ${[...new Set(p.lines.map(l=>BK_IC[l.kind]||'•'))].join(' ')}${p.chk?` · <b style="color:#a15c07">ตรวจราคา ${p.chk}</b>`:''}</div></div><span class="money">฿${baht(p.total)}</span><span style="color:var(--muted);margin-left:6px">›</span></div>`).join('')}</div>` : '<div class="card meta">ไม่มีรายการรอเรียกเก็บ</div>'}
-    <div class="card meta" style="font-size:13px">ดึงจาก 🚑 เที่ยวรถ (Ambulance_Trip) · 👩‍⚕️ คนพาไป · 💰 ค่าใช้จ่ายคนไข้ที่ยังไม่คิด · 📦 ของที่เบิกให้คนไข้ · ค่าหัตถการไม่อยู่ที่นี่ เพราะร่างบิลดึงให้แล้ว · บรรทัดที่อยู่ในร่างบิลแล้ว หรือทำเครื่องหมายออกบิลแล้ว จะไม่ขึ้นอีก</div>
+    <div class="card meta" style="font-size:13px">ดึงจาก 🚑 เที่ยวรถ (Ambulance_Trip) · 👩‍⚕️ คนพาไป · 💰 ค่าใช้จ่ายคนไข้ที่ยังไม่คิด · ของที่เบิกและค่าหัตถการไม่อยู่ที่นี่ เพราะร่างบิลดึงให้แล้ว · บรรทัดที่อยู่ในร่างบิลแล้ว หรือทำเครื่องหมายออกบิลแล้ว จะไม่ขึ้นอีก</div>
   </main>`;
 }
 function drawBillOne(){
