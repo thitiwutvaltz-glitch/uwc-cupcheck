@@ -32,6 +32,7 @@ header .sub{font-size:13px;opacity:.85;font-weight:400}
 .chips{display:flex;flex-wrap:wrap;gap:6px}.chip{border:1.5px solid var(--line);background:#fff;border-radius:20px;padding:9px 13px;font:inherit;font-size:15px;color:var(--ink)}.chip.on{background:var(--pri);border-color:var(--pri);color:#fff;font-weight:600}.nmhit{cursor:pointer}.nmadd{width:100%;font-size:17px;padding:13px;border-style:dashed}
 .mtabs{display:flex;gap:5px;padding:8px 12px 0}.mtabs button{flex:1;border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:6px 2px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;line-height:1.25;color:var(--ink)}.mtabs button b{display:block;font-size:18px}.mtabs button.on{border-color:var(--pri);background:var(--pri);color:#fff}.mtabs button.rx.on{border-color:#2563a8;background:#2563a8}
 .rxmenu{display:flex;flex-direction:column;gap:10px;margin:12px}.rxmenu button{display:flex;align-items:center;gap:12px;border:0;border-radius:16px;padding:16px;font:inherit;text-align:left;cursor:pointer}.rxmenu button .ic{font-size:28px;width:36px;text-align:center}.rxmenu button b{display:block;font-size:18px}.rxmenu button small{font-size:14px;opacity:.85}.rxmenu .m1{background:#e3f4ec;color:#0b5c3f}.rxmenu .m2{background:#e6f0fb;color:#174a7c}.rxmenu .m3{background:#fdf1dc;color:#7a4b06}.rxmenu .m4{background:#f1f2f5;color:#3d4554}.rxmenu .cnt{margin-left:auto;background:#fff;border-radius:20px;padding:2px 9px;font-size:13px;font-weight:700}
+.nch{margin:18px 16px 6px;font-weight:600;font-size:15px;color:#3b2a63}.nct{cursor:pointer}.ncr{display:flex;gap:12px;align-items:center}.ncq{width:88px;height:52px;flex:none;box-sizing:border-box;text-align:center;font:inherit;font-size:22px!important;font-weight:700;color:var(--ink);background:#fff;border:1.5px solid var(--line);border-radius:14px}.ncq::placeholder{font-size:14px;font-weight:400;color:#98a2b3}.ncb{margin:10px 12px 0;padding:10px 14px;border-radius:14px;background:rgba(255,255,255,.7);color:#4a5568;font-size:14px}
 .lnk{background:none;border:0;color:var(--pri);font:inherit;font-size:14px;font-weight:600;padding:6px 0;cursor:pointer;text-decoration:underline}
 .upd{position:fixed;top:64px;right:12px;z-index:9;background:#fff;border:1px solid var(--line);border-radius:20px;padding:4px 10px;font-size:12px;color:var(--muted);box-shadow:0 2px 6px rgba(0,0,0,.08)}
 .rxn{width:100%;box-sizing:border-box;border:1.5px solid var(--line);border-radius:10px;padding:10px;font:inherit;font-size:16px}
@@ -1721,7 +1722,7 @@ function nfStaffVal(list){ if (!list || !list.length) return ''; const v = ($('n
 const nfBr = fn => `<div class="brbar" onclick="nfBranch('${fn}')">📍 <b>${esc(BTH())}</b> <span>เปลี่ยนสาขา ▾</span></div>`;
 async function nfBranch(fn){ if (busy) return; const nb = await pickBranch(); if (!nb) return; BRANCH = nb; lsSet('uwc_branch', nb); nfPick = null; window[fn](); }
 function nfErr(render){ return e => { busy = false; lastErr = e.message; render(); window.scrollTo(0,0); }; }
-function nfDone(msg, back){ window.__nfBack = back; $('app').innerHTML = `<div class="res ok"><div class="big">✅</div><h2>บันทึกแล้ว</h2><p>${esc(msg)}</p></div><div class="sec"><button class="btn main" onclick="window.__nfBack()">กลับ</button></div>`; window.scrollTo(0,0); }
+function nfDone(msg, back){ window.__nfBack = back; try{ localStorage.removeItem('uwc$MIS:' + BRANCH); }catch(e){} $('app').innerHTML = `<div class="res ok"><div class="big">✅</div><h2>บันทึกแล้ว</h2><p>${esc(msg)}</p></div><div class="sec"><button class="btn main" onclick="window.__nfBack()">กลับ</button></div>`; window.scrollTo(0,0); }
 function nfImg(inp, cb){ const f0 = inp.files && inp.files[0]; if (!f0) return; const img = new Image();
   img.onload = () => { const s = Math.min(1, 1280/Math.max(img.width, img.height)), cv = document.createElement('canvas'); cv.width = Math.round(img.width*s); cv.height = Math.round(img.height*s); cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height); URL.revokeObjectURL(img.src); cb(cv.toDataURL('image/jpeg', 0.75)); };
   img.src = URL.createObjectURL(f0); }
@@ -2301,10 +2302,15 @@ function dvPrint(){ const d = DVS; if (!d) return; let v = $('msv'); if (!v){ v 
   v.style.display = ''; v.scrollTop = 0; v.dataset.t = document.title; document.title = 'ใบสรุปไปพบแพทย์ · ' + d.person.name; }
 
 /* ----- ⚖️ ยอดนับไม่ตรง ----- */
-async function nfMis(){ WCUR = ''; loading(); const ng = NAVGEN; try{ nfw = {ml: await nfApi('mismatch')}; lastErr = ''; }catch(e){ nfw = {ml:{items:[], nurses:[]}}; lastErr = e.message; } if (ng!==NAVGEN) return; nfRenderMis(); window.scrollTo(0,0); }
+/* โชว์สำเนาของวันนี้ก่อน แล้วเปลี่ยนเป็นข้อมูลใหม่เอง (ไม่เปลี่ยนตอนเปิดหน้าต่างอยู่ เลขลำดับรายการจะได้ไม่เลื่อน) · บันทึกแล้วล้างสำเนา */
+async function nfMis(){ WCUR = ''; const ng = NAVGEN, br = BRANCH, c = cGet('MIS:' + br); lastErr = '';
+  if (c){ nfw = {ml:c}; nfRenderMis(); window.scrollTo(0,0); upd(true); } else { loading(); lTick(ng); }
+  let r = null; try{ r = await apiRace('nurseForm', {op:'countHome', branch:br}, 5000, 30000); cSet('MIS:' + br, r); }catch(e){ lastErr = e.message==='TIMEOUT' ? 'ระบบยาตอบช้าเกินไป ลองเปิดหน้านี้ใหม่' : e.message; }
+  upd(false); if (ng!==NAVGEN || br!==BRANCH || (c && (!$('nfmis') || $('modal').classList.contains('show')))) return;
+  if (r) nfw = {ml:r}; else if (!c) nfw = {ml:{items:[], nurses:[]}}; nfRenderMis(); if (!c) window.scrollTo(0,0); }
 function nfRenderMis(){ const L = nfw.ml;
-  $('app').innerHTML = vHead('⚖️ ยอดนับไม่ตรง', BTH() + ' · ' + L.items.length + ' รายการ', 'nurseHome()') + navMark('nurse') + nfBr('nfMis') + errBox()
-    + (L.items.map((x,i)=>`<div class="wvc"><div class="rt"><span class="pill bad">ต่าง ${Number(x.diff)>0 ? '+' : ''}${esc(x.diff)}</span></div><div class="nm">${esc(x.drug)}</div><div class="mt">${esc(x.res)} · ห้อง ${esc(x.room||'-')}<br>นับได้ ${esc(x.qty)} · ระบบคาด ${esc(x.expected)} · ${esc(x.at)}<br>นับโดย ${esc(x.by||'-')}${x.note ? ' · ' + esc(x.note) : ''}</div><div class="acts" style="margin-top:8px"><button class="btn sec2" onclick="nfRc2(${i})">🔢 นับซ้ำ</button><button class="btn ghost" onclick="nfCl(${i})">ปิดรายการ</button></div></div>`).join('') || '<div class="empty">✅ ไม่มียอดนับไม่ตรงค้าง</div>')
+  $('app').innerHTML = vHead('⚖️ ยอดนับไม่ตรง', BTH() + ' · ' + L.items.length + ' รายการ', 'nurseHome()') + navMark('nurse') + '<i id="nfmis" hidden></i>' + nfBr('nfMis') + errBox()
+    + ncHomeTop(L) + (L.items.map((x,i)=>`<div class="wvc"><div class="rt"><span class="pill bad">ต่าง ${Number(x.diff)>0 ? '+' : ''}${esc(x.diff)}</span></div><div class="nm">${esc(x.drug)}</div><div class="mt">${esc(x.res)} · ห้อง ${esc(x.room||'-')}<br>นับได้ ${esc(x.qty)} · ระบบคาด ${esc(x.expected)} · ${esc(x.at)}<br>นับโดย ${esc(x.by||'-')}${x.note ? ' · ' + esc(x.note) : ''}</div><div class="acts" style="margin-top:8px"><button class="btn sec2" onclick="nfRc2(${i})">🔢 นับซ้ำ</button><button class="btn ghost" onclick="nfCl(${i})">ปิดรายการ</button></div></div>`).join('') || '<div class="empty">✅ ไม่มียอดนับไม่ตรงค้าง</div>')
     + '<p class="note">นับซ้ำ = นับยาจริงอีกครั้ง ระบบบันทึกยอดใหม่และเทียบกับยอดที่ควรเหลือตอนนี้ · ปิดรายการ = ตรวจแล้วไม่ต้องนับใหม่ (ใส่เหตุผล)</p>'; }
 function nfRc2(i){ const x = nfw.ml.items[i];
   openModal(`<h3>🔢 นับซ้ำ</h3><p class="meta" style="margin:2px 0 10px">${esc(x.drug)} · ${esc(x.res)}</p><b>จำนวนที่นับได้ตอนนี้</b><input id="nfq" class="rxn" inputmode="decimal" style="font-size:22px;font-weight:700;margin-top:4px"><textarea id="nfnote" class="rxn" rows="2" placeholder="หมายเหตุ (ถ้ามี)" style="margin-top:8px"></textarea>${nfStaffSel(nfw.ml.nurses)}<div id="nfmerr"></div><div class="acts"><button class="btn ghost" onclick="closeModal()">ยกเลิก</button><button class="btn main" onclick="nfRc2Go(${i})">บันทึก</button></div>`); }
@@ -2317,6 +2323,71 @@ function nfCl(i){ const x = nfw.ml.items[i];
 async function nfClGo(i){ const x = nfw.ml.items[i], n = ($('nfnote').value||'').trim(); if (busy) return; let st;
   try{ if (!n) throw new Error('กรุณาใส่เหตุผล'); st = nfStaffVal(nfw.ml.nurses); }catch(e){ return nfMErr(e.message); }
   busy = true; nfMErr(''); try{ await nfApi('recountClose', {txnId:x.id, note:n, staffId:st}); busy = false; closeModal(); nfDone('ปิดรายการแล้ว · ' + x.drug, nfMis); }catch(e){ busy = false; nfMErr(e.message); } }
+
+/* ----- 🔢 นับยาทั้งคน (23/12/69) ปุ่มในหน้า ⚖️ ยอดนับไม่ตรง: เลือกคนไข้ → ใส่เลขที่นับได้ทุกตัว → เลือกเหตุผลเฉพาะตัวที่ต่าง → บันทึกทีเดียว
+   หลังบ้าน tools/cupcheck-NurseCount.gs (op countHome / countGet / countSave) · เลขที่ใส่ค้างไว้เก็บในเครื่อง 2 ชม. กันหน้า LINE ถูกล้างตอนสลับแอป ----- */
+let ncw = null, ncQ = '', ncAll = false;
+const ncNum = v => { const s = String(v ?? '').trim().replace(',', '.'); if (s==='') return null; const n = Number(s); return isNaN(n) || n < 0 || n > 5000 ? NaN : Math.round(n*100)/100; };
+const ncTh = d => { const p = String(d||'').slice(0,10).split('-'); return p.length===3 ? Number(p[2]) + '/' + Number(p[1]) + '/' + String(Number(p[0])+543).slice(2) : ''; };
+const ncF = n => n===null ? '–' : (n < 0 ? '-' : '') + fmt(Math.abs(n));
+const ncDK = (br, id) => 'uwc_nc_' + br + '_' + id;
+function ncNeg(L){ return (L.neg||[]).filter(uwcK); }
+function ncHomeTop(L){ const N = ncNeg(L), S = ncAll ? N : N.slice(0,5);
+  return `<div style="margin:12px"><button class="btn main" style="width:100%" onclick="ncPick()">🔢 นับยาทั้งคน</button></div>`
+    + (N.length ? `<div class="nch">ควรนับก่อน · ยอดติดลบ ${N.length} คน</div>` + S.map(x=>`<div class="wvc nct" onclick="ncOpen('${esc(x.id)}')"><div class="rt"><span class="pill bad">ติดลบ ${x.n} ตัว</span></div><div class="nm">${esc(x.name)}</div><div class="mt">ห้อง ${esc(x.room||'-')} · ${x.last ? 'นับล่าสุด ' + ncTh(x.last) : 'ยังไม่เคยนับ'}<br>${esc(x.drugs.join(' · '))}${x.n > x.drugs.length ? ' · อีก ' + (x.n - x.drugs.length) + ' ตัว' : ''}</div></div>`).join('')
+      + (N.length > 5 ? `<div style="text-align:center"><button class="lnk" onclick="ncAll=!ncAll;nfRenderMis()">${ncAll ? 'แสดงแค่ 5 คนแรก' : 'ดูทั้งหมด ' + N.length + ' คน'}</button></div>` : '') : '')
+    + `<div class="nch">รายการนับไม่ตรงเดิม ${L.items.length} รายการ</div>`; }
+/* เลือกคนไข้: รายชื่อชุดเดียวกับหน้ายาจากญาติ (มีสำเนาในเครื่อง) + วงกลมชั้น/โซน */
+async function ncPick(){ WCUR = ''; ncw = null; ncQ = ''; const ng = NAVGEN, br = BRANCH, c = rxKept(br); lastErr = '';
+  if (c){ RXR = c; ncRenderPick(); window.scrollTo(0,0); upd(true); } else loading();
+  try{ const l = await rxGet(br); if (br!==BRANCH) return; RXR = l; }catch(e){ lastErr = e.message==='TIMEOUT' ? 'ระบบยาตอบช้าเกินไป ลองเปิดหน้านี้ใหม่' : e.message; }
+  upd(false); if (ng===NAVGEN && !ncw && (!c || $('ncrows'))) c ? ncRows() : ncRenderPick(); }
+function ncRenderPick(){ $('app').innerHTML = vHead('🔢 นับยาทั้งคน', BTH() + ' · เลือกคนไข้', 'nfMis()') + navMark('nurse') + errBox()
+    + `<div class="rxs"><input id="ncq" type="search" placeholder="🔎 พิมพ์ชื่อหรือเลขห้อง" value="${esc(ncQ)}" oninput="ncQ=this.value;ncRows()"></div><div id="ncrows" style="margin-top:10px"></div><div style="height:90px"></div>`; ncRows(); }
+function ncRows(){ const el = $('ncrows'); if (!el) return; const q = ncQ.trim().toLowerCase(), L = RXR.filter(r=>uwcK(r) && r.n && (!q || (r.name + ' ' + r.room).toLowerCase().includes(q))), v = uwcZ.view('nc', BRANCH, L, {q:ncQ, redraw:ncRows});
+  el.innerHTML = zBar(v) + (v.empty || v.list.map((r,i)=>zHead(v,i) + `<div class="rxr" onclick="ncOpen('${esc(r.id)}')"><div class="rm"><small>ห้อง</small>${esc(r.room||'-')}</div><div style="flex:1;min-width:0"><div class="nm">${esc(r.name)}</div><div class="mt">ยา ${r.n} ตัว</div></div><span class="chev">›</span></div>`).join('')) || '<p class="meta" style="text-align:center;padding:20px">ไม่พบคนไข้</p>'; }
+async function ncOpen(id){ if (busy) return; const ng = NAVGEN, br = BRANCH, from = $('ncrows') ? 'ncPick()' : 'nfMis()'; lastErr = ''; loading(); lTick(ng); ncw = {};
+  try{ const d = await apiRace('nurseForm', {op:'countGet', residentId:id}, 5000, 30000); if (ng!==NAVGEN || br!==BRANCH) return;
+    ncw = {d, br, from, qty:{}, why:{}, cid:ncCid(), view:'count'};
+    try{ const k = JSON.parse(lsGet(ncDK(br, id)) || 'null'); if (k && Date.now() - k.t < 72e5){ const ok = {}; d.items.forEach(x=>{ ok[x.id] = 1; }); Object.keys(k.q||{}).forEach(i=>{ if (ok[i]) ncw.qty[i] = k.q[i]; }); Object.keys(k.w||{}).forEach(i=>{ if (ok[i]) ncw.why[i] = k.w[i]; }); ncw.kept = Object.keys(ncw.qty).length > 0; if (k.c) ncw.cid = k.c; } }catch(e){}
+    ncRender(); window.scrollTo(0,0);
+  }catch(e){ if (ng!==NAVGEN) return; ncw = null; lastErr = e.message==='TIMEOUT' ? 'ระบบยาตอบช้าเกินไป แตะชื่อคนไข้อีกครั้ง' : e.message; if (from==='ncPick()') ncRenderPick(); else if (nfw && nfw.ml) nfRenderMis(); else nfMis(); } }
+function ncCid(){ return Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12); }
+function ncKeep(){ const w = ncw; w.cid = ncCid();   /* แก้เลข/เหตุผล = ชุดใหม่ · กดบันทึกซ้ำชุดเดิม = ระบบไม่บันทึกสองรอบ */ lsSet(ncDK(w.br, w.d.res.id), JSON.stringify({t:Date.now(), q:w.qty, w:w.why, c:w.cid})); }
+const ncItems = () => ncw.d.items.filter(x=>!x.bed), ncDone = () => ncItems().filter(x=>{ const n = ncNum(ncw.qty[x.id]); return n!==null && !isNaN(n); });
+const ncDiff = x => { const n = ncNum(ncw.qty[x.id]); return n===null || isNaN(n) || x.bal===null ? 0 : Math.round((n - x.bal)*100)/100; };
+function ncChip(x){ const n = ncNum(ncw.qty[x.id]); if (n===null) return ''; if (isNaN(n)) return '<span class="pill bad">ใส่ตัวเลข 0–5000</span>'; if (x.bal===null) return '<span class="pill ok">ตั้งยอดแรก</span>';
+  const d = ncDiff(x); return d===0 ? '<span class="pill ok">ตรง</span>' : d < 0 ? `<span class="pill bad">ขาด ${ncF(-d)}</span>` : `<span class="pill warn">เกิน ${ncF(d)}</span>`; }
+function ncSet(i, el){ const x = ncItems()[i]; if (!x) return; if (el.value.trim()==='') delete ncw.qty[x.id]; else ncw.qty[x.id] = el.value.trim(); ncKeep(); $('ncc' + i).innerHTML = ncChip(x); $('ncn').textContent = 'นับแล้ว ' + ncDone().length + ' จาก ' + ncItems().length; }
+function ncBack(){ if (busy) return; if (ncw.view==='check'){ ncw.view = 'count'; lastErr = ''; ncRender(); window.scrollTo(0,0); return; } const f = ncw.from; ncw = null; lastErr = ''; f==='ncPick()' ? ncPick() : nfMis(); }
+function ncRender(){ const w = ncw, d = w.d, I = ncItems(), beds = d.items.filter(x=>x.bed), sub = `ห้อง ${esc(d.res.room||'-')} · ${esc({Srinakarin:'ศรีนครินทร์', Victory:'อนุสาวรีย์', Rama3:'พระราม 3'}[w.br]||w.br)}`;
+  if (w.view==='check') return ncRenderCheck(sub);
+  $('app').innerHTML = vHead('🔢 ' + esc(d.res.name), sub + ` · <span id="ncn">นับแล้ว ${ncDone().length} จาก ${I.length}</span>`, 'ncBack()') + errBox()
+    + (w.kept ? '<div class="ncb">มีเลขที่ใส่ค้างไว้ก่อนหน้านี้ ตรวจอีกครั้งก่อนบันทึก</div>' : '')
+    + '<div class="ncb">นับรวมยาที่จัดใส่ถ้วยแล้วแต่ยังไม่ถึงเวลากินด้วย</div>'
+    + I.map((x,i)=>`<div class="wvc ncr"><div style="flex:1;min-width:0"><div class="nm">${esc(x.name)}</div><div class="mt">${x.start ? `<b>เริ่ม ${ncTh(x.start)} · ยังไม่ให้</b><br>` : ''}${x.dose.map(esc).join('<br>')}${x.n > 1 ? `<br>ยอดรวม ${x.n} รายการ นับครั้งเดียว` : ''}</div><div class="mt">${x.bal===null ? 'ระบบยังไม่มียอด' : 'ระบบ ' + ncF(x.bal)} <span id="ncc${i}">${ncChip(x)}</span></div></div><input class="ncq" inputmode="decimal" autocomplete="off" aria-label="นับได้ ${esc(x.name)}" placeholder="นับได้" value="${esc(w.qty[x.id]||'')}" oninput="ncSet(${i},this)"></div>`).join('')
+    + beds.map(x=>`<div class="wvc"><div class="nm">${esc(x.name)}</div><div class="mt">ยาหัวเตียง ระบบไม่คิดยอด ไม่ต้องนับ</div></div>`).join('')
+    + (I.length ? '<p class="note">ตัวที่ไม่ได้ใส่เลข ยอดเดิมไม่เปลี่ยน</p>' : '<div class="empty">ไม่มียาที่ต้องนับ</div>') + ncHist(d.hist) + '<div style="height:100px"></div>'
+    + (I.length ? '<div class="bottom"><button class="btn main" style="width:100%" onclick="ncCheck()">ตรวจก่อนบันทึก</button></div>' : ''); }
+function ncHist(H){ return `<div class="nch">ประวัติการนับ</div>` + (H.length ? H.map(x=>`<div class="wvc"><div class="rt"><b>${ncF(x.from)} → ${ncF(x.to)}</b></div><div class="nm">${esc(x.name)}</div><div class="mt">${ncTh(x.at)} ${esc(x.at.slice(11))} · ${esc(x.by||'-')}${x.why ? ' · ' + esc(x.why) : ''}</div></div>`).join('') : '<p class="note">ยังไม่เคยนับ</p>'); }
+function ncCheck(){ const bad = ncItems().filter(x=>{ const n = ncNum(ncw.qty[x.id]); return n!==null && isNaN(n); }); if (bad.length || !ncDone().length){ lastErr = bad.length ? 'ตัวเลขไม่ถูกต้อง: ' + bad.map(x=>x.name).join(', ') : 'ยังไม่ได้ใส่จำนวนที่นับได้'; ncRender(); window.scrollTo(0,0); return; }
+  lastErr = ''; ncw.view = 'check'; ncRender(); window.scrollTo(0,0); }
+function ncRenderCheck(sub){ const w = ncw, D = ncDone(), X = D.filter(x=>ncDiff(x)!==0), E = D.length - X.length, left = ncItems().length - D.length;
+  $('app').innerHTML = vHead('ตรวจก่อนบันทึก', esc(w.d.res.name) + ' · ' + sub, 'ncBack()') + errBox()
+    + (X.length ? `<div class="nch">ต่างจากระบบ ${X.length} ตัว · เลือกเหตุผลทุกตัว</div>` : '')
+    + X.map(x=>`<div class="wvc"><div class="rt"><b>${ncF(x.bal)} → ${ncF(ncNum(w.qty[x.id]))}</b></div><div class="nm">${esc(x.name)}</div><div class="chips" style="margin-top:8px">${w.d.why.map((y,j)=>`<button class="chip${w.why[x.id]===y ? ' on' : ''}" onclick="ncWhy('${esc(x.id)}',${j})">${esc(y)}</button>`).join('')}</div></div>`).join('')
+    + (E ? `<div class="wvc"><div class="rt"><span class="pill ok">✓ บันทึกว่านับแล้ว</span></div><div class="nm">ยอดตรงหรือตั้งยอดแรก ${E} ตัว</div></div>` : '')
+    + (left ? `<p class="note">ยังไม่ได้นับ ${left} ตัว ยอดเดิมไม่เปลี่ยน</p>` : '')
+    + `<div class="wvc">${w.d.me ? `<div class="mt">ผู้นับ</div><div class="nm">${esc(w.d.me)}</div>` : nfStaffSel(w.d.nurses).replace('margin-top:12px','margin-top:0')}</div><p class="note">เหตุผล "ไม่ทราบ" จะค้างในรายการนับไม่ตรงให้ตามต่อ</p><div style="height:100px"></div>`
+    + `<div class="bottom"><button class="btn main" style="width:100%" id="ncgo" onclick="ncGo()">${busy ? 'กำลังบันทึก…' : 'บันทึกยอดใหม่'}</button></div>`; }
+function ncWhy(id, j){ if (busy) return; ncw.why[id] = ncw.d.why[j]; ncKeep(); lastErr = ''; const y = window.scrollY; ncRender(); window.scrollTo(0, y); }
+async function ncGo(){ const w = ncw; if (busy) return; const D = ncDone(), miss = D.filter(x=>ncDiff(x)!==0 && !w.why[x.id]); let st;
+  try{ if (miss.length) throw new Error('ยังไม่ได้เลือกเหตุผล: ' + miss.map(x=>x.name).join(', ')); st = nfStaffVal(w.d.nurses); }catch(e){ lastErr = e.message; ncRender(); window.scrollTo(0,0); return; }
+  busy = true; lastErr = ''; ncRender();
+  try{ const r = await api('nurseForm', {op:'countSave', branch:w.br, residentId:w.d.res.id, cid:w.cid, staffId:st, items:D.map(x=>({medId:x.id, qty:ncNum(w.qty[x.id]), why:ncDiff(x)!==0 ? w.why[x.id] : ''}))}, 60000);
+    busy = false; try{ localStorage.removeItem(ncDK(w.br, w.d.res.id)); }catch(e){} ncw = null; const ch = r.items.filter(x=>x.before!==x.after).length;
+    nfDone(`${w.d.res.name} · นับ ${r.items.length} ตัว · ปรับยอด ${ch} ตัว · ยอดในหน้าอื่นเปลี่ยนตามภายในราว 15 นาที`, w.from==='ncPick()' ? ncPick : nfMis);
+  }catch(e){ busy = false; lastErr = e.message==='TIMEOUT' ? 'ระบบยาตอบช้า กดบันทึกอีกครั้งได้ ระบบไม่บันทึกซ้ำ' : e.message; if (ncw===w){ ncRender(); window.scrollTo(0,0); } } }
 
 /* ---------- ⚙️ ตั้งค่า (แอดมิน): แก้รายชื่อยา DrugCatalog / ข้อมูลญาติ Relatives / ค่าตั้ง Settings แทนการเข้าแอป AppSheet · 14/12/2569
    เขียนชีตเดียวกับแอป (ไฟล์ tools/cupcheck-AdminSettings.gs) · ไม่ลบแถว ใช้ "ปิดใช้" แทน ---------- */
