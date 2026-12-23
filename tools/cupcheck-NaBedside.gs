@@ -28,12 +28,14 @@ function naBsSheet_(){
 function naBedside_(req){
   var ss = dvSS_(), sh = ss.getSheetByName('Customer_Profile'), h = dvHead_(sh);
   var iN = dvIdx_(h, ['ชื่อคนไข้']), iA = dvIdx_(h, ['Active/Not']), iB = h.indexOf('รายการยาหัวเตียง (Bedside)');
+  var iG = h.indexOf('ยาที่แพ้'), alg = {};   // แพ้ยา: เดิมน้องเห็นในหน้า Kardex ที่เอาออกแล้ว
   if (iB < 0) for (var k = 0; k < h.length; k++) if (/Bedside/i.test(h[k])) { iB = k; break; }
   var ppl = {};
   if (iB >= 0 && sh.getLastRow() > 1){
-    var hi = Math.max(iN, iA, iB) + 1, v = sh.getRange(2, 1, sh.getLastRow() - 1, hi).getValues();
+    var hi = Math.max(iN, iA, iB, iG) + 1, v = sh.getRange(2, 1, sh.getLastRow() - 1, hi).getValues();
     v.forEach(function(r){ var n = String(r[iN] || '').trim(), t = String(r[iB] || '').trim();
-      if (n && t && String(r[iA]) === 'Active') ppl[n] = t.slice(0, 4000); });
+      if (n && t && String(r[iA]) === 'Active') ppl[n] = t.slice(0, 4000);
+      var g = iG >= 0 ? String(r[iG] || '').trim() : ''; if (n && g && String(r[iA]) === 'Active' && !/^(-|–|ไม่มี|ไม่แพ้|ปฏิเสธ.*|none|no|nkda|n\/a)$/i.test(g)) alg[n] = g.slice(0, 300); });
   }
   // ติ๊กของเวรนี้ + เวรก่อน (ดูย้อน 30 ชม.)
   var sk = naBsShift_(), tk = {}, prev = {}, bs = ss.getSheetByName(NA_BS_TAB);
@@ -46,7 +48,7 @@ function naBedside_(req){
       (o[n] = o[n] || {})[it] = [String(r[cR] || ''), String(r[cW] || ''), String(r[cB] || ''), Utilities.formatDate(d, DVTZ, 'HH:mm')];
     });
   }
-  return {ok:true, shift:sk, ppl:ppl, tk:tk, prev:prev, why:NA_BS_WHY};
+  return {ok:true, shift:sk, ppl:ppl, alg:alg, tk:tk, prev:prev, why:NA_BS_WHY};
 }
 /* บันทึกทีละหลายบรรทัด: items = [{it:'ข้อความบรรทัด', r:'ให้แล้ว'|'ไม่ได้ให้', w:'เหตุผล'}] */
 function naSaveBs_(me, req){
