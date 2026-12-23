@@ -20,14 +20,7 @@ function medSheet_(u, req){
   });
 
   // เวลาจริงจาก MAR: วันล่าสุดที่มีแถวของยานั้น (ไม่เกินพรุ่งนี้)
-  var want = {}; meds.forEach(function(m){ want[m.MedID] = 1; });
-  var lastDay = {}, times = {}, hi = msAddDay_(today, 1);
-  msMar_(want).forEach(function(r){
-    if (!want[r.MedID] || nfTF_(r.IsPRN)) return;
-    var d = msDay_(r.DoseDate); if (!d || d > hi) return;
-    if (!lastDay[r.MedID] || d > lastDay[r.MedID]){ lastDay[r.MedID] = d; times[r.MedID] = {}; }
-    if (d === lastDay[r.MedID]) times[r.MedID][msHM_(r.SlotTime)] = Number(r.Qty) || 0;
-  });
+  var times = msTimes_(meds.map(function(m){ return m.MedID; }), msAddDay_(today, 1));
 
   var R = [['Morning','เช้า'],['Noon','กลางวัน'],['Evening','เย็น'],['Bedtime','ก่อนนอน']];
   var out = meds.map(function(m){
@@ -59,18 +52,37 @@ function medSheet_(u, req){
       allergy: String(ik['ยาที่แพ้'] || '').trim(), noAllergy: nfTF_(ik['ไม่มีประวัติแพ้ยา'])},
     meds: out, printedBy: u && u.StaffName || '', printedAt: Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm')};
 }
-/* 23/12/69 ใบ MedSheet ช้า 6-14 วิ เพราะอ่านตาราง MAR ทั้งตาราง (5.5 หมื่นแถว × 26 คอลัมน์) → อ่านเฉพาะ 5 คอลัมน์ที่ใช้ และสร้างแถวเฉพาะยาของคนนี้
-   ผลเหมือน table_('MAR') ที่กรอง want แล้วทุกค่า · คอลัมน์ที่อยู่ติดกันอ่านรวมเป็นครั้งเดียว */
-function msMar_(want){
-  if (!Object.keys(want).length) return [];
-  var need = ['DoseDate', 'SlotTime', 'MedID', 'Qty', 'IsPRN'], sh = ss_().getSheetByName('MAR'), last = sh.getLastRow(); if (last < 2) return [];
-  var h = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String), at = {};
-  need.forEach(function(k){ var i = h.lastIndexOf(k); if (i < 0) throw new Error('ไม่พบคอลัมน์ ' + k); at[k] = i + 1; });
-  var cols = need.map(function(k){ return at[k]; }).sort(function(a, b){ return a - b; }), blocks = [];
-  cols.forEach(function(c){ var b = blocks[blocks.length - 1]; if (b && c - b.to <= 2) b.to = c; else blocks.push({from: c, to: c}); });
-  blocks.forEach(function(b){ b.v = sh.getRange(2, b.from, last - 1, b.to - b.from + 1).getValues(); });
-  var get = {}; need.forEach(function(k){ var b = blocks.filter(function(x){ return at[k] >= x.from && at[k] <= x.to; })[0], j = at[k] - b.from; get[k] = function(i){ return b.v[i][j]; }; });
-  var out = []; for (var i = 0; i < last - 1; i++){ if (!want[get.MedID(i)]) continue; var o = {}; need.forEach(function(k){ o[k] = get[k](i); }); out.push(o); }
+/* 23/12/69 ใบ MedSheet ช้า 6-14 วิ: อ่านตาราง MAR ทั้งตาราง (5.5 หมื่นแถว) กินเวลา 5-6 วิ
+   MAR ต่อท้ายทุกวันเรียงตามวันที่ → อ่านจากท้ายทีละ MS_CHUNK แถว (ก้อนละราว 0.5 วิ) หยุดเมื่อได้วันล่าสุดของยาครบทุกตัว
+   ยาที่ไม่มีแถวในก้อนท้าย (หยุดแล้ว/PRN/หัวเตียง) ต้องไล่ย้อนทั้งตารางครั้งแรก แล้วจำผลไว้ 6 ชม. · ก้อนท้ายอ่านสดเสมอ ยาที่กลับมามีแถวใหม่จึงใช้ค่าใหม่ทันที
+   คืน {MedID: {'HH:mm': จำนวน}} ของวันล่าสุดที่มีแถว (ไม่เกิน hi ไม่นับแถว PRN) */
+var MS_CHUNK = 8000;
+function msTimes_(ids, hi){
+  var out = {}; if (!ids.length) return out;
+  var c = CacheService.getScriptCache(), sh = ss_().getSheetByName('MAR'), last = sh.getLastRow(), lc = sh.getLastColumn();
+  var hk = 'th:MAR:' + lc, hv = c.get(hk), h = hv ? JSON.parse(hv) : null;
+  if (!h || h.length !== lc){ h = sh.getRange(1, 1, 1, lc).getValues()[0].map(String); try{ c.put(hk, JSON.stringify(h), 21600); }catch(e){} }
+  var at = {}; ['DoseDate', 'SlotTime', 'MedID', 'Qty', 'IsPRN'].forEach(function(k){ at[k] = h.lastIndexOf(k); if (at[k] < 0) throw new Error('ไม่พบคอลัมน์ ' + k); });
+  var pos = Object.keys(at).map(function(k){ return at[k]; }), lo = Math.min.apply(null, pos), n = Math.max.apply(null, pos) - lo + 1;
+  Object.keys(at).forEach(function(k){ at[k] -= lo; });
+  var open = {}, day = {}; ids.forEach(function(id){ open[id] = 1; });
+  var kept = null, end = last;
+  while (end >= 2 && Object.keys(open).length){
+    var start = Math.max(2, end - MS_CHUNK + 1), v = sh.getRange(start, lo + 1, end - start + 1, n).getValues();
+    for (var i = v.length - 1; i >= 0; i--){
+      var r = v[i], id = r[at.MedID]; if (!open[id] || nfTF_(r[at.IsPRN])) continue;
+      var d = msDay_(r[at.DoseDate]); if (!d || d > hi) continue;
+      if (!day[id] || d > day[id]){ day[id] = d; out[id] = {}; }
+      if (d === day[id]){ var tm = msHM_(r[at.SlotTime]); if (!(tm in out[id])) out[id][tm] = Number(r[at.Qty]) || 0; }
+    }
+    var top = msDay_(v[0][at.DoseDate]);
+    Object.keys(open).forEach(function(id){ if (day[id] && top && top < day[id]) delete open[id]; });   // ก้อนนี้เริ่มก่อนวันล่าสุดของยาแล้ว = ได้แถวของวันนั้นครบ
+    if (!kept){ kept = c.getAll(Object.keys(open).map(function(id){ return 'mst:' + id; })) || {};
+      Object.keys(open).forEach(function(id){ var k = kept['mst:' + id]; if (day[id] || k == null) return; var o = JSON.parse(k); if (o) out[id] = o; delete open[id]; }); kept = {}; var old = Object.keys(open).filter(function(id){ return !day[id]; }); }
+    end = start - 1;
+  }
+  var put = {}; (old || []).forEach(function(id){ put['mst:' + id] = JSON.stringify(out[id] || null); });
+  if (Object.keys(put).length) try{ c.putAll(put, 21600); }catch(e){}
   return out;
 }
 function msQ_(n){ return {0.25:'¼', 0.5:'½', 0.75:'¾', 1.5:'1½', 2.5:'2½'}[n] || String(n); }
