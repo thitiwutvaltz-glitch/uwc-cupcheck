@@ -674,8 +674,8 @@ function allList(){
   var byZ = {}; idx.forEach(function(i){ var z = zoneOf(ps[i]); (byZ[z] = byZ[z] || []).push(i); });
   return Object.keys(byZ).sort(function(a, b){ return a.localeCompare(b, 'th', {numeric: true}); }).map(function(z){
     var L = byZ[z].sort(function(a, b){ return posOf(ps[a]).r.localeCompare(posOf(ps[b]).r, 'th', {numeric: true}); });
-    return '<div class="azh">' + (/^[A-Za-z0-9]{1,3}$/.test(z) ? 'Zone ' : '') + esc(z) + ' · ' + L.length + ' คน</div>' + L.map(function(i){ var p = ps[i], t = tg[i] || [];
-      return '<div class="apr" onclick="openP(\'' + esc(p.app) + '\')"><div class="arm">' + esc(posOf(p).r || '-') + '</div><div class="anm">' + esc(p.app) + (p.name && nn(p.name) !== nn(p.app) ? '<small>' + esc(p.name) + '</small>' : '') + '</div><div class="atg">' + t.map(function(z){ return '<span class="n-' + (z[1] === 'pu' ? 'info' : z[1] === 'ok' ? 'warn' : z[1]) + '">' + esc(z[0]) + '</span>'; }).join('') + '</div><span class="chev">›</span></div>'; }).join(''); }).join('') + bh;
+    return '<div class="azh">' + (/^[A-Za-z0-9]{1,3}$/.test(z) ? 'Zone ' : '') + esc(z) + ' · ' + L.length + ' คน' + flAdN(L.filter(function(i){ return posOf(ps[i]).ad; }).length) + '</div>' + L.map(function(i){ var p = ps[i], t = tg[i] || [], ad = posOf(p).ad;   // แอดมิทอยู่ รพ.: ป้ายเดียวกับผังห้อง (Note 23/12/69)
+      return '<div class="apr" onclick="openP(\'' + esc(p.app) + '\')"><div class="arm">' + esc(posOf(p).r || '-') + '</div><div class="anm">' + esc(p.app) + (p.name && nn(p.name) !== nn(p.app) ? '<small>' + esc(p.name) + '</small>' : '') + (ad ? '<small>' + flAdB(ad) + '</small>' : '') + '</div><div class="atg">' + t.map(function(z){ return '<span class="n-' + (z[1] === 'pu' ? 'info' : z[1] === 'ok' ? 'warn' : z[1]) + '">' + esc(z[0]) + '</span>'; }).join('') + '</div><span class="chev">›</span></div>'; }).join(''); }).join('') + bh;
 }
 /* 22/12/69 (Note, mockup v4) ผังชั้น / ห้อง: ปุ่มชั้นสี + กราฟ pie สีเดียวกัน → โซน → ห้อง → แตะชื่อเปิดแฟ้มรายคน
    ชื่อคนไข้มาจากทะเบียนกลางเสมอ · ห้อง/โซนใช้ค่าล่าสุดจากแอปสาขา (na zone อ่าน Customer_Profile) เพราะทะเบียนกลางไม่ตามตอนย้ายห้อง · ดึงไม่ได้ใช้ของทะเบียนกลาง
@@ -687,7 +687,7 @@ function posLoad(){
   if (!o.l) { try{ var c = JSON.parse(ls(key) || ls('uwc_na_z_' + br) || 'null'); if (c && c.ok && c.people) posSet(br, c); }catch(e){} o = POS[br]; }
   if (o.p || (o.t && Date.now() - o.t < 120000)) return;
   if (!(TABS || {}).med || !MED) return;
-  var got = function(j){ if (!j || !j.people) return; posSet(br, j); POS[br].err = ''; try{ ls(key, JSON.stringify({ok: true, t: Date.now(), people: j.people.map(function(p){ return {n: p.n, z: p.z, r: p.r, bk: p.bk, ad: p.ad}; })})); }catch(e){} if (br === BR && PALL && !PCUR) draw(); };
+  var got = function(j){ if (!j || !j.people) return; posSet(br, j); POS[br].err = ''; try{ ls(key, JSON.stringify({ok: true, t: Date.now(), people: j.people.map(function(p){ return {n: p.n, z: p.z, r: p.r, bk: p.bk, ad: p.ad}; })})); }catch(e){} if (br === BR && (PCUR ? posOf(PCUR).ad : PALL)) draw(); };
   var ask = function(sub, fresh){ return post(MED, {action: 'na', branch: BRS[br].med, sub: sub, fresh: fresh}); };
   o.t = Date.now();
   /* pos = อ่านแค่ชื่อ/โซน/ห้องจากแอปสาขา (~3 วิ) · ถ้าระบบยังไม่มีคำสั่งนี้ ใช้ zone ซึ่งอ่านสัญญาณชีพ+พลิกตัวด้วย (~10 วิ) */
@@ -1229,9 +1229,10 @@ function wtPage(){
 function drawP(){
   if ((DF || PF || WTF) && document.activeElement && document.activeElement.className === 'din') return;   // กำลังพิมพ์ในฟอร์มข้อห้าม: ข้อมูลส่วนอื่นมาถึง ไม่วาดทับ
   var p = PCUR, o = PD[pKey(p)] || {}, S = o.sum, b = BRS[BR], nu = nutV(), t = nu ? Object.assign({}, TABS, {med: 1}) : TABS || {};
+  posLoad();   // ป้ายแอดมิทบนหัวแฟ้ม (ถามซ้ำไม่เกิน 2 นาทีครั้ง)
   if (nu && !/^(o|h|d|wt)$/.test(PTAB)) PTAB = 'o';
   var pr = (S && S.person) || {}, room = (S && S.resident && S.resident.room) || pr.room || p.room || '';
-  var h = '<div class="wrap psub"><header class="ph">' + HOMEP + '<button class="bk" onclick="closeP()" aria-label="กลับ">‹</button><div style="flex:1;min-width:0"><h1>' + esc(p.app) + '</h1><div class="sub">ห้อง ' + esc(room || '-') + ' · ' + esc(b.th) + (pr.age && pr.age !== '0' ? ' · ' + esc(pr.age) + ' ปี' : '') + (p.zone ? ' · Zone ' + esc(p.zone) : '') + '</div></div>'
+  var h = '<div class="wrap psub"><header class="ph">' + HOMEP + '<button class="bk" onclick="closeP()" aria-label="กลับ">‹</button><div style="flex:1;min-width:0"><h1>' + esc(p.app) + '</h1><div class="sub">ห้อง ' + esc(room || '-') + ' · ' + esc(b.th) + (pr.age && pr.age !== '0' ? ' · ' + esc(pr.age) + ' ปี' : '') + (p.zone ? ' · Zone ' + esc(p.zone) : '') + '</div>' + (posOf(p).ad ? flAdB(posOf(p).ad) : '') + '</div>'
     + (nu ? '<span class="pill info">ดูอย่างเดียว</span>' : t.med ? '<a class="me2" href="/app/med/?go=sum&b=' + b.med + '&n=' + encodeURIComponent(p.app) + '">📄 ใบสรุป</a>' : '') + '</header>';
   var fin = function(){ $('root').innerHTML = h + '<p class="foot">' + (nu ? 'บัญชีนี้ดูแฟ้มได้อย่างเดียว' : t.med ? 'แท็บนี้บันทึกได้เฉพาะช่องที่มีปุ่มกรอก · ยาและหัตถการบันทึกในหน้าเดิม' : 'ดูอย่างเดียว') + '</p></div>'; };
   var full = !!t.med, on = function(k){ return !full || PTAB === k; };   // คนที่ไม่มีสิทธิ์ระบบยาเห็นหน้าเดียวแบบเดิม
