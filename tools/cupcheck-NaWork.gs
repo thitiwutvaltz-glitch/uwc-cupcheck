@@ -621,6 +621,7 @@ var NA_AST = ['รอพยาบาล', 'พยาบาลรับทรา�
 var NA_CSW = ['วันในสัปดาห์', 'วันที่ของเดือน', 'วันคี่', 'วันคู่', 'ทุก N วัน'], NA_CSD = ['จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์', 'เสาร์', 'อาทิตย์'];
 NA_IMG.Zone_Round = ['รูป', 'รูป2', 'รูป3', 'รูป4', 'รูป5', 'รูป6', 'รูป7', 'รูป8', 'รูป9', 'รูป10', 'รูป11', 'รูป12', 'รูป13', 'รูป14', 'รูป15', 'รูป16', 'รูป17', 'รูป18', 'รูป19', 'รูป20'];
 NA_IMG.Change_Alert = ['รูป'];
+var NA_GONE_NOTE = 'ระบบปิดเอง: คนไข้ออกแล้ว (ไม่ใช่พยาบาลตรวจ)';
 
 function na3_(sub, me, req){
   if (sub === 'more') return naMore_(req);
@@ -664,7 +665,8 @@ function naMore_(req){
   // Customer_Profile: ตั้งค่า DTX, วิธีอาบน้ำ, น้ำหนัก, ส่วนสูง
   var pv = ss.getSheetByName('Customer_Profile').getDataRange().getValues(), ph = pv[0].map(function(x){ return String(x).trim(); }), I = function(k){ return ph.indexOf(k); };
   var iN = I('ชื่อคนไข้'), iA = I('Active/Not');
-  for (var i = 1; i < pv.length; i++){ var r = pv[i], n = String(r[iN] || '').trim(); if (!n || String(r[iA]) !== 'Active') continue;
+  var gone = [];   // ชื่อที่แฟ้มเป็น Inactive (ใช้ปิดแจ้งอาการที่ค้าง)
+  for (var i = 1; i < pv.length; i++){ var r = pv[i], n = String(r[iN] || '').trim(); if (n && String(r[iA]) === 'Inactive') gone.push(n); if (!n || String(r[iA]) !== 'Active') continue;
     var g = function(k){ var j = I(k); return j >= 0 ? r[j] : ''; };
     var cfg = {on: naYes_(g('เจาะน้ำตาล')), t: naEL_(g('DTX เวลา')), f: String(g('DTX ความถี่') || ''), d: naEL_(g('DTX วัน')), s: naDay_(g('DTX รอบเริ่ม')), dd: naEL_(g('DTX วันที่')), e: String(g('DTX อุปกรณ์') || ''), fam: naYes_(g('ส่งรูป DTX ให้ญาติ'))};
     cfg.due = naDtxDue_(cfg, today) ? 1 : 0;
@@ -692,8 +694,14 @@ function naMore_(req){
   tk('zr');
   // D · แจ้งอาการ 3 วัน + ที่ยังรอพยาบาล
   var ca = ss.getSheetByName('Change_Alert'), cut3 = now.getTime() - 3 * 86400e3;
-  if (ca && ca.getLastRow() > 1){ var ah = dvHead_(ca), a = function(k){ return ah.indexOf(k); }, av = ca.getRange(Math.max(2, ca.getLastRow() - 300), 1, Math.min(ca.getLastRow() - 1, 301), ah.length).getValues();
-    av.forEach(function(r){ var d = dvDate_(r[a('เวลาบันทึก')]), st = String(r[a('สถานะ')] || ''); if (!d) return; if (d.getTime() < cut3 && st !== 'รอพยาบาล') return;
+  if (ca && ca.getLastRow() > 1){ var ah = dvHead_(ca), a = function(k){ return ah.indexOf(k); }, aS = Math.max(2, ca.getLastRow() - 300), av = ca.getRange(aS, 1, Math.min(ca.getLastRow() - 1, 301), ah.length).getValues();
+    var actN = Object.keys(out.p), isAct = function(n){ return out.p[n] || actN.some(function(x){ return dvSame_(x, n); }); };
+    av.forEach(function(r, ri){ var d = dvDate_(r[a('เวลาบันทึก')]), st = String(r[a('สถานะ')] || ''); if (!d) return;
+      // คนไข้ออกแล้ว (แฟ้ม Inactive และไม่ตรงกับคน Active) → ปิดเคสเอง เก็บข้อความเดิมไว้ ไม่ถือว่าพยาบาลตรวจ
+      var an = String(r[a('ชื่อคนไข้')] || '').trim();
+      if (st === 'รอพยาบาล' && an && actN.length > 5 && !isAct(an) && gone.some(function(x){ return dvSame_(x, an); })){
+        try{ ca.getRange(aS + ri, a('สถานะ') + 1).setValue('ปิดเคส'); if (a('พยาบาลบันทึก') >= 0 && !String(r[a('พยาบาลบันทึก')] || '')) ca.getRange(aS + ri, a('พยาบาลบันทึก') + 1).setValue(NA_GONE_NOTE); st = 'ปิดเคส'; }catch(e){} }
+      if (d.getTime() < cut3 && st !== 'รอพยาบาล') return;
       out.al.push({id:String(r[a('ID')]), n:String(r[a('ชื่อคนไข้')] || '').trim(), at:Utilities.formatDate(d, DVTZ, 'yyyy-MM-dd HH:mm'), sym:String(r[a('อาการ')] || ''), spot:String(r[a('ตำแหน่ง')] || ''),
         ph:String(r[a('รูป')] || ''), t:String(r[a('รายละเอียด')] || ''), by:String(r[a('ผู้แจ้ง')] || ''), st:st, rn:String(r[a('พยาบาลบันทึก')] || '')}); });
     out.al.reverse(); }
