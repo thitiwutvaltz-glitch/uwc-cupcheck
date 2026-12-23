@@ -44,6 +44,19 @@ textarea{width:100%;min-height:70px;border:1px solid #CBD5E1;border-radius:12px;
 .toast{position:fixed;left:50%;bottom:40px;transform:translateX(-50%);background:#1E293B;color:#fff;padding:10px 16px;border-radius:12px;z-index:40;font-size:15px;max-width:90%}
 .more{display:block;width:100%;padding:12px;border:1px dashed #CBD5E1;border-radius:12px;background:#fff;color:var(--mut);margin-top:4px}
 
+/* แท็บใบ สบส. */
+.chero{display:flex;gap:8px;padding:10px;border-radius:22px;background:linear-gradient(125deg,#7a4f8c,#a184c9);box-shadow:0 12px 26px rgba(122,79,140,.26)}
+.chero button{flex:1;border:2px solid transparent;border-radius:15px;background:#fff;padding:8px 2px;font-size:12.5px;color:#475569;cursor:pointer}.chero button.on{border-color:#1f2a44}.chero b{display:block;font-size:23px;line-height:1.3}
+.csec{display:flex;justify-content:space-between;align-items:baseline;margin:14px 4px 7px;font-size:14px}.csec span{font-size:12.5px;color:#64748B}
+.clist{background:#fff;border-radius:18px;box-shadow:0 8px 22px rgba(47,84,128,.08);overflow:hidden}
+.crow{display:flex;align-items:center;gap:10px;padding:12px 14px;border-top:1px solid #eef0f6;cursor:pointer}.crow:first-child{border-top:0}.crow:active{background:#F8F5FB}.crow>div{flex:1;min-width:0}.crow b{font-size:15.5px;overflow-wrap:anywhere}.crow small{display:block;font-size:12.5px;color:#64748B;margin-top:2px;line-height:1.45}
+.c-bad{background:#FEE2E2;color:#B91C1C}.cnone{padding:14px;text-align:center;color:#64748B;background:rgba(255,255,255,.7);border-radius:16px;font-size:14px}
+.cl{font-size:13px;font-weight:700;margin:14px 2px 6px;color:#4b3f7a}.cg{display:flex;gap:8px;flex-wrap:wrap}.cg button{border:1.5px solid #dcd6ee;background:#fff;color:#4b3f7a;border-radius:13px;padding:11px 13px;font-size:14px;font-weight:700;cursor:pointer}.cg button.on{background:#7a4f8c;border-color:#7a4f8c;color:#fff}
+.ccam{display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;min-height:104px;border:1.5px dashed #b9b2d6;border-radius:15px;background:#faf8ff;color:#7a4f8c;font-weight:700;font-size:14px;cursor:pointer;padding:8px}.ccam i{font-style:normal;font-size:27px}.ccam img{max-width:100%;max-height:240px;border-radius:10px}
+.cdt{-webkit-appearance:none;appearance:none;display:block;min-width:0;min-height:46px;text-align:left}
+.cact{display:flex;gap:8px;margin-top:8px}.cact button{border:1px solid #dcd6ee;background:#faf8ff;color:#7a4f8c;border-radius:10px;padding:8px 12px;font-size:13px;font-weight:700;cursor:pointer}
+.cbig{position:fixed;inset:0;z-index:50;background:rgba(15,20,35,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:12px}.cbig img{max-width:100%;max-height:88vh}.cbig span{color:#fff;font-size:14px}
+
 /* 19/12/69 ธีมโลโก้ U well care: แถบหัวไล่สีเดียวกับหน้าแรก (สีปุ่มของแต่ละระบบคงเดิม) */
 header{background:linear-gradient(120deg,#8a6296,#6575b0 55%,#7fb6e3) !important}
 </style>
@@ -246,7 +259,7 @@ html.prem .tabbar button.on b,html.prem .bottom button.on b{box-shadow:inset 0 0
 var C = window.HR_CONFIG || {};
 var $ = function(id){ return document.getElementById(id); };
 function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(m){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]; }); }
-var D = null, V = {tab:'app', st:'ใหม่', br:'', pos:'', dep:'', rbr:'', q:'', rst:'todo', n:40}, OPEN = null;
+var D = null, V = {tab:'app', st:'ใหม่', br:'', pos:'', dep:'', rbr:'', q:'', rst:'todo', n:40, cbr:'', cs:''}, OPEN = null;
 var TH_M = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
 /* "29/10/2026 07:36:33" → "29 ต.ค." (+ เวลา) */
 function thD(s, withTime){ var m = String(s||'').match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}:\d{2}))?/); if (!m) return esc(s); var y = +m[3]; if (y > 2400) y -= 543; return +m[1] + ' ' + TH_M[+m[2]-1] + (y !== new Date().getFullYear() ? ' ' + ((y + 543) % 100) : '') + (withTime && m[4] ? ' ' + m[4] : ''); }
@@ -303,8 +316,8 @@ function hdr(){ return '<div class="top"><div class="uwcbar" style="padding:0;ba
 function draw(){
   if (OPEN) return drawOpen();
   if (D.appsOnly) V.tab = 'app';   // บัญชีที่ดูได้เฉพาะผู้สมัครงาน (เช่น พยาบาลผู้สัมภาษณ์)
-  var h = hdr() + '<main>' + (D.appsOnly ? '' : '<div class="seg"><button class="' + (V.tab==='app'?'on':'') + '" onclick="setV(\'tab\',\'app\')">ผู้สมัครงาน</button><button class="' + (V.tab==='reg'?'on':'') + '" onclick="setV(\'tab\',\'reg\')">ลงทะเบียนพนักงาน</button></div>');
-  h += V.tab === 'app' ? listApps() : listRegs();
+  var h = hdr() + '<main>' + (D.appsOnly ? '' : '<div class="seg"><button class="' + (V.tab==='app'?'on':'') + '" onclick="setV(\'tab\',\'app\')">ผู้สมัครงาน</button><button class="' + (V.tab==='reg'?'on':'') + '" onclick="setV(\'tab\',\'reg\')">พนักงาน</button><button class="' + (V.tab==='cert'?'on':'') + '" onclick="setV(\'tab\',\'cert\')">ใบ สบส.</button></div>');
+  h += V.tab === 'app' ? listApps() : V.tab === 'cert' ? listCerts() : listRegs();
   $('app').innerHTML = h + '</main>'; showCur();
 }
 function showCur(){ var b = document.querySelector('.uwcsys b'); if (b && b.parentNode) b.parentNode.scrollLeft = b.offsetLeft; }
@@ -359,7 +372,8 @@ function closeOpen(){ if (history.state && history.state.o) history.back(); else
 window.addEventListener('popstate', function(){ if (OPEN){ OPEN = null; draw(); } });
 function drawOpen(){
   var h = hdr() + '<main><button class="back" onclick="closeOpen()">‹ กลับ</button>';
-  if (OPEN.t === 'app'){
+  if (OPEN.t === 'cert'){ var ch = drawCert(); if (!OPEN) return draw(); h += ch; }
+  else if (OPEN.t === 'app'){
     var a = D.apps.filter(function(x){ return x.row === OPEN.row; })[0]; if (!a){ OPEN = null; return draw(); }
     var s = OPEN.st || stOf(a), p = tel(a['เบอร์โทรศัพท์']);
     h += '<h2>' + esc(a['ชื่อ-นามสกุล']) + (a['ชื่อเล่น'] ? ' (' + esc(a['ชื่อเล่น']) + ')' : '') + '</h2><div class="s">APP-' + String(a.row).padStart(4,'0') + ' · สมัคร ' + thD(a['ประทับเวลา'], true) + '</div>';
@@ -405,9 +419,100 @@ async function checkReg(){
   try{ var j = await api('hrCheckReg', {ts: r['ประทับเวลา']}); r._chk = {by: j.by, at: j.at}; toast('บันทึกว่าตรวจแล้ว'); draw(); }
   catch(e){ b.disabled = false; b.textContent = '✔️ กดเมื่อตรวจข้อมูลแล้ว'; $('er').innerHTML = '<div class="err">⚠️ ' + esc(e.message) + '</div>'; }
 }
+/* ---------- 🪪 ใบ สบส. (สพส.14) ของ NA/CG (23/12/2569) ----------
+   Note: สนใจเฉพาะใบ สบส. ของ NA ที่เจ้าหน้าที่มาตรวจ ใบชนิดอื่นไม่แสดง · ใบนี้ไม่มีวันหมดอายุบนหน้าใบ จึงไม่มีการเตือน
+   ข้อมูลจากแท็บ ใบรับรอง ของชีตทะเบียนพนักงาน (ชุดเดียวกับแอป) ผ่าน UWC Supply API (hrCert*) */
+var CD = null, CERR = '', CBUSY = 0, F = null, C_NOBR = 'ไม่ระบุสาขา';
+function cIs(t){ return /สพส\.?\s?14/.test(t); }
+function cDay(s){ var m = String(s||'').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? +m[3] + ' ' + TH_M[+m[2]-1] + ' ' + (+m[1] + 543) % 100 : ''; }
+function cName(p){ return esc(p.nm) + (p.nick ? ' (' + esc(p.nick) + ')' : ''); }
+function certLoad(){
+  if (CBUSY) return; CBUSY = 1; CERR = '';
+  api('hrCertList').then(function(j){
+    var ty = j.types.filter(function(t){ return cIs(t.n); })[0]; if (!ty) throw new Error('ไม่พบชนิดใบ สบส. ในชีต');
+    j.type = ty.n; j.people = j.people.filter(function(p){ return p.pos === 'NA' || p.pos === 'CG'; });
+    j.people.forEach(function(p){ p.br = p.br || C_NOBR; p.certs = p.certs.filter(function(c){ return cIs(c.t); }); }); CD = j;
+  }).catch(function(e){ CERR = e.message || String(e); }).then(function(){ CBUSY = 0; if (V.tab === 'cert' && D && !(OPEN && F)) draw(); });
+}
+function cHas(p){ return p.certs.length > 0; }
+function listCerts(){
+  if (!CD) { if (!CBUSY && !CERR) certLoad(); return CERR ? '<div class="err">⚠️ ' + esc(CERR) + '</div><button class="save" onclick="CERR=\'\';draw()">ลองใหม่</button>' : '<div class="msg"><div class="spin"></div>กำลังโหลดใบ สบส.…</div>'; }
+  var P = CD.people.filter(function(p){ return !V.cbr || p.br === V.cbr; }), has = P.filter(cHas).length;
+  var h = '<div class="chero">' + [['has','มีใบ สบส.','#15803d',has],['miss','ยังไม่มีใบ','#b91c1c',P.length - has]].map(function(x){ return '<button class="' + (V.cs === x[0] ? 'on' : '') + '" onclick="setV(\'cs\',V.cs===\'' + x[0] + '\'?\'\':\'' + x[0] + '\')"><b style="color:' + x[2] + '">' + x[3] + '</b>' + x[1] + '</button>'; }).join('') + '</div>';
+  var B = CD.people.map(function(p){ return p.br; }).filter(function(x, i, a){ return a.indexOf(x) === i; }).sort(function(a,b){ return (a === C_NOBR) - (b === C_NOBR) || a.localeCompare(b, 'th'); });
+  h += '<div class="cg" style="margin-top:10px">' + [''].concat(B).map(function(b){ var L = CD.people.filter(function(p){ return !b || p.br === b; }); return '<button class="' + (V.cbr === b ? 'on' : '') + '" data-b="' + esc(b) + '" onclick="setV(\'cbr\',this.dataset.b)">' + esc(b || 'ทุกสาขา') + ' ' + L.filter(cHas).length + '/' + L.length + '</button>'; }).join('') + '</div>';
+  h += '<input class="q" id="q" type="search" placeholder="🔍 ค้นชื่อ / ชื่อเล่น" value="' + esc(V.q) + '" oninput="V.q=this.value;$(\'lst\').innerHTML=certCards()">';
+  return h + '<div id="lst">' + certCards() + '</div>';
+}
+function certCards(){
+  var P = CD.people.filter(function(p){ return (!V.cbr || p.br === V.cbr) && qOk(p, ['nm','nick']); }).sort(function(a,b){ return (a.br + a.nm).localeCompare(b.br + b.nm, 'th'); });
+  var has = P.filter(cHas), miss = P.filter(function(p){ return !cHas(p); }), h = '';
+  if (V.cs !== 'miss') h += '<div class="csec"><b>มีใบ สบส. แล้ว</b><span>' + has.length + ' คน</span></div>' + (has.length ? '<div class="clist">' + has.map(function(p){ var c = p.certs[p.certs.length - 1];
+    return '<div class="crow" style="cursor:default"><div><b>' + cName(p) + '</b><small>' + [esc(p.br), c.no ? esc(c.no) : 'ยังไม่ใส่เลขที่', c.iss ? 'ออก ' + cDay(c.iss) : ''].filter(Boolean).join(' · ') + '</small><span class="cact">' + (c.ph ? '<button onclick="cPhoto(\'' + esc(c.id) + '\',this)">🖼️ ดูใบ</button>' : '') + '<button data-k="' + esc(p.k) + '" data-c="' + esc(c.id) + '" onclick="openCert(this.dataset.k,this.dataset.c)">✏️ แก้</button></span></div><span class="bdg b-ok">✓ มีใบ</span></div>'; }).join('') + '</div>' : '<div class="cnone">ไม่มีรายชื่อ</div>');
+  if (V.cs !== 'has') h += '<div class="csec"><b>ยังไม่มีใบ สบส.</b><span>' + miss.length + ' คน · แตะเพื่อเพิ่มใบ</span></div>' + (miss.length ? '<div class="clist">' + miss.map(function(p){ return '<div class="crow" data-k="' + esc(p.k) + '" onclick="openCert(this.dataset.k)"><div><b>' + cName(p) + '</b><small>' + esc(p.br) + '</small></div><span class="bdg b-int">＋ เพิ่มใบ</span></div>'; }).join('') + '</div>' : '<div class="cnone">' + (V.q ? 'ไม่พบชื่อนี้' : 'ครบแล้ว') + '</div>');
+  return h;
+}
+function cPerson(k){ return CD && CD.people.filter(function(p){ return p.k === k; })[0]; }
+function cId(){ var a = new Uint8Array(4), s = ''; crypto.getRandomValues(a); for (var i = 0; i < 4; i++) s += ('0' + a[i].toString(16)).slice(-2); return s; }
+function openCert(k, id){
+  var c = id && cPerson(k).certs.filter(function(x){ return x.id === id; })[0];
+  F = c ? {id:c.id, k:k, no:c.no, iss:c.iss, exp:c.exp, photo:'', edit:1, ph:c.ph} : {id:cId(), k:k, no:'', iss:'', exp:'', photo:'', edit:0, ph:0};
+  OPEN = {t:'cert', k:k}; history.pushState({o:1}, ''); window.scrollTo(0,0); draw();
+}
+function drawCert(){
+  var p = cPerson(OPEN.k); if (!p || !F){ OPEN = null; return ''; }
+  return '<h2>' + (F.edit ? 'แก้ใบ สบส.' : 'เพิ่มใบ สบส.') + '</h2><div class="s">' + cName(p) + ' · ' + esc(p.pos) + ' · ' + esc(p.br) + '</div>'
+    + '<div class="cl">รูปใบ</div><button class="ccam" onclick="cPick()">' + (F.photo ? '<img alt="รูปใบ" src="' + F.photo + '">' : '<i>📷</i>' + (F.ph ? 'มีรูปแล้ว · แตะเพื่อเปลี่ยนรูป' : 'ถ่ายรูป / เลือกรูป')) + '</button>'
+    + '<div class="cl">เลขที่ใบ</div><input class="q" maxlength="120" value="' + esc(F.no) + '" oninput="F.no=this.value" placeholder="เช่น ผส 100000000-69">'
+    + '<div class="cl">วันที่ออก (ถ้ามี)</div><input class="q cdt" type="date" value="' + esc(F.iss) + '" oninput="F.iss=this.value">'
+    + '<button class="save" id="sv" onclick="cSave()">💾 บันทึก</button><div id="er"></div>';
+}
+async function cSave(){
+  var b = $('sv'), f = F; if (b.disabled) return;
+  if (!f.photo && !f.ph){ $('er').innerHTML = '<div class="err">ใส่รูปใบก่อน</div>'; return; }
+  b.disabled = true; b.textContent = 'กำลังบันทึก…'; $('er').innerHTML = '';
+  try{
+    var j = await api('hrCertSave', {id: f.id, k: f.k, t: CD.type, no: f.no, iss: f.iss, exp: f.exp, nx: f.exp ? 0 : 1, photo: f.photo || undefined}), p = cPerson(f.k), i = p.certs.map(function(c){ return c.id; }).indexOf(f.id);
+    if (i >= 0) p.certs[i] = j.cert; else p.certs.push(j.cert);
+    toast('บันทึกแล้ว'); if (F !== f) return; F = null; OPEN = null; if (history.state && history.state.o) history.back(); draw();
+  }catch(e){ if (F !== f || !$('sv')) return toast('บันทึกไม่สำเร็จ: ' + e.message); b = $('sv'); b.disabled = false; b.textContent = '💾 บันทึก'; $('er').innerHTML = '<div class="err">⚠️ ' + esc(e.message) + '</div>'; }
+}
+async function cPhoto(id, b){
+  var t = b.textContent; b.disabled = true; b.textContent = 'กำลังเปิดรูป…';
+  try{ var j = await api('hrCertPhoto', {id: id}), o = document.createElement('div'); o.className = 'cbig'; o.innerHTML = '<img alt="รูปใบรับรอง" src="data:' + esc(j.mime) + ';base64,' + j.data + '"><span>แตะเพื่อปิด</span>'; o.onclick = function(){ o.remove(); }; document.body.appendChild(o); }
+  catch(e){ toast(e.message); }
+  b.disabled = false; b.textContent = t;
+}
+/* รูป: ย่อในเครื่องก่อนส่ง · Android ใน LINE เปิดกล้องในหน้าเอง (เหมือนหน้าเบิกของ) */
+function cPick(){
+  var f = F, got = function(x){ if (x) cShrink(x).then(function(d){ if (F === f){ F.photo = d; draw(); } }, function(e){ toast('อ่านรูปไม่ได้: ' + e.message); }); };
+  var inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.onchange = function(){ got(inp.files && inp.files[0]); };
+  if (/Android/i.test(navigator.userAgent)) cCam(got, function(){ inp.click(); }); else inp.click();
+}
+function cShrink(file){
+  return new Promise(function(res, rej){
+    var url = URL.createObjectURL(file), img = new Image();
+    img.onload = function(){ var k = Math.min(1, 1600 / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); res(c.toDataURL('image/jpeg', 0.82)); };
+    img.onerror = function(){ URL.revokeObjectURL(url); rej(new Error('ไฟล์ไม่ใช่รูป')); }; img.src = url;
+  });
+}
+function cCam(cb, gallery){
+  var st = null, o = document.createElement('div'), bs = 'background:none;border:0;color:#fff;font-size:16px;padding:12px';
+  o.style.cssText = 'position:fixed;inset:0;z-index:9999;background:#000;display:flex;flex-direction:column';
+  o.innerHTML = '<div style="color:#fff;text-align:center;padding:12px 14px;font-size:15px">กำลังเปิดกล้อง…</div><video autoplay playsinline muted style="flex:1;width:100%;min-height:0;object-fit:contain"></video><div style="display:flex;align-items:center;justify-content:space-around;padding:14px 10px calc(18px + env(safe-area-inset-bottom))"><button style="' + bs + '">✕ ปิด</button><button aria-label="ถ่ายรูป" style="width:74px;height:74px;border-radius:50%;border:5px solid #fff;background:#ddd"></button><button style="' + bs + '">🖼️ คลังรูป</button></div>';
+  document.body.appendChild(o);
+  var msg = o.children[0], v = o.children[1], B = o.querySelectorAll('button'), close = function(){ if (st) st.getTracks().forEach(function(t){ t.stop(); }); st = null; o.remove(); };
+  B[0].onclick = close; B[2].onclick = function(){ close(); gallery(); };
+  B[1].onclick = function(){ if (!v.videoWidth) return; var c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight; c.getContext('2d').drawImage(v, 0, 0); c.toBlob(function(b){ close(); cb(b); }, 'image/jpeg', 0.92); };
+  (navigator.mediaDevices && navigator.mediaDevices.getUserMedia ? navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}, width:{ideal:1920}, height:{ideal:1080}}, audio:false}) : Promise.reject({name:'NoCamera'})).then(function(s){
+    if (!o.isConnected) return s.getTracks().forEach(function(t){ t.stop(); }); st = s; v.srcObject = s; v.play().catch(function(){}); msg.textContent = 'เล็งให้ชัด แล้วกดปุ่มกลม';
+  }).catch(function(e){ msg.textContent = 'เปิดกล้องในหน้านี้ไม่ได้ (' + ((e && e.name) || 'error') + ') กด 🖼️ คลังรูป เพื่อเลือกรูปแทน'; B[1].style.visibility = 'hidden'; });
+}
 function fail(t, retry){ $('app').innerHTML = hdr() + '<main><div class="msg">' + t + (retry ? '<br><br><button class="save" style="width:auto;padding:12px 24px" onclick="location.reload()">ลองใหม่</button>' : '') + '</div></main>'; }
 async function start(){
   var iv = 0;
+  /* เปิดแท็บตรงด้วย ?tab=cert · จำไว้เผื่อต้องเข้า LINE ก่อนแล้วกลับมา */
+  try{ if (/[?&]tab=cert\b/.test(location.search)) sessionStorage.setItem('hr_tab', 'cert'); }catch(e){}
   try{
     if (!C.LIFF_ID || !C.API_URL) throw new Error('ยังไม่ได้ตั้งค่า');
     await liff.init({liffId: C.LIFF_ID});
@@ -417,6 +522,7 @@ async function start(){
     }
     uwcTabsPaint();
     var t0 = Date.now(); iv = setInterval(function(){ var m = document.querySelector('.msg'); if (m && !D) m.innerHTML = '<div class="spin"></div>กำลังโหลดรายชื่อ… ' + Math.round((Date.now()-t0)/1000) + ' วิ'; else clearInterval(iv); }, 1000);
+    try{ if (sessionStorage.getItem('hr_tab') === 'cert'){ sessionStorage.removeItem('hr_tab'); V.tab = 'cert'; certLoad(); } }catch(e){}
     D = await api('hrList'); clearInterval(iv); D.apps = latestOnly(D.apps || [], function(r){ return r['ชื่อ-นามสกุล']; }); D.regs = latestOnly(D.regs || [], function(r){ return (r['ชื่อ']||'') + (r['นามสกุล']||''); });
     draw();
   }catch(e){
