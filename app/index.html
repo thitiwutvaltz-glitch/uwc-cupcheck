@@ -4003,7 +4003,7 @@ function bhBy(e){ return e.s ? 'แก้ในแอป/ชีต' : e.w ? (e.b
 function bhDay(d){ var t = naTd(), w = ['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัส', 'ศุกร์', 'เสาร์'][new Date(d + 'T12:00:00+07:00').getUTCDay()], p = d.split('-'); return (d === t ? 'วันนี้ ' : d === naDayAdd(t, -1) ? 'เมื่อวาน ' : '') + w + ' ' + (+p[2]) + ' ' + THM[+p[1] - 1]; }
 function bhZBar(){ return '<div class="chips"><button class="' + (NA.bhzon === 1 ? '' : 'on') + '" onclick="NA.bhzon=0;naDraw()">ทั้งสาขา</button><button class="' + (NA.bhzon === 1 ? 'on' : '') + '" onclick="NA.bhzon=1;naDraw()">เลือกโซน</button></div>' + (NA.bhzon === 1 ? naZoneBar() : ''); }
 function bhDraw(){
-  var d = bhOf(), rg = NA.bhr || 1, h = bhHead('ประวัติ Bedside', '', 'หน้าแรก') + naMsgHtml();
+  var d = bhOf(), rg = NA.bhr || (!d || d.ev.some(function(e){ return e.at.slice(0, 10) === naTd(); }) ? 1 : 7), h = bhHead('ประวัติ Bedside', '', 'หน้าแรก') + naMsgHtml();
   if (!d) { if (!NA.bhErr) bhLoad(); return bhWait(h, NA.bhErr, "NA.bhErr='';naDraw()"); }
   h += '<div class="seg nhs">' + [[1, 'วันนี้'], [7, '7 วัน'], [31, '30 วัน'], [99, 'รายคน']].map(function(x){ return '<button class="' + (rg === x[0] ? 'on' : '') + '" onclick="NA.bhr=' + x[0] + ';naDraw()">' + x[1] + '</button>'; }).join('') + '</div>' + bhZBar();
   if (rg === 99) return bhPick(h, d);
@@ -4041,11 +4041,14 @@ function bhSum(d){ var c = {a: 0, c: 0, x: 0}; d.forEach(function(r){ if (r.k !=
 function bhDrawP(){
   var n = NA.bhn; if (!n) { NA.v = 'bh'; return bhDraw(); }
   var o = bhOne(n), j = o.d, r = famRoom(n), z = bhZone(n), h = bhHead(n, [r, z].filter(Boolean).join(' · '), 'ประวัติ Bedside') + naMsgHtml();
-  if (!j) return bhWait(h, o.e, "bhOne(NA.bhn,1);naDraw()");
-  var i = Math.min(NA.bhi || 0, Math.max(0, j.ev.length - 1)), e = j.ev[i], L = e ? e.d : j.now.map(function(t){ return {k: 'n', t: t}; }), all = NA.bhall !== 0;
-  if (o.p) h += '<p class="pm" style="margin:8px 16px 0"><span class="sk"></span> กำลังเช็กข้อมูลล่าสุด…</p>';
+  /* ระหว่างรอรายการเต็ม: แสดงเฉพาะที่เปลี่ยนจากข้อมูลที่โหลดไว้แล้วทันที */
+  var part = !j && !o.e && bhOf() ? bhOf().ev.filter(function(e){ return naK(e.n) === naK(n); }).slice(0, 15) : [];
+  if (!j && !part.length) return bhWait(h, o.e, "bhOne(NA.bhn,1);naDraw()");
+  if (!j) j = {part: 1, ev: part.map(function(e){ return Object.assign({}, e, {d: e.c}); }), now: []};
+  var i = Math.min(NA.bhi || 0, Math.max(0, j.ev.length - 1)), e = j.ev[i], L = e ? e.d : j.now.map(function(t){ return {k: 'n', t: t}; }), all = NA.bhall !== 0 && !j.part;
+  if (o.p) h += '<p class="pm" style="margin:8px 16px 0"><span class="sk"></span> ' + (j.part ? 'กำลังโหลดทั้งรายการ…' : 'กำลังเช็กข้อมูลล่าสุด…') + '</p>';
   h += '<div class="seg nhs"><button class="' + (all ? 'on' : '') + '" onclick="NA.bhall=1;naDraw()">ทั้งรายการ</button><button class="' + (all ? '' : 'on') + '" onclick="NA.bhall=0;naDraw()">เฉพาะที่เปลี่ยน</button></div><div class="nahm"><div class="nasc"><div class="nst" style="letter-spacing:.3px;font-size:13px">'
-    + (e ? (i ? 'รายการเมื่อ ' + esc(bhWhen(e)) : 'รายการปัจจุบัน') + ' <span>' + esc(bhSum(e.d) + ' · ' + (e.at ? naDm(e.at.slice(0, 10)) + ' ' + e.at.slice(11) + ' ' : '') + bhBy(e)) + '</span>' : 'รายการปัจจุบัน <span>ไม่มีการเปลี่ยนใน 30 วัน</span>') + '</div>';
+    + (e ? (j.part ? 'ที่เปลี่ยนครั้งล่าสุด' : i ? 'รายการเมื่อ ' + esc(bhWhen(e)) : 'รายการปัจจุบัน') + ' <span>' + esc(bhSum(e.d) + ' · ' + (e.at ? naDm(e.at.slice(0, 10)) + ' ' + e.at.slice(11) + ' ' : '') + bhBy(e)) + '</span>' : 'รายการปัจจุบัน <span>ไม่มีการเปลี่ยนใน 30 วัน</span>') + '</div>';
   if (e && e.old) h += '<div class="rpwn" style="margin:0 0 8px">ข้อมูลเก่า ก่อน 23 ธ.ค. 13:46 อาจมีรายการของคนอื่นปน</div>';
   if (!all) L = L.filter(function(x){ return x.k !== 'n'; });
   h += '<div class="nacd bhf">' + (L.length ? L.map(function(x){ return bhLi(x); }).join('') : '<p class="fmn" style="padding:6px 0 12px">' + (all ? 'ยังไม่มีรายการ Bedside' : 'ไม่มีอะไรเปลี่ยน') + '</p>') + '</div>' + bhKey();
