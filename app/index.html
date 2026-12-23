@@ -203,7 +203,7 @@ body{background:radial-gradient(120% 50% at 0% 0%,rgba(138,98,150,.16),transpare
 .fld{display:inline-block;width:12px;height:12px;border-radius:50%;flex:none;background:#d0313f}.fld.a{background:#f0a020}
 .flz{display:flex;justify-content:space-between;align-items:center;border-radius:12px;padding:5px 12px;margin:0 14px 8px;background:var(--fc);color:#fff;font-size:15px;font-weight:700}.flz span{font-size:13px;font-weight:400}
 .flg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:start;margin:0 14px 6px}.flr{background:#fff;border-radius:14px;margin-bottom:8px;overflow:hidden;box-shadow:0 5px 14px rgba(47,84,128,.09)}.flh{display:flex;justify-content:space-between;align-items:center;padding:3px 10px;background:#eaf0f8;color:var(--fc);font-size:15px;font-weight:700}.flh span{font-size:12px;font-weight:400;color:#667085}
-.flm{display:flex;align-items:center;gap:6px;padding:6px 7px;min-height:44px;border-top:1px solid #eef1f6;cursor:pointer}.flm:active{background:#eef2fa}.flm .fbc{font-style:normal;font-size:12px;font-weight:600;color:#667085;display:block;overflow-wrap:anywhere}.flm div{flex:1;min-width:0;line-height:1.2}.flm div b{font-size:14.5px;color:#1f2a44;display:block;overflow-wrap:anywhere}.flm div small{font-size:11.5px;color:#667085;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bkb{display:inline-block;font-size:11.5px;font-weight:700;color:#5b47a8;background:#f1eefa;border-radius:99px;padding:1px 8px;white-space:nowrap}.flm.bkd,.apr.bkd{cursor:default;background:#faf9fd}.flm.bkd .bkb{margin-top:3px;padding:1px 6px;font-size:11px}.flm{display:flex;align-items:center;gap:6px;padding:6px 7px;min-height:44px;border-top:1px solid #eef1f6;cursor:pointer}.flm:active{background:#eef2fa}.flm .fbc{font-style:normal;font-size:12px;font-weight:600;color:#667085;display:block;overflow-wrap:anywhere}.flm div{flex:1;min-width:0;line-height:1.2}.flm div b{font-size:14.5px;color:#1f2a44;display:block;overflow-wrap:anywhere}.flm div small{font-size:11.5px;color:#667085;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* 22/12/69 งาน NA */
 .na .nal{display:flex;gap:4px}.na .nal button{border:1px solid rgba(47,84,128,.25);background:rgba(255,255,255,.85);border-radius:12px;padding:3px 9px;font:inherit;font-size:12.5px;color:#2f5480}.na .nal button.on{background:linear-gradient(120deg,#4f5fa3,#2f5480);color:#fff;border-color:transparent;font-weight:700}
 .nahm{margin:12px 10px 0;padding:4px 0 14px;border-radius:22px;background:linear-gradient(165deg,#d3c2f5 0%,#efc6e0 55%,#f5deb0 100%);box-shadow:0 14px 34px rgba(120,90,170,.18)}
@@ -655,12 +655,14 @@ function allList(){
     if (PALLF === 'iss' && !(tg[i] && tg[i].length)) return false;
     if (PALLF.indexOf('z:') === 0 && zoneOf(p) !== PALLF.slice(2)) return false;
     return !q || (p.app + ' ' + p.name + ' ' + posOf(p).r).toLowerCase().indexOf(q) >= 0; });
-  if (!idx.length) return '<p class="pm" style="text-align:center">' + (ps.length ? 'ไม่พบชื่อที่ค้น' : 'ยังไม่มีรายชื่อของสาขานี้') + '</p>';
+  var bk = PALLF === 'iss' ? [] : bkList().filter(function(x){ return (PALLF.indexOf('z:') || x.z === PALLF.slice(2)) && (!q || (x.n + ' ' + x.r).toLowerCase().indexOf(q) >= 0); });
+  var bh = bk.length ? '<div class="azh">จองไว้ ยังไม่เข้าพัก · ' + bk.length + ' คน</div>' + bk.map(function(x){ return '<div class="apr bkd"><div class="arm">' + esc(x.r || '-') + '</div><div class="anm">' + esc(x.n) + '<small>' + bkB(x.bk) + '</small></div></div>'; }).join('') : '';
+  if (!idx.length) return bh || '<p class="pm" style="text-align:center">' + (ps.length ? 'ไม่พบชื่อที่ค้น' : 'ยังไม่มีรายชื่อของสาขานี้') + '</p>';
   var byZ = {}; idx.forEach(function(i){ var z = zoneOf(ps[i]); (byZ[z] = byZ[z] || []).push(i); });
   return Object.keys(byZ).sort(function(a, b){ return a.localeCompare(b, 'th', {numeric: true}); }).map(function(z){
     var L = byZ[z].sort(function(a, b){ return posOf(ps[a]).r.localeCompare(posOf(ps[b]).r, 'th', {numeric: true}); });
     return '<div class="azh">' + (/^[A-Za-z0-9]{1,3}$/.test(z) ? 'Zone ' : '') + esc(z) + ' · ' + L.length + ' คน</div>' + L.map(function(i){ var p = ps[i], t = tg[i] || [];
-      return '<div class="apr" onclick="openP(\'' + esc(p.app) + '\')"><div class="arm">' + esc(posOf(p).r || '-') + '</div><div class="anm">' + esc(p.app) + (p.name && nn(p.name) !== nn(p.app) ? '<small>' + esc(p.name) + '</small>' : '') + '</div><div class="atg">' + t.map(function(z){ return '<span class="n-' + (z[1] === 'pu' ? 'info' : z[1] === 'ok' ? 'warn' : z[1]) + '">' + esc(z[0]) + '</span>'; }).join('') + '</div><span class="chev">›</span></div>'; }).join(''); }).join('');
+      return '<div class="apr" onclick="openP(\'' + esc(p.app) + '\')"><div class="arm">' + esc(posOf(p).r || '-') + '</div><div class="anm">' + esc(p.app) + (p.name && nn(p.name) !== nn(p.app) ? '<small>' + esc(p.name) + '</small>' : '') + '</div><div class="atg">' + t.map(function(z){ return '<span class="n-' + (z[1] === 'pu' ? 'info' : z[1] === 'ok' ? 'warn' : z[1]) + '">' + esc(z[0]) + '</span>'; }).join('') + '</div><span class="chev">›</span></div>'; }).join(''); }).join('') + bh;
 }
 /* 22/12/69 (Note, mockup v4) ผังชั้น / ห้อง: ปุ่มชั้นสี + กราฟ pie สีเดียวกัน → โซน → ห้อง → แตะชื่อเปิดแฟ้มรายคน
    ชื่อคนไข้มาจากทะเบียนกลางเสมอ · ห้อง/โซนใช้ค่าล่าสุดจากแอปสาขา (na zone อ่าน Customer_Profile) เพราะทะเบียนกลางไม่ตามตอนย้ายห้อง · ดึงไม่ได้ใช้ของทะเบียนกลาง
@@ -672,7 +674,7 @@ function posLoad(){
   if (!o.l) { try{ var c = JSON.parse(ls(key) || ls('uwc_na_z_' + br) || 'null'); if (c && c.ok && c.people) posSet(br, c); }catch(e){} o = POS[br]; }
   if (o.p || (o.t && Date.now() - o.t < 120000)) return;
   if (!(TABS || {}).med || !MED) return;
-  var got = function(j){ if (!j || !j.people) return; posSet(br, j); POS[br].err = ''; try{ ls(key, JSON.stringify({ok: true, t: Date.now(), people: j.people.map(function(p){ return {n: p.n, z: p.z, r: p.r}; })})); }catch(e){} if (br === BR && PALL && !PCUR) draw(); };
+  var got = function(j){ if (!j || !j.people) return; posSet(br, j); POS[br].err = ''; try{ ls(key, JSON.stringify({ok: true, t: Date.now(), people: j.people.map(function(p){ return {n: p.n, z: p.z, r: p.r, bk: p.bk}; })})); }catch(e){} if (br === BR && PALL && !PCUR) draw(); };
   var ask = function(sub, fresh){ return post(MED, {action: 'na', branch: BRS[br].med, sub: sub, fresh: fresh}); };
   o.t = Date.now();
   /* pos = อ่านแค่ชื่อ/โซน/ห้องจากแอปสาขา (~3 วิ) · ถ้าระบบยังไม่มีคำสั่งนี้ ใช้ zone ซึ่งอ่านสัญญาณชีพ+พลิกตัวด้วย (~10 วิ) */
@@ -698,6 +700,9 @@ function rmOf(r){
   if ((m = /^([A-Za-z]+\d+)(\d{2})$/.exec(c))) return {g: m[1], b: c};
   return {g: c, b: ''};
 }
+/* คนจองของสาขานี้ จากแอปสาขา (ทะเบียนกลางส่งมาเฉพาะคนที่พักอยู่) · แสดงในห้องที่จองไว้ ไม่นับรวมจำนวนคนพัก */
+function bkList(){ var o = POS[BR], t = bkTd(); return !o || !o.l ? [] : o.l.filter(function(x){ return x.bk > t && !brPats().some(function(p){ return samePerson(x.n, p.app) || samePerson(x.n, p.name); }); }); }
+function flBk(f){ return bkList().map(function(x){ var q = flOf(x.z), rm = rmOf(x.r); return {k: q.k, s: q.sub, g: rm.g, b: rm.b, bk: x.bk, n: x.n}; }).filter(f); }
 function flGroups(){
   var tg = allTags(), by = {};
   brPats().forEach(function(p, i){ var q = posOf(p), f = flOf(q.z), rm = rmOf(q.r), lv = (tg[i] || []).filter(function(t){ return t[0] !== 'เฝ้าระวัง'; }).map(function(t){ return t[1]; });   // เฝ้าระวัง = บันทึกติดตาม ไม่ใช่งานค้าง (ศรีนครินทร์มีเกือบทุกคน)
@@ -725,14 +730,15 @@ function flPie(G, sel){
     a = e; });
   return '<svg viewBox="0 0 200 200" role="img" aria-label="จำนวนคนไข้แต่ละชั้น">' + o + '</svg>';
 }
-function flRooms(L){
-  var by = {}; L.forEach(function(x){ (by[x.g] = by[x.g] || []).push(x); });
+function flRooms(L, K){
+  var by = {}, bk = {}; L.forEach(function(x){ (by[x.g] = by[x.g] || []).push(x); }); (K || []).forEach(function(x){ (bk[x.g] = bk[x.g] || []).push(x); by[x.g] = by[x.g] || []; });
   var cols = ['', ''], ht = [0, 0];
   Object.keys(by).sort(function(a, b){ return !a - !b || a.localeCompare(b, 'th', {numeric: true}); }).forEach(function(g){
-    var R = by[g].sort(function(a, b){ return !a.b - !b.b || a.b.localeCompare(b.b, 'th', {numeric: true}) || a.p.app.localeCompare(b.p.app, 'th'); }), c = ht[0] <= ht[1] ? 0 : 1; ht[c] += R.length + .75;
-    cols[c] += '<div class="flr"><div class="flh">' + esc(g || 'ยังไม่ระบุห้อง') + '<span>' + R.length + ' คน</span></div>' + R.map(function(x){
+    var R = by[g].sort(function(a, b){ return !a.b - !b.b || a.b.localeCompare(b.b, 'th', {numeric: true}) || a.p.app.localeCompare(b.p.app, 'th'); }), c = ht[0] <= ht[1] ? 0 : 1, B = bk[g] || []; ht[c] += R.length + B.length * 1.5 + .75;
+    cols[c] += '<div class="flr"><div class="flh">' + esc(g || 'ยังไม่ระบุห้อง') + '<span>' + (R.length || !B.length ? R.length + ' คน' : '') + (B.length ? (R.length ? ' · ' : '') + 'จอง ' + B.length : '') + '</span></div>' + R.map(function(x){
       var w = String(x.p.app).replace(/^(คุณ|นางสาว|นาง|นาย)\s*/, '').trim().split(/\s+/), sn = w.slice(1).join(' ');
-      return '<div class="flm" onclick="flOpen(' + x.i + ')"><div>' + (x.b ? '<span class="fbc">' + esc(x.b) + '</span>' : '') + '<b>' + esc(w[0]) + '</b>' + (sn ? '<small>' + esc(sn) + '</small>' : '') + '</div>' + (x.st ? '<span class="fld' + (x.st === 'a' ? ' a' : '') + '"></span>' : '') + '<span class="chev">›</span></div>'; }).join('') + '</div>'; });
+      return '<div class="flm" onclick="flOpen(' + x.i + ')"><div>' + (x.b ? '<span class="fbc">' + esc(x.b) + '</span>' : '') + '<b>' + esc(w[0]) + '</b>' + (sn ? '<small>' + esc(sn) + '</small>' : '') + '</div>' + (x.st ? '<span class="fld' + (x.st === 'a' ? ' a' : '') + '"></span>' : '') + '<span class="chev">›</span></div>'; }).join('') + B.map(function(x){ var w = String(x.n).replace(/^(คุณ|นางสาว|นาง|นาย)\s*/, '').trim().split(/\s+/), sn = w.slice(1).join(' ');
+      return '<div class="flm bkd"><div>' + (x.b ? '<span class="fbc">' + esc(x.b) + '</span>' : '') + '<b>' + esc(w[0]) + '</b>' + (sn ? '<small>' + esc(sn) + '</small>' : '') + bkB(x.bk) + '</div></div>'; }).join('') + '</div>'; });
   return '<div class="flg"><div>' + cols[0] + '</div><div>' + cols[1] + '</div></div>';
 }
 function flMap(){
@@ -743,7 +749,7 @@ function flMap(){
     + '<div class="flp">' + flPie(G, g) + '<div><small>กำลังดู</small><b>' + esc(g.t) + '</b><strong>' + g.n + ' คน</strong><small>จากทั้งสาขา ' + T + ' คน</small>'
     + (ok || g.r + g.a ? '<p><span class="fld"></span>ด่วน ' + g.r + ' คน</p><p><span class="fld a"></span>ต้องทำ ' + g.a + ' คน</p>' : '<p><span class="sk"></span> กำลังดูเรื่องค้าง</p>') + '</div></div>';
   if (!o.l) h += '<p class="pm" style="text-align:center">' + (o.err ? 'ดึงห้องล่าสุดจากแอปสาขาไม่ได้ ตอนนี้ใช้ห้องจากทะเบียนกลาง' : 'กำลังดึงห้องล่าสุดจากแอปสาขา…') + '</p>';
-  h += flSubs(g).map(function(s){ var L = g.subs[s]; return '<div class="flz">' + esc(s || g.t) + '<span>' + L.length + ' คน</span></div>' + flRooms(L); }).join('') + '</div>';
+  h += flSubs(g).map(function(s){ var L = g.subs[s]; return '<div class="flz">' + esc(s || g.t) + '<span>' + L.length + ' คน</span></div>' + flRooms(L, flBk(function(x){ return x.k === g.k && x.s === s; })); }).join('') + '</div>';
   return h;
 }
 function drawAll(){
@@ -2161,13 +2167,20 @@ function naEntry(fallback){
   naMe().then(function(j){ if (j.canWork) { if (!NA.only) naStart(); } else if (j.st === 'pending') { NA.only = true; NA.v = 'wait'; naDraw(); } else fallback(j); }, function(){ if (!NA.only) fallback(null); });
 }
 function naStart(){ NA.only = true; var b = NA.me && NA.me.br; if (b && BRS[b] && b !== BR) { BR = b; ls('uwc_branch', b); } var q = new URLSearchParams(location.search).get('na'); NA.v = /^(vs|turn|shift|meal|med|hyg|hand|sup|bed|tgrid|wt|alert|out|more|rep|chk|leave)$/.test(q || '') ? q : 'home'; naDraw(); naZone(); naHistFor(NA.v); }
+/* 23/12/69 Note "เพิ่มสัญลักษณ์ไปจะได้ไม่งง": คนที่จองไว้ (bk = วันเข้าพักที่ยังไม่ถึง) ขึ้นป้าย 📅 จอง · เข้า … และไม่นับเป็นงานที่ต้องทำ (ใช้ทางเดียวกับคนไม่อยู่ศูนย์) · ถึงวันเข้าแล้วป้ายหายเอง */
+function bkTd(){ return new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10); }
+function bkFix(j){ if (j && j.people) { var t = bkTd(); j.people.forEach(function(p){ if (!p.bk) return; if (p.bk > t) p.away = 1; else { delete p.bk; p.away = 0; } }); } return j; }
+function bkT(d, lg){ var x = String(d).split('-'), m = +x[1] - 1, dd = +x[2]; return lg === 'my' ? 'ကြိုတင်စာရင်း · ' + dd + '/' + (m + 1) + ' ဝင်မည်' : lg === 'en' ? 'Booked · arrives ' + dd + ' ' + ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][m] : 'จอง · เข้า ' + dd + ' ' + THM[m]; }
+function bkB(d, lg){ return '<span class="bkb">📅 ' + esc(bkT(d, lg)) + '</span>'; }
+function naBkB(p){ return p.bk ? ' ' + bkB(p.bk, NAL) : ''; }
+function naAwT(p){ return p.bk ? '' : p.away ? L('away') : ''; }
 function naZone(force){
   var br = BR, key = 'uwc_na_z_' + BR;
-  if (!NA.z) { try{ var c = JSON.parse(ls(key) || 'null'); if (c && c.ok) NA.z = c; }catch(e){} }
+  if (!NA.z) { try{ var c = JSON.parse(ls(key) || 'null'); if (c && c.ok) NA.z = bkFix(c); }catch(e){} }
   if (NA.zp && !force) return;
   /* 23/12/69 Note "กดแล้วโหลดช้า": เดิมขอรายชื่อโซนใหม่ทุกครั้งที่กดเมนู (2–3 วิ) · ถ้าเพิ่งได้มาไม่เกิน 90 วิ ใช้ของเดิม · บันทึกแล้วจะถามใหม่เสมอ */
   if (!force && NA.z && NA.zbr === br && Date.now() - (NA.zt || 0) < 90e3) return;
-  var got = function(j){ if (br !== BR) return; NA.z = j; NA.zerr = ''; if (!j.stale) { NA.zt = Date.now(); NA.zbr = br; } try{ ls(key, JSON.stringify(j)); }catch(e){}
+  var got = function(j){ if (br !== BR) return; NA.z = bkFix(j); NA.zerr = ''; if (!j.stale) { NA.zt = Date.now(); NA.zbr = br; } try{ ls(key, JSON.stringify(j)); }catch(e){}
     if (!NA.zone || j.zones.indexOf(NA.zone) < 0) NA.zone = ls('uwc_na_zone_' + BR) && j.zones.indexOf(ls('uwc_na_zone_' + BR)) >= 0 ? ls('uwc_na_zone_' + BR) : j.zones[0] || ''; };
   // ระบบส่งสำเนาที่เก็บไว้มาก่อน (เร็ว) ถ้าเก่าเกิน 10 นาทีจะบอก stale → ขอข้อมูลใหม่ต่อทันที แล้ววาดซ้ำ
   NA.zp = naPost({sub: 'zone', fresh: force ? 1 : 0}).then(function(j){ got(j); if (j.stale && br === BR) naPost({sub: 'zone', fresh: 1}).then(function(k){ got(k); naDraw(); }, function(){}); },
@@ -2299,7 +2312,7 @@ function naDrawBed(){
   var ps = z.people.filter(function(p){ return (!zs || p.z === zs) && (!q || p.n.indexOf(q) >= 0 || String(p.en || '').toLowerCase().indexOf(q.toLowerCase()) >= 0 || String(p.r).indexOf(q) >= 0); });
   z.zones.forEach(function(zz){ var a = ps.filter(function(p){ return p.z === zz; }); if (!a.length) return;
     h += '<div class="lb" style="margin:12px 16px 4px;color:var(--pri);font-weight:700">' + esc(zz) + '</div><div class="card" style="margin-top:0">' + a.map(function(p){
-      return '<div class="it"' + (z.kardex ? ' onclick="window.open(NA.z.kardex+encodeURIComponent(\'' + esc(p.n) + '\'),\'_blank\')"' : '') + '><div class="tx">' + naN(p.n) + '<small>' + esc([p.r, p.away ? L('away') : ''].filter(Boolean).join(' · ')) + '</small></div><span class="n n-0" style="min-width:auto;padding:4px 10px;font-size:12px;background:#6575b0;color:#fff">' + esc(L3('kx')) + ' ›</span></div>'; }).join('') + '</div>'; });
+      return '<div class="it"' + (z.kardex ? ' onclick="window.open(NA.z.kardex+encodeURIComponent(\'' + esc(p.n) + '\'),\'_blank\')"' : '') + '><div class="tx">' + naN(p.n) + naBkB(p) + '<small>' + esc([p.r, naAwT(p)].filter(Boolean).join(' · ')) + '</small></div><span class="n n-0" style="min-width:auto;padding:4px 10px;font-size:12px;background:#6575b0;color:#fff">' + esc(L3('kx')) + ' ›</span></div>'; }).join('') + '</div>'; });
   h += '<p class="foot"><a href="#" onclick="NA.form={};NA.open=\'\';openNa(\'hand\');return false" style="color:var(--pri)">' + esc(L3('handAlt')) + ' ›</a></p></div>';
   $('root').innerHTML = h;
 }
@@ -2397,7 +2410,7 @@ function naDrawTurn(){
   h += ps.map(function(p, i){
     var t = NA.turn[p.n] || {}, poses = NAPOSE[NAL] || NAPOSE.th;
     var hs = E ? null : naTHOf(p.n), sg = hs ? naTHSug(hs) : -1, du = hs ? naTHDue(hs, p.tf) : '';
-    return '<div class="nat' + (p.away ? ' off' : '') + '"><div class="tx' + (E ? '' : ' lk') + '"' + (E ? '' : ' onclick="NA.hp=\'' + esc(p.n) + '\';NA.hb=\'turn\';openNa(\'thist\')"') + '><b class="nm" style="font-weight:inherit">' + naN(p.n) + '</b>' + naTubeB(p) + du + '<small>' + esc((p.r ? p.r + ' · ' : '') + (!hs && p.tl ? L('last') + ': ' + p.tl[1] + ' ' + p.tl[0].slice(11) : '') + (p.away ? ' · ' + L('away') : '')) + '</small></div>'
+    return '<div class="nat' + (p.away ? ' off' : '') + '"><div class="tx' + (E ? '' : ' lk') + '"' + (E ? '' : ' onclick="NA.hp=\'' + esc(p.n) + '\';NA.hb=\'turn\';openNa(\'thist\')"') + '><b class="nm" style="font-weight:inherit">' + naN(p.n) + '</b>' + naBkB(p) + naTubeB(p) + du + '<small>' + esc((p.r ? p.r + ' · ' : '') + (!hs && p.tl ? L('last') + ': ' + p.tl[1] + ' ' + p.tl[0].slice(11) : '') + (naAwT(p) ? ' · ' + L('away') : '')) + '</small></div>'
       + (hs && hs.length ? '<div class="nthr">' + esc(L3('last4')) + ': ' + hs.slice(-4).map(function(e){ return '<b' + (naSkinBad(e[3]) ? ' class="sk"' : '') + '>' + esc(naPoseLbl(e[2], 1)) + ' ' + esc(naTHTime(e[0])) + '</b>'; }).join('') + '</div>' : '')
       + '<div class="chips" style="padding:4px 0 0">' + z.pose.map(function(ps2, k){ return '<button class="' + (t.pose === ps2 ? 'on' : (k === sg && !t.pose ? 'sug' : '')) + '" onclick="naPose(\'' + esc(p.n) + '\',' + k + ')">' + (k === sg ? '★ ' : '') + esc(poses[k]) + (k === sg ? ' (' + esc(L3('sug')) + ')' : '') + '</button>'; }).join('') + '</div>'
       + (t.pose ? '<label class="nacam' + (NA.ph['T:' + p.n] ? ' ok' : '') + '">' + (NA.ph['T:' + p.n] ? '✓ ' + L('photoOk') : '📷 ' + L('photo')) + '<input type="file" accept="image/*" capture="environment" onchange="naShotT(this,\'' + esc(p.n) + '\')"></label>' : '') + '</div>';
@@ -2884,7 +2897,7 @@ function naDrawVs(){
   h += '<div class="card">' + (!NA.vf && nd ? '<div class="nvh">⏳ ' + esc(L5('left')) + ' <b>' + nd + '</b> ' + esc(L5('ppl')) + '</div>' : '') + ps.map(function(p){
     var t = T[p.n], op = NA.open === p.n, hd = '';
     if (!NA.vf && t.all && !sep && !p.away) { sep = true; if (nd) hd = '<div class="nvh ok">✓ ' + esc(L5('allDone')) + '</div>'; }
-    return hd + '<div class="it nvit' + (op ? ' open' : '') + (p.away ? ' off' : '') + (t.all && !p.away ? ' done' : '') + '" onclick="naOpen(\'' + esc(p.n) + '\')">' + (t.all && !p.away ? '<span class="nvok">✓</span>' : '') + '<div class="tx">' + naN(p.n) + '<small>' + esc([p.r, p.away ? L('away') : ''].filter(Boolean).join(' · ')) + '</small>' + (p.away ? '' : naVChips(p, t)) + '</div><span class="chev">›</span></div>' + (op ? (NA.dtxEd === p.n && NA.mo ? naDtxForm(p.n) : naForm5(p, t)) : '');
+    return hd + '<div class="it nvit' + (op ? ' open' : '') + (p.away ? ' off' : '') + (t.all && !p.away ? ' done' : '') + '" onclick="naOpen(\'' + esc(p.n) + '\')">' + (t.all && !p.away ? '<span class="nvok">✓</span>' : '') + '<div class="tx">' + naN(p.n) + naBkB(p) + '<small>' + esc([p.r, naAwT(p)].filter(Boolean).join(' · ')) + '</small>' + (p.away ? '' : naVChips(p, t)) + '</div><span class="chev">›</span></div>' + (op ? (NA.dtxEd === p.n && NA.mo ? naDtxForm(p.n) : naForm5(p, t)) : '');
   }).join('') + (!ps.length ? '<p class="pm">✓ ' + esc(L5('noneLeft')) + '</p>' : '') + '</div>';
   if (NA.msg) h += '<p class="namsg' + (NA.bad ? ' bad' : '') + '">' + esc(NA.msg) + '</p>';
   h += naVsAlertBtn();
@@ -3423,7 +3436,7 @@ function naDrawShift(){
   var z = NA.z, h = naHead(L2('shiftst'), NA.zone) + naZoneBar();
   if (!z) { $('root').innerHTML = h + '<div class="card"><p class="pm"><span class="sk"></span> ' + L('loading') + '</p></div></div>'; return; }
   if (!NA.st) naStatLoad();
-  var E = z.E, f = NA.form, me = (NA.me && NA.me.name) || '', zp = z.people.filter(function(p){ return p.z === NA.zone; });
+  var E = z.E, f = NA.form, me = (NA.me && NA.me.name) || '', zp = z.people.filter(function(p){ return p.z === NA.zone && !p.bk; });
   if (!f.shift) f.shift = z.shift === 'D' ? E.shift[0] : E.shift[1];
   if (!f.recv) f.recv = me ? [me] : [];
   var tot = zp.filter(function(p){ return !p.skip && p.r; }), away = tot.filter(function(p){ return p.away; }).length, groups = [];
@@ -3598,12 +3611,12 @@ function naDrawRep(){
   var c = naRpSel(), z = NA.z, h = naHead(L6('rep'), (c.s === 'D' ? L6('d') : L6('n')) + ' ' + naDm(naRpDate(c))); if (!z) return naWait(h, L('loading')); h += naZoneBar();
   var t = naTd(), y = naDayAdd(t, -1), am = naHr() < 12, op = am ? [{day: y, s: 'N'}, {day: y, s: 'D'}] : [{day: t, s: 'D'}, {day: y, s: 'N'}];
   h += '<div class="seg" style="margin:10px 16px 0">' + op.map(function(o){ return '<button class="' + (o.day === c.day && o.s === c.s ? 'on' : '') + '" onclick="NA.rc={day:\'' + o.day + '\',s:\'' + o.s + '\'};NA.msg=\'\';naDraw()">' + (o.s === 'D' ? '☀️ ' + esc(L6('d')) : '🌙 ' + esc(L6('n'))) + ' ' + naDm(naRpDate(o)) + '</button>'; }).join('') + '</div>';
-  var d = naRpNeed(c.day); if (!d) return naRpWait(h); var A = [], B = [];
-  naPeople().forEach(function(p){ var r = naRpR(d, p.n)[c.s], w = (d.web[naK(p.n)] || {})[c.s], js = 'naRpOpen(\'' + naQ(p.n) + '\')', qq = naRpQOf(p.n, c.day, c.s); if (qq && qq.err) { A.push([-1, naRpRow(p, js, p.r, L6('sErrT'), L6('sErr'), 'er')]); return; } if (qq) { B.push(naRpRow(p, js, '', qq.net ? L6('sNet') : L6('snd') + '…', L6('snd'), 'in', 1)); return; }
+  var d = naRpNeed(c.day); if (!d) return naRpWait(h); var A = [], B = [], C = [];
+  naPeople().forEach(function(p){ if (p.bk) { C.push('<div class="nar"><span class="nn rm">' + esc(p.r || '–') + '</span><span class="tx">' + naN(p.n) + naBkB(p) + '</span></div>'); return; } var r = naRpR(d, p.n)[c.s], w = (d.web[naK(p.n)] || {})[c.s], js = 'naRpOpen(\'' + naQ(p.n) + '\')', qq = naRpQOf(p.n, c.day, c.s); if (qq && qq.err) { A.push([-1, naRpRow(p, js, p.r, L6('sErrT'), L6('sErr'), 'er')]); return; } if (qq) { B.push(naRpRow(p, js, '', qq.net ? L6('sNet') : L6('snd') + '…', L6('snd'), 'in', 1)); return; }
     if (r) { B.push(naRpRow(p, js, '', w ? w[2] + ' น. · ' + w[1] : (r.f.away ? L('away') : ''), L6('edit'), 'ok', 1, [w ? 'web' : 'app'])); return; }
     var rd = naRpReady(p, d, c.s); if (d.half && !p.away) { A.push([1, naRpRow(p, js, p.r, L('loading'), '…', 'in')]); return; } A.push([p.away ? 2 : rd ? 0 : 1, naRpRow(p, js, p.r, p.away ? L('away') : rd ? L6('readyS') : L6('measS'), p.away ? L6('away') : rd ? L6('ready') : L6('meas'), p.away ? 'wa' : rd ? 'in' : 'er')]); });
   A.sort(function(a, b){ return a[0] - b[0]; });
-  h += naMsgHtml() + '<div class="nahm">' + naRpSec(L6('left'), A.length, A.map(function(x){ return x[1]; })) + (A.length ? '' : '<p class="pm" style="text-align:center;font-weight:700;color:#15803d">' + esc(L6('allDone')) + '</p>') + naRpSec(L6('done'), B.length, B) + '</div>';
+  h += naMsgHtml() + '<div class="nahm">' + naRpSec(L6('left'), A.length, A.map(function(x){ return x[1]; })) + (A.length ? '' : '<p class="pm" style="text-align:center;font-weight:700;color:#15803d">' + esc(L6('allDone')) + '</p>') + naRpSec(L6('done'), B.length, B) + naRpSec(NAL === 'my' ? 'ကြိုတင်စာရင်း' : NAL === 'en' ? 'Booked, not here yet' : 'จองไว้ ยังไม่เข้าพัก', C.length, C) + '</div>';
   $('root').innerHTML = h + '<p class="foot">' + esc(L('appNote')) + '<br><a href="#" onclick="naRpLoad(\'' + c.day + '\',1);return false" style="color:var(--pri)">↻ ' + esc(L('refresh')) + '</a></p></div>';
 }
 /* ---------- ฟอร์มรายคน ---------- */
@@ -3701,7 +3714,7 @@ function naDrawChk(){
   h += '<div class="rpc"><span>' + esc(L6('send')) + ' <b>' + naDm(naDayAdd(day, 1)) + ' · 09:10 น.</b></span><span>' + esc(m > 0 ? L6('inT') + ' ' + (m >= 60 ? Math.floor(m / 60) + ' ' + L3('hr') + ' ' : '') + (m % 60) + ' ' + L3('min') : L6('sent')) + '</span></div>' + naZoneBar();
   h += '<div class="seg" style="margin:10px 16px 0">' + [[y, L6('yest')], [t, L6('tod')]].map(function(o){ return '<button class="' + (o[0] === day ? 'on' : '') + '" onclick="NA.cday=\'' + o[0] + '\';naDraw()">' + esc(o[1]) + ' ' + naDm(o[0]) + '</button>'; }).join('') + '</div>';
   var d = naRpNeed(day); if (!d) return naRpWait(h); var G = {1: [], 2: [], 3: [], 4: []};
-  naPeople().forEach(function(p){ var i = naRpInfo(p, d); G[i.g].push(naRpRow(p, 'NA.cp=\'' + naQ(p.n) + '\';openNa(\'chkp\')', p.r, i.t, i.b || '', i.c, i.g === 3, i.src, i.g === 4 ? '' : i.warn)); });
+  naPeople().forEach(function(p){ if (p.bk) return; var i = naRpInfo(p, d); G[i.g].push(naRpRow(p, 'NA.cp=\'' + naQ(p.n) + '\';openNa(\'chkp\')', p.r, i.t, i.b || '', i.c, i.g === 3, i.src, i.g === 4 ? '' : i.warn)); });
   var cn = G[2].length + G[3].length; h += '<div class="rpcn">' + esc(L6('full')) + ' <b>' + cn + '/' + (cn + G[1].length) + '</b> ' + esc(L6('ppl')) + '</div>'; h += naMsgHtml() + '<div class="nahm chkl">' + naRpSec(L6('g1'), G[1].length, G[1]) + naRpSec(L6('g2'), G[2].length, G[2]) + naRpSec(L6('g3'), G[3].length, G[3]) + naRpSec(L6('g4'), G[4].length, G[4]) + '</div>';
   $('root').innerHTML = h + '<p class="foot">' + esc(L6('note1')) + (m <= 0 ? '<br>' + esc(L6('late')) : '') + '<br><a href="#" onclick="naRpLoad(\'' + day + '\',1);return false" style="color:var(--pri)">↻ ' + esc(L('refresh')) + '</a></p></div>';
 }
