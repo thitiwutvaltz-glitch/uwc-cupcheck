@@ -1271,9 +1271,9 @@ function decKept(){ DEC = null; DECP = null; DECT = 0; DECB = ''; DECM = ''; try
 function decLoad(force, lazy){
   if (!careOn() || DECP || (force !== 'btn' && Date.now() - DECT < 60000)) return;
   if (lazy && DEC && !/^dec/.test(CAREV)) { var g0 = BR; DECT = Date.now(); setTimeout(function(){ if (g0 === BR) { DECT = 0; decLoad(force); } }, 5000); return; }   // หน้าแรกโหลดหลายอย่างพร้อมกัน มีข้อมูลเดิมแสดงอยู่แล้วจึงรอคิว
-  var br = BR, b = BRS[BR]; DECT = Date.now();
-  var me = DECP = post(MED, {action:'doctor', op:'decline', branch: b.med, fresh: force === 'btn' ? 1 : 0}).then(function(j){ if (br !== BR) return; j.got = Date.now(); DEC = j; try{ ls(decKey(), JSON.stringify(j)); }catch(e){} },
-    function(e){ if (br !== BR) return; DEC = DEC || {}; DEC.err = (e && e.message) || 'ลองใหม่'; }).then(function(){ if (DECP === me) DECP = null; if (br === BR && (!CAREV || /^(dec|hand)/.test(CAREV))) draw(); });
+  var br = BR, b = BRS[BR], again = 0; DECT = Date.now();
+  var me = DECP = post(MED, {action:'doctor', op:'decline', branch: b.med, fresh: force === 'btn' ? 1 : 0}).then(function(j){ if (br !== BR) return; j.got = Date.now(); DEC = j; again = j.old; try{ ls(decKey(), JSON.stringify(j)); }catch(e){} },
+    function(e){ if (br !== BR) return; DEC = DEC || {}; DEC.err = (e && e.message) || 'ลองใหม่'; }).then(function(){ if (DECP === me) DECP = null; if (again && br === BR && !DECP) decLoad('btn'); if (br === BR && (!CAREV || /^(dec|hand)/.test(CAREV))) draw(); });
 }
 function decWho(x){ var p = personOf(x.n); return {name: p ? p.app : x.n, room: (p && p.room) || x.room || '', zone: x.z || ''}; }
 function decSub(w){ return esc([w.zone, w.room ? 'ห้อง ' + w.room : ''].filter(Boolean).join(' · ')); }

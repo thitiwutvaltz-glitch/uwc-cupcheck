@@ -7,7 +7,7 @@
  * ติดตั้ง: เพิ่มไฟล์นี้ในโปรเจกต์ "UWC CupCheck API" แล้วเพิ่มใน doctor_() (DoctorVisit.gs):
  *   if (op === 'decline') return decline_(u, req);   // req.sub = get | seen | unseen
  */
-var DC2_TTL = 600, DC2_MINB = 8, DC2_TAB = 'Decline_Seen', DC2_HEAD = ['เวลา', 'สาขา', 'ผู้รับบริการ', 'สถานะ', 'คะแนน', 'เรื่องที่เปลี่ยน', 'ผู้ดู'];
+var DC2_TTL = 600, DC2_KEEP = 21600, DC2_MINB = 8, DC2_TAB = 'Decline_Seen', DC2_HEAD = ['เวลา', 'สาขา', 'ผู้รับบริการ', 'สถานะ', 'คะแนน', 'เรื่องที่เปลี่ยน', 'ผู้ดู'];
 var DC2_K = ['sbp', 'hr', 'o2', 't', 'rr'];
 var DC2_RG = {sbp:[60, 250], hr:[30, 180], rr:[8, 50], o2:[70, 100], t:[34, 42]};   // นอกช่วงนี้ถือว่าพิมพ์ผิด ไม่นำมาคิด
 var DC2_MEAL = {'หมด':100, 'เกินครึ่ง':75, 'ครึ่งหนึ่ง':50, 'น้อยกว่าครึ่ง':25, 'ไม่ทาน':0};
@@ -49,7 +49,8 @@ function dc2Eval_(ser, now){
 }
 function dc2Get_(req){
   var key = 'dc2:' + BRANCH, res = req.fresh ? null : dvCGet_(key);
-  if (!res){ res = dc2Build_(); dvCPutT_(key, res, DC2_TTL); }
+  if (!res){ res = dc2Build_(); res.ts = Date.now(); dvCPutT_(key, res, DC2_KEEP); }
+  res.old = Date.now() - res.ts > DC2_TTL * 1000 ? 1 : 0;   // เก่ากว่า 10 นาที: ส่งให้ดูก่อน แล้วหน้าเว็บขอใหม่เองเบื้องหลัง (มีเวลา "ข้อมูล HH:mm" บอก)
   var seen = dc2Seen_();   // อ่านสดเสมอ คนอื่นกด "ไปดูแล้ว" ต้องเห็นตรงกัน
   res.items.forEach(function(x){ var s = seen[x.n]; x.seen = s && s.s >= x.s ? {by:s.by, at:s.at} : null; });
   return res;
