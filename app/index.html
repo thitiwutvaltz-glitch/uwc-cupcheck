@@ -137,7 +137,7 @@ header.ph{display:flex;align-items:center;gap:8px;position:sticky;top:0;z-index:
 .fsvw{padding:28px 10px;text-align:center;color:var(--mut);font-size:14px}.fsvn{background:#f4f6f5;border-radius:10px;padding:8px 10px;font-size:13px;margin:6px 0;line-height:1.5}.fsvn b{color:var(--ink)}
 .fsl .a{text-align:right;white-space:nowrap}.fsl .a b{display:block}.fsl .a span{font-size:12px}.fsd{font-size:12.5px;color:var(--mut);background:#f4f6f5;margin:6px -12px 0;padding:3px 12px}
 .fok{color:#1f9d6b}.fdu{color:#c98500}.fnm{color:#c98500}.fnw{background:var(--bad);color:#fff;border-radius:8px;font-size:10.5px;padding:1px 6px;margin-left:4px;vertical-align:1px}
-.fsok{display:block;width:100%;margin:8px 0 0;padding:12px;border:0;border-radius:12px;background:#1f9d6b;color:#fff;font-weight:700;font-size:15px}.fsno{display:block;width:100%;margin:8px 0 0;padding:11px;border:1.5px solid #f0c2bd;border-radius:12px;background:#fff;color:var(--bad);font-weight:700;font-size:14px}.fbd{opacity:.55}.fst{font-size:12px;margin-top:2px;white-space:normal}
+.sheet .fsok,.fsok{display:block;width:100%;margin:8px 0 0;padding:12px;border:0;border-radius:12px;background:#1f9d6b;color:#fff;font-weight:700;font-size:15px}.sheet .fsno,.fsno{display:block;width:100%;margin:8px 0 0;padding:11px;border:1.5px solid #f0c2bd;border-radius:12px;background:#fff;color:var(--bad);font-weight:700;font-size:14px}.fbd{opacity:.55}.fst{font-size:12px;margin-top:2px;white-space:normal}
 .fk3{grid-template-columns:1fr 1fr 1fr;margin:4px 0 8px}.fk3 div{padding:7px 9px}.fk3 b{font-size:17px;display:block}.fk3 i{margin:0}
 .ftab{position:fixed;left:0;right:0;bottom:0;display:flex;background:#fff;border-top:1px solid #e3e8e6;padding:4px 0 calc(4px + env(safe-area-inset-bottom));z-index:20}
 .ftab button{flex:1;border:0;background:none;font:inherit;font-size:12px;color:var(--mut);padding:4px 0;cursor:pointer}.ftab button span{display:block;font-size:20px;line-height:24px}.ftab button.on{color:var(--pri);font-weight:700}
@@ -2141,7 +2141,7 @@ function fsTag(x){
   var m = x[8];
   if (m) return m[0] === 'ok' ? '<span class="fok">✓ ตรวจแล้ว · ' + esc(m[1] || '') + (m[2] ? ' ' + hm(m[2]) : '') + '</span>' : '<span class="frd">✗ ไม่นับยอด · ' + esc(m[1] || '') + '</span>';
   if (x[4] === 'ถูกต้อง') return '<span class="fok">✓ ถูกต้อง</span>';
-  return '<span class="' + (/ซ้ำ|ผู้รับ/.test(fsWhy(x)) ? 'frd' : 'fdu') + '">⚠ ' + esc(fsWhy(x)) + '</span>';
+  return '<span class="' + (/ไม่นับยอด/.test(fsWhy(x)) ? 'frd' : 'fdu') + '">⚠ ' + esc(fsWhy(x)) + '</span>';
 }
 function slipsLoad(){
   return post(SUP, {action: 'finSlips'}).then(function(j){
@@ -2194,7 +2194,7 @@ function fsOpen(mid){
   var nm = /ยังไม่ได้แมป/.test(x[2]);
   d.innerHTML = '<div class="in"><h3>' + esc(nm ? '(ยังไม่ได้จับคู่ผู้ป่วย)' : x[2]) + '</h3>'
     + '<div class="m">' + esc(x[0]) + ' น. · ' + esc(x[1]) + ' · <b style="color:var(--ink)">' + money(x[3]) + ' บาท</b></div>'
-    + '<div id="fsva"></div><div id="fsvb"></div><button onclick="fsClose()">ปิด</button></div>';
+    + '<div id="fsvb"></div><div id="fsva"></div><button onclick="fsClose()">ปิด</button></div>';
   document.body.appendChild(d);
   fsAct(mid); fsBody(mid);
   if (!FSI[mid] || !FSI[mid].b64) fsLoad(mid);
