@@ -4,7 +4,7 @@
  * ผู้รับ = ญาติที่ยืนยันแล้วของคนไข้คนนั้น · ข้อความแบบเดียวกับ ambMessage_ เดิม · ส่งได้ครั้งเดียวต่อเที่ยว (ดูช่อง สถานะส่ง)
  * ไม่แตะช่อง ส่งให้ญาติ ของแอป งาน 19:00 ของศรีนครินทร์จึงไม่ส่งซ้ำ
  * ติดตั้ง: เพิ่มไฟล์นี้ใน "UWC Supply API" แล้วเพิ่มบรรทัดนี้ใน doPost ก่อน var u = userOf_(who.sub);
- *   if (b.action === 'ambNotify') return json_(ambNotify_(b, who));   // b.br = VIC|SRI|RM3, b.id = Trip_ID, b.dry
+ *   if (b.action === 'ambNotify') return json_(ambNotify_(b, who));   // b.br = VIC|SRI|RM3, b.id = Trip_ID, b.dry · b.fare = ใส่ค่ารถ (ambFare_)
  */
 var AMBN = {
   VIC: {ss: '1uf75LLGQqU55PiAJBlMlyKM-Ymv9Yt8EohQEr8-i0v0', th: 'อนุสาวรีย์', tel: '083-934-3281'},
@@ -44,9 +44,39 @@ function ambnFlex_(M) {
     body: { type: 'box', layout: 'vertical', spacing: 'md', paddingAll: '14px', contents: M.rows.map(function (r) { return { type: 'box', layout: 'vertical', contents: [{ type: 'text', text: r[0], size: 'xs', color: '#64748B' }, { type: 'text', text: r[1] || '-', size: 'sm', color: '#1F2A44', weight: 'bold', wrap: true }] }; })
       .concat([{ type: 'separator' }, { type: 'text', text: M.foot, size: 'sm', color: '#334155', wrap: true }]) } };
 }
+/* 💰 ค่ารถ (คุณ Note 23/12: ค่ารถควรไปเรียกเก็บ): ลงช่อง ค่ารถ ของเที่ยว + เป็นรายการ "ยังไม่คิด" ใน ค่าใช้จ่ายคนไข้ (/supply/) ในครั้งเดียว
+   หนึ่งเที่ยว = หนึ่งรายการเสมอ (รหัสคำนวณจาก Trip_ID) ใส่ใหม่ = แก้รายการเดิม · ล้างค่ารถ = เอารายการออก · คิดเงินแล้ว = แก้ไม่ได้ */
+var AMBN_CHG = 'ค่ารถพยาบาล';
+function ambnCid_(br, id) { return Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, 'amb|' + br + '|' + id).slice(0, 4).map(function (x) { return ('0' + (x & 255).toString(16)).slice(-2); }).join(''); }
+function ambnPt_(store, name) {   // ชื่อในทะเบียนกลาง ถ้าเขียนต่างกันแค่คำนำหน้า/ช่องว่าง · ออกจากศูนย์ไปแล้ว = ใช้ชื่อตามเที่ยวรถ
+  var k = function (s) { return String(s || '').replace(/^\s*(คุณ|นางสาว|นาง|นาย)\s*/, '').replace(/\s+/g, ''); }, L = patients_(store), i;
+  for (i = 0; i < L.length; i++) if (L[i].name === name) return name;
+  var m = L.filter(function (p) { return k(p.name) === k(name); }); return m.length === 1 ? m[0].name : name;
+}
+function ambFare_(b, who, B, id) {
+  var u = userOf_(who.sub); if (!u || u.status !== 'approved') return { ok: false, error: 'ใส่ค่ารถได้เฉพาะ CS และแอดมิน', code: 'denied' };
+  var store = storeOf_(b.br); needStore_(u, store);
+  var raw = String(b.fare).trim(), v = raw === '' ? 0 : qty_(raw, 100000), cid = ambnCid_(b.br, id);
+  return withLock_(function () {
+    var R = ambnRow_(B, id), o = R.o, c = R.sh.getRange(1, 1, 1, R.sh.getLastColumn()).getValues()[0].map(function (x) { return String(x).trim(); }).indexOf('ค่ารถ') + 1;
+    if (c < 1) throw new Error('ชีตไม่มีช่อง ค่ารถ');
+    var t = wtable_(T.chg), r = findRow_(t, 'Charge_ID', cid), name = String(o['ชื่อคนไข้']).trim();
+    if (r && String(r['สถานะ']).trim() === 'คิดแล้ว') { if (num_(r['ราคาเรียกเก็บ']) === v) return { ok: true, price: v, billed: 1 }; throw new Error('ค่ารถเที่ยวนี้คิดเงินแล้ว ' + num_(r['ราคาเรียกเก็บ']) + ' บาท แก้จากหน้านี้ไม่ได้'); }
+    if (v > 0) {
+      var d = o['วันเวลาออก']; if (!(d instanceof Date)) d = Utilities.parseDate(String(d), R.tz, 'M/d/yyyy H:mm:ss');
+      var x = { 'รายละเอียด': str_('รถ ' + String(o['รถพยาบาล'] || '-').replace(/^รถ\s*/, '') + (/ไปรอบเดียว/.test(String(o['หมายเหตุ'])) ? ' · ไปเที่ยวเดียว' : ''), 500), 'โรงพยาบาล': str_(o['โรงพยาบาล'], 100), 'ราคาทุน': v, 'ราคาเรียกเก็บ': v };
+      if (r) setCells_(t, r._row, x);
+      else { x.Charge_ID = cid; x['วันที่'] = dateFrom_(Utilities.formatDate(d, R.tz, 'yyyy-MM-dd')); x['สาขา'] = store; x.Patient_ID = store + '|' + ambnPt_(store, name); x['ประเภท'] = AMBN_CHG; x['สถานะ'] = 'ยังไม่คิด'; x['หมายเหตุ'] = 'จากหน้าเรียกรถพยาบาล'; x['ผู้บันทึก'] = 'เว็บ: ' + u.name; appendRows_(t, [x], { 'วันที่': FMT_D }); }
+    } else if (r) { t.sh.deleteRow(r._row); dropCopies_(T.chg); }   // รายการที่หน้านี้สร้างเองและยังไม่คิดเงินเท่านั้น
+    R.sh.getRange(R.row, c).setValue(v || '');
+    audit_(u, 'ambFare', cid, store + ' ' + name + ' ' + (v || 'เอาออก'));
+    return { ok: true, price: v || null };
+  });
+}
 function ambNotify_(b, who) {
   var by = ambnWho_(who); if (!by) return { ok: false, error: 'แจ้งญาติได้เฉพาะพยาบาล CS และแอดมิน', code: 'denied' };
   var B = AMBN[b.br], id = String(b.id || ''); if (!B || !/^\w{4,20}$/.test(id)) return { ok: false, error: 'ข้อมูลไม่ครบ' };
+  if (b.fare != null) { try { return ambFare_(b, who, B, id); } catch (e) { return { ok: false, error: String((e && e.message) || e) }; } }
   var R = ambnRow_(B, id), M = ambnMsg_(B, R), name = String(R.o['ชื่อคนไข้']).trim(), was = String(R.o['สถานะส่ง'] || '');
   if (b.dry) { var r0 = ptRelayCall_(B.th, { patient: name, dry: true }); return { ok: !!r0.ok, n: r0.n || 0, msg: M, was: was, error: r0.error }; }
   if (R.col < 1) return { ok: false, error: 'ชีตไม่มีช่อง สถานะส่ง' };
