@@ -27,6 +27,7 @@ function naRep_(who, req){
   if (sub === 'rpleaveoff') return rpLeaveOff_(me, req);
   throw new Error('ไม่รู้จักคำสั่ง');
 }
+function rpIx_(h, k){ var i = h.indexOf(RP_COL[k]); return i >= 0 ? i : k === 'rr' ? dvIdx_(h, ['อัตราการหายใจ']) : -1; }   // อนุสาวรีย์สะกดหัวคอลัมน์หายใจต่างไป
 function rpK_(s){ return String(s || '').replace(/\s+/g, ''); }
 function rpDay_(v){ var d = v instanceof Date ? v : dvDate_(v); return d ? dvYmd_(d) : ''; }
 function rpYmdOk_(s){ s = String(s || ''); if (!/^20\d\d-\d\d-\d\d$/.test(s)) throw new Error('วันที่ไม่ถูกต้อง'); return s; }
@@ -45,32 +46,40 @@ function rpRows_(sh, h, cyc, tail){
     if (s && d === cyc[s]) out.push({n: n, s: s, row: st + i, f: rpObj_(h, r)}); });
   out.bm = bm; return out;
 }
-function rpObj_(h, r){ var o = {}; Object.keys(RP_COL).forEach(function(k){ var c = h.indexOf(RP_COL[k]); if (c < 0) return; var v = r[c];
+function rpObj_(h, r){ var o = {}; Object.keys(RP_COL).forEach(function(k){ var c = rpIx_(h, k); if (c < 0) return; var v = r[c];
   if (k === 'hair' || k === 'bm' || k === 'nail') v = v ? rpDay_(v) || String(v) : ''; else if (k === 'nm') v = v === true || /^true$/i.test(String(v)) ? 1 : 0; else v = v == null ? '' : v instanceof Date ? dvYmd_(v) : typeof v === 'number' ? v : String(v).trim();
   if (v !== '' && v !== 0 || v === 0 && k !== 'nm' && typeof v === 'number') o[k] = v; }); return o; }
 function rpFp_(f){ var s = Object.keys(f || {}).sort().map(function(k){ return k + ':' + f[k]; }).join('|'), x = 7; for (var i = 0; i < s.length; i++) x = (x * 31 + s.charCodeAt(i)) | 0; return (x >>> 0).toString(36); }
 
+/* อ่านคอลัมน์เวลาท้ายแท็บก่อน แล้วอ่านเฉพาะแถวที่ใช้ (เร็วกว่าอ่านทีละ 1,500 แถวทุกคอลัมน์) */
+function rpTail_(sh, cols, dc, cut){
+  var last = sh.getLastRow(); if (last < 2) return []; var n = 700, st, a, v;
+  do { st = Math.max(2, last - n + 1); v = sh.getRange(st, dc + 1, last - st + 1, 1).getValues(); a = -1; for (var i = 0; i < v.length; i++){ var d = dvDate_(v[i][0]); if (d && d.getTime() >= cut){ a = i; break; } } n *= 3; } while (a === 0 && st > 2 && n < 9000);
+  if (a < 0) return []; cols = cols.filter(function(c){ return c >= 0; }); var lo = Math.min.apply(null, cols), hi = Math.max.apply(null, cols), pad = new Array(lo);
+  return sh.getRange(st + a, lo + 1, last - st - a + 1, hi - lo + 1).getValues().map(function(r){ return pad.concat(r); });
+}
 /* ค่าที่แอปเติมให้อัตโนมัติ (สูตร Initial value ของแอป) สร้างจากที่น้องบันทึกระหว่างเวร
    แอปนับย้อนจากเวลาที่กดเปิดฟอร์ม · เว็บยึดปลายเวร เพื่อให้ลงช้าก็ได้ค่าของเวรนั้น ไม่ปนเวรถัดไป */
 function rpPre_(ss, cyc){
   var base = naBase_(); if (!base){ try{ naZone_({}); base = naBase_(); }catch(e){} }
   var tube = {}; ((base && base.people) || []).forEach(function(p){ if (p.tube) tube[rpK_(p.n)] = 1; });
-  var P = {}, day0 = new Date(cyc.D + 'T00:00:00Z').getTime(), cut = new Date(dvAddDay_(cyc.D, -1) + 'T00:00:00+07:00').getTime() - 864e5;
+  var P = {}, day0 = new Date(cyc.D + 'T00:00:00Z').getTime(), cut = new Date(cyc.D + 'T00:00:00+07:00').getTime() - 20 * 36e5;
   var get = function(n){ var k = rpK_(n); return P[k] || (P[k] = {sl: [[], [], [], [], [], [], [], []], v: {D: {}, N: {}}, m: {D: [], N: []}, io: {D: null, N: null}}); };
   var mm = function(d){ var s = Utilities.formatDate(d, DVTZ, 'yyyy-MM-dd HH:mm'); return Math.round((new Date(s.slice(0, 10) + 'T00:00:00Z').getTime() - day0) / 6e4) + Number(s.slice(11, 13)) * 60 + Number(s.slice(14, 16)); };
+  var add = function(L, x){ if (L.indexOf(x) < 0) L.push(x); };   // แอปรวมข้อความซ้ำในช่องเดียวกันเหลือครั้งเดียว
   var slot = function(m){ return m < 420 || m >= 1860 ? -1 : Math.floor((m - 420) / 180); };
   var each = function(tab, cols, dc, fn){ var sh = ss.getSheetByName(tab); if (!sh) return; var h = dvHead_(sh), ix = cols.map(function(c){ return h.indexOf(c); }), id = h.indexOf(dc); if (id < 0) return;
-    var rows = []; naTail_(sh, ix.concat([id]), id, cut, 6000).forEach(function(r){ var d = dvDate_(r[id]); if (!d) return; var m = mm(d); if (m < -720 || m > 2160) return; rows.push([m, ix.map(function(i){ return i >= 0 ? r[i] : ''; })]); });
+    var rows = []; rpTail_(sh, ix.concat([id]), id, cut).forEach(function(r){ var d = dvDate_(r[id]); if (!d) return; var m = mm(d); if (m < -720 || m > 2160) return; rows.push([m, ix.map(function(i){ return i >= 0 ? r[i] : ''; })]); });
     rows.sort(function(a, b){ return a[0] - b[0]; }); rows.forEach(function(x){ var n = String(x[1][0] || '').trim(); if (n) fn(n, x[0], x[1]); }); };
   // ลำดับในช่องเดียวกันตามแอป: อาหาร / พลิกตัว / สัญญาณชีพ
   each('Meal_Log', ['ชื่อคนไข้', 'มื้อ', 'ทานได้', 'ฟีดได้'], 'เวลาบันทึก', function(n, m, r){ var p = get(n), q = slot(m), e = String(r[2] || '').trim(), f = String(r[3] || '').trim(), meal = String(r[1] || '').trim();
-    if (q >= 0) p.sl[q].push(tube[rpK_(n)] || f ? 'ฟีดอาหารมื้อ' + meal + (f ? ' (' + f + ')' : e ? ' (' + e + ')' : '') : 'ทานอาหารมื้อ' + meal + (e ? ' (' + e + ')' : ''));
+    if (q >= 0) add(p.sl[q], tube[rpK_(n)] || f ? 'ฟีดอาหารมื้อ' + meal + (f ? ' (' + f + ')' : e ? ' (' + e + ')' : '') : 'ทานอาหารมื้อ' + meal + (e ? ' (' + e + ')' : ''));
     var s = m >= 420 && m < 1140 ? 'D' : m >= 1140 && m < 1890 ? 'N' : ''; if (s) p.m[s].push([e, f]); });
-  each('Turning_Log', ['ชื่อคนไข้', 'ท่า'], 'เวลาบันทึก', function(n, m, r){ var q = slot(m), t = String(r[1] || '').trim(); if (q >= 0) get(n).sl[q].push(!t || t === 'พลิกทั้งโซน' ? 'พลิกตะแคงตัว' : 'พลิกตัว' + t.split(' (')[0]); });
+  each('Turning_Log', ['ชื่อคนไข้', 'ท่า'], 'เวลาบันทึก', function(n, m, r){ var q = slot(m), t = String(r[1] || '').trim(); if (q >= 0) add(get(n).sl[q], !t || t === 'พลิกทั้งโซน' ? 'พลิกตะแคงตัว' : 'พลิกตัว' + t.split(' (')[0]); });
   var VC = {sys:'ความดันบน', dia:'ความดันล่าง', pr:'ชีพจร', rr:'หายใจ', o2:'ออกซิเจน', t:'อุณหภูมิ', dtx:'น้ำตาล DTX', win:'น้ำเข้า (ml)', wout:'น้ำออก (ml)'}, vk = Object.keys(VC);
   each('Vitals_Log', ['ชื่อคนไข้', 'เวร I/O'].concat(vk.map(function(k){ return VC[k]; })), 'เวลาวัด', function(n, m, r){
     var p = get(n), o = {}; vk.forEach(function(k, i){ o[k] = dvNum_(r[i + 2]); }); var q = slot(m), any = o.sys != null || o.pr != null || o.o2 != null || o.t != null;
-    if (q >= 0) p.sl[q].push(any && o.dtx != null ? 'วัดสัญญาณชีพ/เจาะน้ำตาล' : o.dtx != null ? 'เจาะน้ำตาล' : 'วัดสัญญาณชีพ');
+    if (q >= 0) add(p.sl[q], any && o.dtx != null ? 'วัดสัญญาณชีพ/เจาะน้ำตาล' : o.dtx != null ? 'เจาะน้ำตาล' : 'วัดสัญญาณชีพ');
     [['D', -300, 1140, 420], ['N', 450, 1890, 1110]].forEach(function(w){ ['sys', 'dia', 'pr', 'rr', 'o2', 't'].forEach(function(k){ if (o[k] != null && m >= w[1] && m < w[2]){ p.v[w[0]][k] = o[k]; p.v[w[0]].at = m; } }); if (o.dtx != null && m >= w[3] && m < w[2]) p.v[w[0]].dtx = o.dtx; });
     if (o.win || o.wout){   // กติกาเดียวกับตัวส่ง (ioShiftSum_): ปุ่มเวร I/O ก่อน · ไม่มีปุ่ม 09:00–20:59 = เวรเช้า
       var tag = String(r[1] || ''), hr = ((Math.floor(m / 60) % 24) + 24) % 24, dd = Math.floor(m / 1440), isD = /เช้า|กลางวัน|Day/i.test(tag) ? true : /ดึก|กลางคืน|Night/i.test(tag) ? false : hr >= 9 && hr < 21;
@@ -87,13 +96,14 @@ function rpFood_(a){ var fd = a.map(function(x){ return x[1]; }).filter(String),
   return has(e, 'ครึ่งหนึ่ง') || has(e, 'น้อยกว่าครึ่ง') || has(e, 'ไม่ทาน') ? 'ทานได้น้อยกว่าปกติ' : 'ทานได้ปกติ'; }
 
 /* รายการทั้งสาขาของรอบเดียว: แถวจริง (แอป/เว็บ) + ค่าที่ระบบเติมให้ + ใครตรวจแล้ว */
-function rpList_(req){
-  var cyc = rpCycle_(req), pk = 'rppre1:' + BRANCH + ':' + cyc.D, pre = req.fresh ? null : dvCGet_(pk), t0 = Date.now(), ss = dvSS_();
-  if (!pre){ pre = rpPre_(ss, cyc); naCPut_(pk, pre, 120); }
-  var t1 = Date.now(), sh = ss.getSheetByName(RP_TAB), h = dvHead_(sh), rows = rpRows_(sh, h, cyc, 500 + cyc.back * 130), R = {};
-  rows.forEach(function(x){ var k = rpK_(x.n), o = R[k] = R[k] || {}, was = o[x.s]; o[x.s] = {f: x.f, row: x.row, fp: rpFp_(x.f), dup: was ? (was.dup || 1) + 1 : undefined}; });   // แถวล่างสุดชนะ เหมือนตัวส่ง
-  var t2 = Date.now(), lg = rpLogRead_(cyc);
-  return {ok: true, day: cyc.D, night: cyc.N, today: rpToday_(), at: Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm'), rows: R, pre: pre, bm: rows.bm || {}, web: lg.web, chk: lg.chk, E: {food: RP_FOOD, ke: RP_KE, sleep: RP_SLEEP, mood: RP_MOOD}, ms: [t1 - t0, t2 - t1, Date.now() - t2]};
+function rpList_(req){   // part 1 = แถวรายงานจริง · part 2 = ค่าที่เติมให้ (หน้าเว็บเรียก 2 ส่วนพร้อมกัน)
+  var cyc = rpCycle_(req), part = Number(req.part) || 0, o = {ok: true, day: cyc.D, night: cyc.N, today: rpToday_(), ms: []}, t0 = Date.now(), ss = dvSS_(), tk = function(){ o.ms.push(Date.now() - t0); };
+  if (part !== 2){
+    var sh = ss.getSheetByName(RP_TAB), h = dvHead_(sh), rows = rpRows_(sh, h, cyc, 450 + cyc.back * 130), R = {};
+    rows.forEach(function(x){ var k = rpK_(x.n), q = R[k] = R[k] || {}, was = q[x.s]; q[x.s] = {f: x.f, fp: rpFp_(x.f), dup: was ? (was.dup || 1) + 1 : undefined}; });   // แถวล่างสุดชนะ เหมือนตัวส่ง
+    var lg = rpLogRead_(cyc); o.rows = R; o.bm = rows.bm || {}; o.web = lg.web; o.chk = lg.chk; o.at = naNowTxt_(); o.E = {food: RP_FOOD, ke: RP_KE, sleep: RP_SLEEP, mood: RP_MOOD}; tk(); }
+  if (part !== 1){ var pk = 'rppre2:' + BRANCH + ':' + cyc.D, pre = req.fresh ? null : dvCGet_(pk); if (!pre){ pre = rpPre_(ss, cyc); naCPut_(pk, pre, 120); } o.pre = pre; tk(); }
+  return o;
 }
 function rpLogSheet_(mk){ var s = ss_(), sh = s.getSheetByName(RP_LOG); if (!sh && mk){ sh = s.insertSheet(RP_LOG); sh.getRange(1, 1, 1, 8).setValues([['เวลา', 'สาขา', 'รอบ (วันของเวรเช้า)', 'เวร', 'ชื่อคนไข้', 'ทำอะไร', 'โดย', 'รหัสข้อมูล']]); sh.getRange('A:H').setNumberFormat('@'); } return sh; }
 function rpLogRead_(cyc){
@@ -139,14 +149,14 @@ function rpSave_(me, req){
     var full = {}; Object.keys((cur && cur.f) || {}).forEach(function(x){ full[x] = cur.f[x]; }); Object.keys(o).forEach(function(x){ full[x] = o[x]; });
     var need = rpNeed_(full, s, date); if (need) throw new Error(need);
     var act = 'ลงใหม่';
-    if (cur){ act = 'แก้'; var ch = []; Object.keys(o).forEach(function(x){ var c = h.indexOf(RP_COL[x]), a = cur.f[x] == null ? '' : cur.f[x]; if (c < 0 || String(a) === String(o[x]) || (x === 'nm' && !a && !o[x])) return; ch.push([RP_COL[x], c, a, o[x], x]); });
+    if (cur){ act = 'แก้'; var ch = []; Object.keys(o).forEach(function(x){ var c = rpIx_(h, x), a = cur.f[x] == null ? '' : cur.f[x]; if (c < 0 || String(a) === String(o[x]) || (x === 'nm' && !a && !o[x])) return; ch.push([RP_COL[x], c, a, o[x], x]); });
       if (!ch.length) return {ok: true, same: 1};
       ch.forEach(function(x){ sh.getRange(cur.row, x[1] + 1).setValue(cell(x[4], x[3])); });
       naEditLog_(me, RP_TAB, name + ': ' + date + ': ' + s, name, ch);
     } else {
       var row = h.map(function(){ return ''; }), put = function(c, v){ var i = h.indexOf(c); if (i >= 0) row[i] = v; }, last = sh.getLastRow();
       put('ชื่อคนไข้', name); put('Zone', zone); put('Date', rpDate_(date)); put('รายงาน(Day/Night)', RP_SH[s]); put(RP_COL.nm, false);
-      Object.keys(o).forEach(function(x){ put(RP_COL[x], cell(x, o[x])); });
+      Object.keys(o).forEach(function(x){ var c = rpIx_(h, x); if (c >= 0) row[c] = cell(x, o[x]); });
       if (last >= sh.getMaxRows()) sh.insertRowsAfter(last, 50);
       if (last > 1) sh.getRange(last, 1, 1, h.length).copyTo(sh.getRange(last + 1, 1, 1, h.length), SpreadsheetApp.CopyPasteType.PASTE_FORMAT, false);
       sh.getRange(last + 1, 1, 1, row.length).setValues([row]);
