@@ -597,7 +597,7 @@ function posLoad(){
   if (!o.l) { try{ var c = JSON.parse(ls(key) || ls('uwc_na_z_' + br) || 'null'); if (c && c.ok && c.people) posSet(br, c); }catch(e){} o = POS[br]; }
   if (o.p || (o.t && Date.now() - o.t < 120000)) return;
   if (!(TABS || {}).med || !MED) return;
-  var got = function(j){ if (!j || !j.people) return; posSet(br, j); POS[br].err = ''; try{ ls(key, JSON.stringify({ok: true, people: j.people.map(function(p){ return {n: p.n, z: p.z, r: p.r}; })})); }catch(e){} if (br === BR && PALL && !PCUR) draw(); };
+  var got = function(j){ if (!j || !j.people) return; posSet(br, j); POS[br].err = ''; try{ ls(key, JSON.stringify({ok: true, t: Date.now(), people: j.people.map(function(p){ return {n: p.n, z: p.z, r: p.r}; })})); }catch(e){} if (br === BR && PALL && !PCUR) draw(); };
   var ask = function(sub, fresh){ return post(MED, {action: 'na', branch: BRS[br].med, sub: sub, fresh: fresh}); };
   o.t = Date.now();
   /* pos = อ่านแค่ชื่อ/โซน/ห้องจากแอปสาขา (~3 วิ) · ถ้าระบบยังไม่มีคำสั่งนี้ ใช้ zone ซึ่งอ่านสัญญาณชีพ+พลิกตัวด้วย (~10 วิ) */
