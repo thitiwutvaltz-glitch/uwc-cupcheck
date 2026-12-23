@@ -2043,7 +2043,7 @@ function openNa(v, back){ var up = NA.v; NA.v = v; NA.msg = ''; NA.edit = null; 
 function naHistFor(v){ if (/^(turn|thist|tgrid)$/.test(v)) naTHLoad(); if (/^(med|mhist|mgrid)$/.test(v)) naMHLoad(); if (/^(meal|fhist|fgrid)$/.test(v)) naFHLoad(); if (/^(vs|vhist|vgrid)$/.test(v)) naVHLoad(); if (/^(hyg|zhist)$/.test(v)) naZHLoad(); }
 function closeNa(){ if (start.rfWait && !start.rf && !NA.only) { start.rf = 1; setTimeout(function(){ refresh(); setTimeout(pWarm, 1500); }, 400); } if (NA.only) { NA.v = 'home'; try{ history.replaceState(null, '', location.pathname + '?na=home'); }catch(e){} return naDraw(); } if (history.state && history.state.na && history.state.pu) history.back(); else { NA.v = ''; try{ history.replaceState(null, '', location.pathname); }catch(e){} draw(); } }
 /* กลับหน้างาน NA จากหน้าย่อย: ถ้ามาจากหน้างาน NA ให้ย้อนประวัติ (ไม่ซ้อนหน้า กด "หน้าแรก" แล้วไม่วน) */
-function naHome(){ var st = history.state; if (st && st.na && st.na !== 'home' && st.pu && st.up === 'home') return history.back(); NA.v = 'home'; NA.msg = ''; try{ history.replaceState({na: 'home', br: BR, pu: st && st.pu && st.up === '' ? 1 : 0}, '', '?na=home'); }catch(e){} window.scrollTo(0, 0); naDraw(); naZone(); }
+function naHome(){ var st = history.state; if (st && st.na && st.na !== 'home' && st.pu && st.up === 'home') return history.back(); NA.v = 'home'; NA.msg = ''; try{ history.replaceState({na: 'home', br: BR, pu: st && st.pu && st.up === '' ? 1 : 0}, '', '?na=home'); }catch(e){} window.scrollTo(0, 0); naDraw(); naZone(); if (!NA.zp) naPre(); }
 /* เลือกสาขา (พยาบาล/CS/แอดมิน · NA ล็อกตามสาขาที่อนุมัติ) */
 function naBr(){
   if (NA.only) return;
@@ -2074,8 +2074,16 @@ function naZone(force){
     if (!NA.zone || j.zones.indexOf(NA.zone) < 0) NA.zone = ls('uwc_na_zone_' + BR) && j.zones.indexOf(ls('uwc_na_zone_' + BR)) >= 0 ? ls('uwc_na_zone_' + BR) : j.zones[0] || ''; };
   // ระบบส่งสำเนาที่เก็บไว้มาก่อน (เร็ว) ถ้าเก่าเกิน 10 นาทีจะบอก stale → ขอข้อมูลใหม่ต่อทันที แล้ววาดซ้ำ
   NA.zp = naPost({sub: 'zone', fresh: force ? 1 : 0}).then(function(j){ got(j); if (j.stale && br === BR) naPost({sub: 'zone', fresh: 1}).then(function(k){ got(k); naDraw(); }, function(){}); },
-    function(e){ NA.zerr = (e && e.message) || 'ลองใหม่'; }).then(function(){ NA.zp = null; naDraw(); });
+    function(e){ NA.zerr = (e && e.message) || 'ลองใหม่'; }).then(function(){ NA.zp = null; naDraw(); if (NA.v === 'home') naPre(); });
 }
+/* 23/12/69: อยู่หน้าแรกงาน NA → โหลดประวัติของแต่ละเมนูไว้ก่อน ทีละอัน (ไม่ยิงพร้อมกัน) กดเมนูครั้งแรกแล้วขึ้นครบทันที · ใช้ของเก็บ 2 นาทีของแต่ละเมนูเหมือนเดิม */
+function naPre(){ if (naPre.on) return; naPre.on = 1; var br = BR;
+  var Q = [[naMHLoad, 'mhBusy'], [naBsLoad, 'bsBusy'], [naFHLoad, 'fhBusy'], [naVHLoad, 'vhBusy'], [naTHLoad, 'thBusy'], [naZHLoad, 'zhBusy']], i = 0;
+  var step = function(){ if (br !== BR || !/^(home|)$/.test(NA.v) && i === 0) { naPre.on = 0; return; }
+    if (Q[i - 1] && NA[Q[i - 1][1]]) return setTimeout(step, 400);
+    if (i >= Q.length) { naPre.on = 0; return; }
+    try{ Q[i][0](); }catch(e){} i++; setTimeout(step, 400); };
+  setTimeout(step, 800); }
 function naPick(z){ NA.zone = z; ls('uwc_na_zone_' + BR, z); NA.open = ''; NA.turn = {}; naDraw(); }
 /* ชื่ออังกฤษในวงเล็บต่อท้ายชื่อไทย (NA พม่าอ่านไทยไม่ออก) · มาจากช่อง "ชื่อภาษาอังกฤษ" ของแอปสาขา (p.en)
    คนในสาขาเดียวกันที่ชื่ออังกฤษซ้ำกัน เติมอักษรแรกของนามสกุลให้แยกออก · ยังไม่มีชื่ออังกฤษ = แสดงชื่อไทยอย่างเดียว */
