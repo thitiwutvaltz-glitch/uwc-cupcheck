@@ -54,13 +54,20 @@ function finSlips_(who) {
   try {
     if (!finOk_(who.sub)) return { ok: true, allowed: false };
     var c = cGet_('finS1'); if (c) return { ok: true, allowed: true, slips: c.s, at: c.at };
-    var v = SpreadsheetApp.openById(SLIP_SS).getSheetByName('สรุปวันนี้').getRange('J10:Q300').getValues();
+    var book = SpreadsheetApp.openById(SLIP_SS);
+    var v = book.getSheetByName('สรุปวันนี้').getRange('J10:Q300').getValues();
+    // 23/12: หมายเหตุของระบบตรวจ (แท็บ สลิป คอลัมน์ H) ต่อแถว ใช้เลขแถวในคอลัมน์ P ของสรุปวันนี้ · ผลที่คนกดตรวจบนเว็บ (finChecks_)
+    var rows = v.map(function (r) { return Number(r[6]) || 0; }).filter(function (n) { return n > 1; });
+    var notes = {}, lo = rows.length ? Math.min.apply(null, rows) : 0, hi = rows.length ? Math.max.apply(null, rows) : 0;
+    if (lo) book.getSheetByName('สลิป').getRange(lo, 8, hi - lo + 1, 1).getDisplayValues().forEach(function (x, i) { notes[lo + i] = String(x[0] || ''); });
+    var chk = finChecks_();
     var s = [];
     v.forEach(function (r) {
       if (!r[0] && !r[3]) return;
       var raw = r[7], ms = raw instanceof Date ? raw.getTime() : (typeof raw === 'number' ? Math.round((raw - 25569) * 864e5 - 7 * 36e5) : 0);
-      // [เวลา dd/MM HH:mm, สาขา, ผู้ป่วย, ยอด, สถานะ, messageId, ms]
-      s.push([String(r[0]), String(r[1]), String(r[2]), Number(String(r[3]).replace(/,/g, '')) || 0, String(r[4]), String(r[5]), ms]);
+      var mid = String(r[5]);
+      // [เวลา dd/MM HH:mm, สาขา, ผู้ป่วย, ยอด, สถานะ, messageId, ms, หมายเหตุระบบ, ตรวจบนเว็บ [ok|bad, ชื่อ, ms] หรือ null]
+      s.push([String(r[0]), String(r[1]), String(r[2]), Number(String(r[3]).replace(/,/g, '')) || 0, String(r[4]), mid, ms, notes[Number(r[6])] || '', chk[mid] || null]);
     });
     var at = Date.now();
     cPut_('finS1', { s: s, at: at }, 60);
@@ -131,5 +138,40 @@ function finSlipImg_(b, who) {
     var blob = f.getBlob(), mime = String(blob.getContentType() || '');
     if (!/^image\/(jpeg|png|webp|gif)$/.test(mime)) return { ok: true, allowed: true, missing: true, notImage: true, info: info };
     return { ok: true, allowed: true, mime: mime, b64: Utilities.base64Encode(blob.getBytes()), info: info };
+  } catch (e) { console.error(e && e.stack || e); return { ok: false, error: String(e && e.message || e) }; }
+}
+
+/* ✓ ตรวจสลิปบนเว็บ (Note 23/12/2569: สลิปที่ถูกแล้วแต่ขึ้น "ต้องดู" ต้องกดเคลียร์ได้)
+ * ไม่แก้แถวเดิมในชีตสลิป (สคริปต์ LINE OA กับ CEO report ใช้อยู่) · เก็บผลในแท็บ Web_ตรวจสลิป ของชีตเบิกของ (สร้างเองถ้ายังไม่มี)
+ *   เวลา | messageId | ผล ok/bad/undo | ชื่อ LINE คนกด | LineUserId · แถวล่าสุดของแต่ละ messageId ชนะ (undo = ล้าง)
+ * ต่อเข้า Code.js doPost: if (b.action === 'finSlipMark') return json_(finSlipMark_(b, who));
+ */
+var FIN_CHK_TAB = 'Web_ตรวจสลิป';
+function finChecks_() {
+  var c = cGet_('finC1'); if (c) return c;
+  var o = {}, sh = ss_().getSheetByName(FIN_CHK_TAB);
+  if (sh && sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, 4).getValues().forEach(function (r) {
+    var mid = String(r[1] || '').replace(/^'/, '').trim(); if (!mid) return;
+    var t = r[0] instanceof Date ? r[0].getTime() : 0;
+    if (r[2] === 'undo') delete o[mid]; else if (r[2] === 'ok' || r[2] === 'bad') o[mid] = [r[2], String(r[3] || ''), t];
+  });
+  cPut_('finC1', o, 300);
+  return o;
+}
+function finSlipMark_(b, who) {
+  try {
+    if (!finOk_(who.sub)) return { ok: true, allowed: false };
+    var mid = String(b.mid || '').trim(), res = String(b.res || '');
+    if (!/^\d{6,30}$/.test(mid)) return { ok: false, error: 'ไม่พบรหัสสลิป' };
+    if (['ok', 'bad', 'undo'].indexOf(res) < 0) return { ok: false, error: 'ผลไม่ถูกต้อง' };
+    var lock = LockService.getScriptLock(); lock.waitLock(10000);
+    try {
+      var book = ss_(), sh = book.getSheetByName(FIN_CHK_TAB);
+      if (!sh) { sh = book.insertSheet(FIN_CHK_TAB); sh.appendRow(['เวลา', 'messageId', 'ผล', 'คนกด', 'LineUserId']); sh.getRange('B:B').setNumberFormat('@'); }
+      var now = new Date();
+      sh.appendRow([now, "'" + mid, res, who.name || '', who.sub]);
+      var c = CacheService.getScriptCache(); c.remove('finC1'); c.remove('finS1');
+      return { ok: true, allowed: true, mark: res === 'undo' ? null : [res, who.name || '', now.getTime()] };
+    } finally { lock.releaseLock(); }
   } catch (e) { console.error(e && e.stack || e); return { ok: false, error: String(e && e.message || e) }; }
 }

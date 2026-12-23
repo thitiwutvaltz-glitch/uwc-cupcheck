@@ -137,6 +137,7 @@ header.ph{display:flex;align-items:center;gap:8px;position:sticky;top:0;z-index:
 .fsvw{padding:28px 10px;text-align:center;color:var(--mut);font-size:14px}.fsvn{background:#f4f6f5;border-radius:10px;padding:8px 10px;font-size:13px;margin:6px 0;line-height:1.5}.fsvn b{color:var(--ink)}
 .fsl .a{text-align:right;white-space:nowrap}.fsl .a b{display:block}.fsl .a span{font-size:12px}.fsd{font-size:12.5px;color:var(--mut);background:#f4f6f5;margin:6px -12px 0;padding:3px 12px}
 .fok{color:#1f9d6b}.fdu{color:#c98500}.fnm{color:#c98500}.fnw{background:var(--bad);color:#fff;border-radius:8px;font-size:10.5px;padding:1px 6px;margin-left:4px;vertical-align:1px}
+.fsok{display:block;width:100%;margin:8px 0 0;padding:12px;border:0;border-radius:12px;background:#1f9d6b;color:#fff;font-weight:700;font-size:15px}.fsno{display:block;width:100%;margin:8px 0 0;padding:11px;border:1.5px solid #f0c2bd;border-radius:12px;background:#fff;color:var(--bad);font-weight:700;font-size:14px}.fbd{opacity:.55}.fst{font-size:12px;margin-top:2px;white-space:normal}
 .fk3{grid-template-columns:1fr 1fr 1fr;margin:4px 0 8px}.fk3 div{padding:7px 9px}.fk3 b{font-size:17px;display:block}.fk3 i{margin:0}
 .ftab{position:fixed;left:0;right:0;bottom:0;display:flex;background:#fff;border-top:1px solid #e3e8e6;padding:4px 0 calc(4px + env(safe-area-inset-bottom));z-index:20}
 .ftab button{flex:1;border:0;background:none;font:inherit;font-size:12px;color:var(--mut);padding:4px 0;cursor:pointer}.ftab button span{display:block;font-size:20px;line-height:24px}.ftab button.on{color:var(--pri);font-weight:700}
@@ -2123,7 +2124,25 @@ var FSN = 0;
 function fsKey(){ return 'uwc_fin_seen_' + sub(); }
 function fsSeen(){ return Number(ls(fsKey()) || 0); }
 function fsNew(L, seen){ return seen ? (L || []).filter(function(x){ return x[6] > seen; }).length : 0; }
-function fsLook(x){ return x[4] !== 'ถูกต้อง' || /ยังไม่ได้แมป/.test(x[2]); }
+/* 23/12/2569 (Note): "ต้องดู" = ปัญหาจริงที่ยังไม่มีคนกดตรวจ · "ยังไม่ผูกคนไข้" แยกออกมา (ยอดถูก แค่ยังไม่รู้ว่าของใคร)
+   x[7] = หมายเหตุระบบตรวจ (ชีตสลิปคอลัมน์ H) · x[8] = ผลกดตรวจบนเว็บ [ok|bad, ชื่อ, ms] (Supply finSlipMark → แท็บ Web_ตรวจสลิป ไม่แก้แถวเดิม) */
+function fsLook(x){ return x[4] !== 'ถูกต้อง' && !x[8]; }
+function fsUnm(x){ return /ยังไม่ได้แมป/.test(x[2]) && !fsLook(x) && !(x[8] && x[8][0] === 'bad'); }
+function fsBad(x){ return x[8] && x[8][0] === 'bad'; }
+function fsWhy(x){
+  var n = String(x[7] || '');
+  if (/อ่านเลขอ้างอิงไม่ได้/.test(n)) return 'อ่านเลขอ้างอิงไม่ได้ · ตรวจว่าซ้ำไหม';
+  if (/ซ้ำกับแถว/.test(n)) return 'ซ้ำกับสลิปก่อนหน้า · ไม่นับยอด';
+  if (/ผู้รับไม่ใช่/.test(n)) return 'ผู้รับไม่ใช่บัญชีเรา · ไม่นับยอด';
+  var f = n.split(' · ')[0].split(' — ')[0].trim();
+  return f && !/^ตรวจอัตโนมัติ/.test(f) ? f : (x[4] || 'รอตรวจ');
+}
+function fsTag(x){
+  var m = x[8];
+  if (m) return m[0] === 'ok' ? '<span class="fok">✓ ตรวจแล้ว · ' + esc(m[1] || '') + (m[2] ? ' ' + hm(m[2]) : '') + '</span>' : '<span class="frd">✗ ไม่นับยอด · ' + esc(m[1] || '') + '</span>';
+  if (x[4] === 'ถูกต้อง') return '<span class="fok">✓ ถูกต้อง</span>';
+  return '<span class="' + (/ซ้ำ|ผู้รับ/.test(fsWhy(x)) ? 'frd' : 'fdu') + '">⚠ ' + esc(fsWhy(x)) + '</span>';
+}
 function slipsLoad(){
   return post(SUP, {action: 'finSlips'}).then(function(j){
     if (!j.allowed) return null;
@@ -2143,21 +2162,21 @@ function finSlips(){
 function fsCard(){
   var L = FIN.sl; if (!L) return '<div class="card"><div class="ct">🧾 สลิปเข้า 7 วัน</div><div style="padding:8px 0;color:var(--mut)">' + esc(FIN.slErr ? 'โหลดไม่สำเร็จ: ' + FIN.slErr : 'กำลังโหลด…') + '</div></div>';
   var nd = new Date(), td = ('0' + nd.getDate()).slice(-2) + '/' + ('0' + (nd.getMonth() + 1)).slice(-2), seen = FIN.seen0;
-  var T = L.filter(function(x){ return x[0].slice(0, 5) === td; }), look = L.filter(fsLook);
+  var G = L.filter(function(x){ return !fsBad(x); }), T = G.filter(function(x){ return x[0].slice(0, 5) === td; }), look = L.filter(fsLook), unm = L.filter(fsUnm);
   var brs = []; L.forEach(function(x){ if (brs.indexOf(x[1]) < 0) brs.push(x[1]); }); brs.sort();
-  var f = FIN.slBr || 'all', V = L.filter(function(x){ return f === 'all' || (f === 'look' ? fsLook(x) : x[1] === f); });
+  var f = FIN.slBr || 'all', V = L.filter(function(x){ return f === 'all' || (f === 'look' ? fsLook(x) : f === 'unm' ? fsUnm(x) : x[1] === f); });
   var h = '<div class="card"><div class="ct">🧾 สลิปเข้า 7 วัน <small>' + (FIN.slAt ? 'อัปเดต ' + hm(FIN.slAt) + ' น.' : '') + (FIN.slLoading ? ' · กำลังโหลด…' : '') + '</small></div>'
     + '<div class="fk fk3"><div class="g"><small>วันนี้</small><b>' + money(Math.round(fSum(T.map(function(x){ return x[3]; })))) + '</b><i>' + T.length + ' ใบ</i></div>'
-    + '<div><small>7 วัน</small><b>' + fM(fSum(L.map(function(x){ return x[3]; }))) + '</b><i>' + L.length + ' ใบ</i></div>'
+    + '<div><small>7 วัน</small><b>' + fM(fSum(G.map(function(x){ return x[3]; }))) + '</b><i>' + G.length + ' ใบ</i></div>'
     + '<div class="r"><small>ต้องดู</small><b>' + look.length + '</b><i>ใบ</i></div></div>'
-    + '<div class="chips" style="padding:0 0 4px">' + [['all', 'ทุกสาขา']].concat(brs.map(function(b){ return [b, b]; })).concat([['look', '⚠️ ต้องดู']]).map(function(x){ return '<button class="' + (f === x[0] ? 'on' : '') + '" onclick="FIN.slBr=\'' + esc(x[0]) + '\';FIN.slAll=false;finDraw()">' + esc(x[1]) + '</button>'; }).join('') + '</div>';
+    + '<div class="chips" style="padding:0 0 4px">' + [['all', 'ทุกสาขา']].concat(brs.map(function(b){ return [b, b]; })).concat([['look', '⚠️ ต้องดู ' + look.length], ['unm', 'ยังไม่ผูกคนไข้ ' + unm.length]]).map(function(x){ return '<button class="' + (f === x[0] ? 'on' : '') + '" onclick="FIN.slBr=\'' + esc(x[0]) + '\';FIN.slAll=false;finDraw()">' + esc(x[1]) + '</button>'; }).join('') + '</div>';
   if (!V.length) h += '<div style="padding:8px 0;color:var(--mut)">ไม่มีสลิป</div>';
   var day = '';
   V.slice(0, FIN.slAll ? V.length : 8).forEach(function(x){
     var d = x[0].slice(0, 5); if (d !== day) { day = d; h += '<div class="fsd">' + (d === td ? 'วันนี้ ' : '') + esc(d) + '</div>'; }
-    var st = x[4] || 'รอตรวจ', cl = st === 'ถูกต้อง' ? 'fok' : /ซ้ำ|รอ/.test(st) ? 'fdu' : 'frd', nm = /ยังไม่ได้แมป/.test(x[2]);
-    h += '<div class="fsl" onclick="fsOpen(\'' + esc(x[5]) + '\')"><div><span class="' + (nm ? 'fnm' : '') + '">' + esc(nm ? '(ยังไม่ได้จับคู่ผู้ป่วย)' : x[2]) + '</span>' + (seen && x[6] > seen ? '<span class="fnw">ใหม่</span>' : '') + '<small>' + esc(x[0].slice(6)) + ' · ' + esc(x[1]) + '</small></div>'
-      + '<div class="a"><b>' + money(x[3]) + '</b><span class="' + cl + '">' + (st === 'ถูกต้อง' ? '✓ ' : '⚠ ') + esc(st) + '</span><i>ดูสลิป ›</i></div></div>';
+    var nm = /ยังไม่ได้แมป/.test(x[2]);
+    h += '<div class="fsl' + (fsBad(x) ? ' fbd' : '') + '" onclick="fsOpen(\'' + esc(x[5]) + '\')"><div><span class="' + (nm ? 'fnm' : '') + '">' + esc(nm ? '(ยังไม่ได้จับคู่ผู้ป่วย)' : x[2]) + '</span>' + (seen && x[6] > seen ? '<span class="fnw">ใหม่</span>' : '') + '<small>' + esc(x[0].slice(6)) + ' · ' + esc(x[1]) + '</small><div class="fst">' + fsTag(x) + '</div></div>'
+      + '<div class="a"><b>' + money(x[3]) + '</b><i>ดูสลิป ›</i></div></div>';
   });
   if (V.length > 8 && !FIN.slAll) h += '<button class="addl" style="width:100%" onclick="FIN.slAll=true;finDraw()">ดูทั้งหมด ' + V.length + ' ใบ</button>';
   return h + '<div style="font-size:12px;color:var(--mut);padding-top:6px">แตะรายการเพื่อดูรูปสลิป · สลิปที่ญาติส่งเข้า LINE OA ทั้ง 3 สาขา (ชุดเดียวกับ CEO report) · ขึ้นภายใน ~1 นาที</div></div>';
@@ -2172,13 +2191,33 @@ function fsOpen(mid){
   fsClose();
   var d = document.createElement('div'); d.className = 'sheet fsv'; d.id = 'fsv';
   d.onclick = function(e){ if (e.target === d) fsClose(); };
-  var st = x[4] || 'รอตรวจ', nm = /ยังไม่ได้แมป/.test(x[2]);
+  var nm = /ยังไม่ได้แมป/.test(x[2]);
   d.innerHTML = '<div class="in"><h3>' + esc(nm ? '(ยังไม่ได้จับคู่ผู้ป่วย)' : x[2]) + '</h3>'
-    + '<div class="m">' + esc(x[0]) + ' น. · ' + esc(x[1]) + ' · <b style="color:var(--ink)">' + money(x[3]) + ' บาท</b> · <span class="' + (st === 'ถูกต้อง' ? 'fok' : /ซ้ำ|รอ/.test(st) ? 'fdu' : 'frd') + '">' + (st === 'ถูกต้อง' ? '✓ ' : '⚠ ') + esc(st) + '</span></div>'
-    + '<div id="fsvb"></div><button onclick="fsClose()">ปิด</button></div>';
+    + '<div class="m">' + esc(x[0]) + ' น. · ' + esc(x[1]) + ' · <b style="color:var(--ink)">' + money(x[3]) + ' บาท</b></div>'
+    + '<div id="fsva"></div><div id="fsvb"></div><button onclick="fsClose()">ปิด</button></div>';
   document.body.appendChild(d);
-  fsBody(mid);
+  fsAct(mid); fsBody(mid);
   if (!FSI[mid] || !FSI[mid].b64) fsLoad(mid);
+}
+/* ปุ่มตรวจในแผ่นล่าง: แสดงเหตุผล + ✓ ตรวจแล้ว ถูกต้อง / ✗ ไม่นับยอด · กดแล้วโชว์ชื่อคนกด + ยกเลิกได้ */
+function fsAct(mid, busy){
+  var a = $('fsva'), x = fsItem(mid); if (!a || !x) return;
+  var h = '<div style="margin:8px 0">' + fsTag(x) + '</div>';
+  if (x[7] && x[4] !== 'ถูกต้อง') h += '<div class="fsvn">⚠ ทำไมต้องดู: ' + esc(x[7]) + '</div>';
+  if (busy) h += '<div class="m">⏳ กำลังบันทึก…</div>';
+  else if (x[8]) h += '<button class="addl" style="width:100%" onclick="fsMark(\'' + esc(mid) + '\',\'undo\')">↩ ยกเลิกการตรวจ</button>';
+  else if (x[4] !== 'ถูกต้อง') h += '<button class="fsok" onclick="fsMark(\'' + esc(mid) + '\',\'ok\')">✓ ตรวจแล้ว ถูกต้อง</button><button class="fsno" onclick="fsMark(\'' + esc(mid) + '\',\'bad\')">✗ ไม่ถูกต้อง · ไม่นับยอด</button><div class="m" style="text-align:center">บันทึกชื่อคนกดและเวลาไว้ · ไม่แก้แถวเดิมในชีตสลิป</div>';
+  a.innerHTML = h;
+}
+function fsMark(mid, res){
+  var x = fsItem(mid); if (!x) return;
+  fsAct(mid, true);
+  post(SUP, {action: 'finSlipMark', mid: mid, res: res}).then(function(j){
+    if (!j.allowed) throw new Error('บัญชีนี้ไม่มีสิทธิ์');
+    x[8] = j.mark || null;
+    try{ ls('uwc_fin_sl_' + sub(), JSON.stringify({at: FIN.slAt, s: FIN.sl})); }catch(e){}
+    fsAct(mid); finDraw();
+  }).catch(function(e){ fsAct(mid); var a = $('fsva'); if (a) a.insertAdjacentHTML('beforeend', '<div class="frd" style="margin-top:6px">บันทึกไม่สำเร็จ: ' + esc(e.message) + '</div>'); });
 }
 function fsClose(){ var d = $('fsv'); if (d) d.parentNode.removeChild(d); clearInterval(FST); }
 function fsBody(mid, msg){
@@ -2186,7 +2225,7 @@ function fsBody(mid, msg){
   var info = (j && j.info) || {}, h = '';
   if (j && j.b64) h += '<div class="fsvi" onclick="this.classList.toggle(\'z\')"><img alt="รูปสลิป" src="data:' + esc(j.mime || 'image/jpeg') + ';base64,' + j.b64 + '"></div><div class="m" style="text-align:center">แตะรูปเพื่อขยาย/ย่อ</div>';
   else h += '<div class="fsvw">' + (msg || '⏳ กำลังโหลดรูปสลิป…') + '</div>';
-  if (info.note) h += '<div class="fsvn">หมายเหตุจากระบบตรวจ: ' + esc(info.note) + '</div>';
+  if (info.note && !(fsItem(mid) || [])[7]) h += '<div class="fsvn">หมายเหตุจากระบบตรวจ: ' + esc(info.note) + '</div>';
   if (info.line) h += '<div class="m">ส่งมาจาก LINE: ' + esc(info.line) + '</div>';
   b.innerHTML = h;
 }
