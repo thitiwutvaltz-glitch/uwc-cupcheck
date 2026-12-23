@@ -99,3 +99,19 @@ function famMark_(me, req){
 }
 /* รันในหน้าแก้สคริปต์ (อ่านอย่างเดียว): จำนวนแต่ละสถานะ ไม่พิมพ์ชื่อ */
 function famProbe(){ ['Srinakarin', 'Victory', 'Rama3'].forEach(function(b){ BRANCH = b; DVTZ = TZ; var j = famList_({fresh: 1}), c = {}; j.items.forEach(function(x){ c[x.st] = (c[x.st] || 0) + 1; if (x.st === 'sent' && !x.ok) c.noTime = (c.noTime || 0) + 1; }); console.log(b + ' made ' + j.made + ' ' + JSON.stringify(c) + ' ' + JSON.stringify(j.ms)); }); }
+/* รันในหน้าแก้สคริปต์: ลองกดส่งแล้ว/กดซ้ำ/ยกเลิก กับไฟล์ชั่วคราว (ไม่แตะชีตจริงของสาขา) แล้วทิ้งไฟล์และลบแถวบันทึกที่ใช้ลอง */
+function famMarkTest(){
+  BRANCH = 'Srinakarin'; DVTZ = TZ; var keep = FAM_SHEET[BRANCH], T = SpreadsheetApp.create('ทดสอบ NaFamily (ลบได้)'), sh = T.getSheets()[0].setName(FAM_TAB), th = famTh_(famDay_()), old = famTh_(dvAddDay_(famDay_(), -1)), me = {ap: {kind: 'CS', name: 'ทดสอบ'}, approver: true}, A = 'ทดสอบ หนึ่ง', B = 'ทดสอบ สอง', C = 'ทดสอบ สาม', out = [];
+  var lg = famLogSheet_(1), n0 = lg.getLastRow(), see = function(){ return sh.getDataRange().getDisplayValues().slice(1).map(function(r){ return [r[0] === th ? 'รอบนี้' : 'รอบก่อน', r[1].slice(-4), r[4], r[6] ? 'มีเวลา' : '-'].join(','); }).join(' | '); }, ck = function(){ dvCDel_('fam1:' + BRANCH + ':' + famDay_()); }, st = function(){ return famList_({fresh: 1}).items.map(function(x){ return x.n.slice(-4) + ':' + x.st + (x.h ? '/' + x.h[0] : ''); }).join(' '); };
+  try{
+    FAM_SHEET[BRANCH] = T.getId(); sh.getRange('A:A').setNumberFormat('@');
+    var row = function(d, n, ids){ return [d, n, 'Zone A', '🟢', '✅ พร้อมส่ง', '', '', 'ข้อความ', ids, '']; }, H = ['รอบรายงาน', 'ผู้ป่วย', 'Zone', 'ระดับ', 'สถานะ', 'อนุมัติส่ง', 'ส่งแล้วเมื่อ', 'ข้อความ', '_ids', '_media'];
+    sh.getRange(1, 1, 4, 10).setValues([H, row(th, A, 'Uaaa'), row(th, B, 'Ubbb;Uccc'), row(th, C, '')]); SpreadsheetApp.flush(); out.push('เริ่ม ' + st());
+    out.push('กด ' + JSON.stringify(famMark_(me, {name: B})), see(), 'กดซ้ำ ' + JSON.stringify(famMark_(me, {name: B})), st());
+    sh.getRange(3, 5).setValue('✅ พร้อมส่ง'); sh.getRange(3, 7).setValue(''); SpreadsheetApp.flush(); out.push('ระบบสร้างทับ แล้วเปิดรายการ ' + st(), see());
+    famMark_(me, {name: B, off: 1}); out.push('ยกเลิก ' + see());
+    sh.getRange(2, 1, 3, 10).setValues([row(old, A, 'Uaaa'), row(old, B, 'Ubbb'), row(old, C, '')]); SpreadsheetApp.flush(); out.push('ยังไม่เตรียมรอบ ' + st());
+    famMark_(me, {name: A}); out.push('กดก่อนเตรียมรอบ ' + see(), st()); famMark_(me, {name: A, off: 1}); out.push('ยกเลิก ' + see());
+    try{ fam_({approver: false}, {sub: 'rpfam'}); out.push('NA เข้าได้ = ผิด'); }catch(e){ out.push('NA: ' + e.message); }
+  } finally { FAM_SHEET[BRANCH] = keep; ck(); var n = lg.getLastRow(); if (n > n0) lg.deleteRows(n0 + 1, n - n0); DriveApp.getFileById(T.getId()).setTrashed(true); console.log(out.join('\n')); }
+}
