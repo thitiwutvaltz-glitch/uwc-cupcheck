@@ -19,6 +19,7 @@ var RP_LOG = 'NA_ReportLog';   // ชีตระบบยา: ใครลง/�
 function naRep_(who, req){
   var me = naMe_(who); if (!me || !me.canWork) throw new Error('ยังไม่ได้รับอนุมัติให้ใช้งานหน้า NA');
   var sub = String(req.sub);
+  if (/^rpfam/.test(sub)) return fam_(me, req);   // NaFamily.gs: ส่งรายงานญาติ (พยาบาล/CS)
   if (sub === 'rplist') return rpList_(req);
   if (sub === 'rpsave') return rpSave_(me, req);
   if (sub === 'rpcheck') return rpCheck_(me, req);
