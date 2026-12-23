@@ -77,6 +77,9 @@ function lfLow_(){
   });
   return out;
 }
+/* รายชื่อผู้รับบริการของสาขา · เว็บทดสอบมีชื่อสมมติเพิ่มหนึ่งชื่อไว้ลองบันทึก (ไม่ตรงกับคนไข้คนใด จึงไม่มีรายงานไปหาญาติ) */
+var LF_TEST = 'ทดสอบระบบ แจ้งยา (ไม่ใช่คนไข้)';
+function lfPeople_(req){ var P = srDefs_().people; return req.tst ? P.concat([{name:LF_TEST, zone:'', room:'ทดสอบ'}]) : P; }
 function lfHm_(){ return Utilities.formatDate(new Date(), TZ, 'HH:mm'); }
 function lfFrom_(slot){ return slot === 'prev' ? dvAddDay_(today_(), -1) : today_(); }
 
@@ -84,8 +87,9 @@ function lfList_(req){
   var D = lfRows_(), fam = {}, low = lfLow_(), hm = lfHm_(), today = today_(), miss = 0;
   try{ fam = lfFam_(!!req.fresh); }catch(e){ console.error('lowfam fam: ' + e); fam = null; }
   var byK = {}; D.rows.forEach(function(r){ (byK[r.k] = byK[r.k] || []).push(r); });
-  var ppl = srDefs_().people.map(function(p){ return {n:p.name, z:p.zone, r:p.room, k:lfK_(p.name), it:[]}; }), idx = {}; ppl.forEach(function(p){ idx[p.k] = p; });
-  Object.keys(low).forEach(function(n){ var p = idx[lfK_(n)] || ppl.filter(function(x){ return dvSame_(x.n, n); })[0]; if (p) p.it = p.it.concat(low[n]); else miss++; });
+  var ppl = lfPeople_(req).map(function(p){ return {n:p.name, z:p.zone, r:p.room, k:lfK_(p.name), it:[]}; }), idx = {}; ppl.forEach(function(p){ idx[p.k] = p; });
+  Object.keys(low).forEach(function(n){ var p = idx[lfK_(n)] || ppl.filter(function(x){ return dvSame_(x.n, n); })[0]; if (p) p.it = p.it.concat(low[n]); else if (!/ทดสอบ|test/i.test(n)) miss++; });
+  if (req.tst) idx[lfK_(LF_TEST)].it = [{d:'Alphatest 5 mg', b:3, q:1, e:dvAddDay_(today, 3), s:'date', u:0}, {d:'Betatest 10 mg', b:0, q:2, e:'', s:'out', u:0}, {d:'Gammatest', b:-12, q:1, e:'', s:'out', u:1}];
   ppl.forEach(function(p){
     var st = fam ? fam[p.k] || '' : '', slot = lfSlot_(hm, st), from = lfFrom_(slot), R = (byK[p.k] || []).filter(function(r){ return r.t; }), cur = R.filter(function(r){ return r.d >= from; }), old = R.filter(function(r){ return r.d < from; });
     p.slot = slot; if (st === 'none') p.nl = 1; if (st === 'away') p.aw = 1;
@@ -123,7 +127,7 @@ function lfSave_(u, req){
   if (text.length > LF_MAX) throw new Error('ข้อความยาวเกิน ' + LF_MAX + ' ตัวอักษร');
   if (/ญาติ/.test(text)) throw new Error('บรรทัดที่มีคำว่า "ญาติ" จะไม่ถูกส่ง ให้แก้คำนี้ก่อน');
   if (!/^[0-9a-f]{8}$/.test(rid)) throw new Error('รหัสรายการไม่ถูกต้อง');
-  var p = srDefs_().people.filter(function(x){ return x.name === name; })[0]; if (!p) throw new Error('ไม่พบชื่อนี้ในรายชื่อผู้รับบริการของสาขา');
+  var p = lfPeople_(req).filter(function(x){ return x.name === name; })[0]; if (!p) throw new Error('ไม่พบชื่อนี้ในรายชื่อผู้รับบริการของสาขา');
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
   try{
     var D = lfCur_(name), cur = D.cur, c = D.c, done = function(x){ return Object.assign({ok:true, slot:D.slot}, x); };
