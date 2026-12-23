@@ -65,10 +65,10 @@ function dcCare_(req){
 
   // ใครอยู่โซนไหน (Customer_Profile) — เหมือนสูตรผู้ป่วยN ในแอปสาขา: Active · Zone · ไม่ใช่ไม่อยู่ศูนย์ · เรียงเลขห้อง
   var pv = ss.getSheetByName('Customer_Profile').getDataRange().getValues(), ph = pv[0].map(function(x){ return String(x).trim(); });
-  var iN = dvIdx_(ph, ['ชื่อคนไข้']), iA = dvIdx_(ph, ['Active/Not']), iZ = ph.indexOf('Zone'), iR = dvIdx_(ph, ['เลขห้อง']), iO = ph.indexOf('ไม่อยู่ศูนย์'), iG = ph.indexOf('กลุ่มห้อง');
+  var iN = dvIdx_(ph, ['ชื่อคนไข้']), iA = dvIdx_(ph, ['Active/Not']), iZ = ph.indexOf('Zone'), iR = dvIdx_(ph, ['เลขห้อง']), iO = ph.indexOf('ไม่อยู่ศูนย์'), iD = ph.indexOf('วันที่เข้าพัก'), iG = ph.indexOf('กลุ่มห้อง');
   var people = [];
   for (var i = 1; i < pv.length; i++){
-    var n = String(pv[i][iN] || '').trim(); if (!n || String(pv[i][iA]) !== 'Active') continue;
+    var n = String(pv[i][iN] || '').trim(); if (!n || String(pv[i][iA]) !== 'Active' || (iD >= 0 && naBk_(pv[i][iD]))) continue;
     if (/^(center|ส่วนกลาง)/i.test(n) || (iZ >= 0 && n === String(pv[i][iZ] || '').trim())) continue;   // แถวโซน/ส่วนกลาง ไม่ใช่ผู้รับบริการ
     people.push({name:n, zone: iZ >= 0 ? String(pv[i][iZ] || '').trim() : '', room: iR >= 0 ? String(pv[i][iR] || '').trim() : '', grp: iG >= 0 ? String(pv[i][iG] || '').trim() : '',
       away: iO >= 0 && /true/i.test(String(pv[i][iO])) ? 1 : 0, iss:[]});
@@ -211,10 +211,10 @@ function dcShiftOk_(req){
   var k = 'dco1:' + BRANCH; if (!req.fresh){ var hit = dvCGet_(k); if (hit) return hit; }
   var T0 = Date.now(), ss = dvSS_(), NS = 8;
   var pv = ss.getSheetByName('Customer_Profile').getDataRange().getValues(), ph = pv[0].map(function(x){ return String(x).trim(); });
-  var iN = dvIdx_(ph, ['ชื่อคนไข้']), iA = dvIdx_(ph, ['Active/Not']), iZ = ph.indexOf('Zone'), iR = dvIdx_(ph, ['เลขห้อง']), iO = ph.indexOf('ไม่อยู่ศูนย์');
+  var iN = dvIdx_(ph, ['ชื่อคนไข้']), iA = dvIdx_(ph, ['Active/Not']), iZ = ph.indexOf('Zone'), iR = dvIdx_(ph, ['เลขห้อง']), iO = ph.indexOf('ไม่อยู่ศูนย์'), iD = ph.indexOf('วันที่เข้าพัก');
   var people = [], byName = {};
   for (var i = 1; i < pv.length; i++){
-    var n = String(pv[i][iN] || '').trim(); if (!n || String(pv[i][iA]) !== 'Active') continue;
+    var n = String(pv[i][iN] || '').trim(); if (!n || String(pv[i][iA]) !== 'Active' || (iD >= 0 && naBk_(pv[i][iD]))) continue;
     var z = iZ >= 0 ? String(pv[i][iZ] || '').trim() : ''; if (!z || /^(center|ส่วนกลาง)/i.test(n) || n === z) continue;
     var p = {name:n, zone:z, room: iR >= 0 ? String(pv[i][iR] || '').trim() : '', away: iO >= 0 && /true/i.test(String(pv[i][iO])) ? 1 : 0};
     people.push(p); byName[n] = p;
