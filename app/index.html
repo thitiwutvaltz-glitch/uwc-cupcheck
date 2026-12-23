@@ -459,11 +459,12 @@ var FI = {
   grid:'<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>',
   send:'<path d="M21 4 3 11l7 3 3 7z"/><path d="M21 4 10 14"/>',
   amb:'<path d="M2 7h11v10H2zM13 10h5l4 4v3h-9z"/><circle cx="6.5" cy="18" r="2"/><circle cx="17.5" cy="18" r="2"/><path d="M7.5 9.5v4M5.5 11.5h4"/>',
+  addp:'<circle cx="10" cy="8" r="4"/><path d="M2.5 21a7.5 7.5 0 0 1 13-5M18 14v7M14.5 17.5h7"/>',
   pay:'<path d="M12 2v20M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>'
 };
 /* สีไล่ของไอคอน (จากโลโก้): pu ม่วง · in คราม · sk ฟ้า · go เหลืองทอง · co ส้ม · nv น้ำเงิน · te เขียวฟ้า */
 var FC = {pu:['rgba(138,98,150,.10)','rgba(138,98,150,.30)','#7a4f8c'], in:['rgba(101,117,176,.11)','rgba(101,117,176,.32)','#4f5fa3'], sk:['rgba(158,198,233,.20)','rgba(110,165,215,.45)','#3f86c4'], go:['rgba(232,200,97,.17)','rgba(214,174,64,.45)','#b8902a'], co:['rgba(210,122,92,.10)','rgba(210,122,92,.32)','#c0613f'], nv:['rgba(47,84,128,.08)','rgba(47,84,128,.25)','#2f5480'], te:['rgba(47,157,143,.09)','rgba(47,157,143,.30)','#2a8a7d']};
-var FCL = {'ส่งรายงานญาติ':'pu','เรียกรถพยาบาล':'co','งาน NA':'go','อนุมัติ NA':'co','ยา':'pu','นัดพบแพทย์':'sk','แบบประเมิน':'in','สัญญาณชีพ':'co','ค่าผิดปกติ':'co','หัตถการ':'nv','กายภาพ':'sk','อาหาร':'go','แผนอาหาร':'go','แฟ้มรายคน':'te','ส่งเวร':'pu','งานในเวร':'in','ความครบท้ายเวร':'te','ยังไม่ได้บันทึก':'co',
+var FCL = {'รับคนไข้ใหม่':'pu','แฟ้มคนไข้':'te','ส่งรายงานญาติ':'pu','เรียกรถพยาบาล':'co','งาน NA':'go','อนุมัติ NA':'co','ยา':'pu','นัดพบแพทย์':'sk','แบบประเมิน':'in','สัญญาณชีพ':'co','ค่าผิดปกติ':'co','หัตถการ':'nv','กายภาพ':'sk','อาหาร':'go','แผนอาหาร':'go','แฟ้มรายคน':'te','ส่งเวร':'pu','งานในเวร':'in','ความครบท้ายเวร':'te','ยังไม่ได้บันทึก':'co',
   'เบิกของ':'in','ค่าใช้จ่ายคนไข้':'co','ตารางเวร':'sk','สมัครงาน':'pu','การเงินทุกสาขา':'go','ตรวจร่างบิล':'te','ประวัติการแก้ไข':'in','เงินเดือน':'go','ตั้งค่า':'nv',
   'บันทึกวันนี้':'sk','ตรวจสอบ':'te','กิจกรรมกลุ่ม':'pu','ตารางกายภาพ':'in','สรุปกายภาพ':'go','รายงานส่งแพทย์':'co','วันหยุด':'sk','รายชื่อนักกายภาพ':'te','คอร์สใกล้หมด':'co','ผู้ใช้ระบบ':'nv','วิธีใช้':'in'};
 var FCK = {med:'pu', cal:'sk', clip:'in', heart:'co', steth:'nv', walk:'sk', food:'go', folder:'te', alarm:'co', box:'in', receipt:'co', roster:'sk', users:'pu', money:'go', check:'te', hist:'in', gear:'nv', pay:'go'};
@@ -474,6 +475,13 @@ function fGo(k, href){ ls('uwc_last_sys', k); location.href = href; }
 function fPay(){ try{ if (window.liff && liff.isInClient && liff.isInClient()) return liff.openWindow({url: PAYURL, external: true}); }catch(e){} window.open(PAYURL, '_blank'); }
 function fAll(on){ ls('uwc_feat_all', on ? '1' : '0'); draw(); }
 function fNr(){ var c = $('nrc'); if (c) c.scrollIntoView({behavior: 'smooth'}); }
+/* CS ไม่มีสิทธิ์ระบบยา จึงไม่มีช่องแฟ้มรายคน: ให้ 2 ช่องแทน · เลขแดง = รอยืนยันว่าออกจริง + คนเข้าใหม่ที่ข้อมูลยังไม่ครบ */
+function csAdm(){ return typeof AD !== 'undefined' && typeof NA !== 'undefined' && !(TABS || {}).med && adCan() && adBoss(); }
+function csAdmN(){ var d = adD(); return d ? (d.left || []).length + (d.fresh || []).filter(function(x){ return x.miss.length; }).length : 0; }
+var CSAW = {};
+function csAdmWarm(){ var br = BR; if (CSAW[br]) return; CSAW[br] = 1;   // โหลดเบื้องหลังครั้งเดียวต่อสาขา ให้เลขแดงตรงและเปิดหน้ารับคนไข้ได้เร็ว
+  setTimeout(function(){ if (br !== BR) { CSAW[br] = 0; return; } adLoad(1); if (AD.p[br]) AD.p[br].then(function(){
+    if (br === BR && !AMB.v && !AD.v && !NA.v && !PCUR && !PALL && !PSET && !CAREV && !(typeof FIN === 'object' && FIN.on) && !(typeof BILL === 'object' && BILL.on)) draw(); }); }, 2500); }
 function featHtml(t, W){
   var nr = (typeof NR_ON === 'undefined' || NR_ON) && NRDEFS.filter(shows).length > 0, care = [], mgr = [];
   /* [ชื่อ, ไอคอน, onclick, เลขแดง, กรอบส้ม] */
@@ -481,6 +489,7 @@ function featHtml(t, W){
                        ['นัดพบแพทย์', 'cal', "fGo('med','/app/med/?go=appt')", fN(['appt'])],
                        ['แบบประเมิน', 'clip', "fGo('med','/app/med/?go=assess')", fN(['assess','adl'])],
                        ['ค่าผิดปกติ', 'heart', "fGo('med','/app/med/?go=vit')", fN(['vit'])]);
+  if (csAdm()) { care.push(['รับคนไข้<br>ใหม่', 'addp', "openAdm('home')", csAdmN()], ['แฟ้มคนไข้', 'folder', 'openAll()', 0]); csAdmWarm(); }   // 23/12/69 Note: CS รับคนไข้ แก้ข้อมูล แจ้งออก จากหน้าแรก
   if (t.proc) care.push(['หัตถการ', 'steth', "fGo('proc','/app/proc/')", fN(['urgent','late','inc'])]);
   if (t.physio) care.push(['กายภาพ', 'walk', "fGo('physio','/app/physio/')", 0]);
   if (t.feed) care.push(['แผนอาหาร', 'food', "fGo('feed','/app/feed/')", 0]);
@@ -516,7 +525,7 @@ function featHtml(t, W){
   /* 19/12/69 (Note เลือกแบบ A "ใช้บ่อย"): เกิน 12 ช่อง (แอดมิน/ผู้บริหาร) โชว์ 7 ช่องที่ใช้บ่อย + "ดูทั้งหมด" · คนที่มีไม่กี่ช่องเห็นเหมือนเดิม
      เลขแดงของช่องที่ซ่อนอยู่รวมไว้ที่ปุ่มดูทั้งหมด จะได้ไม่พลาดเรื่องค้าง · จำว่ากางไว้ใน localStorage uwc_feat_all */
   var FPRI = ['ยา', 'ส่งเวร', 'แฟ้มรายคน', 'ค่าผิดปกติ', 'หัตถการ', 'เบิกของ', 'การเงินทุกสาขา', 'ตรวจร่างบิล', 'ตารางเวร', 'กายภาพ', 'นัดพบแพทย์', 'อาหาร'];
-  FPRI.splice(boss ? 7 : 2, 0, 'ส่งรายงานญาติ', 'เรียกรถพยาบาล');   // พยาบาล/CS เห็นในช่องใช้บ่อยเสมอ
+  FPRI.splice(boss ? 7 : 2, 0, 'รับคนไข้ใหม่', 'แฟ้มคนไข้', 'ส่งรายงานญาติ', 'เรียกรถพยาบาล');   // พยาบาล/CS เห็นในช่องใช้บ่อยเสมอ
   var all = care.concat(mgr), lbl = function(x){ return x[0].replace(/<br>/g, ''); };
   if (n > 12 && ls('uwc_feat_all') !== '1') {
     var top = [];
