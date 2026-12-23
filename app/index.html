@@ -88,6 +88,7 @@ header.ph{display:flex;align-items:center;gap:8px;position:sticky;top:0;z-index:
 .bh h1{margin:0;font-size:18px;flex:1;min-width:0}.bh .sub{font-size:12.5px;opacity:.88;margin-top:3px}
 .chips{display:flex;gap:6px;overflow-x:auto;padding:8px 12px 0;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
 .chips button{flex:none;border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font:inherit;font-size:13.5px;color:var(--mut)}
+.ctab{padding:10px 12px 0}.ctab button{flex:1;font-size:15px;padding:9px 10px}
 .chips button.on{background:var(--pri);border-color:var(--pri);color:#fff;font-weight:700}.chips b{margin-left:4px}
 .tg{display:inline-block;font-size:11.5px;border-radius:8px;padding:1px 7px;font-weight:700;margin-left:4px;vertical-align:1px}
 .tg.pending{background:var(--warn-bg);color:var(--warn)}.tg.approved{background:#e3f5ec;color:#1f7a55}.tg.skipped{background:#eef1f0;color:#6b7570}.tg.issued{background:var(--pri);color:#fff}
@@ -388,7 +389,7 @@ var FI = {
 };
 /* สีไล่ของไอคอน (จากโลโก้): pu ม่วง · in คราม · sk ฟ้า · go เหลืองทอง · co ส้ม · nv น้ำเงิน · te เขียวฟ้า */
 var FC = {pu:['rgba(138,98,150,.10)','rgba(138,98,150,.30)','#7a4f8c'], in:['rgba(101,117,176,.11)','rgba(101,117,176,.32)','#4f5fa3'], sk:['rgba(158,198,233,.20)','rgba(110,165,215,.45)','#3f86c4'], go:['rgba(232,200,97,.17)','rgba(214,174,64,.45)','#b8902a'], co:['rgba(210,122,92,.10)','rgba(210,122,92,.32)','#c0613f'], nv:['rgba(47,84,128,.08)','rgba(47,84,128,.25)','#2f5480'], te:['rgba(47,157,143,.09)','rgba(47,157,143,.30)','#2a8a7d']};
-var FCL = {'งาน NA':'go','อนุมัติ NA':'co','ยา':'pu','นัดพบแพทย์':'sk','แบบประเมิน':'in','สัญญาณชีพ':'co','หัตถการ':'nv','กายภาพ':'sk','อาหาร':'go','แฟ้มรายคน':'te','ส่งเวร':'pu','งานในเวร':'in','ความครบท้ายเวร':'te','ยังไม่ได้บันทึก':'co',
+var FCL = {'งาน NA':'go','อนุมัติ NA':'co','ยา':'pu','นัดพบแพทย์':'sk','แบบประเมิน':'in','สัญญาณชีพ':'co','ค่าผิดปกติ':'co','หัตถการ':'nv','กายภาพ':'sk','อาหาร':'go','แฟ้มรายคน':'te','ส่งเวร':'pu','งานในเวร':'in','ความครบท้ายเวร':'te','ยังไม่ได้บันทึก':'co',
   'เบิกของ':'in','ค่าใช้จ่ายคนไข้':'co','ตารางเวร':'sk','สมัครงาน':'pu','การเงินทุกสาขา':'go','ตรวจร่างบิล':'te','ประวัติการแก้ไข':'in','เงินเดือน':'go','ตั้งค่า':'nv',
   'บันทึกวันนี้':'sk','ตรวจสอบ':'te','กิจกรรมกลุ่ม':'pu','ตารางกายภาพ':'in','สรุปกายภาพ':'go','รายงานส่งแพทย์':'co','วันหยุด':'sk','รายชื่อนักกายภาพ':'te','คอร์สใกล้หมด':'co','ผู้ใช้ระบบ':'nv','วิธีใช้':'in'};
 var FCK = {med:'pu', cal:'sk', clip:'in', heart:'co', steth:'nv', walk:'sk', food:'go', folder:'te', alarm:'co', box:'in', receipt:'co', roster:'sk', users:'pu', money:'go', check:'te', hist:'in', gear:'nv', pay:'go'};
@@ -405,11 +406,11 @@ function featHtml(t, W){
   if (t.med) care.push(['ยา', 'med', "fGo('med','/app/med/')", fN(['low','recon','mismatch'])],
                        ['นัดพบแพทย์', 'cal', "fGo('med','/app/med/?go=appt')", fN(['appt'])],
                        ['แบบประเมิน', 'clip', "fGo('med','/app/med/?go=assess')", fN(['assess','adl'])],
-                       ['สัญญาณชีพ', 'heart', "fGo('med','/app/med/?go=vit')", fN(['vit'])]);
+                       ['ค่าผิดปกติ', 'heart', "fGo('med','/app/med/?go=vit')", fN(['vit'])]);
   if (t.proc) care.push(['หัตถการ', 'steth', "fGo('proc','/app/proc/')", fN(['urgent','late','inc'])]);
   if (t.physio) care.push(['กายภาพ', 'walk', "fGo('physio','/app/physio/')", 0]);
   if (t.feed) care.push(['อาหาร', 'food', "fGo('feed','/app/feed/')", 0]);
-  if (W.rn && t.med) care.push(['แฟ้มรายคน', 'folder', 'openAll()', 0], ['ส่งเวร', 'roster', "openCare('hand')", careIss()], ['ความครบ<br>ท้ายเวร', 'check', "openCare('ok')", sokBad()]);
+  if (W.rn && t.med) care.push(['แฟ้มรายคน', 'folder', 'openAll()', 0], ['ส่งเวร', 'roster', "openCare('hand')", careIss() + sokBad()]); /* 23/12/69 Note: รวมส่งเวร + ความครบท้ายเวร เป็นปุ่มเดียว แยก 2 แท็บข้างใน */
   if (W.rn && t.med) care.push(['ขอเบิกของ', 'box', "fGo('med','/app/med/?go=supply')", 0]);   // พยาบาลขอของจาก CS สาขา (Note 20 ธ.ค.)
   if (typeof NA !== 'undefined' && NA.me && NA.me.approver) { care.push(['งาน NA', 'clip', "openNa('home')", 0]); mgr.push(['อนุมัติ NA', 'users', "openNa('users')", NA.me.pending || 0]); }   // 22/12/69 งาน NA บนเว็บ (ทดสอบ)
   if (nr) care.push(['ยังไม่ได้<br>บันทึก', 'alarm', 'fNr()', fN(NRDEFS.map(function(d){ return d[0]; })), 1]);
@@ -438,7 +439,7 @@ function featHtml(t, W){
   var n = care.length + mgr.length; if (!n) return '';
   /* 19/12/69 (Note เลือกแบบ A "ใช้บ่อย"): เกิน 12 ช่อง (แอดมิน/ผู้บริหาร) โชว์ 7 ช่องที่ใช้บ่อย + "ดูทั้งหมด" · คนที่มีไม่กี่ช่องเห็นเหมือนเดิม
      เลขแดงของช่องที่ซ่อนอยู่รวมไว้ที่ปุ่มดูทั้งหมด จะได้ไม่พลาดเรื่องค้าง · จำว่ากางไว้ใน localStorage uwc_feat_all */
-  var FPRI = ['ยา', 'ส่งเวร', 'แฟ้มรายคน', 'สัญญาณชีพ', 'หัตถการ', 'เบิกของ', 'การเงินทุกสาขา', 'ตรวจร่างบิล', 'ตารางเวร', 'กายภาพ', 'นัดพบแพทย์', 'อาหาร'];
+  var FPRI = ['ยา', 'ส่งเวร', 'แฟ้มรายคน', 'ค่าผิดปกติ', 'หัตถการ', 'เบิกของ', 'การเงินทุกสาขา', 'ตรวจร่างบิล', 'ตารางเวร', 'กายภาพ', 'นัดพบแพทย์', 'อาหาร'];
   var all = care.concat(mgr), lbl = function(x){ return x[0].replace(/<br>/g, ''); };
   if (n > 12 && ls('uwc_feat_all') !== '1') {
     var top = [];
@@ -1118,7 +1119,7 @@ function careLoad(force){
     function(e){ if (br !== BR) return; CARE = CARE || {}; CARE.err = (e && e.message) || 'ลองใหม่'; }).then(function(){ CAREP = null; draw(); });
 }
 function careIss(){ var z = (CARE && CARE.zones) || {}, n = 0; Object.keys(z).forEach(function(k){ z[k].forEach(function(p){ if (p.iss && p.iss.some(function(x){ return x.l !== 'info'; })) n++; }); }); return n; }
-function openCare(v, back){ CAREV = v; CAREO = {}; SOKC = ''; if (!back) try{ history.pushState({care: v, br: BR}, '', '?care=' + v); }catch(e){} window.scrollTo(0, 0); if (!CARE) careKept(); if (v === 'ok') { if (!SOK) sokKept(); sokLoad(); } draw(); careLoad(); }
+function openCare(v, back, tab){ CAREV = v; CAREO = {}; SOKC = ''; if (!back) try{ history[tab && history.state && history.state.care ? 'replaceState' : 'pushState']({care: v, br: BR}, '', '?care=' + v); }catch(e){} window.scrollTo(0, 0); if (!CARE) careKept(); if (v === 'ok') { if (!SOK) sokKept(); sokLoad(); } draw(); careLoad(); }
 function closeCare(){ if (history.state && history.state.care) history.back(); else { CAREV = ''; try{ history.replaceState(null, '', location.pathname); }catch(e){} draw(); } }
 function careTog(k){ CAREO[k] = !CAREO[k]; draw(); }
 function careZ(z){ CAREZ = z; ls('uwc_care_z_' + BR, z); draw(); }
@@ -1136,6 +1137,9 @@ function careCard(){
   h += '<div class="it" onclick="openCare(\'inc\')"><span class="dot c-' + (i7.length ? 'bad' : 'ok') + '"></span><div class="tx">⚠️ เหตุการณ์ผิดปกติ 7 วัน<small>' + (inc.length ? esc(names(inc, function(x){ return pName(x.n) + ' ' + fmtD(x.d); })) : 'ไม่มี') + '</small></div><span class="n ' + (i7.length ? 'n-bad' : 'n-0') + '">' + inc.length + '</span><span class="chev">›</span></div>';
   return h + '</div>';
 }
+function careTabs(cur){
+  return '<div class="chips ctab"><button class="' + (cur === 'hand' ? 'on' : '') + '" onclick="openCare(\'hand\', 0, 1)">🔁 ส่งเวร</button><button class="' + (cur === 'ok' ? 'on' : '') + '" onclick="openCare(\'ok\', 0, 1)">📋 ความครบท้ายเวร</button></div>';
+}
 function careHead(title, sub){
   return '<div class="wrap psub"><header class="ph">' + HOMEP + '<div style="flex:1;min-width:0"><h1>' + title + '</h1><div class="sub">' + esc(BRS[BR].th) + (sub ? ' · ' + sub : '') + '</div></div>'
     + '<a class="me2" href="#" onclick="careLoad(\'btn\');return false">↻</a></header>';
@@ -1145,7 +1149,8 @@ function drawCare(){
   var C = CARE, v = CAREV, h;
   var title = v === 'shift' ? 'งานในเวร' : v === 'inc' ? 'เหตุการณ์ผิดปกติ 7 วัน' : 'ส่งเวรทั้งโซน';
   h = careHead(title, C && C.at ? 'ข้อมูล ' + esc(C.at.slice(11)) + ' น.' + (CAREP ? ' · กำลังโหลดใหม่…' : '') : '');
-  if (v !== 'inc') h += '<div class="card" style="margin-top:12px"><div class="it" onclick="openCare(\'ok\')"><span class="dot c-' + sokDot() + '"></span><div class="tx">📋 ความครบท้ายเวร (V/S · I/O · ขับถ่าย)<small>' + esc(sokSub()) + '</small></div><span class="chev">›</span></div></div>';
+  if (v === 'hand') h += careTabs('hand');
+  else if (v !== 'inc') h += '<div class="card" style="margin-top:12px"><div class="it" onclick="openCare(\'ok\')"><span class="dot c-' + sokDot() + '"></span><div class="tx">📋 ความครบท้ายเวร (V/S · I/O · ขับถ่าย)<small>' + esc(sokSub()) + '</small></div><span class="chev">›</span></div></div>';
   if (!C || !C.tasks) { $('root').innerHTML = h + '<div class="card" style="margin-top:12px"><p class="pm">' + (C && C.err ? 'ดึงข้อมูลไม่ได้: ' + esc(C.err) : '<span class="sk"></span> กำลังโหลดข้อมูลจากแอปสาขา (ครั้งแรกอาจ ~20 วิ)…') + '</p></div></div>'; return; }
   if (v === 'shift') {
     h += '<p class="pm" style="margin:12px 16px 6px">นับจากที่น้องลงในแอปสาขาวันนี้ · แตะเพื่อดูรายชื่อ</p><div class="card">';
@@ -1204,7 +1209,7 @@ function sokPick(z, k){ SOKC = SOKC === z + '#' + k ? '' : z + '#' + k; draw(); 
 function sokB(name, a){ var l = sokLvl(a); return '<span class="sb s-' + l + '">' + name + ' ' + (l === 'na' ? '–' : l === 'ok' ? '✓' : a[0] + '/' + a[1]) + '</span>'; }
 function drawOk(){
   var S = SOK, h = careHead('📋 ความครบท้ายเวร', S && S.at ? 'ข้อมูล ' + esc(S.at.slice(11)) + ' น.' + (SOKP ? ' · กำลังโหลดใหม่…' : '') : '');
-  h = h.replace("careLoad('btn')", "sokLoad('btn')");
+  h = h.replace("careLoad('btn')", "sokLoad('btn')") + careTabs('ok');
   if (!S && !SOKP) { sokKept(); S = SOK; if (!S) sokLoad(); }
   if (!S || !S.zones) { $('root').innerHTML = h + '<div class="card" style="margin-top:12px"><p class="pm">' + (S && S.err ? 'ดึงข้อมูลไม่ได้: ' + esc(S.err) : '<span class="sk"></span> กำลังโหลดข้อมูลจากแอปสาขา…') + '</p></div></div>'; return; }
   /* 23/12/69 Note: ปุ่ม "งานในเวร" ออกจากหน้าแรก (NA ใช้งาน NA แทน) หน้าเดิมเก็บไว้เป็นสรุปทั้งสาขา */
