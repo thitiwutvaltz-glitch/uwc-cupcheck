@@ -3311,11 +3311,12 @@ function naRpMsg(p, d){
   return o;
 }
 function naRpCare(f){ return ['pr', 'sys', 'o2'].some(function(k){ return naRpNum(f[k]) != null; }); }
-/* ช่องบังคับที่ยังว่างของ 1 เวร (กติกาเดียวกับฟอร์ม: ไม่อยู่ = ไม่บังคับ · ไม่ได้วัด = ไม่บังคับสัญญาณชีพ · น้ำหนักเฉพาะวันอาทิตย์เวรกลางวัน) */
+/* ช่องบังคับที่ยังว่างของ 1 เวร (กติกาเดียวกับฟอร์ม: ไม่อยู่ = ไม่บังคับ · ไม่ได้วัด = ไม่บังคับสัญญาณชีพ · น้ำหนักเฉพาะวันอาทิตย์เวรกลางวัน)
+   ไม่นับการนอน/อารมณ์: ข้อความถึงญาติไม่มี 2 ช่องนี้ และแถวจากแอปพระราม 3 แทบทุกแถวเว้นว่าง (ดู 21-22/12/69) */
 function naRpLack(f, s, day){
   if (f.away) return []; var e = function(k){ return f[k] === '' || f[k] == null; }, o = [], ke = String(f.ke || '').trim();
   if (!f.nm) { var V = [['sys', L6('bp')], ['dia', L6('bp')], ['pr', L('pr')], ['rr', L('rr')], ['o2', L('o2')]], v = V.filter(function(x){ return e(x[0]); }).map(function(x){ return x[1]; }).filter(function(x, i, a){ return a.indexOf(x) === i; }); if (v.length === 4) o.push(L6('vs')); else o = v; }
-  if (s === 'N') ['bm', 'sleep', 'mood'].forEach(function(k){ if (e(k)) o.push(L6(k)); }); else if (e('wt') && new Date(day + 'T12:00:00Z').getUTCDay() === 0) o.push(L6('wtL'));
+  if (s === 'N') { if (e('bm')) o.push(L6('bm')); } else if (e('wt') && new Date(day + 'T12:00:00Z').getUTCDay() === 0) o.push(L6('wtL'));
   if (e('food')) o.push(L6('food')); if (!ke) o.push(L6('ke')); else if (ke !== 'ไม่มี' && e('ev')) o.push(L6('evL')); return o; }
 /* สถานะของคนหนึ่งในรอบ คิดเองจากช่องที่กรอก (Note 23/12/69: น้องไม่น่ามากดตรวจ): g 1=ยังไม่ครบ 2=ครบแต่มีค่าที่ต้องดู 3=ครบ 4=ไม่อยู่ */
 function naRpInfo(p, d){
