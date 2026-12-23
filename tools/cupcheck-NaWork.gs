@@ -141,14 +141,16 @@ function naDecide_(me, req){
   } finally { lock.releaseLock(); }
 }
 
+/* 23/12/69 Note: คนที่จองไว้แต่ยังไม่ถึงวันเข้าพัก ต้องมีสัญลักษณ์ ไม่ปนกับคนที่พักอยู่ · คืนวันเข้า (yyyy-MM-dd) ถ้าเป็นวันหลังวันนี้ · เกณฑ์เดียวกับ UWC Sync ที่ใช้วันที่เข้าพัก */
+function naBk_(v){ var d = naDay_(v); return d && d > Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd') ? d : ''; }
 /* ผังชั้น/ห้องในหน้าแฟ้มคนไข้: อ่านแค่ชื่อ โซน ห้อง จาก Customer_Profile (ไม่แคช ได้ค่าปัจจุบันเสมอ) · กติกาคัดคนเหมือน naZone_ */
 function naPos_(){
   var v = dvSS_().getSheetByName('Customer_Profile').getDataRange().getValues(), h = v[0].map(function(x){ return String(x).trim(); });
-  var iN = dvIdx_(h, ['ชื่อคนไข้']), iA = dvIdx_(h, ['Active/Not']), iZ = h.indexOf('Zone'), iR = dvIdx_(h, ['เลขห้อง']), out = [];
+  var iN = dvIdx_(h, ['ชื่อคนไข้']), iA = dvIdx_(h, ['Active/Not']), iZ = h.indexOf('Zone'), iR = dvIdx_(h, ['เลขห้อง']), iD = h.indexOf('วันที่เข้าพัก'), out = [];
   for (var i = 1; i < v.length; i++){
     var n = String(v[i][iN] || '').trim(), z = iZ >= 0 ? String(v[i][iZ] || '').trim() : ''; if (!n || String(v[i][iA]) !== 'Active') continue;
     if (/^(center|ส่วนกลาง)/i.test(n) || (iZ >= 0 && n === z)) continue;
-    out.push({n:n, z:z, r: iR >= 0 ? String(v[i][iR] || '').trim() : ''});
+    var o = {n:n, z:z, r: iR >= 0 ? String(v[i][iR] || '').trim() : ''}, bk = iD >= 0 ? naBk_(v[i][iD]) : ''; if (bk) o.bk = bk; out.push(o);
   }
   return {ok:true, people:out};
 }
@@ -164,7 +166,7 @@ function naZone_(req){
   if (hit && hit.b){ var age = Date.now() - (hit.at || 0); if (req.fresh ? age > 60e3 : false) hit = null; else { base = hit.b; if (age > 600e3) stale = 1; } }
   if (!base){
     var pv = ss.getSheetByName('Customer_Profile').getDataRange().getValues(), ph = pv[0].map(function(x){ return String(x).trim(); });
-    var iN = dvIdx_(ph, ['ชื่อคนไข้']), iA = dvIdx_(ph, ['Active/Not']), iZ = ph.indexOf('Zone'), iR = dvIdx_(ph, ['เลขห้อง']), iO = ph.indexOf('ไม่อยู่ศูนย์'), iG = ph.indexOf('กลุ่มห้อง'), iC = dvIdx_(ph, ['ข้อควรระวัง']), iF = ph.indexOf('ประเภทอาหาร'), iB = ph.indexOf('รูปก่อนหลังทาน'), iM = ph.indexOf('ส่งรูปให้ยาให้ญาติ');
+    var iN = dvIdx_(ph, ['ชื่อคนไข้']), iA = dvIdx_(ph, ['Active/Not']), iZ = ph.indexOf('Zone'), iR = dvIdx_(ph, ['เลขห้อง']), iO = ph.indexOf('ไม่อยู่ศูนย์'), iG = ph.indexOf('กลุ่มห้อง'), iC = dvIdx_(ph, ['ข้อควรระวัง']), iF = ph.indexOf('ประเภทอาหาร'), iB = ph.indexOf('รูปก่อนหลังทาน'), iM = ph.indexOf('ส่งรูปให้ยาให้ญาติ'), iD = ph.indexOf('วันที่เข้าพัก');
     var people = [];
     for (var i = 1; i < pv.length; i++){
       var n = String(pv[i][iN] || '').trim(); if (!n || String(pv[i][iA]) !== 'Active') continue;
@@ -172,6 +174,7 @@ function naZone_(req){
       people.push({n:n, z: iZ >= 0 ? String(pv[i][iZ] || '').trim() : '', r: iR >= 0 ? String(pv[i][iR] || '').trim() : '', g: iG >= 0 ? String(pv[i][iG] || '').trim() : '',
         away: iO >= 0 && /true/i.test(String(pv[i][iO])) ? 1 : 0, tf: iC >= 0 && String(pv[i][iC] || '').indexOf('พลิกตัว') >= 0 ? 1 : 0,
         tube: iF >= 0 && String(pv[i][iF] || '').trim() === 'อาหารทางสายยาง' ? 1 : 0, ba: iB >= 0 && /true/i.test(String(pv[i][iB])) ? 1 : 0, mp: iM >= 0 && /true/i.test(String(pv[i][iM])) ? 1 : 0, skip: iC >= 0 && String(pv[i][iC] || '').indexOf('⛔ ไม่ต้องลงระบบ') >= 0 ? 1 : 0});
+      var bk = iD >= 0 ? naBk_(pv[i][iD]) : ''; if (bk) people[people.length - 1].bk = bk;
     }
     people.sort(function(a, b){ return a.z.localeCompare(b.z) || a.r.localeCompare(b.r, 'th', {numeric:true}); });
     // ไม่อยู่ศูนย์ (คอลัมน์นี้ในแอปเป็นสูตร ไม่มีในชีต): มีรายการออกนอกศูนย์ (Patient_Out) ที่ยังไม่ใส่เวลากลับ
@@ -344,7 +347,7 @@ function naSaveShift_(me, req){
   var ph = naPhotos_('Shift_Checkin', req.photos); if (!ph['รูปอุปกรณ์']) throw new Error('ต้องมีรูปอุปกรณ์อย่างน้อย 1 รูป');
   var shift = naPick_(req.shift, NA_SHIFT), o2 = naPick_(req.o2, NA_O2), ambu = req.ambu ? naPick_(req.ambu, NA_AMBU) : '', eq = naList_(req.eq, NA_EQ);
   var recv = naNames_(req.recv); if (!recv.length) recv = [naWho_(me)];
-  var z = naZone_({}), ps = z.people.filter(function(p){ return p.z === zone && !p.skip && p.r; });
+  var z = naZone_({}), ps = z.people.filter(function(p){ return p.z === zone && !p.skip && p.r && !(p.bk > z.today); });
   var tot = ps.length, away = ps.filter(function(p){ return p.away; }).length;
   var groups = dcUniq_(z.people.filter(function(p){ return p.z === zone && p.g; }).map(function(p){ return p.g; })).sort();
   var rooms = req.rooms || {}, o2p = (req.o2p || []).map(String).filter(function(n){ return z.people.some(function(p){ return p.n === n; }); });
@@ -360,7 +363,7 @@ function naSaveHand_(me, req){
   if (req.bedside !== true) throw new Error('ต้องตรวจข้างเตียงร่วมกันก่อน');
   var recv = String(req.recv || '').trim().slice(0, 40); if (!recv || /[\u1000-\u109F]/.test(recv)) throw new Error('เลือกผู้รับเวร');
   var shift = naPick_(req.shift, NA_HAND), room = String(req.room || '').trim().slice(0, 40), note = naNote_(req.note), id = naId_(req);
-  var z = naZone_({}), ps = z.people.filter(function(p){ return p.z === zone && !p.away && (!room || p.g === room); });
+  var z = naZone_({}), ps = z.people.filter(function(p){ return p.z === zone && !p.away && !(p.bk > z.today) && (!room || p.g === room); });
   var it = req.items || {};
   var rows = ps.slice(0, 30).map(function(p){ var x = it[p.n] || {}, bad = x.st === 'มีเรื่อง'; var t = bad ? naNote_(x.t) : ''; if (bad && !t) throw new Error('ใส่เรื่องของ ' + p.n); return [p.n, bad ? 'มีเรื่อง' : 'ปกติ', t]; });
   return naAppend_('Handover_Round', function(put){ put('ID', id); put('เวลาบันทึก', srNow_()); put('Zone', zone); put('ห้อง', room); put('เวร', shift); put('ผู้ส่งเวร', naWho_(me)); put('ผู้รับเวร', recv);
