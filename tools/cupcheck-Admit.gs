@@ -88,7 +88,7 @@ function adList_(boss){
     ppl.push([o._n, z, r, d]); if (d > today) book.push({n: o._n, z: z, r: r, d: d}); else if (d >= cut) fresh.push({n: o._n, z: z, r: r, d: d, miss: adMiss_(o)}); });
   var by = function(a, b){ return a.d.localeCompare(b.d); }; book.sort(by); fresh.sort(function(a, b){ return by(b, a); });
   var reg = G.rows.filter(function(o){ return o.Branch !== code; }).map(function(o){ return [String(o['ชื่อในแอปสาขา'] || o['ชื่อ-สกุล']), String(o.Branch), String(o.Status), String(o['ห้อง/เตียง'] || ''), adRegDate_(o['วันที่เข้าพัก']), adRegDate_(o['วันที่ออก']), String(o.ResidentID)]; });
-  var apt = []; if (boss) try{ var have = {}; C.rows.forEach(function(o){ if (o['Active/Not'] === 'Active') have[dvNorm_(o._n)] = 1; }); apt = adApt_().L.filter(function(x){ return !have[dvNorm_(x.n)] && x.s >= dvAddDay_(today, -21); }).map(function(x){ return [x.n, x.s, x.u]; }); }catch(e){}
+  var apt = []; if (boss) try{ var act = ppl.map(function(x){ return x[0]; }); apt = adApt_().L.filter(function(x){ return x.s >= dvAddDay_(today, -21) && !act.some(function(n){ return dvNorm_(n) === dvNorm_(x.n) || adNear_(n, x.n); }); }).map(function(x){ return [x.n, x.s, x.u]; }); }catch(e){}
   var left = boss ? adLeft_(C, G).map(function(x){ return [x.o._n, x.d]; }) : [];
   return {ok: true, boss: boss ? 1 : 0, apt: apt, left: left, today: today, zones: zones, ppl: ppl, old: old, book: book, fresh: fresh, reg: reg, opt: {food: AD_FOOD, cau: AD_CAU.concat(BRANCH === 'Rama3' ? ['⛔ ไม่ต้องลงระบบ'] : []), rel: PF_REL, why: AD_WHY}};
 }
@@ -261,7 +261,8 @@ function adClose_(C, o, me, id, d, why, reg, book, app){   // app = กด Inact
     var T = cupsToday_().cups, pre = today.replace(/-/g, '') + '-', col = T.h.indexOf('Status') + 1, cid = T.h.indexOf('CupID') + 1; bk.cup = [];   // ถ้วยยาวันนี้ที่ยังไม่จัด ไม่หายเองเมื่อปิดชื่อ
     T.rows.forEach(function(c){ if (!ids[c.ResidentID] || c.Status !== 'รอจัด' || String(c.CupID).indexOf(pre) !== 0) return; if (String(T.sh.getRange(c._row, cid).getValue()) !== String(c.CupID)) return; T.sh.getRange(c._row, col).setValue('ยกเลิก'); bk.cup.push(String(c.CupID)); });
     return 'ปิดแล้ว' + (bk.cup.length ? ' ยกเลิกถ้วยยาวันนี้ ' + bk.cup.length + ' ถ้วย' : ''); });
-  run('คิวกายภาพ', function(){ bk.pt = adPhysio_(name, d, by); return bk.pt.length ? 'เอาออก ' + bk.pt.length + ' คิว' : 'ไม่มีคิวค้าง'; });
+  var ptAsk = null; run('คิวกายภาพ', function(){ var P = adPhysio_(name, d, by, C); bk.pt = P.ids; ptAsk = P.ask; return P.ids.length ? 'เอาออก ' + P.ids.length + ' คิว' : 'ไม่มีคิวค้าง'; });
+  if (ptAsk && ptAsk.length) S.push(['คิวกายภาพ ชื่อซ้ำหรือสะกดต่าง', 'ยังไม่เอาออก: ' + ptAsk.join(', ') + ' ให้หัวหน้ากายภาพเช็กในตาราง', 1]);
   run('นัดหมอ', function(){ var ss = dvSS_(), sh = dvSheet_(), h = dvHead_(sh), c = dvApptCols_(h), n = sh.getLastRow(); bk.ap = []; if (n < 2) return ''; var v = sh.getRange(2, 1, n - 1, h.length).getValues();
     for (var i = v.length - 1; i >= 0; i--){ var at = dvDate_(v[i][c.at]); if (!is(v[i][c.name]) || !at || Utilities.formatDate(at, DVTZ, 'yyyy-MM-dd') <= d) continue;
       var bin = ss.getSheetByName(DV_DEL_TAB); if (!bin){ bin = ss.insertSheet(DV_DEL_TAB); bin.appendRow(h.concat(['ลบโดย', 'ลบเมื่อ'])); } bin.appendRow(v[i].concat([by + ' (แจ้งออก)', new Date()])); SpreadsheetApp.flush(); sh.deleteRow(i + 2); bk.ap.push(String(v[i][c.id])); }
@@ -296,16 +297,21 @@ function adLogSet_(L, o, set){ Object.keys(set).forEach(function(k){ var j = AD_
 var AD_FEED = '1SkAKfXXk5qk2iPU_RDOk0_pU8aI41POtsTPFlynfmuA';
 function adFeed_(name){ var sh = SpreadsheetApp.openById(AD_FEED).getSheetByName('Patients'), v = sh.getDataRange().getValues(), h = v[0].map(String), th = BRANCHES[BRANCH].th; for (var i = 1; i < v.length; i++) if (v[i][h.indexOf('branch')] === th && adNorm_(v[i][h.indexOf('srcName')]) === adNorm_(name)) return {o: ambObj_(h, v[i]), set: (function(row){ return function(s){ Object.keys(s).forEach(function(k){ sh.getRange(row, h.indexOf(k) + 1).setValue(s[k]); }); }; })(i + 1)}; return null; }
 /* คิวกายภาพตั้งแต่วันออกที่ยังไม่ได้ทำ: คัดลอกไปแท็บ กายภาพ_ออกแล้ว ก่อน แล้วจึงลบ ตรวจรหัสแถวอีกครั้งก่อนลบทุกแถว */
-function adPhysio_(name, d, by){
-  var ss = SpreadsheetApp.openById(AD_ROSTER), sh = ss.getSheetByName('กายภาพ'), v = sh.getDataRange().getDisplayValues(), th = BRANCHES[BRANCH].th, k = adNorm_(name), k2 = dvNorm_(name), hit = [];
-  for (var i = 1; i < v.length; i++) if (v[i][0] && v[i][2] === th && v[i][1] >= d && (adNorm_(v[i][5]) === k || dvNorm_(v[i][5]) === k2) && v[i][8] !== 'ลา' && !/ทำแล้ว/.test(v[i][9])) hit.push(i);
-  if (!hit.length) return [];
+/* ตารางกายภาพเขียนชื่อสั้น ("สมใจ" หรือ "สมใจ ใจ") จึงเทียบแบบเดียวกับ ptSame_ ใน Roster.gs · ชื่อที่ตรงกับคนอื่นที่ยังพักอยู่ด้วย ไม่ลบ แค่บอก */
+function adPtNm_(n){ var s = String(n || '').split(' · ')[0].replace(/คุุณ/g, 'คุณ').replace(/[\u200b-\u200d\u2060\ufeff]/g, '').replace(/\s+/g, ' ').trim().toLowerCase().replace(/^(คุณ|นางสาว|นาง|นาย|น\.ส\.|mrs?\.?|ms\.?|miss|พ\.ต\.อ\.|พล\.[^ ]*)\s*/i, '').trim(), i = s.indexOf(' '); return i < 0 ? {f: s, l: ''} : {f: s.slice(0, i), l: s.slice(i + 1).replace(/\s+/g, '')}; }
+function adPtSame_(a, b){ var q = function(x){ return x.split('').sort().join(''); }; return !!a.f && (a.f === b.f || (a.f.length >= 5 && q(a.f) === q(b.f))) && (!a.l || !b.l || a.l.indexOf(b.l) === 0 || b.l.indexOf(a.l) === 0); }
+function adPhysio_(name, d, by, C){
+  var ss = SpreadsheetApp.openById(AD_ROSTER), sh = ss.getSheetByName('กายภาพ'), v = sh.getDataRange().getDisplayValues(), th = BRANCHES[BRANCH].th, me0 = adPtNm_(name), hit = [], ask = {}, memo = {};
+  var other = C.rows.filter(function(o){ return o['Active/Not'] === 'Active' && o._n !== name; }).map(function(o){ return adPtNm_(o._n); });
+  var kind = function(n){ if (memo[n] != null) return memo[n]; var x = adPtNm_(n), me1 = adPtSame_(x, me0), oth = other.some(function(o){ return adPtSame_(x, o); }); return memo[n] = me1 ? (oth ? 2 : 1) : !oth && x.f.length >= 4 && adSkel_(x.f) === adSkel_(me0.f) && (!x.l || !me0.l || me0.l.indexOf(x.l) === 0) ? 2 : 0; };
+  for (var i = 1; i < v.length; i++) if (v[i][0] && v[i][5] && v[i][2] === th && v[i][1] >= d && v[i][8] !== 'ลา' && !/ทำแล้ว/.test(v[i][9])){ var kd = kind(v[i][5]); if (kd === 1) hit.push(i); else if (kd === 2) ask[v[i][5]] = (ask[v[i][5]] || 0) + 1; }
+  ask = Object.keys(ask).map(function(n){ return n + ' ' + ask[n] + ' คิว'; }); if (!hit.length) return {ids: [], ask: ask};
   var bk = ss.getSheetByName('กายภาพ_ออกแล้ว'); if (!bk){ bk = ss.insertSheet('กายภาพ_ออกแล้ว'); bk.getRange(1, 1, 1, v[0].length + 2).setValues([v[0].concat(['เอาออกโดย', 'เอาออกเมื่อ'])]); }
   var now = naNowTxt_(), rows = hit.map(function(i){ return v[i].concat([by, now]); });
   bk.getRange(bk.getLastRow() + 1, 1, rows.length, rows[0].length).setNumberFormat('@').setValues(rows); SpreadsheetApp.flush();
   var ids = {}, out = []; hit.forEach(function(i){ ids[v[i][0]] = 1; }); var col = sh.getRange(1, 1, sh.getLastRow(), 1).getDisplayValues();
   for (var r = col.length - 1; r >= 1; r--) if (col[r][0] && ids[col[r][0]] && sh.getRange(r + 1, 1).getDisplayValue() === col[r][0]){ sh.deleteRow(r + 1); out.push(col[r][0]); }
-  return out;
+  return {ids: out, ask: ask};
 }
 /* คัดลอกแถวจากแท็บสำรองกลับแท็บจริง (ไม่ใส่ซ้ำถ้ารหัสมีอยู่แล้ว) */
 function adPutBack_(ss, from, to, idCol, ids, keep){
@@ -373,7 +379,9 @@ function adApt_(){ var ss = SpreadsheetApp.openById(AD_REG), sh = ss.getSheetByN
 function adAptOf_(name, uid){ var A = adApt_(), k = K(A.K), hit = k && A.L.filter(function(x){ return x.c === k.c; })[0], same = A.L.filter(function(x){ return dvNorm_(x.n) === dvNorm_(name); });
   function K(a){ return a.filter(function(x){ return adNorm_(x.n) === adNorm_(name); }).pop(); }
   if (k) return {st: 'link', c: k.c, n: hit ? hit.n : k.an, u: hit ? hit.u : '', at: A.at}; if (same.length === 1) return {st: 'same', c: same[0].c, n: same[0].n, u: same[0].u, at: A.at};
-  return {st: A.L.length ? 'none' : 'nodata', at: A.at, cand: A.L.filter(function(x){ return adNear_(x.n, name) || same.indexOf(x) >= 0; }).concat(A.L.filter(function(x){ return x.s >= dvAddDay_(adToday_(), -14); })).filter(function(x, i, a){ return a.indexOf(x) === i; }).slice(0, 8)}; }
+  // สัญญาที่เพิ่งเริ่ม: ตัดของคนอื่นที่พักอยู่แล้วออก เหลือเฉพาะที่น่าจะเป็นคนนี้
+  var code = AD_CODE[BRANCH], rec = A.L.filter(function(x){ return x.s >= dvAddDay_(adToday_(), -14); }), oth = rec.length ? adReg_().rows.filter(function(o){ return o.Branch === code && o.Status === 'Active' && adNorm_(o['ชื่อในแอปสาขา']) !== adNorm_(name); }).map(function(o){ return o['ชื่อในแอปสาขา']; }) : [];
+  return {st: A.L.length ? 'none' : 'nodata', at: A.at, cand: A.L.filter(function(x){ return adNear_(x.n, name) || same.indexOf(x) >= 0; }).concat(rec.filter(function(x){ return !oth.some(function(n){ return adNear_(n, x.n); }); })).filter(function(x, i, a){ return a.indexOf(x) === i; }).slice(0, 8)}; }
 function adAptSet_(me, req){ var name = String(req.name || '').trim(), A = adApt_(), x = A.L.filter(function(y){ return y.c === String(req.c); })[0]; if (!x) throw new Error('ไม่พบลูกค้านี้ในข้อมูล apartmentery รอบล่าสุด');
   ambLock_(function(){ var ss = SpreadsheetApp.openById(AD_REG), sh = ss.getSheetByName(AD_APL); if (!sh){ sh = ss.insertSheet(AD_APL); sh.appendRow(['สาขา', 'ชื่อในแอปสาขา', 'ResidentID', 'customerId', 'ชื่อใน apartmentery', 'bookingId', 'ห้อง', 'ยืนยันโดย', 'เมื่อ']); }
     var R = adRegHit_(adReg_(), AD_CODE[BRANCH], name); sh.appendRow([AD_CODE[BRANCH], name, R ? String(R.ResidentID) : '', x.c, x.n, x.b, x.u, naWho_(me), naNowTxt_()]); });
