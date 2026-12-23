@@ -8,10 +8,12 @@
  *   if (a === 'medSheet') return json_(medSheet_(u, req));   // req = {residentId, stopDays?}
  */
 function medSheet_(u, req){
+  if (req.probe) return msProbe_();
+  var T0 = Date.now(), T = {}, lap = function(k){ var n = Date.now(); T[k] = n - T0; T0 = n; };   // เวลาแต่ละช่วง (ms) ส่งกลับใน t
   var res = tableC_('Residents').rows.filter(function(r){ return r.ResidentID === req.residentId; })[0];
   if (!res || res.Branch !== BRANCH) throw new Error('ไม่พบผู้รับบริการในสาขานี้');
   var rid = res.ResidentID, today = today_(), stopDays = Math.max(0, Math.min(365, Number(req.stopDays) || 30));
-  var cut = msAddDay_(today, -stopDays);
+  var cut = msAddDay_(today, -stopDays); lap('res');
 
   var meds = tableC_('Medications').rows.filter(function(m){
     if (m.ResidentID !== rid) return false;
@@ -20,6 +22,7 @@ function medSheet_(u, req){
   });
 
   // เวลาจริงจาก MAR: วันล่าสุดที่มีแถวของยานั้น (ไม่เกินพรุ่งนี้)
+  lap('meds');
   var want = {}; meds.forEach(function(m){ want[m.MedID] = 1; });
   var lastDay = {}, times = {}, hi = msAddDay_(today, 1);
   msMar_(want).forEach(function(r){
@@ -29,6 +32,7 @@ function medSheet_(u, req){
     if (d === lastDay[r.MedID]) times[r.MedID][msHM_(r.SlotTime)] = Number(r.Qty) || 0;
   });
 
+  lap('mar');
   var R = [['Morning','เช้า'],['Noon','กลางวัน'],['Evening','เย็น'],['Bedtime','ก่อนนอน']];
   var out = meds.map(function(m){
     var prn = String(m.Type || '') === 'PRN', unit = String(m.Unit || 'เม็ด'), freq = String(m.Frequency || '');
@@ -54,21 +58,40 @@ function medSheet_(u, req){
   out.sort(function(a, b){ return (a.prn - b.prn) || (!!a.stop - !!b.stop) || (a.first < b.first ? -1 : a.first > b.first ? 1 : 0) || a.drug.localeCompare(b.drug); });
 
   var ik = {}; try{ ik = table_('Intake').rows.filter(function(r){ return r.ResidentID === rid; }).pop() || {}; }catch(e){}
-  return {ok: true, today: today, branch: BRANCH, branchTh: BRANCHES[BRANCH].th, stopDays: stopDays,
+  lap('intake'); T.cols = MS_T;
+  return {ok: true, t: T, today: today, branch: BRANCH, branchTh: BRANCHES[BRANCH].th, stopDays: stopDays,
     resident: {id: rid, uwc: String(res.UWC_ID || ''), name: String(res.Name || ''), room: String(res.Room || ''), age: String(ik['อายุ'] || ''),
       allergy: String(ik['ยาที่แพ้'] || '').trim(), noAllergy: nfTF_(ik['ไม่มีประวัติแพ้ยา'])},
     meds: out, printedBy: u && u.StaffName || '', printedAt: Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm')};
 }
 /* 23/12/69 ใบ MedSheet ช้า 6-14 วิ เพราะอ่านตาราง MAR ทั้งตาราง (5.5 หมื่นแถว × 26 คอลัมน์) → อ่านเฉพาะ 5 คอลัมน์ที่ใช้ และสร้างแถวเฉพาะยาของคนนี้
    ผลเหมือน table_('MAR') ที่กรอง want แล้วทุกค่า · คอลัมน์ที่อยู่ติดกันอ่านรวมเป็นครั้งเดียว */
+var MS_T = [];
+function msProbe_(){
+  var o = [], tm = function(k, f){ var t = Date.now(), r = f(); o.push(k + ':' + (Date.now() - t)); return r; };
+  var S = tm('open', function(){ return ss_(); }), m = tm('sheet', function(){ return S.getSheetByName('MAR'); }), last = tm('last', function(){ return m.getLastRow(); });
+  tm('lastcol', function(){ return m.getLastColumn(); });
+  tm('E', function(){ return m.getRange(2, 5, last - 1, 1).getValues(); });
+  tm('B', function(){ return m.getRange(2, 2, last - 1, 1).getValues(); });
+  tm('C', function(){ return m.getRange(2, 3, last - 1, 1).getValues(); });
+  tm('HI', function(){ return m.getRange(2, 8, last - 1, 2).getValues(); });
+  tm('A', function(){ return m.getRange(2, 1, last - 1, 1).getValues(); });
+  tm('tail4000', function(){ return m.getRange(last - 3999, 2, 4000, 8).getValues(); });
+  tm('tail8000', function(){ return m.getRange(last - 7999, 2, 8000, 8).getValues(); });
+  tm('Residents', function(){ return table_('Residents'); }); tm('Medications', function(){ return table_('Medications'); }); tm('Intake', function(){ return table_('Intake'); });
+  tm('ResC', function(){ return tableC_('Residents'); }); tm('MedC', function(){ return tableC_('Medications'); }); tm('MedC2', function(){ return tableC_('Medications'); });
+  return {ok: true, o: o.join(' ')};
+}
 function msMar_(want){
+  var t1 = Date.now();
   if (!Object.keys(want).length) return [];
   var need = ['DoseDate', 'SlotTime', 'MedID', 'Qty', 'IsPRN'], sh = ss_().getSheetByName('MAR'), last = sh.getLastRow(); if (last < 2) return [];
   var h = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String), at = {};
+  MS_T.push('head:' + (Date.now() - t1));
   need.forEach(function(k){ var i = h.lastIndexOf(k); if (i < 0) throw new Error('ไม่พบคอลัมน์ ' + k); at[k] = i + 1; });
   var cols = need.map(function(k){ return at[k]; }).sort(function(a, b){ return a - b; }), blocks = [];
   cols.forEach(function(c){ var b = blocks[blocks.length - 1]; if (b && c - b.to <= 2) b.to = c; else blocks.push({from: c, to: c}); });
-  blocks.forEach(function(b){ b.v = sh.getRange(2, b.from, last - 1, b.to - b.from + 1).getValues(); });
+  blocks.forEach(function(b){ var t0 = Date.now(); b.v = sh.getRange(2, b.from, last - 1, b.to - b.from + 1).getValues(); MS_T.push(b.from + '-' + b.to + ':' + (Date.now() - t0)); });
   var get = {}; need.forEach(function(k){ var b = blocks.filter(function(x){ return at[k] >= x.from && at[k] <= x.to; })[0], j = at[k] - b.from; get[k] = function(i){ return b.v[i][j]; }; });
   var out = []; for (var i = 0; i < last - 1; i++){ if (!want[get.MedID(i)]) continue; var o = {}; need.forEach(function(k){ o[k] = get[k](i); }); out.push(o); }
   return out;
