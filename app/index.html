@@ -2843,11 +2843,11 @@ function naMoreLoad(force){ var br = BR; if (NA.mp && !force) return NA.mp; if (
   var get = function(pt){ return naPost({sub: 'more', part: pt, fresh: force ? 1 : 0}); };
   NA.mp = Promise.all([get(1), get(2)]).then(function(a){ if (br !== BR) return; var j = a[0], k = a[1]; j.cs = k.cs || []; j.ctl = k.ctl || {}; var bl = k.bml || {}, keys = Object.keys(bl);
       Object.keys(j.p).forEach(function(n){ var b = bl[n]; if (!b) { var nk = naK(n), m = keys.filter(function(x){ return naK(x) === nk; })[0]; b = m && bl[m]; } if (b) j.p[n].bm = [b, Math.round((new Date(j.today + 'T12:00:00Z') - new Date(b + 'T12:00:00Z')) / 864e5)]; });
-      j.cs = j.cs.filter(function(c){ return j.p[c.n]; }); j.stale = j.stale || k.stale; j.br = br; j.t = j.stale ? 0 : Date.now(); NA.mo = j; NA.merr = ''; try{ ls('uwc_na_more_' + br, JSON.stringify(j)); }catch(e){} },
+      j.cs = j.cs.filter(function(c){ return j.p[c.n]; }); j.stale = j.stale || k.stale; j.br = br; j.t = Date.now(); NA.mo = j; NA.merr = ''; try{ ls('uwc_na_more_' + br, JSON.stringify(j)); }catch(e){} },
     function(e){ NA.merr = (e && e.message) || 'โหลดไม่สำเร็จ'; })
-    .then(function(){ NA.mp = null; naDraw(); if (NA.mo && NA.mo.stale && NA.mo.br === br) { NA.mo.stale = 0; naMoreLoad(1); } return NA.mo; });
+    .then(function(){ NA.mp = null; var again = NA.mo && NA.mo.stale && NA.mo.br === br && !force; if (again) NA.mo.stale = 0; naDraw(); if (again) naMoreLoad(1); return NA.mo; });
   return NA.mp; }
-function naMo(){ var m = NA.mo; if (!m || m.br !== BR) { try{ m = JSON.parse(ls('uwc_na_more_' + BR) || 'null'); }catch(e){ m = null; } if (m && m.br === BR) { m.t = 0; NA.mo = m; naMoreLoad(); return m; } naMoreLoad(); return null; } if (Date.now() - m.t > 120e3) naMoreLoad(); return m; }
+function naMo(){ var m = NA.mo; if (!m || m.br !== BR) { try{ m = JSON.parse(ls('uwc_na_more_' + BR) || 'null'); }catch(e){ m = null; } if (m && m.br === BR) { m.t = 0; NA.mo = m; naMoreLoad(); return m; } naMoreLoad(); return null; } if (Date.now() - m.t > 120e3 && !NA.mp) naMoreLoad(); return m; }
 function naWait(h, msg){ $('root').innerHTML = h + '<div class="card"><p class="pm">' + (NA.merr && !msg ? esc(NA.merr) + ' · <a href="#" onclick="naMoreLoad(1);return false">↻</a>' : '<span class="sk"></span> ' + esc(msg || L4('moreLoad'))) + '</p></div></div>'; }
 function naAll(){ return ((NA.z && NA.z.people) || []).filter(function(p){ return !p.away; }); }
 function naPP(n){ return (NA.mo && NA.mo.p[n]) || {}; }
