@@ -264,6 +264,13 @@ body{background:radial-gradient(120% 50% at 0% 0%,rgba(138,98,150,.16),transpare
 .namsg{margin:10px 16px;padding:9px 12px;border-radius:12px;background:#e3f5ec;color:#1f8a5b;font-size:14px;font-weight:600}.namsg.bad{background:#fde8ea;color:#c8344a}.card .namsg{margin:10px 0 0}
 .lb{font-size:12.5px;color:var(--mut);margin:10px 0 4px}
 .nab{flex:none;border:0;border-radius:10px;padding:6px 11px;margin-left:5px;font:inherit;font-size:13px;font-weight:700}.nab.ok{background:#1f8a5b;color:#fff}.nab.er{background:#c8344a;color:#fff}.nab.in{background:#4f5fa3;color:#fff}
+/* 📈 เริ่มต่างจากปกติ (23/12/69) */
+.dcr{display:flex;align-items:center;gap:11px;padding:12px 14px;border-top:1px solid #eef0f6;cursor:pointer;color:#1f2a44}.dcr:first-child{border-top:0}.dcr:active{background:#f7f5fd}.dcr .tx{flex:1;min-width:0;font-size:15.5px;font-weight:700;line-height:1.4}.dcr small{display:block;font-weight:400;font-size:12.5px;color:#5f6680;white-space:normal}
+.dcr .wy{display:block;font-weight:400;font-size:14px;margin-top:2px}.dcr svg{flex:none}.dcr>i{flex:none;font-style:normal;color:#b9bfd0;font-size:19px}.dcp{flex:none;font-size:12.5px;font-weight:700;padding:3px 10px;border-radius:99px;white-space:nowrap;color:#9a4a08;background:#fff3dc}.dcp.ok{color:#15803d;background:#ecfdf3}.dcp.in{color:#4b3f7a;background:#f1eefa}
+.dchm{margin:12px 14px 0;background:rgba(255,255,255,.94);border:1px solid #e2d9f5;border-radius:18px;overflow:hidden;box-shadow:0 8px 22px rgba(120,90,170,.12)}
+.dcg{padding:12px 14px 8px;border-top:1px solid #eef0f6}.dcg:first-child{border-top:0}.dcg .t{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:15px;font-weight:700;color:#1f2a44}.dcg .t span{font-weight:400;font-size:12.5px;color:#5f6680;text-align:right}
+.dcn{font-size:12.5px;color:#4b4672;margin:10px 8px 2px;line-height:1.55}.dcb{display:block;width:100%;border:0;border-radius:15px;background:#5b47a8;color:#fff;font:inherit;font-weight:700;font-size:16.5px;padding:14px 6px;margin-top:12px;cursor:pointer}.dcb.ok{background:#15803d}.dcb[disabled]{opacity:.6}
+.dc2{display:flex;gap:8px;margin-top:8px}.dc2 a{flex:1;text-align:center;padding:12px 4px;border-radius:14px;background:#fff;border:1.5px solid #cfc6ea;color:#5b47a8;font-weight:700;font-size:14.5px;text-decoration:none}
 /* 🚑 เรียกรถพยาบาล (23/12/69) */
 .amp{margin:12px 10px 0;padding:10px 9px 12px;border-radius:22px;background:linear-gradient(165deg,#d3c2f5,#efc6e0 55%,#f5deb0);box-shadow:0 14px 34px rgba(120,90,170,.18)}
 .amb .b2{display:block;width:100%;border:0;text-align:center;text-decoration:none;border-radius:15px;color:#fff;font:inherit;font-weight:700;font-size:17px;padding:12px 6px;line-height:1.3;cursor:pointer;margin:0 0 9px}.amb .b2 small{display:block;font-weight:400;font-size:13px}.amb .b2:active{filter:brightness(.92)}.amb .b2[disabled]{opacity:.55}
@@ -539,7 +546,7 @@ function draw(){
   var go = SYS.filter(function(x){ return t[x[0]]; });
   var onlyBill = !SYS.some(function(x){ return x[0] !== 'bill' && x[0] !== 'fin' && t[x[0]]; });
   /* 19/12/69 (Note เลือกแบบ B): หน้าแรกไม่มีแถบระบบด้านบนแล้ว ใช้ช่องฟีเจอร์หลักใต้ชื่อแทน (หน้าอื่นยังมีแถบไว้สลับระบบ) */
-  var h = '<div class="wrap prem"><header class="hm"><div class="lg"><span class="lgi">' + LOGO + '</span><div><small class="brand">U well care</small><h1>' + (name ? 'สวัสดี <b>' + esc(name) + '</b>' : 'หน้าแรก') + '</h1></div></div><div class="sub">' + thDate(new Date()) + (onlyBill ? '' : ' · ' + esc(BRS[BR].th)) + '</div><div class="gd"></div></header>' + featHtml(t, W)
+  var h = '<div class="wrap prem"><header class="hm"><div class="lg"><span class="lgi">' + LOGO + '</span><div><small class="brand">U well care</small><h1>' + (name ? 'สวัสดี <b>' + esc(name) + '</b>' : 'หน้าแรก') + '</h1></div></div><div class="sub">' + thDate(new Date()) + (onlyBill ? '' : ' · ' + esc(BRS[BR].th)) + '</div><div class="gd"></div></header>' + decHome() + featHtml(t, W)
     + (W.admin ? '<div class="vsw">' + [['all','ทั้งหมด'],['rn','มุมพยาบาล'],['cs','มุม CS']].map(function(x){ return '<button class="' + (VIEW === x[0] ? 'on' : '') + '" onclick="setView(\'' + x[0] + '\')">' + x[1] + '</button>'; }).join('') + '</div>' : '')
     + (onlyBill ? '' : '<div class="brbar" onclick="pickBr()"><b>📍 ' + esc(BRS[BR].th) + '</b><span>เปลี่ยนสาขา ▾</span></div>'
     + (W.rn && t.med ? '<div class="srch"><input id="q" type="search" placeholder="🔎 ค้นชื่อหรือเลขห้อง เพื่อเปิดแฟ้มรายคน" oninput="qFind(this.value)" autocomplete="off"><div id="qr"></div></div><div class="allb" onclick="openAll()">👤<div>ดูรายชื่อทุกคน<small>' + (np === '' ? '' : np + ' คน · ') + 'แยกตามชั้น/โซน</small></div><span>›</span></div>' : '')
@@ -1178,10 +1185,10 @@ function drawP(){
    op daily = บันทึกประจำวันรายคน (Log_Daily_Report) + สัญญาณชีพ (Vitals_Log) ของแฟ้มรายคน */
 var CARE = null, CAREV = '', CAREZ = '', CAREP = null, CAREO = {};
 function careKey(){ return 'uwc_care_' + BR; }
-function careKept(){ CARE = null; try{ var c = JSON.parse(ls(careKey()) || 'null'); if (c && c.ok) CARE = c; }catch(e){} if (typeof sokKept === 'function') { SOKP = null; sokKept(); } }
+function careKept(){ decKept(); CARE = null; try{ var c = JSON.parse(ls(careKey()) || 'null'); if (c && c.ok) CARE = c; }catch(e){} if (typeof sokKept === 'function') { SOKP = null; sokKept(); } }
 function careOn(){ var t = TABS || {}; return !!(t.med && MED && who().rn); }
 function careLoad(force){
-  if (!careOn()) return; sokLoad(force === 'btn' ? '' : force); if (CAREP && !force) return; var br = BR, b = BRS[BR];
+  if (!careOn()) return; decLoad(force, 1); sokLoad(force === 'btn' ? '' : force); if (CAREP && !force) return; var br = BR, b = BRS[BR];
   CAREP = post(MED, {action:'doctor', op:'care', branch: b.med, fresh: force === 'btn' ? 1 : 0}).then(function(j){ if (br !== BR) return; CARE = j; CARE.err = ''; try{ ls(careKey(), JSON.stringify(j)); }catch(e){} },
     function(e){ if (br !== BR) return; CARE = CARE || {}; CARE.err = (e && e.message) || 'ลองใหม่'; }).then(function(){ CAREP = null; draw(); });
 }
@@ -1212,11 +1219,12 @@ function careHead(title, sub){
     + '<a class="me2" href="#" onclick="careLoad(\'btn\');return false">↻</a></header>';
 }
 function drawCare(){
+  if (/^dec/.test(CAREV)) return drawDec();
   if (CAREV === 'ok') return drawOk();
   var C = CARE, v = CAREV, h;
   var title = v === 'shift' ? 'งานในเวร' : v === 'inc' ? 'เหตุการณ์ผิดปกติ 7 วัน' : 'ส่งเวรทั้งโซน';
   h = careHead(title, C && C.at ? 'ข้อมูล ' + esc(C.at.slice(11)) + ' น.' + (CAREP ? ' · กำลังโหลดใหม่…' : '') : '');
-  if (v === 'hand') h += careTabs('hand');
+  if (v === 'hand') h += careTabs('hand') + decHand();
   else if (v !== 'inc') h += '<div class="card" style="margin-top:12px"><div class="it" onclick="openCare(\'ok\')"><span class="dot c-' + sokDot() + '"></span><div class="tx">📋 ความครบท้ายเวร (V/S · I/O · ขับถ่าย)<small>' + esc(sokSub()) + '</small></div><span class="chev">›</span></div></div>';
   if (!C || !C.tasks) { $('root').innerHTML = h + '<div class="card" style="margin-top:12px"><p class="pm">' + (C && C.err ? 'ดึงข้อมูลไม่ได้: ' + esc(C.err) : '<span class="sk"></span> กำลังโหลดข้อมูลจากแอปสาขา (ครั้งแรกอาจ ~20 วิ)…') + '</p></div></div>'; return; }
   if (v === 'shift') {
@@ -1251,6 +1259,89 @@ function drawCare(){
       : '<p class="pm">ยังไม่มีการส่งเวรโซนนี้ในแอปสาขา 2 วันนี้</p>') + '</div>';
     h += '<p class="foot">เรื่องที่ขึ้นด้านบนระบบดึงจากงานในแอปสาขา: สัญญาณชีพผิดปกติ 24 ชม. · บันทึกประจำวัน (เหตุการณ์ อาหาร การนอน อารมณ์ ไม่ถ่าย ≥3 วัน) · ยาเลยเวลา · พลิกตัวเกิน · ออกนอกศูนย์<br>ดูอย่างเดียว การส่งเวรยังทำในแอปสาขา</p>';
   }
+  $('root').innerHTML = h + '</div>';
+}
+/* ---------- 📈 เริ่มต่างจากปกติ (23/12/2569 Note "ทำขึ้นเทสและตัวจริง") ----------
+   ระบบยา action doctor op decline (Decline.gs): เทียบค่าตอนนี้กับปกติของคนไข้คนนั้นเอง 2 สัปดาห์ก่อน · คะแนน ≥2 = ควรดูก่อน
+   ต่างจาก "ค่าผิดปกติ" ที่ใช้เกณฑ์กลาง · ไม่วินิจฉัย ไม่ส่ง LINE · "ไปดูคนไข้แล้ว" เห็นตรงกันทุกเครื่อง 12 ชม. */
+var DEC = null, DECP = null, DECT = 0, DECB = '', DECM = '';
+var DECN = {sbp:['ความดันบน', ''], hr:['ชีพจร', ''], o2:['ออกซิเจน', '%'], t:['อุณหภูมิ', ''], rr:['หายใจ', ''], meal:['กินได้', '%'], out:['น้ำออกต่อครั้งที่ลง', ' ml']};
+function decKey(){ return 'uwc_dec_' + BR; }
+function decKept(){ DEC = null; DECP = null; DECT = 0; DECB = ''; DECM = ''; try{ var c = JSON.parse(ls(decKey()) || 'null'); if (c && c.ok && c.branch === BRS[BR].med && Date.now() - c.got < 12 * 3600e3) DEC = c; }catch(e){} }
+function decLoad(force, lazy){
+  if (!careOn() || DECP || (force !== 'btn' && Date.now() - DECT < 60000)) return;
+  if (lazy && DEC && !/^dec/.test(CAREV)) { var g0 = BR; DECT = Date.now(); setTimeout(function(){ if (g0 === BR) { DECT = 0; decLoad(force); } }, 5000); return; }   // หน้าแรกโหลดหลายอย่างพร้อมกัน มีข้อมูลเดิมแสดงอยู่แล้วจึงรอคิว
+  var br = BR, b = BRS[BR]; DECT = Date.now();
+  var me = DECP = post(MED, {action:'doctor', op:'decline', branch: b.med, fresh: force === 'btn' ? 1 : 0}).then(function(j){ if (br !== BR) return; j.got = Date.now(); DEC = j; try{ ls(decKey(), JSON.stringify(j)); }catch(e){} },
+    function(e){ if (br !== BR) return; DEC = DEC || {}; DEC.err = (e && e.message) || 'ลองใหม่'; }).then(function(){ if (DECP === me) DECP = null; if (br === BR && (!CAREV || /^(dec|hand)/.test(CAREV))) draw(); });
+}
+function decWho(x){ var p = personOf(x.n); return {name: p ? p.app : x.n, room: (p && p.room) || x.room || '', zone: x.z || ''}; }
+function decSub(w){ return esc([w.zone, w.room ? 'ห้อง ' + w.room : ''].filter(Boolean).join(' · ')); }
+function decSig(g){ var d = DECN[g.k] || [g.k, '']; return '<b>' + d[0] + '</b> ' + g.b.toLocaleString() + ' → ' + g.m.toLocaleString() + d[1]; }
+function decOpen(){ return ((DEC && DEC.items) || []).filter(function(x){ return !x.seen; }); }
+function openDec(n, back){ CAREV = n ? 'decp|' + n : 'dec'; DECM = ''; if (!back) try{ history.pushState({care: CAREV, br: BR}, '', '?care=dec'); }catch(e){} window.scrollTo(0, 0); draw(); decLoad(); }
+function decHome(){
+  if (!careOn()) return '';
+  var D = DEC; if (D && D.err && !D.items) return '';
+  var it = decOpen(), top = it.filter(function(x){ return x.s >= 2; }), nm = function(a){ return a.slice(0, 2).map(function(x){ return decWho(x).name; }).join(', ') + (a.length > 2 ? ' +' + (a.length - 2) : ''); };
+  var sub = !D || !D.items ? 'กำลังดูข้อมูล 2 สัปดาห์…' : top.length ? 'ควรดูก่อน: ' + nm(top) : it.length ? nm(it) : D.items.length ? 'ไปดูครบทุกคนแล้ว' : 'ยังไม่มีคนที่ค่าเปลี่ยนไป';
+  return '<div class="dchm"><div class="dcr" onclick="openDec()"><div class="tx">คนไข้ที่เริ่มต่างจากปกติ<small>' + esc(sub) + '</small></div>' + (D && D.items ? '<span class="dcp ' + (it.length ? '' : 'ok') + '">' + (it.length ? it.length + ' คน' : '✓') + '</span>' : '<span class="sk"></span>') + '<i>›</i></div></div>';
+}
+/* ส่งเวร: ชื่อที่ควรดูก่อน ทั้งสาขา (ชิ้นแยก ถอดออกได้) */
+function decHand(){
+  var top = ((DEC && DEC.items) || []).filter(function(x){ return x.s >= 2; }); if (!top.length) return '';
+  return '<div class="amp"><div class="amst" style="margin-top:2px">ควรดูก่อน<span>ค่าเปลี่ยนจากปกติของตัวเอง · ทั้งสาขา</span></div><div class="amc" style="margin:0">' + top.map(decRow).join('') + '</div></div>';
+}
+function decRow(x){
+  var w = decWho(x), g = x.sig[0];
+  return '<div class="dcr" onclick="openDec(\'' + naQ(x.n) + '\')"><div class="tx">' + esc(w.name) + '<small>' + decSub(w) + '</small>' + x.sig.map(function(s){ return '<span class="wy">' + decSig(s) + '</span>'; }).join('')
+    + (x.seen ? '<small style="color:#15803d;font-weight:600">✓ ไปดูแล้ว ' + esc(x.seen.at.slice(11) + ' · ' + x.seen.by) + '</small>' : '') + '</div>' + decSvg(x, g.k, 84, 42) + '<i>›</i></div>';
+}
+function decSvg(x, k, W, H, big){
+  var r = (x.ser && x.ser[k]) || [], bd = (x.band && x.band[k]) || null; if (r.length < 2) return '';
+  var ms = function(a){ return new Date(a[0].replace(' ', 'T') + ':00+07:00').getTime(); }, v = r.map(function(a){ return a[1]; }), t0 = ms(r[0]), t1 = ms(r[r.length - 1]);
+  var mn = Math.min.apply(null, v.concat(bd || [])), mx = Math.max.apply(null, v.concat(bd || [])), pad = Math.max((mx - mn) * 0.12, k === 't' ? 0.2 : 1); mn -= pad; mx += pad;
+  var L = 6, R = big ? 54 : 8, T = 6, B = big ? 20 : 6, X = function(a){ return L + (t1 === t0 ? 0 : (ms(a) - t0) / (t1 - t0) * (W - L - R)); }, Y = function(n){ return T + (mx - n) / (mx - mn) * (H - T - B); };
+  var last = r[r.length - 1], h = '<svg viewBox="0 0 ' + W + ' ' + H + '" ' + (big ? 'width="100%"' : 'width="' + W + '" height="' + H + '"') + '>';
+  if (bd) { var hh = Math.max(3, Y(bd[0]) - Y(bd[1])); h += '<rect x="' + L + '" y="' + ((Y(bd[0]) + Y(bd[1])) / 2 - hh / 2).toFixed(1) + '" width="' + (W - L - R) + '" height="' + hh.toFixed(1) + '" rx="3" fill="#e9e4f6"/>'; }
+  h += '<polyline fill="none" stroke="#5b47a8" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" points="' + r.map(function(a){ return X(a).toFixed(1) + ',' + Y(a[1]).toFixed(1); }).join(' ') + '"/><circle cx="' + X(last).toFixed(1) + '" cy="' + Y(last[1]).toFixed(1) + '" r="4.5" fill="#b45309" stroke="#fff" stroke-width="2"/>';
+  if (big) h += '<text x="' + (X(last) + 10).toFixed(0) + '" y="' + (Y(last[1]) + 5).toFixed(0) + '" font-size="15" font-weight="700" fill="#1f2a44">' + last[1].toLocaleString() + '</text><text x="' + L + '" y="' + (H - 3) + '" font-size="11.5" fill="#5f6680">' + esc(fmtD(r[0][0].slice(0, 10))) + '</text><text x="' + (W - R) + '" y="' + (H - 3) + '" font-size="11.5" fill="#5f6680" text-anchor="end">' + esc(fmtD(last[0])) + '</text>';
+  return h + '</svg>';
+}
+/* ครั้งก่อนหน้ายังอยู่ในช่วงปกติของตัวเอง = เพิ่งเห็นครั้งเดียว (อาจวัดหรือพิมพ์คลาดเคลื่อน) */
+function decOnce(x, k){ var r = x.ser[k] || [], b = x.band[k]; if (k === 'meal' || k === 'out' || r.length < 2 || !b) return false; var v = r[r.length - 2][1]; return v >= b[0] && v <= b[1]; }
+function decMark(on){
+  var n = CAREV.split('|')[1], x = ((DEC && DEC.items) || []).filter(function(a){ return a.n === n; })[0]; if (!x || DECB) return; var br = BR; DECB = n; DECM = ''; draw();
+  post(MED, {action:'doctor', op:'decline', sub: on ? 'seen' : 'unseen', branch: BRS[BR].med, name: n, s: x.s, why: x.sig.map(function(s){ return DECN[s.k][0] + ' ' + s.b + '→' + s.m; }).join(' · ')})
+    .then(function(j){ if (br !== BR) return; ((DEC && DEC.items) || []).forEach(function(a){ if (a.n === n) a.seen = j.seen; }); try{ ls(decKey(), JSON.stringify(DEC)); }catch(e){} }, function(e){ if (br === BR) DECM = 'บันทึกไม่ได้: ' + ((e && e.message) || 'ลองใหม่'); })
+    .then(function(){ DECB = ''; if (br === BR && /^dec/.test(CAREV)) draw(); });
+}
+function drawDec(){
+  var D = DEC, one = CAREV.split('|')[1], at = D && D.at ? 'ข้อมูล ' + esc(D.at.slice(11)) + ' น.' + (DECP ? ' · กำลังโหลดใหม่…' : '') : '', h;
+  var x = one && D && D.items ? D.items.filter(function(a){ return a.n === one; })[0] : null, w = x ? decWho(x) : null;
+  if (one) {
+    h = careHead(esc(w ? w.name : pName(one)), w ? decSub(w) : '').replace("careLoad('btn')", "decLoad('btn');draw()").replace(HOMEP, '<div class="hrow"><a class="hmp" href="#" onclick="if(history.state&&history.state.care)history.back();else openDec(\'\',1);return false"><i>\u2039</i>กลับ</a></div>');
+    if (!x) { $('root').innerHTML = h + '<div class="amp"><div class="amc" style="margin:0"><p class="pm">' + (D && D.items ? 'ตอนนี้ค่ากลับมาใกล้ปกติของตัวเองแล้ว' : 'กำลังโหลด…') + '</p></div></div></div>'; return; }
+    var bad = x.sig.map(function(s){ return s.k; }), same = Object.keys(DECN).filter(function(k){ return bad.indexOf(k) < 0 && x.band && x.band[k] && x.ser[k] && x.ser[k].length; });
+    h += '<div class="amp"><div class="amc" style="margin:0">' + x.sig.map(function(s){ var d = DECN[s.k], bd = x.band[s.k];
+        return '<div class="dcg"><div class="t">' + d[0] + ' ' + s.b.toLocaleString() + ' → ' + s.m.toLocaleString() + d[1] + '<span>ปกติของคนนี้ ' + (bd[0] === bd[1] ? bd[0].toLocaleString() : bd[0].toLocaleString() + '–' + bd[1].toLocaleString()) + '</span></div>' + decSvg(x, s.k, 340, 104, 1) + (decOnce(x, s.k) ? '<div class="dcn" style="margin:4px 0 4px">เห็นจากการวัดครั้งล่าสุดครั้งเดียว ควรวัดซ้ำยืนยัน</div>' : '') + '</div>'; }).join('')
+      + (same.length ? '<div class="dcg" style="padding-bottom:12px"><div class="t">' + same.map(function(k){ return DECN[k][0].replace('ต่อครั้งที่ลง', ''); }).join(' · ') + ' <span class="dcp in">ใกล้เคียงเดิม</span></div></div>' : '') + '</div>';
+    if (DECM) h += '<div class="namsg bad" style="margin:10px 0 0">' + esc(DECM) + '</div>';
+    h += x.seen ? '<button class="dcb ok" disabled style="opacity:1">✓ ไปดูแล้ว ' + esc(x.seen.at.slice(11) + ' · ' + x.seen.by) + '</button>' : '<button class="dcb" ' + (DECB ? 'disabled' : '') + ' onclick="decMark(1)">' + (DECB ? 'กำลังบันทึก…' : '✓ ไปดูคนไข้แล้ว') + '</button>';
+    var na = typeof NA !== 'undefined' && NA.me && (NA.me.approver || NA.me.canWork);
+    h += '<div class="dc2">' + (na ? '<a href="#" onclick="NA.tab=\'all\';NA.form={};NA.open=\'' + naQ(x.n) + '\';openNa(\'vs\');return false">วัดซ้ำ</a>' : '') + '<a href="#" onclick="openP(\'' + naQ(w.name) + '\');return false">เปิดแฟ้มคนไข้</a></div>'
+      + '<div class="dcn">ตัวเลขหลังลูกศร = เฉลี่ย 2 ครั้งล่าสุด (กินได้/น้ำออก = เฉลี่ย 2 วัน) เทียบกับ 2 สัปดาห์ก่อน<br>ระบบบอกแค่ว่าค่าเปลี่ยนไป ไม่ได้วินิจฉัยโรค พยาบาลเป็นคนตัดสินใจ' + (x.seen ? '<br><a href="#" onclick="decMark(0);return false" style="color:#5b47a8">กดผิด ยกเลิก "ไปดูแล้ว"</a>' : '') + '</div></div>';
+    $('root').innerHTML = h + '</div>'; return;
+  }
+  h = careHead('เริ่มต่างจากปกติ', at).replace("careLoad('btn')", "decLoad('btn');draw()");
+  if (!D || !D.items) { $('root').innerHTML = h + '<div class="amp"><div class="amc" style="margin:0"><p class="pm">' + (D && D.err && !DECP ? 'ดึงข้อมูลไม่ได้: ' + esc(D.err) + ' <a href="#" onclick="decLoad(\'btn\');draw();return false">ลองใหม่</a>' : '<span class="sk"></span> กำลังดูข้อมูล 2 สัปดาห์…') + '</p></div></div></div>'; return; }
+  var it = D.items, top = it.filter(function(a){ return a.s >= 2; }), low = it.filter(function(a){ return a.s < 2; }), ord = function(a, b){ return (a.seen ? 1 : 0) - (b.seen ? 1 : 0); };
+  h += '<p class="pm" style="margin:12px 18px 0">' + it.length + ' คน จาก ' + D.total + ' คน · เส้น = 7 วัน · แถบม่วง = ปกติของคนนั้น</p><div class="amp">';
+  if (!it.length) h += '<div class="amc" style="margin:0"><p class="pm">✓ ยังไม่มีคนที่ค่าเปลี่ยนไปจากปกติ</p></div>';
+  if (top.length) h += '<div class="amst" style="margin-top:2px">ควรดูก่อน<span>เปลี่ยนหลายอย่าง หรือเปลี่ยนมาก</span></div><div class="amc">' + top.sort(ord).map(decRow).join('') + '</div>';
+  if (low.length) h += '<div class="amst"' + (top.length ? '' : ' style="margin-top:2px"') + '>เปลี่ยนอย่างเดียว<span>' + low.length + ' คน</span></div><div class="amc">' + low.sort(ord).map(decRow).join('') + '</div>';
+  if (D.short && D.short.length) h += '<div class="dcn" style="cursor:pointer" onclick="careTog(\'dsh\')">ข้อมูลไม่พอประเมิน ' + D.short.length + ' คน (เพิ่งเข้าพักหรือวัดไม่ครบ) ' + (CAREO.dsh ? '▴<br>' + esc(D.short.map(function(a){ return decWho(a).name + (a.room ? ' (' + a.room + ')' : ''); }).join(', ')) : '▾') + '</div>';
+  h += '</div><p class="foot">เทียบกับปกติของคนไข้คนนั้นเอง จึงอาจขึ้นก่อนค่าจะเกินเกณฑ์ (แดง) · คนที่ไม่อยู่ในรายชื่อไม่ได้แปลว่าปกติ ยังต้องสังเกตอาการตามเดิม · เกณฑ์เป็นร่าง รอหัวหน้าพยาบาลตรวจ</p>';
   $('root').innerHTML = h + '</div>';
 }
 /* ---------- 📋 ความครบท้ายเวร (20/12/2569 Note: เช็ครายคนช้า → ทั้งสาขาจอเดียว, พยาบาลใช้) ----------
@@ -1501,7 +1592,7 @@ function start(tabs){
   if (!ROLE) { try{ ROLE = JSON.parse(ls(roleKey()) || 'null'); }catch(e){} }
   TABS = tabs; if (!SYS.some(function(x){ return tabs[x[0]]; })) return none();
   loadKept(); careKept(); if (FIN.on || BILL.on) return;
-  var qc = new URLSearchParams(location.search).get('care'); if (qc && !start.opened && /^(shift|hand|inc|ok)$/.test(qc)) { start.opened = 1; CAREV = qc; try{ history.replaceState({care: qc, br: BR}, '', location.search); }catch(e){} }
+  var qc = new URLSearchParams(location.search).get('care'); if (qc && !start.opened && /^(shift|hand|inc|ok|dec)$/.test(qc)) { start.opened = 1; CAREV = qc; try{ history.replaceState({care: qc, br: BR}, '', location.search); }catch(e){} }
   var qp = new URLSearchParams(location.search).get('p');
   if (!qp && !PCUR && !start.opened && new URLSearchParams(location.search).get('all')) { start.opened = 1; PALL = true; try{ history.replaceState({all: 1, br: BR}, '', location.search); }catch(e){} }
   if (qp && !PCUR && !start.opened) { start.opened = 1; try{ history.replaceState({p: qp, br: BR}, '', location.search); }catch(e){} PCUR = {app: qp, name: qp}; }
