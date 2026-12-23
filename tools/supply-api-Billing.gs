@@ -4,7 +4,7 @@
  *   🚑 เที่ยวรถไป รพ.  = ชีตสาขา แท็บ Ambulance_Trip (ราคา: ช่อง ค่ารถ ของเที่ยวนั้น > แท็บ Hospital_Rate > ค่าเริ่มต้น BILL_CAR ให้ CS ตรวจ)
  *   👩‍⚕️ คนพาไป        = เที่ยวรถที่มีชื่อเจ้าหน้าที่ไปกับรถ แต่ยังไม่มี "ค่าติดตามไป รพ." ในค่าใช้จ่ายคนไข้วันนั้น (300 ในเวร ให้ CS ตรวจ)
  *   💰 ค่าใช้จ่ายคนไข้ = แท็บ ค่าใช้จ่ายคนไข้ ที่ยัง "ยังไม่คิด" (ค่าติดตาม, Lab, ของที่ซื้อให้, สำรองจ่าย)
- *   📦 ของที่เบิกให้คนไข้ = ใบเบิก (เบิกให้ = คนไข้) × ราคาขายต่อหน่วยในใบเบิก
+ *   (ของที่เบิกให้คนไข้ ไม่ใส่ เพราะร่างบิลดึงให้แล้ว · Note 23/12/69)
  *   (หัตถการ หน้าเว็บดึงจาก Proc API action billing เอง)
  * ทำเครื่องหมาย "ออกบิลแล้ว": แท็บ Web_เรียกเก็บแล้ว (สร้างเอง) เก็บคีย์ของแต่ละบรรทัด รายการค่าใช้จ่ายคนไข้ตั้งสถานะ คิดแล้ว ด้วย
  *
@@ -89,22 +89,7 @@ function billList_(b, u) {
           text: 'ค่าเจ้าหน้าที่ติดตามไป ' + t.hosp, amount: BILL_ESCORT, from: 'Ambulance_Trip · ไปกับรถ: ' + t.staff.join(', ') + ' · ยังไม่ได้บันทึกค่าติดตามในค่าใช้จ่ายคนไข้', check: true });
     });
   } catch (e) { warn.push('อ่านเที่ยวรถไม่ได้: ' + e.message); }
-  // ของที่เบิกให้คนไข้
-  var im = itemMap_(), head = {};
-  ctable_(T.wd).rows.forEach(function (r) {
-    if (String(r['คลัง']).trim() !== store || String(r['เบิกให้']).trim() !== 'คนไข้') return;
-    var at = stamp_(r['วันเวลาเบิก']); if (at.slice(0, 10) < from) return;
-    head[String(r.Withdraw_ID).trim()] = { patient: String(r['ผู้ป่วย'] || '').trim(), day: at.slice(0, 10) };
-  });
-  ctable_(T.wdl).rows.forEach(function (r) {
-    var w = head[String(r.Withdraw_ID).trim()]; if (!w || !w.patient) return;
-    var it = im[String(r.Item_ID).trim()] || {}, q = num_(r['จำนวน']), s = num_(r['จำนวนหน่วยย่อย']), p = num_(r['ราคาต่อหน่วย']) || it.price || 0;
-    var amt = Math.round((p * q + (s && it.subN ? p * s / it.subN : 0)) * 100) / 100;
-    add({ key: 'wdl:' + String(r.Line_ID || '').trim(), src: 'wd', patient: w.patient, day: w.day, kind: 'ของใช้',
-      item: it.name || String(r.Item_ID), qty: q, unit: it.unit || '', sub: s, subUnit: it.sub || '',
-      text: (it.name || String(r.Item_ID)) + ' ' + (q ? q + ' ' + (it.unit || '') : '') + (s ? ' ' + s + ' ' + (it.sub || '') : ''), amount: amt,
-      from: 'เบิกของ · ราคาขายต่อหน่วย ' + p, check: !(p > 0) });
-  });
+  // ของที่เบิกให้คนไข้: ไม่ใส่ (Note 23/12/69) เพราะร่างบิลรายเดือนดึงของเบิกให้แล้ว ใส่ซ้ำจะคิดเงินซ้ำ
   lines.sort(function (a, c) { return a.patient === c.patient ? (a.day < c.day ? -1 : 1) : (a.patient < c.patient ? -1 : 1); });
   var procDone = {}; Object.keys(done).forEach(function (k) { if (k.indexOf('proc:') === 0) procDone[k] = 1; });
   var open = {}; drafts.forEach(function (d) { if (d.status === 'pending' || d.status === 'approved') open[d.name] = { room: d.room, status: d.status, issueBy: d.issueBy }; });
