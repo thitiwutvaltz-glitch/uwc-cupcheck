@@ -89,6 +89,7 @@ header.ph{display:flex;align-items:center;gap:8px;position:sticky;top:0;z-index:
 .chips{display:flex;gap:6px;overflow-x:auto;padding:8px 12px 0;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
 .chips button{flex:none;border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font:inherit;font-size:13.5px;color:var(--mut)}
 .nagr{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px!important;overflow:visible!important}.nagr button{width:100%;min-height:46px;white-space:normal;line-height:1.25;font-size:15px}.nasec{border-top:1px solid var(--line);margin-top:14px;padding-top:4px}
+.nadn button:not(.on){background:#dcfce7;border-color:#86efac;color:#14532d}.nadn button:not(.on)::before{content:'✓ ';color:#16a34a;font-weight:800}
 .ctab{padding:10px 12px 0}.ctab button{flex:1;font-size:15px;padding:9px 10px}
 .chips button.on{background:var(--pri);border-color:var(--pri);color:#fff;font-weight:700}.chips b{margin-left:4px}
 .tg{display:inline-block;font-size:11.5px;border-radius:8px;padding:1px 7px;font-weight:700;margin-left:4px;vertical-align:1px}
@@ -2871,11 +2872,15 @@ function naDrawHygForm(h, m){
   h += '<div class="lb">' + esc(L4('scZone')) + '</div>' + (zs.length > 1 ? '<div style="margin:0 -14px">' + naZoneBar(f.hz, 'naHygZ') + '</div>' : '<div class="chips" style="padding:4px 0 0"><button class="on">' + esc(zs[0] || '') + '</button></div>');
   if (!common) { var dn = t.k ? naHygDone(t, m.today) : {who: {}}, ps = (t.sc === 'อื่นๆ' ? naAll() : naHygTargets(t)).filter(function(p){ return p.z === f.hz; });
     NA._hps = ps.filter(function(p){ return !dn.who[p.n]; }).map(function(p){ return p.n; });
-    h += '<div class="lb">' + esc(L4('hygPick')) + ' (' + (f.hn || []).length + ') · <a href="#" style="color:var(--pri)" onclick="NA.form.hn=(NA.form.hn||[]).length?[]:NA._hps.slice();naDraw();return false">' + esc((f.hn || []).length ? L4('selNone') : L4('selAll')) + '</a></div><div class="chips" style="padding:4px 0 0;flex-wrap:wrap">' + ps.map(function(p){ var on = (f.hn || []).indexOf(p.n) >= 0; return '<button class="' + (on ? 'on' : '') + '" onclick="naTog(\'hn\',\'' + esc(p.n) + '\')">' + (dn.who[p.n] ? '✓ ' : '') + naN(p.n) + '</button>'; }).join('') + '</div>'; }
+    h += '<div class="lb">' + esc(L4('hygPick')) + ' (' + (f.hn || []).length + ') · <a href="#" style="color:var(--pri)" onclick="NA.form.hn=(NA.form.hn||[]).length?[]:NA._hps.slice();naDraw();return false">' + esc((f.hn || []).length ? L4('selNone') : L4('selAll')) + '</a></div><div class="chips" style="padding:4px 0 0;flex-wrap:wrap">' + ps.filter(function(p){ return !dn.who[p.n]; }).map(naHygChip).join('') + '</div>';
+    /* 23/12/69 Note: คนที่ทำแล้วต้องเห็นชัด (✓ สีเขียว) และย้ายไปรวมกันด้านล่าง */
+    var dps = ps.filter(function(p){ return dn.who[p.n]; });
+    if (dps.length) h += '<div class="lb" style="color:#15803d;font-weight:700;margin-top:10px">✓ ' + esc(L4('hygDone')) + ' ' + dps.length + '</div><div class="chips nadn" style="padding:4px 0 0;flex-wrap:wrap">' + dps.map(naHygChip).join('') + '</div>'; }
   h += '<div class="naph">' + naCam('รูป', L4('hygPh') + ' 1', 'Zone_Round') + (NA.ph['รูป'] ? naCam('รูป2', L4('hygPh') + ' 2', 'Zone_Round') : '') + (NA.ph['รูป2'] ? naCam('รูป3', L4('hygPh') + ' 3', 'Zone_Round') : '') + '</div>';
   h += naNoteIn('note') + naSaveBtn('naHygSave()') + ' ' + naBtnS(L4('back2'), 'NA.hygF=null;NA.msg=\'\';naDraw()') + '</div></div>';
   $('root').innerHTML = h + naMsgHtml() + '</div>';
 }
+function naHygChip(p){ var f = NA.form, on = (f.hn || []).indexOf(p.n) >= 0; return '<button class="' + (on ? 'on' : '') + '" onclick="naTog(\'hn\',\'' + esc(p.n) + '\')">' + naN(p.n) + '</button>'; }
 function naHygZ(z){ NA.form.hz = z; NA.form.hn = []; naDraw(); }
 function naHygSave(){ var t = NA.hygF, f = NA.form, common = t.sc === 'ส่วนกลาง';
   if (!(f.ht || []).length) { NA.msg = L4('hygTask') + '?'; NA.bad = true; return naDraw(); }
