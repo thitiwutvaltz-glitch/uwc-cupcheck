@@ -65,8 +65,11 @@ function billList_(b, u) {
   var store = String(b.store || ''); needStore_(u, store);
   var from = dayOf_(b.from) || addDays_(today_(), -45);
   if (from < addDays_(today_(), -120)) from = addDays_(today_(), -120);
-  var done = billDoneKeys_(store), lines = [], warn = [];
-  var add = function (o) { var d = done[o.key]; if (d) return; lines.push(o); };
+  var done = billDoneKeys_(store), lines = [], warn = [], drafts = billDrafts_(store, from), inDraft = 0;
+  var add = function (o) { var d = done[o.key]; if (d) return; if (billInDraft_(drafts, o)) { inDraft++; return; } lines.push(o); };
+  // 23/12/69 หน้า 🚑 เรียกรถพยาบาล ใส่ค่ารถเป็นรายการในค่าใช้จ่ายคนไข้เอง (Charge_ID = ambnCid_) → เที่ยวนั้นไม่ต้องโชว์ซ้ำจาก Ambulance_Trip
+  var ambCode = { 'Victory': 'VIC', 'ศรีนครินทร์': 'SRI', 'พระราม 3': 'RM3' }[store] || '', chgIds = {};
+  ctable_(T.chg).rows.forEach(function (r) { var k = String(r.Charge_ID || '').trim(); if (k) chgIds[k] = 1; });
   // ค่าใช้จ่ายคนไข้ที่ยังไม่คิด
   var chg = ctable_(T.chg).rows.map(chgOut_).filter(function (c) { return c.store === store && c.status !== 'คิดแล้ว'; });
   var esc = {}; ctable_(T.chg).rows.map(chgOut_).forEach(function (c) { if (c.store === store && c.type === 'ค่าติดตามไป รพ.') esc[c.patient + '|' + c.day] = 1; });
@@ -77,6 +80,7 @@ function billList_(b, u) {
   // เที่ยวรถ + คนพาไป
   try {
     billTrips_(store, from).forEach(function (t) {
+      if (ambCode && typeof ambnCid_ === 'function' && chgIds[ambnCid_(ambCode, t.id)]) return;
       add({ key: 'trip:' + t.id, src: 'trip', patient: t.patient, day: t.day, kind: 'รถ', hosp: t.hosp,
         text: 'ค่ารถ' + (t.oneWay ? 'ไป รพ. (เที่ยวเดียว) ' : 'ไป - กลับ ') + t.hosp, amount: t.price || BILL_CAR,
         from: 'Ambulance_Trip' + (t.why ? ' · ' + t.why : '') + (t.note ? ' · ' + t.note : '') + (t.priceFrom ? ' · ราคาจาก ' + t.priceFrom : ' · ยังไม่มีราคาใน Hospital_Rate ใช้ค่าเริ่มต้น'), check: !t.priceFrom });
@@ -103,7 +107,33 @@ function billList_(b, u) {
   });
   lines.sort(function (a, c) { return a.patient === c.patient ? (a.day < c.day ? -1 : 1) : (a.patient < c.patient ? -1 : 1); });
   var procDone = {}; Object.keys(done).forEach(function (k) { if (k.indexOf('proc:') === 0) procDone[k] = 1; });
-  return { store: store, from: from, lines: lines, warn: warn, procDone: procDone, rates: { car: BILL_CAR, escort: BILL_ESCORT } };
+  var open = {}; drafts.forEach(function (d) { if (d.status === 'pending' || d.status === 'approved') open[d.name] = { room: d.room, status: d.status, issueBy: d.issueBy }; });
+  return { store: store, from: from, lines: lines, warn: warn, procDone: procDone, inDraft: inDraft, openDrafts: open, rates: { car: BILL_CAR, escort: BILL_ESCORT } };
+}
+// 23/12/69 ร่างบิล (แท็บ Web_ร่างบิล ในชีตเบิกของ) ของสาขานี้ที่ยังไม่ถูกข้าม · บรรทัดที่ใส่ในร่างบิลแล้วไม่ต้องโชว์ให้ CS อีก
+var BILL_BR_TH = { 'Victory': ['Victory', 'อนุสาวรีย์'], 'ศรีนครินทร์': ['ศรีนครินทร์'], 'พระราม 3': ['พระราม 3'] };
+function billDrafts_(store, from) {
+  var sh = ss_().getSheetByName('Web_ร่างบิล'); if (!sh || sh.getLastRow() < 2) return [];
+  var names = BILL_BR_TH[store] || [store], out = [];
+  sh.getRange(2, 1, sh.getLastRow() - 1, 11).getValues().forEach(function (r) {
+    var st = String(r[1] || '').trim(); if (st === 'skipped' || names.indexOf(String(r[2] || '').trim()) < 0) return;
+    var j = {}; try { j = JSON.parse(String(r[10] || '{}')); } catch (e) { return; }
+    var day = dayOf_(j.round || r[5]); if (day && day < from) return;
+    out.push({ name: String(r[4] || ''), room: String(r[3] || ''), status: st, issueBy: dayOf_(r[5]), lines: (j.lines || []).map(function (l) { return { text: String(l.text || ''), amount: num_(l.amount) }; }) });
+  });
+  return out;
+}
+function billInDraft_(drafts, o) {
+  var tx = String(o.text || ''), amt = num_(o.amount);
+  var kw = o.kind === 'รถ' || /^ค่ารถ/.test(tx) ? /ค่ารถ|รถพยาบาล/ : o.kind === 'พาไป' ? /ติดตาม/ : o.kind === 'แล็บ' ? /lab|แล็บ|ตรวจเลือด/i : null;
+  return drafts.some(function (d) {
+    if (!billSame_(d.name, o.patient)) return false;
+    return d.lines.some(function (l) {
+      if (kw) return kw.test(l.text) && (l.amount === amt || (!!o.hosp && l.text.indexOf(o.hosp) >= 0));
+      if (o.src === 'wd') return !!o.item && l.text.indexOf(o.item) >= 0;
+      var w = tx.split(/[\s·]+/)[0]; return amt !== 0 && l.amount === amt && w.length >= 3 && l.text.indexOf(w) >= 0;
+    });
+  });
 }
 function billSame_(a, b) {
   var n = function (s) { return String(s || '').replace(/\s+/g, '').replace(/^(คุณ|นางสาว|นาง|นาย|น\.ส\.)/, ''); };
