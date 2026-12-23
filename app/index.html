@@ -4094,7 +4094,8 @@ function bhNet(evs){
 }
 function bhMs(at){ return new Date(at.replace(' ', 'T') + ':00+07:00').getTime(); }
 function bhZone(n){ return (famP(n) || {}).z || ''; }
-function bhInZ(n){ return NA.bhzon !== 1 || bhZone(n) === NA.zone; }
+function bhZn(){ var z = (NA.z && NA.z.zones) || []; return z.indexOf(NA.zone) >= 0 ? NA.zone : z[0] || ''; }   // เพิ่งสลับสาขา: ยังไม่ได้เลือก = โซนแรก เหมือนที่วงกลมแสดง
+function bhInZ(n){ return NA.bhzon !== 1 || bhZone(n) === bhZn(); }
 function bhBy(e){ return e.s ? 'แก้ในแอป/ชีต' : e.w ? (e.by || 'เว็บ') : 'จากไลน์' + (e.by ? ' · ' + e.by : ''); }
 function bhDay(d){ var t = naTd(), w = ['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัส', 'ศุกร์', 'เสาร์'][new Date(d + 'T12:00:00+07:00').getUTCDay()], p = d.split('-'); return (d === t ? 'วันนี้ ' : d === naDayAdd(t, -1) ? 'เมื่อวาน ' : '') + w + ' ' + (+p[2]) + ' ' + THM[+p[1] - 1]; }
 function bhZBar(){ return '<div class="chips"><button class="' + (NA.bhzon === 1 ? '' : 'on') + '" onclick="NA.bhzon=0;naDraw()">ทั้งสาขา</button><button class="' + (NA.bhzon === 1 ? 'on' : '') + '" onclick="NA.bhzon=1;naDraw()">เลือกโซน</button></div>' + (NA.bhzon === 1 ? naZoneBar() : ''); }
@@ -4183,7 +4184,7 @@ function bhText(d, h24){
   d.ev.slice().reverse().forEach(function(e){ if (!e.w || bhMs(e.at) < from || !bhInZ(e.n)) return; if (!G[e.n]) { G[e.n] = []; ord.push(e.n); } G[e.n].push(e); });
   var b = ord.map(function(n){ var c = bhNet(G[n]), r = famRoom(n); return c.length ? n + (r ? ' ' + r : '') + '\n' + c.map(function(x){ return x.k === 'a' ? '➕ เพิ่ม ' + x.t : x.k === 'x' ? '❌ หยุด ' + x.t : '✏️ แก้ ' + x.o + '\n     → ' + x.t; }).join('\n') : ''; }).filter(Boolean);
   if (!b.length) return ''; var p = naTd().split('-');
-  return ('เปลี่ยนแปลงรายการหัวเตียง ' + (NA.bhzon === 1 ? NA.zone : BRS[BR].th) + ' · ' + (+p[2]) + '/' + (+p[1]) + '/' + String(+p[0] + 543).slice(2) + '\n\n' + b.join('\n\n')).replace(/bed\s*side/gi, 'หัวเตียง');
+  return ('เปลี่ยนแปลงรายการหัวเตียง ' + (NA.bhzon === 1 ? bhZn() : BRS[BR].th) + ' · ' + (+p[2]) + '/' + (+p[1]) + '/' + String(+p[0] + 543).slice(2) + '\n\n' + b.join('\n\n')).replace(/bed\s*side/gi, 'หัวเตียง');
 }
 function bhDrawT(){
   var d = bhOf(), h = bhHead('ข้อความลงกลุ่มไลน์', 'เฉพาะที่แก้บนเว็บ', 'ประวัติ Bedside') + naMsgHtml(); if (!d) { if (!NA.bhErr) bhLoad(); return bhWait(h, NA.bhErr, "NA.bhErr='';naDraw()"); }
