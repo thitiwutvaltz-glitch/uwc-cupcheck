@@ -2465,9 +2465,9 @@ function naMHChips(p){
    (สคริปต์ LINE สาขาเขียนลง Customer_Profile ให้แล้ว ทุกสาขา) · NA ติ๊กทีละบรรทัด → แท็บ Bedside_Tick (ไม่ใช่ Med_Log ไม่ส่งญาติ)
    ท้ายเวร: สร้างข้อความ Update bedside พร้อม ✅ ให้คัดลอกไปโพสต์กลุ่ม · ฉีดยา/อินซูลิน = งานพยาบาล ไม่มีปุ่มติ๊ก */
 var NATB = {
-  th: {t:'💧 ยาหัวเตียง', chip:'💧 หัวเตียง', give:'✓ ให้แล้ว', no:'ไม่ได้ให้', allRest:'✓ ให้ครบที่เหลือ', rn:'พยาบาล', rnN:'ฉีดยา/อินซูลิน เป็นงานพยาบาล', bleed:'⚠️ บรรทัดด้านล่างอาจเป็นของคนอื่น (ชื่อในโพสต์ไม่ถูกแยก) ห้ามให้ตามนี้ ให้พยาบาลเช็ก', src:'รายการจากโพสต์ "Update bedside" ล่าสุดในกลุ่ม ถ้าไม่ตรงให้แจ้งพยาบาล', why:'เหตุผลที่ไม่ได้ให้', undo:'ยกเลิก', out:'📋 ข้อความ Update bedside ท้ายเวร', outN:'คัดลอกแล้วไปวางในกลุ่มไลน์ได้เลย ไม่ต้องพิมพ์เอง', copy:'📋 คัดลอกไปโพสต์กลุ่ม', copied:'คัดลอกแล้ว', none:'ไม่มีรายการหัวเตียง', load:'กำลังโหลดยาหัวเตียง…', prev:'เวรก่อน'},
-  my: {t:'💧 ခုတင်ဘေးဆေး', chip:'💧 ခုတင်ဘေး', give:'✓ ပေးပြီး', no:'မပေးရ', allRest:'✓ ကျန်တာ အားလုံးပေးပြီး', rn:'သူနာပြု', rnN:'ဆေးထိုး/အင်ဆူလင် = သူနာပြုအလုပ်', bleed:'⚠️ အောက်ပါစာကြောင်းများ အခြားလူနာ၏ ဖြစ်နိုင်သည် — မပေးပါနှင့်၊ သူနာပြုကို ပြပါ', src:'အဖွဲ့ထဲ "Update bedside" နောက်ဆုံးစာမှ — မကိုက်ညီလျှင် သူနာပြုကို ပြော', why:'မပေးရသည့် အကြောင်း', undo:'ပယ်ဖျက်', out:'📋 Update bedside စာ (အလှည့်ပြီး)', outN:'ကူးပြီး LINE အဖွဲ့ထဲ ကပ်ပါ', copy:'📋 ကူးမည်', copied:'ကူးပြီး', none:'ခုတင်ဘေးဆေး မရှိ', load:'ဖွင့်နေသည်…', prev:'ယခင်အလှည့်'},
-  en: {t:'💧 Bedside meds', chip:'💧 Bedside', give:'✓ Given', no:'Not given', allRest:'✓ Rest all given', rn:'Nurse', rnN:'Injections/insulin are nurse work', bleed:'⚠️ The lines below may belong to another resident (name not split in the post). Do not give; ask a nurse', src:'From the latest "Update bedside" post in the group. Tell a nurse if it looks wrong', why:'Why not given', undo:'Undo', out:'📋 End-of-shift Update bedside text', outN:'Copy and paste into the LINE group, no typing', copy:'📋 Copy for the group', copied:'Copied', none:'No bedside items', load:'Loading bedside meds…', prev:'Last shift'}
+  th: {t:'💧 ยาหัวเตียง', chip:'💧 หัวเตียง', give:'✓ ให้แล้ว', no:'ไม่ได้ให้', allRest:'✓ ให้ครบที่เหลือ', rn:'พยาบาล', rnN:'ฉีดยา/อินซูลิน เป็นงานพยาบาล', bleed:'⚠️ บรรทัดด้านล่างอาจเป็นของคนอื่น (ชื่อในโพสต์ไม่ถูกแยก) ห้ามให้ตามนี้ ให้พยาบาลเช็ก', src:'รายการจากโพสต์ "Update bedside" ล่าสุดในกลุ่ม ถ้าไม่ตรงให้แจ้งพยาบาล', why:'เหตุผลที่ไม่ได้ให้', undo:'ยกเลิก', out:'📋 ข้อความ Update bedside ท้ายเวร', outN:'คัดลอกแล้วไปวางในกลุ่มไลน์ได้เลย ไม่ต้องพิมพ์เอง', copy:'📋 คัดลอกไปโพสต์กลุ่ม', copied:'คัดลอกแล้ว', none:'ไม่มีรายการหัวเตียง', load:'กำลังโหลดยาหัวเตียง…', prev:'เวรก่อน', alg:'แพ้ยา'},
+  my: {t:'💧 ခုတင်ဘေးဆေး', chip:'💧 ခုတင်ဘေး', give:'✓ ပေးပြီး', no:'မပေးရ', allRest:'✓ ကျန်တာ အားလုံးပေးပြီး', rn:'သူနာပြု', rnN:'ဆေးထိုး/အင်ဆူလင် = သူနာပြုအလုပ်', bleed:'⚠️ အောက်ပါစာကြောင်းများ အခြားလူနာ၏ ဖြစ်နိုင်သည် — မပေးပါနှင့်၊ သူနာပြုကို ပြပါ', src:'အဖွဲ့ထဲ "Update bedside" နောက်ဆုံးစာမှ — မကိုက်ညီလျှင် သူနာပြုကို ပြော', why:'မပေးရသည့် အကြောင်း', undo:'ပယ်ဖျက်', out:'📋 Update bedside စာ (အလှည့်ပြီး)', outN:'ကူးပြီး LINE အဖွဲ့ထဲ ကပ်ပါ', copy:'📋 ကူးမည်', copied:'ကူးပြီး', none:'ခုတင်ဘေးဆေး မရှိ', load:'ဖွင့်နေသည်…', prev:'ယခင်အလှည့်', alg:'ဆေးမတည့် (แพ้ยา)'},
+  en: {t:'💧 Bedside meds', chip:'💧 Bedside', give:'✓ Given', no:'Not given', allRest:'✓ Rest all given', rn:'Nurse', rnN:'Injections/insulin are nurse work', bleed:'⚠️ The lines below may belong to another resident (name not split in the post). Do not give; ask a nurse', src:'From the latest "Update bedside" post in the group. Tell a nurse if it looks wrong', why:'Why not given', undo:'Undo', out:'📋 End-of-shift Update bedside text', outN:'Copy and paste into the LINE group, no typing', copy:'📋 Copy for the group', copied:'Copied', none:'No bedside items', load:'Loading bedside meds…', prev:'Last shift', alg:'Drug allergy'}
 };
 var NABSW = {th: {'ยาหมด':'ยาหมด', 'คนไข้ปฏิเสธ':'คนไข้ปฏิเสธ', 'หลับอยู่':'หลับอยู่', 'ไปโรงพยาบาล':'ไปโรงพยาบาล', 'อื่นๆ':'อื่นๆ'},
   my: {'ยาหมด':'ဆေးကုန် (ยาหมด)', 'คนไข้ปฏิเสธ':'ငြင်းဆို (ปฏิเสธ)', 'หลับอยู่':'အိပ်နေ (หลับ)', 'ไปโรงพยาบาล':'ဆေးရုံ (รพ.)', 'อื่นๆ':'အခြား (อื่นๆ)'},
@@ -2478,7 +2478,8 @@ function naBsLoad(force){
   NA.bsBusy = 1; var br = BR;
   naPost({sub: 'bedside'}).then(function(j){ if (br !== BR) return; var P = {}; Object.keys(j.ppl || {}).forEach(function(n){ P[naK(n)] = j.ppl[n]; });
       var T = {}; Object.keys(j.tk || {}).forEach(function(n){ T[naK(n)] = j.tk[n]; }); var V = {}; Object.keys(j.prev || {}).forEach(function(n){ V[naK(n)] = j.prev[n]; });
-      NA.bs = {br: br, got: Date.now(), shift: j.shift, P: P, T: T, V: V, why: j.why || ['ยาหมด', 'คนไข้ปฏิเสธ', 'หลับอยู่', 'ไปโรงพยาบาล', 'อื่นๆ']}; NA.bserr = ''; },
+      var G = {}; Object.keys(j.alg || {}).forEach(function(n){ G[naK(n)] = j.alg[n]; });
+      NA.bs = {br: br, got: Date.now(), shift: j.shift, P: P, G: G, T: T, V: V, why: j.why || ['ยาหมด', 'คนไข้ปฏิเสธ', 'หลับอยู่', 'ไปโรงพยาบาล', 'อื่นๆ']}; NA.bserr = ''; },
     function(e){ NA.bserr = (e && e.message) || 'โหลดไม่สำเร็จ'; }).then(function(){ NA.bsBusy = 0; if (NA.v === 'med') naDraw(); });
 }
 /* แยกข้อความเป็นบรรทัด: ขึ้นบรรทัดใหม่ / " -" / " •" / "2." · ชื่อคนถัดไป (เช่น "9.K.จิตสุภา", "7.Mr. ...") = ข้อความปนคนอื่น */
@@ -2505,6 +2506,7 @@ function naBsTk(n){ var B = NA.bs; return (B && B.T[naK(n)]) || {}; }
 function naBsCnt(n){ var it = naBsOf(n); if (!it) return null; var a = it.filter(function(x){ return !x.h && !x.rn && !x.x; }), tk = naBsTk(n); return [a.filter(function(x){ return tk[x.s]; }).length, a.length, it.some(function(x){ return x.x; })]; }
 function naBsChip(p){ var c = naBsCnt(p.n); if (!c || !c[1]) return '';
   return '<div class="nmcs"><span class="nmc ' + (c[0] >= c[1] ? 'ok' : 'tb') + '">' + esc(LB('chip')) + ' ' + c[0] + '/' + c[1] + (c[0] >= c[1] ? ' ✓' : '') + '</span>' + (c[2] ? '<span class="nmc miss">⚠️</span>' : '') + '</div>'; }
+function naBsAlg(p){ var g = NA.bs && NA.bs.br === BR && NA.bs.G && NA.bs.G[naK(p.n)]; return g ? '<div class="nabw" style="background:#fef2f2;border-color:#fecaca;color:#b91c1c;margin:0 0 8px">💊 ' + esc(LB('alg')) + ': ' + esc(g) + '</div>' : ''; }
 function naBsSec(p){
   var B = NA.bs; if (!B || B.br !== BR) return NA.bserr ? '' : '<p class="pm" style="margin:4px 0 8px"><span class="sk"></span> ' + esc(LB('load')) + '</p>';
   var it = naBsOf(p.n); if (!it.length) return '';
@@ -3270,7 +3272,7 @@ function naForm2(p, kind){
     h += '<div class="naph">' + naCam('รูป', L2('ph1'), 'Meal_Log') + (p.ba || (NA.edit && NA.edit.ph['รูปหลังทาน']) ? naCam('รูปหลังทาน', L2('ph2'), 'Meal_Log') : '') + '</div>';
   }
   if (kind === 'med') {
-    h += naBsSec(p);
+    h += naBsAlg(p) + naBsSec(p);
     var hr2 = naHr(); if (!f.mm) f.mm = hr2 < 11 ? 'เช้า' : hr2 < 15 ? 'กลางวัน' : hr2 < 19 ? 'เย็น' : 'ก่อนนอน';
     h += '<div class="lb">' + esc(L2('mealL')) + '</div>' + naChips(E.medm, f.mm, 'X', 0).replace(/X\((\d+)\)/g, "naSet('mm',$1,'medm')");
     h += '<div class="lb">' + esc(L2('medL')) + '</div>' + naChips(E.meds, f.slots, 'X', 1).replace(/X\((\d+)\)/g, "naSet('slots',$1,'meds',1)");
