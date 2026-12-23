@@ -1903,9 +1903,13 @@ const lwTst = () => /^(test\.|localhost|127\.)/.test(location.hostname) ? 1 : 0;
 const lwApi = (sub, data, ms) => api('doctor', Object.assign({op:'lowfam', sub, tst:lwTst()}, data||{}), ms||30000);
 const lwDm = d => { const m = String(d||'').match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? Number(m[3]) + '/' + Number(m[2]) : ''; };
 const lwHere = () => !!$('lwMark');
+/* ชื่อยาที่ญาติอ่าน: ตัดวงเล็บเวลา/วิธีกินท้ายชื่อ เช่น (OD pc · 06 น. · Feed) เหลือชื่อกับขนาด · ยาตัวเดียวกันหลายเวลารวมเป็นบรรทัดเดียว ใช้วันที่หมดก่อน */
+const lwNm = d => String(d).replace(/\s*\((?:[^()]*\d\s*น\.[^()]*|prn|(?:หลัง|ก่อน|พร้อม)อาหาร|(?:od|bid|tid|qid|hs|q ?\d+ ?hr)\b[^()]*)\)\s*$/i, '').trim() || String(d);
+function lwItems(L){ const m = {}, out = []; L.forEach(x => { x.d = lwNm(x.d); const k = x.d.toLowerCase().replace(/\s+/g, ''), y = m[k]; if (!y){ m[k] = x; out.push(x); return; }
+  const q = (y.q||0) + (x.q||0), u = x.u || y.u, c = x.c || y.c, nt = [x.nt||'', y.nt||''].sort()[1]; if (x.s === 'out' || (x.e && y.s !== 'out' && (!y.e || x.e < y.e))) Object.assign(y, {s:x.s, e:x.e, b:x.b}); y.q = q; y.u = u; if (c) y.c = 1; if (nt) y.nt = nt; }); return out; }
 async function lwHome(force){ WCUR = ''; LW.p = null; const br = BRANCH, ng = NAVGEN; lastErr = '';
   const kept = LW.d[br] || cGet('LW:' + br); if (kept){ LW.d[br] = kept; lwRender(); window.scrollTo(0,0); if (!force && Date.now() - (kept.at||0) < 60000) return; } else loading('กำลังโหลดรายการยาใกล้หมด…');
-  try{ const r = await lwApi('list', {fresh:force?1:0}); r.at = Date.now(); LW.d[br] = r; cSet('LW:' + br, r); }
+  try{ const r = await lwApi('list', {fresh:force?1:0}); r.at = Date.now(); r.ppl.forEach(p => { p.it = lwItems(p.it); }); LW.d[br] = r; cSet('LW:' + br, r); }
   catch(e){ if (ng!==NAVGEN || br!==BRANCH) return; lastErr = e.message === 'TIMEOUT' ? 'โหลดช้าเกินไป กด ↻ ลองใหม่' : e.message; }
   if (ng!==NAVGEN || br!==BRANCH || LW.p || (kept && !lwHere())) return; if (document.activeElement && document.activeElement.id === 'lwq') return lwRows(); lwRender(); }
 /* กลุ่ม: dup มีหลายรายการในรอบเดียว · done แจ้งแล้วรอบนี้ · todo · near แจ้งไปแล้วใน 7 วัน · count ยอดไม่แน่ใจทุกตัว · none ไม่มียาใกล้หมด */
