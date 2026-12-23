@@ -282,6 +282,7 @@ body{background:radial-gradient(120% 50% at 0% 0%,rgba(138,98,150,.16),transpare
 .amq{padding:11px 13px;border-top:1px solid #eef0f6}.amq:first-child{border:0}.amq>label{display:flex;justify-content:space-between;gap:8px;font-size:14.5px;font-weight:700;color:#4b3f7a;margin-bottom:7px}.amq>label i{font-style:normal;font-weight:400;color:#15803d;font-size:13px}
 .amh{display:flex;flex-wrap:wrap;gap:7px}.amh button{font:inherit;font-size:15px;font-weight:600;padding:8px 13px;border:0;border-radius:99px;background:#f1eefa;color:#4b3f7a;cursor:pointer;min-height:40px}.amh button.on{background:#4b3f7a;color:#fff}.amh button.on.rd{background:#c5282d}
 .amb input,.amb textarea{width:100%;box-sizing:border-box;font:inherit;font-size:16px;border:1px solid #cfc8e6;border-radius:12px;padding:10px 12px;background:#fff;margin-top:8px;color:#1f2a44}.amm{margin:0 0 9px;padding:10px 13px;border-radius:14px;font-size:14.5px;font-weight:600;background:#e4f9ec;color:#11602f}.amm.bad{background:#fde8e8;color:#a31616}
+.adbr{padding:9px 0;border-top:1px solid #f0edf8}.adbr:first-of-type{border:0;padding-top:2px}.adbt{display:flex;justify-content:space-between;font-size:15px;color:#1f2a44}.adbt span{font-size:14px;color:#15803d}.adbt span.adfu{color:#8a8aa0}.adbr .amh{margin-top:7px}.amh button.tk{background:#fff;color:#b9b6c9;box-shadow:inset 0 0 0 1px #e8e5f1;text-decoration:line-through;cursor:default}.adb0{display:block;font-size:14px;color:#5f6680;margin:2px 0 6px;line-height:1.45}
 .ammsg{background:#fff;border-radius:14px;padding:12px 14px;font-size:15px;line-height:1.5;margin:0 0 11px;white-space:pre-wrap;color:#1f2a44;overflow-wrap:anywhere}
 #ambdoc{position:fixed;inset:0;z-index:60;background:#dfe3ec;overflow:auto;-webkit-overflow-scrolling:touch}#ambdoc .bar{position:sticky;top:0;z-index:2;background:#1f2a44;color:#fff;padding:10px 12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}#ambdoc .bar b{flex:1 1 calc(100% - 90px);font-size:15px}.amm a{color:inherit}.ambpg .m2{columns:2;column-gap:14px}.ambpg .m2>div{break-inside:avoid;border-bottom:1px solid #bfc5d2;padding:3px 2px;font-size:13.5px;line-height:1.35}#ambdoc .bar button{flex:1;border:0;border-radius:12px;padding:11px 8px;font:inherit;font-weight:700;font-size:15px;color:#1f2a44;background:#fff;cursor:pointer;white-space:nowrap}#ambdoc .bar .cl{background:#56607c;color:#fff;flex:0 0 70px;padding:7px 8px}
 .ambsh{margin:12px auto;box-shadow:0 2px 10px rgba(0,0,0,.2);overflow:hidden;background:#fff}
@@ -3958,20 +3959,34 @@ function adPickOld(i){
 }
 /* ช่องกรอกที่ใช้ร่วมกันระหว่างรับใหม่กับแก้ข้อมูล */
 function adSet(k, v){ AD.f[k] = v; adDraw(); }
-function adIn(k, ph, mode, id){ return '<input id="' + (id || 'ad_' + k) + '" placeholder="' + ph + '" value="' + esc(AD.f[k] == null ? '' : AD.f[k]) + '"' + (mode ? ' inputmode="' + mode + '"' : '') + ' oninput="AD.f.' + k + '=this.value' + (k === 'bt' ? ';adBtS()' : k === 'r' ? ';adRmS()' : '') + '" autocomplete="off">'; }
+function adZone(i){ if (AD.f.z !== AD.Z[i]) AD.f.r = ''; AD.f.z = AD.Z[i]; adDraw(); }
+function adIn(k, ph, mode, id){ return '<input id="' + (id || 'ad_' + k) + '" placeholder="' + ph + '" value="' + esc(AD.f[k] == null ? '' : AD.f[k]) + '"' + (mode ? ' inputmode="' + mode + '"' : '') + ' oninput="AD.f.' + k + '=this.value' + (k === 'bt' ? ';adBtS()' : '') + '" autocomplete="off">'; }
 function adQ(l, i, body){ return '<div class="amq"><label>' + l + (i ? ' <i>' + i + '</i>' : '') + '</label>' + body + '</div>'; }
 function adBt(y){ var p = String(y || '').split('-'); return p.length === 3 ? +p[2] + '/' + +p[1] + '/' + (+p[0] + 543) : ''; }
 function adBirth(t){ var m = String(t || '').trim().match(/^(\d{1,2})[\/.\- ](\d{1,2})[\/.\- ](\d{4})$/); if (!m) return ''; var y = +m[3] > 2300 ? +m[3] - 543 : +m[3], d = new Date(Date.UTC(y, +m[2] - 1, +m[1])), s = d.toISOString().slice(0, 10); return d.getUTCDate() === +m[1] && y >= 1900 && s <= ambNow().slice(0, 10) ? s : ''; }
 function adBtT(){ var f = AD.f, b = adBirth(f.bt); if (!String(f.bt || '').trim()) return ''; if (!b) return 'พิมพ์แบบ วัน/เดือน/ปี พ.ศ. เช่น 5/8/2490'; var n = ambNow().slice(0, 10); return 'อายุ ' + (+n.slice(0, 4) - +b.slice(0, 4) - (n.slice(5) < b.slice(5) ? 1 : 0)) + ' ปี'; }
 function adBtS(){ var e = $('adbt'); if (e) e.textContent = adBtT(); }
-function adRmT(){ var f = AD.f, d = adD(), r = String(f.r || '').trim(); if (!d || !r) return ''; var L = d.ppl.filter(function(x){ return x[2] === r && x[0] !== AD.n && x[0] !== f.n; }); return L.length ? '⚠️ ห้องนี้มีอยู่แล้ว: ' + L.map(function(x){ return x[0]; }).join(', ') + ' (ถ้าเป็นห้องรวมบันทึกต่อได้)' : '✓ ยังไม่มีใครใช้เลขนี้'; }
-function adRmS(){ var e = $('adrm'); if (e) e.textContent = adRmT(); }
-function adRooms(){ var d = adD(), f = AD.f, c = {}; if (!d || !f.z) return []; d.ppl.forEach(function(x){ if (x[1] === f.z && x[2] && x[0] !== AD.n) c[x[2]] = (c[x[2]] || 0) + 1; }); return Object.keys(c).sort(function(a, b){ return a.localeCompare(b, 'th', {numeric: true}); }).map(function(k){ return [k, c[k]]; }); }
+function adBedK(v){ return String(v == null ? '' : v).trim().split(/\s+/)[0].toUpperCase(); }
+/* ผังห้องของโซนที่เลือก: ใครอยู่เตียงไหน เหลือเตียงไหน · คนที่มีแค่ชื่อห้องนับเป็นคนในห้องด้วย */
+function adRooms(){
+  var d = adD(), f = AD.f; if (!d || !f.z) return [];
+  return (d.beds || []).filter(function(x){ return x.z === f.z; }).map(function(x){ var who = {}, n = 0; d.ppl.forEach(function(q){ var k = adBedK(q[2]); if (q[0] === AD.n || !(x.b.indexOf(k) >= 0 || k === x.r)) return; n++; who[k] = q[0]; }); return {r: x.r, b: x.b, who: who, n: n, full: n >= x.b.length}; });
+}
+function adBed(b){ AD.f.r = adBedK(AD.f.r) === b ? '' : b; adDraw(); }
+function adBedH(){
+  var f = AD.f, cur = adBedK(f.r), R = adRooms(); if (!f.z) return '<small class="adb0">เลือกโซนก่อน แล้วเตียงว่างจะขึ้นตรงนี้</small>'; if (!R.length) return '<small class="adb0">โซนนี้ยังไม่มีผังเตียง เว้นไว้ก่อนได้</small>';
+  var btn = function(b, w){ return w ? '<button type="button" class="tk" disabled title="' + esc(w) + '">' + b + '</button>' : ambBtn(cur === b, b, 'adBed(\'' + b + '\')'); }, S = R.filter(function(x){ return x.b.length === 1; }), M = R.filter(function(x){ return x.b.length > 1; });
+  var row = function(t, i, c, b){ return '<div class="adbr"><div class="adbt"><b>' + t + '</b><span class="' + c + '">' + i + '</span></div>' + (b ? '<div class="amh">' + b + '</div>' : '') + '</div>'; };
+  var h = M.map(function(x){ var loose = x.who[x.r] ? 1 : 0, left = x.b.length - x.n; return row('ห้อง ' + x.r + ' · ' + x.b.length + ' เตียง', x.full ? 'เต็ม ' + x.n + '/' + x.b.length : 'ว่าง ' + left, x.full ? 'adfu' : 'fr', x.full ? '' : x.b.map(function(b){ return btn(b, x.who[b]); }).join('') + (loose ? '<small class="adb0">มีคนในห้องนี้ที่ยังไม่ระบุเตียง ดูก่อนว่าเตียงที่เลือกว่างจริง</small>' : '')); }).join('');
+  if (S.length) { var fr = S.filter(function(x){ return !x.full; }); h += row('ห้องเดี่ยว · ' + S.length + ' ห้อง', fr.length ? 'ว่าง ' + fr.length : 'เต็มทุกห้อง', fr.length ? 'fr' : 'adfu', fr.map(function(x){ return btn(x.b[0]); }).join('')); }
+  var known = R.some(function(x){ return x.b.indexOf(cur) >= 0; });
+  return (cur && !known ? '<small class="adb0">ตอนนี้บันทึกไว้ว่า ' + esc(f.r) + ' เลือกเตียงใหม่ได้ด้านล่าง</small>' : '') + h;
+}
 function adSecRoom(){
-  var f = AD.f, d = adD() || {zones: [], opt: {food: [], cau: []}}, t = ambNow().slice(0, 10), Z = d.zones.slice(); if (f.z && Z.indexOf(f.z) < 0) Z.push(f.z); AD.Z = Z; var R = AD.R = adRooms();
+  var f = AD.f, d = adD() || {zones: [], opt: {food: [], cau: []}}, t = ambNow().slice(0, 10), Z = d.zones.slice(); if (f.z && Z.indexOf(f.z) < 0) Z.push(f.z); AD.Z = Z;
   return adQ('วันที่เข้าพัก', '', '<div class="amh">' + ambBtn(f.d === t, 'วันนี้', "adSet('d','" + t + "')") + '</div><input id="ad_d" type="date" value="' + esc(f.d) + '" onchange="adSet(\'d\',this.value)">' + (f.d > t ? '<small style="display:block;margin-top:6px;color:#5f6680">จองล่วงหน้า: ขึ้นว่าเข้าพักเองเมื่อถึงวันที่ ' + adDay(f.d) + '</small>' : ''))
-    + adQ('โซน', '', '<div class="amh">' + Z.map(function(z, i){ return ambBtn(f.z === z, esc(z), 'adSet(\'z\',AD.Z[' + i + '])'); }).join('') + '</div>')
-    + adQ('ห้อง / เตียง', 'เว้นไว้เติมทีหลังได้', adIn('r', 'พิมพ์เลขห้อง') + '<small id="adrm" style="display:block;margin-top:6px;color:#5f6680">' + esc(adRmT()) + '</small>' + (R.length ? '<details style="margin-top:6px"><summary style="font-size:14px;color:#4b3f7a">เลขห้องที่มีคนอยู่ในโซนนี้ (' + R.length + ')</summary><div class="amh" style="margin-top:7px">' + R.map(function(x, i){ return ambBtn(f.r === x[0], esc(x[0]) + (x[1] > 1 ? ' · ' + x[1] + ' คน' : ''), 'adSet(\'r\',AD.R[' + i + '][0])'); }).join('') + '</div></details>' : ''));
+    + adQ('โซน', '', '<div class="amh">' + Z.map(function(z, i){ return ambBtn(f.z === z, esc(z), 'adZone(' + i + ')'); }).join('') + '</div>')
+    + adQ('ห้อง / เตียง', f.r ? 'เลือกแล้ว ' + esc(adBedK(f.r)) : 'เว้นไว้เติมทีหลังได้', adBedH());
 }
 function adSecBody(){
   var f = AD.f, o = (adD() || {}).opt || {food: [], cau: []};
