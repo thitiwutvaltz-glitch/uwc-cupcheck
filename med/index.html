@@ -485,7 +485,10 @@ const fmt = n => { const w = Math.floor(n), f = Math.round((n - w) * 100) / 100,
 // ขั้น +/− ของจำนวนเม็ด: ไม่เกิน 1 เม็ดทีละ ¼ เกิน 1 เม็ดทีละ ½ (มีคนไข้ทาน ¼ เม็ด — แจ้ง 26/11/2569)
 const qStep = (v, dir) => dir > 0 ? (v < 1 ? 0.25 : 0.5) : (v <= 1 ? -0.25 : -0.5);
 
+/* 23/12/69 หน้ายาจากญาติวาดจากสำเนาในเครื่องก่อน LINE พร้อม: คำขอที่กดระหว่างนั้นรอ LINE พร้อมก่อนค่อยส่ง */
+let lfOk; const lfP = new Promise(r=>{ lfOk = r; });
 async function api(action, data, ms){
+  if (!WEB && !window.__liffReady) await lfP;
   if (!WEB) await freshToken();
   const auth = WEB ? {key:WEB.key, by:WEB.by} : {idToken: liff.getIDToken()};
   /* 15/12/69 ms = รอได้นานสุด (บันทึกยาใหม่/เปลี่ยนวิธีกิน) เกินแล้วเลิกรอ โยน TIMEOUT · เดิมรอไม่มีกำหนด หน้าค้าง "กำลังบันทึกยาใหม่…" ทั้งที่บันทึกแล้ว */
@@ -690,13 +693,19 @@ function mPrefetch(){ if (WEB) return; const br = BRANCH; if (!br || Date.now() 
 function mPrefetchGo(br){
   api('list',{branch:br}).then(r=>{ if (Array.isArray(r.cups)) cSet('L:'+br+':check', {cups:r.cups, staff:r.staff||null}); }).catch(()=>{});
   api('list',{mode:'receive', branch:br}).then(r=>{ if (Array.isArray(r.cups)) cSet('L:'+br+':receive', {cups:r.cups, staff:r.staff||null}); }).catch(()=>{});
-  api('rxResidents',{branch:br}).then(r=>{ if (r.residents) cSet('R:'+br, r.residents); }).catch(()=>{}); }
+  rxGet(br).catch(()=>{}); }
 async function changeBranch(){ if (busy) return; const nb = await pickBranch(); BRANCH = nb; lsSet('uwc_branch', nb); cups = []; RXR = []; lastErr = ''; view = {screen:'list', tab: PREP?'รอจัด':RECV?'ตรวจแล้ว':'รอตรวจ'}; if (RECV){ NA = lsGet('uwc_na_' + BRANCH); ME = NA || 'เลือกชื่อ'; } loadList(); }
 function setMode(m, force){ const cur = RX?'rx':PREP?'prep':RECV?'recv':'check'; if ((m===cur && !force) || busy) return; PREP = m==='prep'; RX = m==='rx'; RECV = m==='recv'; cups = []; RXR = []; lastErr = ''; view = {screen:'list', tab: PREP?'รอจัด':RECV?'ตรวจแล้ว':'รอตรวจ'}; if (RECV){ NA = lsGet('uwc_na_' + BRANCH); ME = NA || 'เลือกชื่อ'; } else if (NURSE) ME = NURSE; document.title = (RX ? 'รับยาจากญาติ' : PREP ? '① จัดยาใส่ถ้วย' : RECV ? '③ กระดานรับถ้วยยา' : '② ตรวจนับถ้วยยา') + ' · U Well Care'; loadList().then(()=>{ if (RECV && !NA) pickNA(); }); }
 /* ---------- 💊 รับยาจากญาติ (เติมยาเดิม) ---------- */
-async function rxLoad(){ const key = 'R:' + BRANCH, c = cGet(key), ng = NAVGEN;
+/* 23/12/69 เปิดครั้งแรกของวันเกิน 8 วิ (Note): เดิมสำเนาหมดอายุทุกเที่ยงคืน และรอ LINE + ตรวจบัญชีก่อน → รายชื่อคนไข้ใช้สำเนาย้อนหลังได้ 7 วัน (ขึ้น "กำลังอัปเดต…" แล้วเปลี่ยนเป็นของใหม่เอง)
+   คำขอช้าเกิน 4 วิ ขอซ้ำอีกหนึ่ง ใช้คำตอบที่มาก่อน (อ่านอย่างเดียว) */
+function rxKept(br){ try{ const v = JSON.parse(lsGet('uwc$R:' + br) || 'null'); if (!v || !Array.isArray(v.v) || !v.v.length) return null; const a = String(v.d).split('-'), age = Date.now() - new Date(+a[0], a[1]-1, +a[2]); return age < 7*864e5 ? v.v : null; }catch(e){ return null; } }
+function rxGet(br){ if (rxGet.p && rxGet.br===br && Date.now() - rxGet.at < 6000) return rxGet.p; rxGet.br = br; rxGet.at = Date.now(); const p = rxGet.p = apiRace('rxResidents', {branch:br}, 4000, 25000).then(r=>{ cSet('R:'+br, r.residents); return r.residents; }).finally(()=>{ if (rxGet.p===p) rxGet.p = null; }); return p; }
+/* เครื่องที่เคยอนุมัติแล้ว + มีสำเนา → วาดรายชื่อทันที ไม่รอ LINE */
+function rxEarly(){ try{ if (!RX || WEB || !BRANCH || !Object.keys(localStorage).some(k=>k.indexOf('uwc_me_')===0 && /"approved"/.test(lsGet(k)||''))) return false; const c = rxKept(BRANCH); if (!c) return false; RXR = c; renderRxList(); upd(true); return true; }catch(e){ console.warn('rxEarly', e); return false; } }
+async function rxLoad(){ const br = BRANCH, c = rxKept(br), ng = NAVGEN;
   if (c){ RXR = c; lastErr=''; renderRxList(); upd(true); } else loading();
-  try{ const r = await api('rxResidents'); RXR = r.residents; cSet(key, RXR); lastErr=''; }catch(e){ lastErr = e.message; }
+  try{ const l = await rxGet(br); if (br!==BRANCH) return; RXR = l; lastErr=''; }catch(e){ if (br!==BRANCH) return; lastErr = e.message==='TIMEOUT' ? 'ระบบยาตอบช้าเกินไป กด ↻ โหลดใหม่' : e.message; }
   upd(false); if (RX && !work && ng===NAVGEN) renderRxList(); }
 let rxF = 'all';
 function rxRowHtml(r){ return `<div class="rxr" onclick="openRx('${esc(r.id)}')"><div class="rm"><small>ห้อง</small>${esc(r.room||'-')}</div><div style="flex:1;min-width:0"><div class="nm">${esc(r.name)}</div><div class="mt">ยา ${r.n} ตัว</div></div>${r.low?`<span class="lowb">⚠️ ใกล้หมด ${r.low}</span>`:''}<span class="chev">›</span></div>`; }
@@ -704,6 +713,7 @@ const uwcK = r => !window.uwcActive || uwcActive(BRANCH, r.name); // ซ่อ�
 const zBar = v => v.bar ? `<div style="margin:0 12px">${v.bar}</div>` : '', zHead = (v, i) => { const h = v.head(i); return h ? `<div style="margin:0 12px">${h}</div>` : ''; };
 function rxFilter(){ const q = rxQ.trim().toLowerCase(); return RXR.filter(r=>uwcK(r) && (!q || (r.name+' '+r.room).toLowerCase().includes(q)) && (rxF!=='low' || r.low)); }
 function renderRxList(){
+  if ($('rxrows') && document.activeElement && document.activeElement.id==='rxq') return rxRows();   // กำลังพิมพ์ค้นหา: เปลี่ยนแค่รายชื่อ แป้นพิมพ์ไม่หุบ
   const RL = RXR.filter(uwcK), nLow = RL.filter(r=>r.low).length;
   $('app').innerHTML = head('💊 ยาจากญาติ', BTH() + ' · เลือกคนไข้') + modeBar() + errBox() +
     `<div class="rxs"><input id="rxq" type="search" placeholder="🔎 พิมพ์ชื่อหรือเลขห้อง" value="${esc(rxQ)}" oninput="rxQ=this.value;rxRows()"></div>
@@ -1133,16 +1143,19 @@ async function start(){
       if (!inClient){ location.replace('/app/med/' + location.search); return; }
     }
     if (!C.LIFF_ID || !C.API_URL) throw new Error('ยังไม่ได้ตั้งค่า LIFF_ID / API_URL');
+    await 0;   // ให้สคริปต์ทั้งไฟล์โหลดจบก่อน (ตัวแปรที่ประกาศท้ายไฟล์ใช้ได้)
+    const early = rxEarly();
     if (!window.__liffReady){ await liff.init({liffId: C.LIFF_ID}); window.__liffReady = true; }
     if (!liff.isLoggedIn()){ if (!liff.isInClient() && uwcPhoneOutside()) return uwcLineCard('ระบบยา', C.LIFF_ID); liff.login({redirectUri: location.href}); return; }
+    lfOk();
     // โหลดเร็ว: ถ้าเครื่องนี้เคยยืนยันว่าอนุมัติแล้ว เข้าหน้าใช้งานทันที แล้วตรวจสถานะจริงเบื้องหลัง (ทุกคำขอยังตรวจสิทธิ์ที่ระบบอีกชั้น)
     let sub = ''; try{ sub = (liff.getDecodedIDToken()||{}).sub || ''; }catch(e){}
     const mk = 'uwc_me_' + sub, meP = api('me'); window.__meP = meP; let cm = null; try{ cm = JSON.parse(lsGet(mk) || 'null'); }catch(e){}
     let me;
     if (sub && cm && cm.status === 'approved' && cm.name){ me = cm;
       meP.then(m => { if (m.status === 'approved'){ lsSet(mk, JSON.stringify({status:'approved', name:m.name})); if (m.name !== cm.name){ NURSE = m.name; if (ME === cm.name) ME = m.name; } } else { lsSet(mk, ''); location.reload(); } }).catch(()=>{}); }
-    else { me = await meP; if (sub && me.status === 'approved') lsSet(mk, JSON.stringify({status:'approved', name:me.name})); }
-    if (me.status === 'approved'){ ME = NURSE = me.name; if (!QS.get('m')) return QS.get('go')==='appt' ? (NAVL = 'nurse', apList()) : QS.get('go')==='vit' ? (NAVL = 'nurse', apVit()) : QS.get('go')==='assess' ? (NAVL = 'nurse', paDueList()) : QS.get('go')==='supply' ? (NAVL = 'nurse', srHome('new')) : QS.get('go')==='sum' && QS.get('n') ? (NAVL = 'nurse', dvOpen(QS.get('n'), 'home')) : QS.get('go')==='log' ? (NAVL = 'more', elList({})) : QS.get('go')==='as' && AS_T[QS.get('t')] ? (NAVL = 'more', asOpen(QS.get('t'))) : pickMode(); view = {screen:'list', tab: PREP?'รอจัด':RECV?'ตรวจแล้ว':'รอตรวจ'}; if (RECV){ NA = lsGet('uwc_na_' + BRANCH); ME = NA || 'เลือกชื่อ'; } await loadList(); if (RECV && !NA) pickNA(); }
+    else { if (RX && BRANCH) rxGet(BRANCH).catch(()=>{}); me = await meP; if (sub && me.status === 'approved') lsSet(mk, JSON.stringify({status:'approved', name:me.name})); }
+    if (me.status === 'approved'){ ME = NURSE = me.name; if (early && !$('rxrows')){ upd(false); rxGet(BRANCH).catch(()=>{}); return; } /* กดไปหน้าอื่นแล้ว ไม่ดึงกลับ */ if (!QS.get('m')) return QS.get('go')==='appt' ? (NAVL = 'nurse', apList()) : QS.get('go')==='vit' ? (NAVL = 'nurse', apVit()) : QS.get('go')==='assess' ? (NAVL = 'nurse', paDueList()) : QS.get('go')==='supply' ? (NAVL = 'nurse', srHome('new')) : QS.get('go')==='sum' && QS.get('n') ? (NAVL = 'nurse', dvOpen(QS.get('n'), 'home')) : QS.get('go')==='log' ? (NAVL = 'more', elList({})) : QS.get('go')==='as' && AS_T[QS.get('t')] ? (NAVL = 'more', asOpen(QS.get('t'))) : pickMode(); view = {screen:'list', tab: PREP?'รอจัด':RECV?'ตรวจแล้ว':'รอตรวจ'}; if (RECV){ NA = lsGet('uwc_na_' + BRANCH); ME = NA || 'เลือกชื่อ'; } await loadList(); if (RECV && !NA) pickNA(); }
     else if (QS.get('go')==='supply' && await srNaTry()) return;
     else if (me.status === 'pending') showPending(me.name);
     else if (me.status === 'new' && Array.isArray(me.nurses)) showRegister(me);
