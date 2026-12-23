@@ -1722,7 +1722,7 @@ function nfStaffVal(list){ if (!list || !list.length) return ''; const v = ($('n
 const nfBr = fn => `<div class="brbar" onclick="nfBranch('${fn}')">📍 <b>${esc(BTH())}</b> <span>เปลี่ยนสาขา ▾</span></div>`;
 async function nfBranch(fn){ if (busy) return; const nb = await pickBranch(); if (!nb) return; BRANCH = nb; lsSet('uwc_branch', nb); nfPick = null; window[fn](); }
 function nfErr(render){ return e => { busy = false; lastErr = e.message; render(); window.scrollTo(0,0); }; }
-function nfDone(msg, back){ window.__nfBack = back; $('app').innerHTML = `<div class="res ok"><div class="big">✅</div><h2>บันทึกแล้ว</h2><p>${esc(msg)}</p></div><div class="sec"><button class="btn main" onclick="window.__nfBack()">กลับ</button></div>`; window.scrollTo(0,0); }
+function nfDone(msg, back){ window.__nfBack = back; try{ localStorage.removeItem('uwc$MIS:' + BRANCH); }catch(e){} $('app').innerHTML = `<div class="res ok"><div class="big">✅</div><h2>บันทึกแล้ว</h2><p>${esc(msg)}</p></div><div class="sec"><button class="btn main" onclick="window.__nfBack()">กลับ</button></div>`; window.scrollTo(0,0); }
 function nfImg(inp, cb){ const f0 = inp.files && inp.files[0]; if (!f0) return; const img = new Image();
   img.onload = () => { const s = Math.min(1, 1280/Math.max(img.width, img.height)), cv = document.createElement('canvas'); cv.width = Math.round(img.width*s); cv.height = Math.round(img.height*s); cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height); URL.revokeObjectURL(img.src); cb(cv.toDataURL('image/jpeg', 0.75)); };
   img.src = URL.createObjectURL(f0); }
@@ -2302,9 +2302,14 @@ function dvPrint(){ const d = DVS; if (!d) return; let v = $('msv'); if (!v){ v 
   v.style.display = ''; v.scrollTop = 0; v.dataset.t = document.title; document.title = 'ใบสรุปไปพบแพทย์ · ' + d.person.name; }
 
 /* ----- ⚖️ ยอดนับไม่ตรง ----- */
-async function nfMis(){ WCUR = ''; loading(); lTick(NAVGEN); const ng = NAVGEN; try{ nfw = {ml: await apiRace('nurseForm', {op:'countHome'}, 5000, 30000)}; lastErr = ''; }catch(e){ nfw = {ml:{items:[], nurses:[]}}; lastErr = e.message; } if (ng!==NAVGEN) return; nfRenderMis(); window.scrollTo(0,0); }
+/* โชว์สำเนาของวันนี้ก่อน แล้วเปลี่ยนเป็นข้อมูลใหม่เอง (ไม่เปลี่ยนตอนเปิดหน้าต่างอยู่ เลขลำดับรายการจะได้ไม่เลื่อน) · บันทึกแล้วล้างสำเนา */
+async function nfMis(){ WCUR = ''; const ng = NAVGEN, br = BRANCH, c = cGet('MIS:' + br); lastErr = '';
+  if (c){ nfw = {ml:c}; nfRenderMis(); window.scrollTo(0,0); upd(true); } else { loading(); lTick(ng); }
+  let r = null; try{ r = await apiRace('nurseForm', {op:'countHome', branch:br}, 5000, 30000); cSet('MIS:' + br, r); }catch(e){ lastErr = e.message==='TIMEOUT' ? 'ระบบยาตอบช้าเกินไป ลองเปิดหน้านี้ใหม่' : e.message; }
+  upd(false); if (ng!==NAVGEN || br!==BRANCH || (c && (!$('nfmis') || $('modal').classList.contains('show')))) return;
+  if (r) nfw = {ml:r}; else if (!c) nfw = {ml:{items:[], nurses:[]}}; nfRenderMis(); if (!c) window.scrollTo(0,0); }
 function nfRenderMis(){ const L = nfw.ml;
-  $('app').innerHTML = vHead('⚖️ ยอดนับไม่ตรง', BTH() + ' · ' + L.items.length + ' รายการ', 'nurseHome()') + navMark('nurse') + nfBr('nfMis') + errBox()
+  $('app').innerHTML = vHead('⚖️ ยอดนับไม่ตรง', BTH() + ' · ' + L.items.length + ' รายการ', 'nurseHome()') + navMark('nurse') + '<i id="nfmis" hidden></i>' + nfBr('nfMis') + errBox()
     + ncHomeTop(L) + (L.items.map((x,i)=>`<div class="wvc"><div class="rt"><span class="pill bad">ต่าง ${Number(x.diff)>0 ? '+' : ''}${esc(x.diff)}</span></div><div class="nm">${esc(x.drug)}</div><div class="mt">${esc(x.res)} · ห้อง ${esc(x.room||'-')}<br>นับได้ ${esc(x.qty)} · ระบบคาด ${esc(x.expected)} · ${esc(x.at)}<br>นับโดย ${esc(x.by||'-')}${x.note ? ' · ' + esc(x.note) : ''}</div><div class="acts" style="margin-top:8px"><button class="btn sec2" onclick="nfRc2(${i})">🔢 นับซ้ำ</button><button class="btn ghost" onclick="nfCl(${i})">ปิดรายการ</button></div></div>`).join('') || '<div class="empty">✅ ไม่มียอดนับไม่ตรงค้าง</div>')
     + '<p class="note">นับซ้ำ = นับยาจริงอีกครั้ง ระบบบันทึกยอดใหม่และเทียบกับยอดที่ควรเหลือตอนนี้ · ปิดรายการ = ตรวจแล้วไม่ต้องนับใหม่ (ใส่เหตุผล)</p>'; }
 function nfRc2(i){ const x = nfw.ml.items[i];
