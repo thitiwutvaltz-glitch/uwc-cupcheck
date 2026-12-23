@@ -2124,8 +2124,7 @@ function naDraw(){
       ['turn', '3', L('turn'), r ? '✓ ' + r[0].slice(11) : '–', rOk ? 'ok' : 'er', 'c2', tps.length + ' ' + L('people') + (r ? ' · ' + L('turnLast') + ' ' + rAgo : '')],
       ['meal', '4', L2('meal'), mN == null ? '…' : mN + '/' + ps.length, mN ? 'in' : 'wa', 'c2', L2('todayL')],
       ['med', '5', L2('med'), dN == null ? '…' : dN + '/' + ps.length, dN ? 'in' : 'wa', 'c3', L2('todayL')],
-      ['hyg', '6', L2('hyg'), gN == null ? '…' : gN + '/' + ps.length, gN ? 'in' : 'wa', 'c3', L2('todayL')],
-      ['bed', '📋', L3('bed'), '', '', 'c3', 'Kardex']];
+      ['hyg', '6', L2('hyg'), gN == null ? '…' : gN + '/' + ps.length, gN ? 'in' : 'wa', 'c3', L2('todayL')]];   // 23/12/69 Note: เอาหน้า Bedside/Kardex ออก (น้องไม่ได้เข้า)
     var M = naMo(), alW = M ? M.al.filter(function(a){ return a.st === 'รอพยาบาล'; }).length : null, bmN = M ? naAll().filter(function(p){ var b = naPP(p.n).bm; return b && b[1] >= 2; }).length : null, cdN = M ? M.cs.filter(function(c){ return c.due && !M.ctl[c.id] && ps.some(function(p){ return p.n === c.n; }); }).length : null;
     var tl2 = [['wt', '⚖️', L4('wt').replace('⚖️ ', ''), '', '', 'c4', L4('hygW')], ['alert', '📣', L4('al').replace('📣 ', ''), alW ? alW + ' ' + L4('alWait') : '', 'er', 'c5', M ? M.al.length + ' · 3 วัน' : ''],
       ['out', '🚑', L4('out').replace('🚑 ', ''), M ? (M.out.length ? M.out.length + ' ' + L('people') : '0') : '…', M && M.out.length ? 'wa' : 'ok', 'c4', L4('outNow')], ['more', '➕', L4('more').replace('➕ ', ''), cdN || bmN ? (cdN ? cdN + ' งาน' : '') + (cdN && bmN ? ' · ' : '') + (bmN ? '🚽' + bmN : '') : '', 'in', 'c5', L4('care').replace('📅 ', '') + ' · ' + L4('bm').replace('🚽 ', '')]];
@@ -2138,7 +2137,7 @@ function naDraw(){
     h += '<div class="nahm"><div class="nasc"><div class="nst">' + esc(SEC[0]) + ' <span>' + esc(SEC[1]) + '</span></div><div class="nacd">' + ['shift', 'vs', 'turn', 'meal', 'med', 'hyg'].map(function(k){ return row(byK[k]); }).join('') + '</div></div>'
       + '<div class="nasc"><div class="nst">' + esc(L6('sec')) + ' <span>' + esc(L6('secS')) + '</span></div><div class="nacd">' + naRpHome(ps).map(row).join('') + '</div></div>'
       + '<div class="nasc"><div class="nst">' + esc(SEC[2]) + '</div><div class="nacd naal">' + row(byK.alert) + '</div></div>'
-      + '<div class="nasc"><div class="nst">' + esc(SEC[3]) + '</div><div class="nacd">' + ['bed', 'wt', 'out', 'more'].map(function(k){ return row(byK[k]); }).join('') + row(['leave', '🗓️', L6('lv'), '', '', '', L6('lvS')]) + '</div></div>'
+      + '<div class="nasc"><div class="nst">' + esc(SEC[3]) + '</div><div class="nacd">' + ['wt', 'out', 'more'].map(function(k){ return row(byK[k]); }).join('') + row(['leave', '🗓️', L6('lv'), '', '', '', L6('lvS')]) + '</div></div>'
     /* ขอเบิกของ แยกจากงาน NA เปิดหน้าเดียวกับพยาบาล (Note 23/12/69) */
     h += '<a class="nasup" href="/app/med/?go=supply&b=' + encodeURIComponent(BR) + '">📦 ' + esc(L2('sup')) + '</a></div>';
     var miss = ps.filter(function(p){ return !(p.vs && p.vs[0] >= sS); });
@@ -2162,7 +2161,7 @@ function naDraw(){
   if (NA.v === 'shift') return naDrawShift();
   if (NA.v === 'hand') return naDrawHand();
   if (NA.v === 'sup') return naDrawSup();
-  if (NA.v === 'bed') return naDrawBed();
+  if (NA.v === 'bed') { NA.v = 'home'; return naDraw(); }   // หน้า Kardex เอาออกแล้ว: ลิงก์เก่าไปหน้าแรก NA
   if (NA.v === 'thist') return naDrawTHist();
   if (NA.v === 'tgrid') return naDrawTGrid();
   if (NA.v === 'mhist') return naDrawMHist();
@@ -3226,7 +3225,7 @@ function naDrawMore(){
       h += naTxt('ctm', L4('careTm'), '08:00') + naYmd('cend', L4('careEnd')) + naTxt('cnote', L('note')) + naSaveBtn('naCareSet()').replace(esc(L('save')), esc(L4('careSave'))) + (f.cid ? ' ' + naBtnS(L4('back2'), 'NA.form={};naDraw()') : '') + '</div></div>';
       var act = m.cs.filter(function(c){ return !c.end || c.end >= m.today; });
       h += '<div class="lb" style="margin:12px 16px 4px;font-weight:700">' + esc(L4('careAll')) + ' (' + act.length + ')</div><div class="card">' + act.map(function(c){ return '<div class="it" onclick="naCareEd(\'' + esc(c.id) + '\')"><div class="tx">' + esc(c.job) + '<small>' + esc([naNT(c.n), c.w + (c.wd.length ? ' ' + c.wd.join(',') : '') + (c.md.length ? ' ' + c.md.join(',') : '') + (c.ev ? ' ' + c.ev + ' วัน' : ''), c.tm, c.end ? '→ ' + naDm(c.end) : ''].filter(Boolean).join(' · ')) + '</small></div>' + naBtnS(L4('careStop'), "naCareStop('" + esc(c.id) + "')") + '</div>'; }).join('') + '</div>'; } }
-  if (sec === 'lk') h += '<div class="card"><div class="it" onclick="openNa(\'bed\')"><div class="tx">' + esc(L4('lkBed')) + '</div><span class="chev">›</span></div><div class="it" onclick="NA.hb=\'tgrid\';openNa(\'tgrid\')"><div class="tx">' + esc(L4('lkHist')) + '</div><span class="chev">›</span></div><div class="it" onclick="location.href=\'/app/med/\'"><div class="tx">' + esc(L4('lkMed')) + '</div><span class="chev">›</span></div>' + (ap ? '<div class="it" onclick="openNa(\'users\')"><div class="tx">' + esc(L4('lkStaff')) + '</div><span class="chev">›</span></div>' : '') + '</div>';
+  if (sec === 'lk') h += '<div class="card"><div class="it" onclick="NA.hb=\'tgrid\';openNa(\'tgrid\')"><div class="tx">' + esc(L4('lkHist')) + '</div><span class="chev">›</span></div><div class="it" onclick="location.href=\'/app/med/\'"><div class="tx">' + esc(L4('lkMed')) + '</div><span class="chev">›</span></div>' + (ap ? '<div class="it" onclick="openNa(\'users\')"><div class="tx">' + esc(L4('lkStaff')) + '</div><span class="chev">›</span></div>' : '') + '</div>';
   $('root').innerHTML = h + naMsgHtml() + '<p class="foot">' + esc(L('appNote')) + '</p></div>';
 }
 function naCareDone(id){ var c = NA.mo.cs.filter(function(x){ return x.id === id; })[0]; if (!c) return; naSend({sub: 'caredone', job: id, name: c.n}, function(){ NA.mo.ctl[id] = [new Date(Date.now() + 7 * 3600e3).toISOString().slice(11, 16), NA.me && NA.me.name || '']; naMoreLoad(1); }); }
