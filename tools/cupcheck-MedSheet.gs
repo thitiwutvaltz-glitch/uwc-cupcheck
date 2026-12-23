@@ -45,6 +45,7 @@ function medSheet_(u, req){
       if (!t.length){ var mm = freq.match(/\(([\d\s\-–,.:]+)\s*น\.?\)/); if (mm) t = mm[1].split(/[-–,]/).map(function(s){ return s.trim(); }).filter(String); }
     } else how = prn ? 'เมื่อมีอาการ' : '';
     if (m.MealTiming && how.indexOf(String(m.MealTiming)) < 0) how += ' · ' + m.MealTiming;
+    how += rxSchedTxt_(m).replace(/^ · /, how ? ' · ' : '');   // 15/12/69 วันที่ให้ยา / PRN เว้นห่าง-สูงสุดต่อวัน
     if (m.Instruction) how += ' · ' + m.Instruction;
     var tShow = prn ? 'PRN' : t.map(function(x){ return /^\d{2}:00$/.test(x) ? String(Number(x.slice(0,2))) : /^\d{2}:\d{2}$/.test(x) ? Number(x.slice(0,2)) + '.' + x.slice(3) : x; }).join(', ');
     return {id: m.MedID, drug: String(m.DrugName || '').trim(), strength: String(m.Strength || '').trim(), how: how.trim(), time: tShow, prn: prn,
@@ -65,7 +66,9 @@ function msDay_(v){
   if (v instanceof Date) return isNaN(v) ? '' : Utilities.formatDate(v, TZ, 'yyyy-MM-dd');
   var s = String(v).trim(), m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
   if (m) return m[3] + '-' + msPad_(m[1]) + '-' + msPad_(m[2]);
+  if (/^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/.test(s)){ var z = new Date(s); if (!isNaN(z)) return Utilities.formatDate(z, TZ, 'yyyy-MM-dd'); }   // 23/12/69 ค่าจากแคช tableC_ เป็นเวลา UTC (…T17:00:00.000Z = วันถัดไปของไทย) เดิมตัด 10 ตัวหน้า วันเร็วไป 1 วัน
   m = s.match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[1] + '-' + m[2] + '-' + m[3] : '';
 }
-function msHM_(v){ if (v instanceof Date) return msPad_(v.getHours()) + ':' + msPad_(v.getMinutes()); var m = String(v || '').match(/(\d{1,2}):(\d{2})/); return m ? msPad_(m[1]) + ':' + m[2] : ''; }   // ช่องเวลาอย่างเดียว (ปี 1899) ใช้ getHours เพราะ formatDate ทำนาทีเพี้ยน
+function msHM_(v){ if (v instanceof Date) return msPad_(v.getHours()) + ':' + msPad_(v.getMinutes()); var m = String(v || '').match(/(\d{1,2}):(\d{2})/); return m ? msPad_(m[1]) + ':' + m[2] : ''; }   // ช่องเวลาอย่างเดียว (ปี 1899) ใช้ formatDate แล้วนาทีเพี้ยน
 function msAddDay_(ymd, n){ var d = new Date(Number(ymd.slice(0,4)), Number(ymd.slice(5,7)) - 1, Number(ymd.slice(8,10)) + n); return d.getFullYear() + '-' + msPad_(d.getMonth() + 1) + '-' + msPad_(d.getDate()); }
+
