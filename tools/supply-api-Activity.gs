@@ -176,9 +176,15 @@ function act_(b, who) {
   }
   if (b.action === 'rosterActSend') {
     if (!edit && role !== 'CS') return { ok: false, error: 'ส่งตารางให้ญาติได้เฉพาะหัวหน้า/CS/แอดมิน' };
-    var bs = only || okBr(b.br), ms = rosYm_(b.mo), fx = actFlex_(bs, ms);
-    if (b.dry) return { ok: true, flex: fx };
-    return { ok: false, error: 'ยังไม่เปิดส่งเข้า LINE จริง' };   // ต้องให้คุณ Note ยืนยันวิธีส่งทั้งสาขา และเพิ่มใน LINE OA สาขาก่อน
+    var bs = only || okBr(b.br), ms = rosYm_(b.mo), now0 = actToday_().slice(0, 7), nx = new Date(Date.UTC(+now0.slice(0, 4), +now0.slice(5), 1)).toISOString().slice(0, 7);
+    if (ms < '2027-01' || (ms !== now0 && ms !== nx)) return { ok: false, error: 'ส่งได้เฉพาะตารางของเดือนนี้และเดือนหน้า (เริ่ม ม.ค. 2570)' };
+    var ps = patients_(storeOf_(bs)).map(function (x) { return x.name; }), mt = PT_THM[+ms.slice(5) - 1] + ' ' + (+ms.slice(0, 4) + 543), q = { mode: 'actmonth', mo: ms, patients: ps };
+    if (b.dry) { q.dry = true; return ptRelayCall_(bs, q); }
+    if (b.test) return { ok: false, error: 'เว็บทดสอบ: ไม่ส่งเข้า LINE จริง' };
+    q.flex = actFlex_(bs, ms); q.alt = 'ตารางกิจกรรมสันทนาการ ' + mt + ' · U Well Care ' + bs; q.by = who.name || '';
+    var rr = ptRelayCall_(bs, q);
+    rosLog_(who, 'ส่งตารางกิจกรรมให้ญาติ', bs + ' ' + ms + ' → ' + (rr.sent || 0) + ' แชท' + (rr.fail ? ' ไม่สำเร็จ ' + rr.fail : '') + (rr.error ? ' ' + rr.error : ''));
+    return rr;
   }
   if (b.action !== 'rosterActSave') return { ok: false, error: 'ไม่รู้จักคำสั่ง' };
   if (!edit) return { ok: false, error: 'จัดตารางกิจกรรมได้เฉพาะหัวหน้ากายภาพและแอดมิน', code: 'readonly' };
