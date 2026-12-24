@@ -998,7 +998,7 @@ function nmQ(v){ work.q = v; const el = $('nmhits'); if (el) el.innerHTML = nmHi
 function nmHitsHtml(){ const w = work, h = nmHits(), q = w.q.trim();
   if (q.length < 2) return '<p class="meta">พิมพ์ชื่อยาอย่างน้อย 2 ตัวอักษร ไทยหรืออังกฤษ · ไม่มีในรายการก็เพิ่มใหม่ได้</p>';
   /* 24/12/69 เดิมปุ่มใช้ชื่อที่พิมพ์เป็นแถวเล็กต่อท้ายผลค้นหา พยาบาลหาไม่เจอ → เป็นปุ่มใหญ่ อยู่บนสุดติดช่องค้นหาเสมอ */
-  return `<button class="btn ${h.length?'sec2':'main'}" style="margin:4px 0 8px;font-size:16px;overflow-wrap:anywhere" onclick="nmTyped()">➕ เพิ่มยาใหม่ชื่อ “${esc(q)}”</button><p class="meta" style="margin:0 0 6px">${h.length?`ถ้าเป็นยาในรายการนี้ ให้แตะเลือก (${h.length}${h.length===20?'+':''})`:'ไม่พบชื่อนี้ในรายการยา กดปุ่มด้านบนเพื่อเพิ่มและทำต่อได้เลย'}</p>` +
+  return `<button class="btn ${h.length?'sec2':'main'}" style="margin:4px 0 8px;font-size:16px;overflow-wrap:anywhere" onclick="nmTyped()">${h.length?'ไม่มีในรายการ? ':''}➕ เพิ่มยาใหม่ชื่อ “${esc(q)}”</button><p class="meta" style="margin:0 0 6px">${h.length?`ถ้าเป็นยาในรายการนี้ ให้แตะเลือก (${h.length}${h.length===20?'+':''})`:'ไม่พบชื่อนี้ในรายการยา กดปุ่มด้านบนเพื่อเพิ่มและทำต่อได้เลย'}</p>` +
     h.map((d,i)=>`<div class="drug nmhit" onclick="nmPick(${i})"><b>${esc(d.n)}</b>${d.t?` <span class="meta">${esc(d.t)}</span>`:''}<div class="meta">${esc(d.s||'')}${d.u?' · '+esc(d.u):''}${d.o?`<br>ชื่ออื่น: ${esc(d.o)}`:''}</div></div>`).join(''); }
 function nmFreqs(){ const w = work; return w.type==='PRN' ? w.fi.prn : w.fi.freq; }
 const nmShort = f => String(f).split(' — ')[1] || f;
