@@ -138,6 +138,8 @@ function bs2Parse_(text, pats) {
   var blocks = hits.map(function (h, k) {
     var body = t.slice(h.end, k + 1 < hits.length ? hits[k + 1].i : t.length), n = body.match(/^\s?\(?(\d)\)?(?=\s*(?:\n|$|[(\-#*]))/), num = '';
     if (n) { num = n[1]; body = body.slice(n[0].length); }
+    var nx = hits[k + 1], lm = nx && nx.o.room && body.match(/\n\s*([A-Z]{1,2}\d{1,2})\s*[.)]?\s*$/);
+    if (lm && lm[1] === nx.o.room) body = body.slice(0, lm.index);   // เลขห้องบรรทัดเดี่ยว ("W1.") เป็นของคนถัดไป (Note 24/12/2569)
     var eol = body.split('\n')[0].trim(), rest = /^[ก-๙A-Za-z][^\d:(\-]*$/.test(eol) && eol.length <= 40 ? eol : '';
     return { tag: t.slice(h.i, h.end).replace(/^[\s.]*(?:\d{1,2}\s*[.)]{0,2}\s*)?/, '').replace(/\s+/g, '') + (num ? ' ' + num : ''), key: h.key, num: num, rest: rest, room: h.o.room || '', numbered: h.o.numbered || 0, body: body };
   });
