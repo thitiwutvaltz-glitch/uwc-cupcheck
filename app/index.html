@@ -1829,6 +1829,8 @@ function start(tabs){
   try{ var rl = Number(ls('uwc_fin_back') || 0); if (rl) { ls('uwc_fin_back', '0'); if (!location.hash && Date.now() - rl < 300000) location.hash = '#fin'; } }catch(e){}
   if (!ROLE) { try{ ROLE = JSON.parse(ls(roleKey()) || 'null'); }catch(e){} }
   TABS = tabs; if (!SYS.some(function(x){ return tabs[x[0]]; })) return none();
+  if (NA.only) return naDraw();
+  if (!start.na && SYS.filter(function(x){ return tabs[x[0]]; }).every(function(x){ return x[0] === 'roster'; })) { start.na = 1; return naEntry(function(){ start(tabs); }); }   // 24/12/69 NA ได้สิทธิ์ดูตารางเวรแล้ว จึงไม่ใช่ "ไม่มีสิทธิ์" อีก: ถาม NA ก่อน
   loadKept(); careKept(); if (FIN.on || BILL.on) return;
   var qc = new URLSearchParams(location.search).get('care'); if (qc && !start.opened && /^(shift|hand|inc|ok|dec|bow)$/.test(qc)) { start.opened = 1; CAREV = qc; try{ history.replaceState({care: qc, br: BR}, '', location.search); }catch(e){} }
   var qp = new URLSearchParams(location.search).get('p'), qb = new URLSearchParams(location.search).get('b'); if (qb && BRS[qb] && !start.opened) BR = qb;   // ลิงก์จากหน้าอาหารบอกสาขามาด้วย
