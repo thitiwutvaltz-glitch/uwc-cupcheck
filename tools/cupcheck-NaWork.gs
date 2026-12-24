@@ -100,7 +100,7 @@ function naStaff_(){   // ชื่อเล่น NA ที่ยังทำ�
 function naMeOut_(who, me){
   var na = me.na;
   var boss = auOk_(who.sub);   // 24/12/69 Approve.gs
-  return {ok:true, line:who.name, boss:boss, au: boss ? auCount_() : null, approver:me.approver, apKind: me.ap ? me.ap.kind : '', apName: me.ap ? me.ap.name : '', admin: !!(me.ap && me.ap.admin), canWork:me.canWork,
+  return {ok:true, line:who.name, brs:nbr_(who.sub), boss:boss, au: boss ? auCount_() : null, approver:me.approver, apKind: me.ap ? me.ap.kind : '', apName: me.ap ? me.ap.name : '', admin: !!(me.ap && me.ap.admin), canWork:me.canWork,
     st: na ? na.st : 'none', name: na ? na.name : (me.ap ? me.ap.name : ''), br: na ? na.br : '', staff: (na && na.st === 'approved') || (me.approver && !na) ? [] : naStaff_(), idle:NA_IDLE_DAYS,
     pending: me.approver ? naRows_().rows.filter(function(r){ return r.st === 'pending' && (me.ap.admin || !r.br || r.br === BRANCH); }).length : 0};
 }

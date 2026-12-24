@@ -553,8 +553,12 @@ function afterFresh(){if(SYNCED)return;SYNCED=true;var last=0;try{last=+localSto
 var SYNCED=false;
 var inited=false;
 function init(){if(inited)return;inited=true;
-  $('brSel').innerHTML='<option value="">ทุกสาขา</option>'+D.branches.map(function(b){return '<option>'+esc(b)+'</option>'}).join('');
-  if(!S.brInit){S.brInit=1;S.branch=uwcBrGet(D.branches)||S.branch;}
+  /* 24/12/69 พยาบาลเปิดได้เฉพาะสาขาที่ตั้งไว้ (uwc_brs จากหน้าแรก) */
+  var bl=null;try{bl=JSON.parse(localStorage.getItem('uwc_brs')||'null')}catch(e){}
+  var bc=function(b){return /victory|อนุสาวรีย์/i.test(b)?'Victory':/srinakarin|ศรีนครินทร์/i.test(b)?'Srinakarin':/rama ?3|พระราม ?3/i.test(b)?'Rama3':''};
+  var bs=Array.isArray(bl)&&bl.length?D.branches.filter(function(b){return bl.indexOf(bc(b))>=0}):null;if(bs&&!bs.length)bs=null;
+  $('brSel').innerHTML=(bs?'':'<option value="">ทุกสาขา</option>')+(bs||D.branches).map(function(b){return '<option>'+esc(b)+'</option>'}).join('');
+  if(!S.brInit){S.brInit=1;S.branch=uwcBrGet(bs||D.branches)||(bs?bs[0]:S.branch);if(bs)$('brSel').value=S.branch;}
   $('brSel').onchange=function(){S.branch=this.value;S.ward='';uwcBrSet(this.value);render()};
 }
 /* รายชื่อชุดเดียวกันทุกระบบ: ซ่อนคนไข้ 'ปัจจุบัน' ที่ทะเบียนกลางบอกว่าออกแล้ว · 13/12/2569 */

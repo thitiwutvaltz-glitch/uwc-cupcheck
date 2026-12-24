@@ -352,7 +352,14 @@ function fail(t){
 }
 
 /* ---------- หน้าแรก ---------- */
-var TABS = null, BR = (BRS[ls('uwc_branch')] ? ls('uwc_branch') : 'Srinakarin'), OPEN = {}, ROWS = {}, AT = {}, GEN = 0;
+/* 24/12/69 Note: พยาบาลเปิดได้เฉพาะสาขาที่ตั้งไว้ (ระบบยา แท็บ Staff ช่อง Branch) · ระบบตอบ brs มากับ me และปฏิเสธสาขาอื่นที่เซิร์ฟเวอร์ด้วย
+   uwc_brs = สาขาที่เปิดได้ (ว่าง = ทุกสาขา) ใช้ร่วมกับหน้ายาและหน้าโภชนาการ */
+var BRL = null; try{ BRL = JSON.parse(ls('uwc_brs') || 'null'); if (!Array.isArray(BRL) || !BRL.length) BRL = null; }catch(e){ BRL = null; }
+function brOk(k){ return !!BRS[k] && (!BRL || BRL.indexOf(k) >= 0); }
+function brKeys(){ return Object.keys(BRS).filter(brOk); }
+function brNote(){ return BRL ? '<div style="font-size:14px;color:var(--mut,#64748B);margin:0 0 6px">บัญชีนี้เปิดได้เฉพาะสาขานี้ ถ้าต้องไปช่วยสาขาอื่น ให้แจ้งแอดมิน</div>' : ''; }
+function brLock(b){ b = Array.isArray(b) && b.length ? b : null; BRL = b; ls('uwc_brs', JSON.stringify(b)); if (!brOk(BR)) brGo(brKeys()[0]); }
+var TABS = null, BR = (brOk(ls('uwc_branch')) ? ls('uwc_branch') : brKeys()[0] || 'Srinakarin'), OPEN = {}, ROWS = {}, AT = {}, GEN = 0;
 var THM = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'], THD = ['อาทิตย์','จันทร์','อังคาร','พุธ','พฤหัสบดี','ศุกร์','เสาร์'];
 function thDate(d){ return 'วัน' + THD[d.getDay()] + ' ' + d.getDate() + ' ' + THM[d.getMonth()] + ' ' + (d.getFullYear() + 543); }
 function ymd(d){ return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
@@ -601,11 +608,14 @@ function draw(){
 }
 function pickBr(){
   var d = document.createElement('div'); d.className = 'sheet';
-  d.innerHTML = '<div class="in"><div style="font-weight:700;margin:0 0 6px">เลือกสาขา</div>' + Object.keys(BRS).map(function(k){ return '<button class="' + (k === BR ? 'on' : '') + '" data-k="' + k + '">' + esc(BRS[k].th) + '</button>'; }).join('') + '<button data-k="">ปิด</button></div>';
+  d.innerHTML = '<div class="in"><div style="font-weight:700;margin:0 0 6px">เลือกสาขา</div>' + brNote() + brKeys().map(function(k){ return '<button class="' + (k === BR ? 'on' : '') + '" data-k="' + k + '">' + esc(BRS[k].th) + '</button>'; }).join('') + '<button data-k="">ปิด</button></div>';
   d.onclick = function(e){ var k = e.target.getAttribute && e.target.getAttribute('data-k'); if (k === null && e.target !== d) return; document.body.removeChild(d);
-    if (k && k !== BR) { GEN++; NRAT = ''; BR = k; ls('uwc_branch', k); OPEN = {}; loadKept(); CAREP = null; careKept(); if (AMB.v) { AMB.f = null; openAmb('home', '', true); } if (AD.v) { AD.f = null; openAdm('home', '', true); } draw(); refresh(true); setTimeout(pWarm, 1500); } };
+    if (k && k !== BR) brGo(k); };
   document.body.appendChild(d);
 }
+function brGo(k){ if (!TABS) { BR = k; ls('uwc_branch', k); return; }
+  if (NA.v) return naBrGo(k);
+  GEN++; NRAT = ''; BR = k; ls('uwc_branch', k); OPEN = {}; loadKept(); CAREP = null; careKept(); if (AMB.v) { AMB.f = null; openAmb('home', '', true); } if (AD.v) { AD.f = null; openAdm('home', '', true); } draw(); refresh(true); setTimeout(pWarm, 1500); }
 /* ---------- แฟ้มรายคน (16/12/2569) ----------
    เข้าจากช่องค้นหาบนหน้าแรก หรือแตะชื่อในแถว "ต้องทำวันนี้" · ข้อมูลชุดเดียวกับใบสรุปไปพบแพทย์ (ระบบยา action doctor op sum:
    ประวัติ สัญญาณชีพ ยา ADL นัดหมาย) + หัตถการ (patient) · หน้านี้ดูอย่างเดียว การบันทึกยังทำในหน้าระบบนั้น */
@@ -656,7 +666,7 @@ function openP(name, back){
   window.scrollTo(0, 0); drawP(); loadP(p);
 }
 function closeP(){ if (history.state && history.state.p) history.back(); else { PCUR = null; try{ history.replaceState(null, '', location.pathname); }catch(e){} draw(); } }
-window.addEventListener('popstate', function(e){ var st = e.state; if ($('ambdoc')) { ambDocClose(); if (st && st.amb && st.amb === AMB.v) return; } if (st && st.amb && TABS) { if (st.br && st.br !== BR && BRS[st.br]) { BR = st.br; } return openAmb(st.amb === 'new' && !AMB.f ? 'home' : st.amb, st.id, true); } AMB.v = ''; if (st && st.adm && TABS) { if (st.br && st.br !== BR && BRS[st.br]) BR = st.br; return openAdm(st.adm, st.n, true); } AD.v = ''; if (st && st.p && TABS) { openP(st.p, true); } else { PCUR = null; PALL = !!(st && st.all && TABS); PSET = !!(st && st.set && TABS); CAREV = st && st.care && TABS ? st.care : ''; if (!NA.only) NA.v = st && st.na && TABS ? st.na : ''; else if (st && st.na) NA.v = st.na; draw(); if (PALL || CAREV) window.scrollTo(0, 0); } });
+window.addEventListener('popstate', function(e){ var st = e.state; if ($('ambdoc')) { ambDocClose(); if (st && st.amb && st.amb === AMB.v) return; } if (st && st.amb && TABS) { if (st.br && st.br !== BR && brOk(st.br)) { BR = st.br; } return openAmb(st.amb === 'new' && !AMB.f ? 'home' : st.amb, st.id, true); } AMB.v = ''; if (st && st.adm && TABS) { if (st.br && st.br !== BR && brOk(st.br)) BR = st.br; return openAdm(st.adm, st.n, true); } AD.v = ''; if (st && st.p && TABS) { openP(st.p, true); } else { PCUR = null; PALL = !!(st && st.all && TABS); PSET = !!(st && st.set && TABS); CAREV = st && st.care && TABS ? st.care : ''; if (!NA.only) NA.v = st && st.na && TABS ? st.na : ''; else if (st && st.na) NA.v = st.na; draw(); if (PALL || CAREV) window.scrollTo(0, 0); } });
 /* 👤 ดูรายชื่อทุกคน: รายชื่อทั้งสาขาจากทะเบียนกลาง แยกโซน + ป้ายเรื่องค้างจากแถว "ต้องทำวันนี้" · แตะชื่อ → แฟ้มรายคน */
 var PALL = false, PALLF = 'all', PALLQ = '';
 /* 19/12/69 (Note) ⚙️ ตั้งค่า: รวมทางลัดหน้าตั้งค่าที่ซ่อนอยู่ในแท็บ "เพิ่มเติม" ของแต่ละระบบ · ผู้บริหารเท่านั้น · แต่ละหน้ายังตรวจสิทธิ์เองอีกชั้น */
@@ -1846,7 +1856,7 @@ function start(tabs){
   if (!start.na && SYS.filter(function(x){ return tabs[x[0]]; }).every(function(x){ return x[0] === 'roster'; })) { start.na = 1; return naEntry(function(){ start(tabs); }); }   // 24/12/69 NA ได้สิทธิ์ดูตารางเวรแล้ว จึงไม่ใช่ "ไม่มีสิทธิ์" อีก: ถาม NA ก่อน
   loadKept(); careKept(); if (FIN.on || BILL.on) return;
   var qc = new URLSearchParams(location.search).get('care'); if (qc && !start.opened && /^(shift|hand|inc|ok|dec|bow)$/.test(qc)) { start.opened = 1; CAREV = qc; try{ history.replaceState({care: qc, br: BR}, '', location.search); }catch(e){} }
-  var qp = new URLSearchParams(location.search).get('p'), qb = new URLSearchParams(location.search).get('b'); if (qb && BRS[qb] && !start.opened) BR = qb;   // ลิงก์จากหน้าอาหารบอกสาขามาด้วย
+  var qp = new URLSearchParams(location.search).get('p'), qb = new URLSearchParams(location.search).get('b'); if (qb && brOk(qb) && !start.opened) BR = qb;   // ลิงก์จากหน้าอาหารบอกสาขามาด้วย
   if (!qp && !PCUR && !start.opened && new URLSearchParams(location.search).get('all')) { start.opened = 1; PALL = true; try{ history.replaceState({all: 1, br: BR}, '', location.search); }catch(e){} }
   if (qp && !PCUR && !start.opened) { start.opened = 1; try{ history.replaceState({p: qp, br: BR}, '', location.search); }catch(e){} PCUR = {app: qp, name: qp}; }
   var qn = new URLSearchParams(location.search).get('na'); if (qn && !start.opened && /^(home|vs|turn|users|shift|meal|med|hyg|hand|sup|bed|tgrid|wt|alert|out|more|rep|chk|leave|fam|bh)$/.test(qn)) { start.opened = 1; NA.v = qn; try{ history.replaceState({na: qn, br: BR}, '', location.search); }catch(e){} }
@@ -2442,13 +2452,14 @@ function naHome(){ var st = history.state; if (st && st.na && st.na !== 'home' &
 function naBr(){
   if (NA.only) return;
   var d = document.createElement('div'); d.className = 'sheet';
-  d.innerHTML = '<div class="in"><div style="font-weight:700;margin:0 0 6px">เลือกสาขา</div>' + Object.keys(BRS).map(function(k){ return '<button class="' + (k === BR ? 'on' : '') + '" data-k="' + k + '">' + esc(BRS[k].th) + '</button>'; }).join('') + '<button data-k="">ปิด</button></div>';
+  d.innerHTML = '<div class="in"><div style="font-weight:700;margin:0 0 6px">เลือกสาขา</div>' + brNote() + brKeys().map(function(k){ return '<button class="' + (k === BR ? 'on' : '') + '" data-k="' + k + '">' + esc(BRS[k].th) + '</button>'; }).join('') + '<button data-k="">ปิด</button></div>';
   d.onclick = function(e){ var k = e.target.getAttribute && e.target.getAttribute('data-k'); if (k === null && e.target !== d) return; document.body.removeChild(d);
-    if (k && k !== BR) { GEN++; NRAT = ''; BR = k; ls('uwc_branch', k); OPEN = {}; try{ loadKept(); CAREP = null; careKept(); refresh(true); }catch(e){}
-      NA.z = null; NA.st = null; NA.zone = ''; NA.open = ''; NA.turn = {}; NA.zp = null; NA.sp = null; NA.users = null; naDraw(); if (NA.v === 'users') naUsers(); else { naZone(1); naStatLoad(1); } } };
+    if (k && k !== BR) naBrGo(k); };
   document.body.appendChild(d);
 }
-function naMe(){ return naPost({sub: 'me'}).then(function(j){ NA.me = j; try{ ls('uwc_na_me_' + sub(), JSON.stringify(j)); ls('uwc_na_me_last', JSON.stringify(Object.assign({}, j, {s: sub()}))); }catch(e){} return j; }); }
+function naBrGo(k){ GEN++; NRAT = ''; BR = k; ls('uwc_branch', k); OPEN = {}; try{ loadKept(); CAREP = null; careKept(); refresh(true); }catch(e){}
+      NA.z = null; NA.st = null; NA.zone = ''; NA.open = ''; NA.turn = {}; NA.zp = null; NA.sp = null; NA.users = null; naDraw(); if (NA.v === 'users') naUsers(); else { naZone(1); naStatLoad(1); } }
+function naMe(){ return naPost({sub: 'me'}).then(function(j){ NA.me = j; brLock(j.brs); try{ ls('uwc_na_me_' + sub(), JSON.stringify(j)); ls('uwc_na_me_last', JSON.stringify(Object.assign({}, j, {s: sub()}))); }catch(e){} return j; }); }
 /* ใช้สิทธิ์ที่จำไว้ในเครื่อง ให้ปุ่มงาน NA ขึ้นทันที (เช็คใหม่เบื้องหลังเสมอ) */
 function naKept(){ if (NA.me) return; try{ var u = sub(), k = JSON.parse(ls(u ? 'uwc_na_me_' + u : 'uwc_na_me_last') || 'null'); if (k && (!u || !k.s || k.s === u)) NA.me = k; }catch(e){} }
 /* บัญชีที่ไม่มีสิทธิ์ระบบอื่น: ถาม NA ก่อนแสดง "ยังไม่ได้รับสิทธิ์" */

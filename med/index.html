@@ -491,7 +491,12 @@ html.prem .tabbar button.on b,html.prem .bottom button.on b{box-shadow:inset 0 0
 <script>
 const C = window.CUPCHECK_CONFIG || {};
 const QS = new URLSearchParams(location.search); (()=>{ const st = QS.get('liff.state'); if (st){ try{ new URLSearchParams(decodeURIComponent(st).replace(/^[^?]*\?/,'')).forEach((v,k)=>{ if(!QS.has(k)) QS.set(k,v); }); }catch(e){} } })(); const BR_TH = {Srinakarin:'ศรีนครินทร์', Victory:'อนุสาวรีย์', Rama3:'พระราม 3'};
-let BRANCH = BR_TH[QS.get('b')] ? QS.get('b') : null;
+/* 24/12/69 Note: พยาบาลเปิดได้เฉพาะสาขาที่ตั้งไว้ (แท็บ Staff ช่อง Branch) · uwc_brs ใช้ร่วมกับหน้าแรก · เซิร์ฟเวอร์ปฏิเสธสาขาอื่นด้วย */
+let BRL = null; try{ BRL = JSON.parse(localStorage.getItem('uwc_brs') || 'null'); if (!Array.isArray(BRL) || !BRL.length) BRL = null; }catch(e){ BRL = null; }
+const brOk = k => !!BR_TH[k] && (!BRL || BRL.includes(k)), brKeys = () => Object.keys(BR_TH).filter(brOk);
+/* คืน true = สาขาที่เปิดอยู่ไม่ใช่ของบัญชีนี้ เปลี่ยนไปสาขาของตัวเองแล้ว */
+function brLock(b){ BRL = Array.isArray(b) && b.length ? b : null; try{ localStorage.setItem('uwc_brs', JSON.stringify(BRL)); }catch(e){} if (!BRANCH || brOk(BRANCH)) return false; BRANCH = brKeys()[0]; lsSet('uwc_branch', BRANCH); return true; }
+let BRANCH = brOk(QS.get('b')) ? QS.get('b') : null;
 const BTH = () => BR_TH[BRANCH] || BR_TH.Srinakarin;
 let PREP = QS.get('m')==='prep'; let RX = QS.get('m')==='rx'; let RXR = [], rxQ = ''; let RECV = QS.get('m')==='receive'; if (PREP) document.title = '① จัดยาใส่ถ้วย · U Well Care'; if (RX) document.title = 'รับยาจากญาติ · U Well Care'; if (RECV) document.title = '③ กระดานรับถ้วยยา · U Well Care'; const WEB = QS.get('k') ? {key:QS.get('k'), by:QS.get('by')||'', cup:QS.get('cup')||''} : null;
 let NURSE = null, ME = null, NA = null, STAFF = [], cups = [], view = {screen:'list', tab:'รอตรวจ'}, work = null, busy = false, lastErr = '';
@@ -1172,11 +1177,11 @@ function errBox(){ return lastErr ? `<div class="err">⚠️ ${esc(lastErr)}</di
 
 function pickBranch(){
   return new Promise(res=>{ window.__brRes = res;
-    $('app').innerHTML = head('เลือกสาขา','ระบบถ้วยยา') + `<i data-nonav hidden></i><div class="sec"><h2>เครื่องนี้ใช้ที่สาขาไหน</h2><div class="names">${Object.keys(BR_TH).map(k=>`<button onclick="window.__brRes('${k}')">${BR_TH[k]}</button>`).join('')}</div><p class="meta">เครื่องจะจำไว้</p></div>`; });
+    $('app').innerHTML = head('เลือกสาขา','ระบบถ้วยยา') + `<i data-nonav hidden></i><div class="sec"><h2>เครื่องนี้ใช้ที่สาขาไหน</h2><div class="names">${brKeys().map(k=>`<button onclick="window.__brRes('${k}')">${BR_TH[k]}</button>`).join('')}</div><p class="meta">${BRL ? 'บัญชีนี้เปิดได้เฉพาะสาขานี้ ถ้าต้องไปช่วยสาขาอื่น ให้แจ้งแอดมิน' : 'เครื่องจะจำไว้'}</p></div>`; });
 }
 async function start(){
   try{
-    if (!BRANCH){ BRANCH = BR_TH[lsGet('uwc_branch')] ? lsGet('uwc_branch') : await pickBranch(); }
+    if (!BRANCH){ BRANCH = brOk(lsGet('uwc_branch')) ? lsGet('uwc_branch') : BRL ? brKeys()[0] : await pickBranch(); }
     if (BRANCH) lsSet('uwc_branch', BRANCH);
     if (WEB && RECV){ view = {screen:'list', tab:'ตรวจแล้ว'}; NA = lsGet('uwc_na_' + BRANCH); ME = NA || 'เลือกชื่อ'; await loadList(); if (!NA) pickNA(); return; }
     if (WEB && PREP){ ME = WEB.by ? WEB.by.split('@')[0] : 'เครื่องเวร'; view = {screen:'list', tab:'รอจัด'}; await loadList();
@@ -1202,8 +1207,8 @@ async function start(){
     const mk = 'uwc_me_' + sub, meP = api('me'); window.__meP = meP; let cm = null; try{ cm = JSON.parse(lsGet(mk) || 'null'); }catch(e){}
     let me;
     if (sub && cm && cm.status === 'approved' && cm.name){ me = cm;
-      meP.then(m => { if (m.status === 'approved'){ lsSet(mk, JSON.stringify({status:'approved', name:m.name})); if (m.name !== cm.name){ NURSE = m.name; if (ME === cm.name) ME = m.name; } } else { lsSet(mk, ''); location.reload(); } }).catch(()=>{}); }
-    else { if (RX && BRANCH) rxGet(BRANCH).catch(()=>{}); me = await meP; if (sub && me.status === 'approved') lsSet(mk, JSON.stringify({status:'approved', name:me.name})); }
+      meP.then(m => { if (m.status === 'approved'){ if (brLock(m.brs)) return location.replace(location.pathname); lsSet(mk, JSON.stringify({status:'approved', name:m.name})); if (m.name !== cm.name){ NURSE = m.name; if (ME === cm.name) ME = m.name; } } else { lsSet(mk, ''); location.reload(); } }).catch(()=>{}); }
+    else { if (RX && BRANCH) rxGet(BRANCH).catch(()=>{}); me = await meP; if (me.status === 'approved' && brLock(me.brs)){ cups = []; RXR = []; } if (sub && me.status === 'approved') lsSet(mk, JSON.stringify({status:'approved', name:me.name})); }
     if (me.status === 'approved'){ ME = NURSE = me.name; if (early && !$('rxrows')){ upd(false); rxGet(BRANCH).catch(()=>{}); return; } /* กดไปหน้าอื่นแล้ว ไม่ดึงกลับ */ if (!QS.get('m')) return QS.get('go')==='appt' ? (NAVL = 'nurse', apList()) : QS.get('go')==='vit' ? (NAVL = 'nurse', apVit()) : QS.get('go')==='assess' ? (NAVL = 'nurse', paDueList()) : QS.get('go')==='supply' ? (NAVL = 'nurse', srHome('new')) : QS.get('go')==='lowfam' ? (NAVL = 'nurse', lwHome()) : QS.get('go')==='sum' && QS.get('n') ? (NAVL = 'nurse', dvOpen(QS.get('n'), 'home')) : QS.get('go')==='log' ? (NAVL = 'more', elList({})) : QS.get('go')==='as' && AS_T[QS.get('t')] ? (NAVL = 'more', asOpen(QS.get('t'))) : pickMode(); view = {screen:'list', tab: PREP?'รอจัด':RECV?'ตรวจแล้ว':'รอตรวจ'}; if (RECV){ NA = lsGet('uwc_na_' + BRANCH); ME = NA || 'เลือกชื่อ'; } await loadList(); if (RECV && !NA) pickNA(); }
     else if (QS.get('go')==='supply' && await srNaTry()) return;
     else if (me.status === 'pending') showPending(me.name);
