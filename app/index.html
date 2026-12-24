@@ -298,6 +298,12 @@ body{background:radial-gradient(120% 50% at 0% 0%,rgba(138,98,150,.16),transpare
 .dcn{font-size:12.5px;color:#4b4672;margin:10px 8px 2px;line-height:1.55}.dcb{display:block;width:100%;border:0;border-radius:15px;background:#5b47a8;color:#fff;font:inherit;font-weight:700;font-size:16.5px;padding:14px 6px;margin-top:12px;cursor:pointer}.dcb.ok{background:#15803d}.dcb[disabled]{opacity:.6}
 .dc2{display:flex;gap:8px;margin-top:8px}.dc2 a{flex:1;text-align:center;padding:12px 4px;border-radius:14px;background:#fff;border:1.5px solid #cfc6ea;color:#5b47a8;font-weight:700;font-size:14.5px;text-decoration:none}
 /* 🚑 เรียกรถพยาบาล (23/12/69) */
+.acw{display:flex;gap:6px;align-items:center;margin:10px 0}.acw button{border:0;border-radius:12px;background:rgba(255,255,255,.85);color:#4b3f7a;font:inherit;font-weight:700;font-size:14px;padding:10px 12px;cursor:pointer}.acw b{flex:1;text-align:center;font-size:15px;color:#3d2f6b}
+.act-w{font-size:14px;font-weight:700;color:#4b3f7a;margin:10px 8px 6px}.act-w:empty{display:none}.acl{padding:0;overflow:hidden}.acr{display:flex;align-items:center;gap:10px;padding:12px 14px;cursor:pointer;min-height:62px;box-sizing:border-box;border-top:1px solid #eeeaf6}.acr:first-child{border-top:0}.acr.s{padding:8px 14px;min-height:50px}.acr .d{flex:none;width:34px;text-align:center;font-size:12.5px;color:#5f6680;line-height:1.2}.acr .d b{display:block;font-size:20px;color:#3d2f6b}.acr .tx{flex:1;min-width:0;font-size:16.5px;font-weight:700;color:#1f2a44;line-height:1.35}.acr.s .tx{font-size:15.5px}.acr small{display:block;font-weight:400;font-size:13.5px;color:#5f6680}.acr.off .tx,.acr.off .d b{color:#77718c;font-weight:400}.acr.acn{background:#f3effd}
+.act1{padding:13px 15px;font-size:16px;line-height:1.55;color:#1f2a44}.act1 h4{margin:0 0 5px;font-size:13.5px;color:#80621d}.act1 dl{display:grid;grid-template-columns:52px 1fr;gap:9px 8px;margin:0}.act1 dt{font-weight:700;color:#3d2f6b}.act1 dd{margin:0}.act1 dd small{display:block;color:#5f6680;font-size:13.5px}
+.acc{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}.acc button{border:1px solid #cfc6ea;background:#fff;color:#3d2f6b;border-radius:99px;font:inherit;font-size:14.5px;padding:9px 13px;cursor:pointer}.acc button.on{background:#5b47a8;border-color:#5b47a8;color:#fff;font-weight:700}.act1 input[type=text]{width:100%;box-sizing:border-box;border:1px solid #cfc6ea;border-radius:12px;font:inherit;font-size:16px;padding:10px 12px;margin-top:8px}
+.acf{background:#fff;border-radius:16px;overflow:hidden;color:#3b2a6b}.acf-h{background:#4b3392;color:#fff;padding:14px 16px}.acf-h small{display:block;color:#ddd3f7;font-size:13px}.acf-h b{display:block;font-size:19px;line-height:1.45}.acf-b{padding:6px 14px 14px}.acf .w{font-size:13px;font-weight:700;color:#8a5a00;padding:9px 0 2px}.acf .r{display:grid;grid-template-columns:52px 1fr;gap:6px;padding:7px 0;border-bottom:1px solid #eeeaf6;font-size:15px}.acf .r b{color:#4b3392}.acf .r.off,.acf .r.off b{color:#77718c;font-weight:400}.acf .n{font-size:11.5px;color:#7a7094;margin-top:9px}
+.acov{position:fixed;inset:0;z-index:60;background:rgba(30,20,60,.82);overflow:auto;padding:16px;text-align:center}.acov img{width:100%;max-width:420px;border-radius:10px}.acov p{color:#fff;font-size:14px;margin:8px 0}.acov .dcb{max-width:420px;margin:0 auto}
 .amp{margin:12px 10px 0;padding:10px 9px 12px;border-radius:22px;background:linear-gradient(165deg,#d3c2f5,#efc6e0 55%,#f5deb0);box-shadow:0 14px 34px rgba(120,90,170,.18)}
 .amb .b2{display:block;width:100%;border:0;text-align:center;text-decoration:none;border-radius:15px;color:#fff;font:inherit;font-weight:700;font-size:17px;padding:12px 6px;line-height:1.3;cursor:pointer;margin:0 0 9px}.amb .b2 small{display:block;font-weight:400;font-size:13px}.amb .b2:active{filter:brightness(.92)}.amb .b2[disabled]{opacity:.55}
 .b2.red{background:#b3323a}.b2.pu{background:linear-gradient(135deg,#7c5cc4,#5b47a8)}.b2.wh{background:#fff;color:#4b3f7a}.ampl.cal{color:#4b3f7a;background:#f1eefa}.amr.off{opacity:.5;pointer-events:none}
@@ -486,6 +492,7 @@ var FI = {
   box:'<path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>',
   receipt:'<path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6M9 15h3"/>',
   roster:'<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4M7 13h3M14 13h3M7 17h3"/>',
+  act:'<circle cx="12" cy="12" r="9"/><path d="M8 14a4.5 4.5 0 0 0 8 0M9 9.5v.01M15 9.5v.01"/>',
   users:'<circle cx="9" cy="8" r="3.5"/><path d="M2 20a7 7 0 0 1 14 0"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14a5 5 0 0 1 5 5"/>',
   money:'<rect x="2" y="6" width="20" height="13" rx="2"/><circle cx="12" cy="12.5" r="3"/><path d="M6 10v5M18 10v5"/>',
   check:'<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>',
@@ -501,7 +508,7 @@ var FI = {
 var FC = {pu:['rgba(138,98,150,.10)','rgba(138,98,150,.30)','#7a4f8c'], in:['rgba(101,117,176,.11)','rgba(101,117,176,.32)','#4f5fa3'], sk:['rgba(158,198,233,.20)','rgba(110,165,215,.45)','#3f86c4'], go:['rgba(232,200,97,.17)','rgba(214,174,64,.45)','#b8902a'], co:['rgba(210,122,92,.10)','rgba(210,122,92,.32)','#c0613f'], nv:['rgba(47,84,128,.08)','rgba(47,84,128,.25)','#2f5480'], te:['rgba(47,157,143,.09)','rgba(47,157,143,.30)','#2a8a7d']};
 var FCL = {'รับคนไข้ใหม่':'pu','แฟ้มคนไข้':'te','ส่งรายงานญาติ':'pu','ประวัติ Bedside':'in','เรียกรถพยาบาล':'co','งาน NA':'go','อนุมัติ NA':'co','อนุมัติผู้ใช้ใหม่':'co','ยา':'pu','นัดพบแพทย์':'sk','แบบประเมิน':'in','สัญญาณชีพ':'co','ค่าผิดปกติ':'co','หัตถการ':'nv','กายภาพ':'sk','อาหาร':'go','แผนโภชนาการ':'go','ขับถ่าย':'pu','แฟ้มรายคน':'te','ส่งเวร':'pu','งานในเวร':'in','ความครบท้ายเวร':'te','ยังไม่ได้บันทึก':'co',
   'เบิกของ':'in','ค่าใช้จ่ายคนไข้':'co','ตารางเวร':'sk','สมัครงาน':'pu','การเงินทุกสาขา':'go','ตรวจร่างบิล':'te','ประวัติการแก้ไข':'in','เงินเดือน':'go','ตั้งค่า':'nv',
-  'บันทึกวันนี้':'sk','ตรวจสอบ':'te','กิจกรรมกลุ่ม':'pu','ตารางกายภาพ':'in','สรุปกายภาพ':'go','รายงานส่งแพทย์':'co','วันหยุด':'sk','รายชื่อนักกายภาพ':'te','คอร์สใกล้หมด':'co','ผู้ใช้ระบบ':'nv','วิธีใช้':'in'};
+  'กิจกรรมสันทนาการ':'go','บันทึกวันนี้':'sk','ตรวจสอบ':'te','กิจกรรมกลุ่ม':'pu','ตารางกายภาพ':'in','สรุปกายภาพ':'go','รายงานส่งแพทย์':'co','วันหยุด':'sk','รายชื่อนักกายภาพ':'te','คอร์สใกล้หมด':'co','ผู้ใช้ระบบ':'nv','วิธีใช้':'in'};
 var FCK = {med:'pu', cal:'sk', clip:'in', heart:'co', steth:'nv', walk:'sk', food:'go', folder:'te', alarm:'co', box:'in', receipt:'co', roster:'sk', users:'pu', money:'go', check:'te', hist:'in', gear:'nv', pay:'go'};
 var LOGO = '<svg width="28" height="28" viewBox="0 0 40 40"><rect x="15" y="2" width="10" height="20" rx="5" fill="#e8c861"/><rect x="18" y="15" width="20" height="10" rx="5" fill="#9ec6e9"/><rect x="2" y="15" width="20" height="10" rx="5" fill="#8a6296"/><rect x="15" y="18" width="10" height="20" rx="5" fill="#6575b0"/><circle cx="20" cy="20" r="1.6" fill="#fff"/></svg>';
 function fN(ids){ return ids.reduce(function(a, k){ var r = ROWS[k]; return a + (r && r.n ? +r.n : 0); }, 0); }
@@ -539,6 +546,7 @@ function featHtml(t, W){
   var boss = W.admin || t.fin || t.hr;   // ผู้บริหาร: ถ้ายังโหลดบทบาทไม่เสร็จ ใช้สิทธิ์การเงิน/สมัครงานแทน
   var chgCs = !boss && !!(ROLE && ROLE.sup === 'CS' && ROLE.supPrice);   // 23/12/69 Note: CS ที่มีสิทธิ์ระบบยาด้วย หน้าแรกเป็นมุมพยาบาล (W.cs = false) แต่ดูราคาได้ ต้องเห็นช่องนี้
   if (t.supply && (boss || W.cs || chgCs)) mgr.push(['ค่าใช้จ่าย<br>คนไข้', 'receipt', "fGo('supply','/app/supply/?go=chg')", 0]);
+  if (t.roster && SUP) care.push(['กิจกรรม<br>สันทนาการ', 'act', 'openAct()', 0]);   // 24/12/69 Note: ตารางกิจกรรม จ-ศ 10:30-11:30
   if (t.roster) mgr.push(['ตารางเวร', 'roster', "fGo('roster','/app/roster/')", 0]);
   if (t.hr) mgr.push(['สมัครงาน', 'users', "fGo('hr','/app/hr/')", 0]);
   if (t.fin) mgr.push(['การเงิน<br>ทุกสาขา', 'money', 'openFin()', FSN || 0]);
@@ -551,6 +559,7 @@ function featHtml(t, W){
     var hd = !!ROWS.ptmiss, P = "fGo('physio','/app/physio/", R = "fGo('roster','/app/roster/?pt=1&ptv=";
     care = [['บันทึก<br>วันนี้', 'walk', P + "')", 0], ['ตรวจสอบ', 'check', P + "?go=check')", 0], ['กิจกรรม<br>กลุ่ม', 'users', P + "?go=group')", 0]];
     if (t.roster) care.push(['ตาราง<br>กายภาพ', 'roster', R + "d')", 0]);
+    if (t.roster && SUP) care.push(['กิจกรรม<br>สันทนาการ', 'act', 'openAct()', 0]);
     mgr = hd ? [['สรุป<br>กายภาพ', 'clip', P + "?go=sum')", 0], ['รายงาน<br>ส่งแพทย์', 'receipt', P + "?go=rep')", 0]]
              .concat(t.roster ? [['วันหยุด', 'cal', R + "o')", 0], ['รายชื่อ<br>นักกายภาพ', 'folder', R + "s')", 0]] : [])
              .concat([['คอร์ส<br>ใกล้หมด', 'alarm', P + "?go=courses')", 0], ['ผู้ใช้ระบบ', 'gear', P + "?go=users')", 0], ['วิธีใช้', 'hist', P + "?go=guide')", 0]])
@@ -582,6 +591,7 @@ function featHtml(t, W){
     + (care.length && mgr.length ? grp('ดูแลผู้สูงอายุ', care) + grp('บริหารศูนย์', mgr.concat(less)) : '<div class="ftg">' + all.concat(less).map(tile).join('') + '</div>') + '</div>';
 }
 function draw(){
+  if (/^act/.test(CAREV)) return drawAct();   // มาก่อนงาน NA: NA เปิดดูได้โดยกลับไปหน้างาน NA เดิม
   if (AMB.v) return ambDraw();
   if (AD.v) return adDraw();
   if (NA.v) return naDraw();
@@ -1593,6 +1603,148 @@ function drawDec(){
   h += '</div><p class="foot">เทียบกับปกติของคนไข้คนนั้นเอง จึงอาจขึ้นก่อนค่าจะเกินเกณฑ์ (แดง) · คนที่ไม่อยู่ในรายชื่อไม่ได้แปลว่าปกติ ยังต้องสังเกตอาการตามเดิม · เกณฑ์เป็นร่าง รอหัวหน้าพยาบาลตรวจ</p>';
   $('root').innerHTML = h + '</div>';
 }
+/* ---------- ตารางกิจกรรมสันทนาการ (24/12/2569 Note: จ-ศ 10:30-11:30 แผนทั้งปี 2570 และส่งให้ญาติเหมือนตารางกายภาพ) ----------
+   Supply API action rosterAct / rosterActSave / rosterActSend (Activity.gs) · แผนและรายชื่อกิจกรรมมาจากหลังบ้านที่เดียว
+   หน้านี้เป็นแผนอย่างเดียว ไม่มีปุ่มบันทึก · บันทึกผู้เข้าร่วม รูป และส่งญาติ 17:00 อยู่ที่ กายภาพ > กิจกรรมกลุ่ม ที่เดียว */
+var ACT = {c:{}, v:'w', from:'', err:'', busy:0, f:null, q:0, msg:''}, ACT_TM = '10:30-11:30 น.';
+var ACT_TEST = /^test\./.test(location.hostname);   // เว็บทดสอบใช้ข้อมูลญาติจริง จึงไม่ส่ง LINE
+function actAdd(d, n){ return new Date(Date.parse(d + 'T00:00:00Z') + n * 86400e3).toISOString().slice(0, 10); }
+function actMon(d){ return actAdd(d, -((new Date(d + 'T00:00:00Z').getUTCDay() + 6) % 7)); }
+function actNow(){ var t = bkTd(), w = new Date(t + 'T00:00:00Z').getUTCDay(); return w === 6 || w === 0 ? actAdd(actMon(t), 7) : actMon(t); }   // เสาร์-อาทิตย์ เปิดมาเห็นสัปดาห์หน้า
+function actDn(d){ return THD[new Date(d + 'T00:00:00Z').getUTCDay()]; }
+function actDs(d){ return ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'][new Date(d + 'T00:00:00Z').getUTCDay()] + ' ' + (+d.slice(8)); }
+function actMoT(mo){ return ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'][+mo.slice(5) - 1] + ' ' + (+mo.slice(0, 4) + 543); }
+/* ข้อมูลเก็บเป็นเดือน: 1 เดือน = จันทร์ของสัปดาห์แรก ถึงศุกร์ของสัปดาห์สุดท้าย จึงครอบทุกสัปดาห์ที่เริ่มในเดือนนั้น */
+function actMo(){ return ACT.from.slice(0, 7); }
+function actKey(){ return BRS[BR].th + '|' + actMo(); }
+function actD(){ var k = actKey(); if (!ACT.c[k]) { try{ var c = JSON.parse(ls('uwc_act2_' + sub()) || 'null'); if (c && c.key === k && c.j && c.j.ok) ACT.c[k] = c.j; }catch(e){} } return ACT.c[k] || null; }
+function actE(j, p){ return ((j.ty || {})[p.k] || {e:'⭐'}).e; }
+function actRng(f){ var t = actAdd(f, 4), y = +t.slice(0, 4) + 543; return (f.slice(0, 7) === t.slice(0, 7) ? +f.slice(8) + '-' + fmtD(t) : fmtD(f) + ' - ' + fmtD(t)) + ' ' + y; }
+function actDays(j, v){ var o = [], a = v === 'm' ? j.from : ACT.from, z = v === 'm' ? j.to : actAdd(ACT.from, 4); for (var d = a; d <= z; d = actAdd(d, 1)) if (j.plan[d] && (v !== 'm' || d.slice(0, 7) === j.mo)) o.push(d); return o; }
+function actLoad(force){
+  if (!SUP) return; if (!ACT.from) ACT.from = actNow();
+  var k = actKey(), c = ACT.c[k]; if (!force && c && c.got && Date.now() - c.got < 60000) return;
+  var q = ++ACT.q; ACT.err = ''; ACT.busy = 1;
+  post(SUP, {action:'rosterAct', br: BRS[BR].th, mo: actMo()}).then(function(j){
+    if (j.only && q === ACT.q) { var o = Object.keys(BRS).filter(function(x){ return BRS[x].th === j.br; })[0]; if (o) BR = o; }   // บัญชีที่เห็นสาขาเดียว
+    j.got = Date.now(); var nk = j.br + '|' + j.mo; ACT.c[nk] = j; if (j.mo === actNow().slice(0, 7)) ls('uwc_act2_' + sub(), JSON.stringify({key: nk, j: j}));
+  }).catch(function(e){ if (q === ACT.q) ACT.err = (e && e.message) || 'ลองใหม่'; })
+  .then(function(){ if (q !== ACT.q) return; ACT.busy = 0; if (/^act/.test(CAREV) && CAREV.indexOf('acte') !== 0) draw(); });
+}
+function openAct(v){ if (!v) { ACT.from = actNow(); ACT.v = 'w'; } CAREV = v || 'act'; try{ history.pushState({care: CAREV, br: BR}, '', '?care=act'); }catch(e){} window.scrollTo(0, 0); draw(); actLoad(); }
+function actBack(){ if (history.state && /^act./.test(history.state.care || '')) history.back(); else { CAREV = 'act'; draw(); } }
+function actGo(n){
+  if (!n) ACT.from = actNow();
+  else if (ACT.v === 'm') { var m = actMo(), t = new Date(Date.UTC(+m.slice(0, 4), +m.slice(5) - 1 + n, 1)).toISOString().slice(0, 10), f = actMon(t); ACT.from = f < t ? actAdd(f, 7) : f; }   // จันทร์แรกที่อยู่ในเดือนนั้น
+  else ACT.from = actAdd(ACT.from, n * 7);
+  draw(); actLoad();
+}
+function actV(v){ ACT.v = v; draw(); actLoad(); }
+function actBr(k){ if (k === BR || !brOk(k)) return; BR = k; ls('uwc_branch', k); GEN++; NRAT = ''; OPEN = {}; loadKept(); CAREP = null; careKept(); lastAsk = 0; ACT.err = ''; draw(); actLoad(); }
+function actHead(t, s, sb){ var h = careHead(t, s).replace("careLoad('btn')", 'actLoad(1);draw()'); return sb ? h.replace(HOMEP, '<div class="hrow"><a class="hmp" href="#" onclick="actBack();return false"><i>\u2039</i>ตารางกิจกรรม</a></div>') : h; }
+function actWait(){ return '<div class="amc"><p class="pm">' + (ACT.err ? 'ดึงข้อมูลไม่ได้: ' + esc(ACT.err) + ' <a href="#" onclick="actLoad(1);draw();return false">ลองใหม่</a>' : '<span class="sk"></span> กำลังโหลด…') + '</p></div>'; }
+function actTabs(fn){ return '<div class="chips ctab" style="margin:8px 0 0">' + [['w', 'สัปดาห์'], ['m', 'เดือน']].map(function(x){ return '<button class="' + (ACT.v === x[0] ? 'on' : '') + '" onclick="actV(\'' + x[0] + '\')">' + x[1] + '</button>'; }).join('') + '</div>'; }
+function actNav(){ var M = ACT.v === 'm', now = M ? actMo() === actNow().slice(0, 7) : ACT.from === actNow(); return '<div class="acw"><button onclick="actGo(-1)" aria-label="ก่อนหน้า">‹</button><b>' + (M ? actMoT(actMo()) : actRng(ACT.from)) + '</b><button onclick="actGo(1)" aria-label="ถัดไป">›</button>' + (now ? '' : '<button onclick="actGo(0)">' + (M ? 'เดือนนี้' : 'สัปดาห์นี้') + '</button>') + '</div>'; }
+function drawAct(){
+  var v = CAREV.split('|'); if (!ACT.from) ACT.from = v[1] ? actMon(v[1]) : actNow();
+  if (v[0] === 'actd') return drawActD(v[1]);
+  if (v[0] === 'acte' && ACT.f) return drawActE();
+  if (v[0] === 'actp') return drawActP();
+  CAREV = 'act';
+  var j = actD(), td = bkTd(), M = ACT.v === 'm', ks = NA.only || (j && j.only) ? [] : brKeys(), h = actHead('กิจกรรมสันทนาการ', 'จ-ศ ' + ACT_TM);
+  h += '<div class="amp">' + (ks.length > 1 ? '<div class="chips ctab" style="margin:0">' + ks.map(function(k){ return '<button class="' + (k === BR ? 'on' : '') + '" onclick="actBr(\'' + k + '\')">' + esc(BRS[k].th) + '</button>'; }).join('') + '</div>' : '') + actTabs() + actNav();
+  if (!j) h += actWait();
+  else {
+    var wk = '';
+    actDays(j, ACT.v).forEach(function(d){
+      var p = j.plan[d], n = (j.done || {})[d], w = actMon(d), off = p.k === 'off';
+      if (w !== wk) { h += (wk ? '</div>' : '') + '<div class="act-w">' + (j.theme[w] ? 'สัปดาห์' + esc(j.theme[w]) : M ? 'สัปดาห์ ' + actRng(w) : '') + '</div><div class="amc acl">'; wk = w; }
+      h += '<div class="acr' + (d === td ? ' acn' : '') + (off ? ' off' : '') + (M ? ' s' : '') + '" onclick="openAct(\'actd|' + d + '\')"><div class="d">' + actDs(d).split(' ')[0] + '<b>' + (+d.slice(8)) + '</b></div><div class="tx">' + actE(j, p) + ' ' + esc(p.t) + (p.s || p.n ? '<small>' + esc([p.s, p.n].filter(Boolean).join(' · ')) + '</small>' : '') + '</div>'
+        + (n ? '<span class="dcp ok">✓ ' + n + ' คน</span>' : d === td && !off ? '<span class="dcp">วันนี้</span>' : '<span class="chev">›</span>') + '</div>';
+    });
+    h += '</div>';
+    if (ACT.err) h += '<div class="amc"><p class="pm">ข้อมูลอาจไม่ล่าสุด: ' + esc(ACT.err) + '</p></div>';
+    h += '<button class="dcb" onclick="openAct(\'actp\')">🖼️ ตารางสำหรับส่งญาติ</button>';
+  }
+  $('root').innerHTML = h + '</div><p class="foot">หน้านี้เป็นแผน · บันทึกกิจกรรมและรูปที่ กายภาพ > กิจกรรมกลุ่ม เหมือนเดิม</p></div>';
+}
+function drawActD(d){
+  var j = actD(), p = j && j.plan[d], h, c = function(t, x){ return x ? '<div class="amc"><div class="act1"><h4>' + t + '</h4>' + x + '</div></div>' : ''; };
+  if (!p) { $('root').innerHTML = actHead('กิจกรรม', fmtD(d), 1) + '<div class="amp">' + actWait() + '</div></div>'; return; }
+  var a = (j.ty || {})[p.k] || {}, L = (j.lib || []).filter(function(x){ return x[1] === p.t; })[0], n = (j.done || {})[d];
+  h = actHead(actE(j, p) + ' ' + esc(p.t), actDn(d) + ' ' + fmtD(d), 1) + '<div class="amp">';
+  if (p.k === 'off') h += c('งดกิจกรรม', esc(p.s) || 'ไม่มีกิจกรรมกลุ่ม');
+  else {
+    if (n) h += c('บันทึกแล้ว', '✓ เข้าร่วม ' + n + ' คน');
+    h += c('ลำดับกิจกรรม', '<dl><dt>10:30</dt><dd>ทักทาย บอกวันที่ ยืดเหยียดเบาๆ</dd><dt>10:40</dt><dd>' + esc(p.t) + (p.s ? '<small>' + esc(p.s) + '</small>' : '') + '</dd><dt>11:20</dt><dd>พักดื่มน้ำ สรุปกิจกรรม<small>จบ 11:30</small></dd></dl>')
+      + c('ช่วยเรื่อง', esc(a.h || '')) + c('คนนั่งรถเข็นหรือติดเตียง', esc(a.b || '')) + c('เตรียมของ', L ? esc(L[2]) : '')
+      + '<div class="amc"><div class="act1" style="font-size:14.5px;color:#5f6680">คนกลืนลำบาก ให้ดื่มน้ำตามที่พยาบาลกำหนดเท่านั้น</div></div>';
+  }
+  if (j.edit && d >= actMon(bkTd())) h += '<button class="dcb" onclick="actEdit(\'' + d + '\')">เปลี่ยนกิจกรรมวันนี้</button>'.replace('วันนี้', d === bkTd() ? 'วันนี้' : 'ของวัน' + actDn(d));
+  $('root').innerHTML = h + '</div></div>';
+}
+/* เปลี่ยนกิจกรรม (หัวหน้ากายภาพ/แอดมิน): แตะเลือกเป็นหลัก พิมพ์เองเมื่อเลือก อื่นๆ */
+function actEdit(d){ var j = actD(), p = j && j.plan[d]; if (!p || !j.edit) return; ACT.f = {br: BR, d: d, k: p.k, t: p.k === 'off' ? '' : p.t, s: p.s || '', g: p.k, all: 0, busy: 0, msg: ''}; openAct('acte|' + d); }
+function actPick(k, i){ var F = ACT.f; F.k = k; F.t = k === 'other' || k === 'off' ? '' : actD().lib[i][1]; F.s = ''; F.msg = ''; var y = window.scrollY; draw(); window.scrollTo(0, y); if (k === 'other') { var e = $('acx'); if (e) e.focus(); } }
+function actSave(){
+  var F = ACT.f; if (F.busy) return; if (F.k !== 'off' && !F.t.trim()) { F.msg = 'เลือกกิจกรรมก่อน'; return draw(); }
+  F.busy = 1; F.msg = ''; draw(); var ks = F.all ? brKeys() : [F.br], mo = actMo();
+  post(SUP, {action:'rosterActSave', brs: ks.map(function(k){ return BRS[k].th; }), days: [{d: F.d, k: F.k, t: F.t, s: F.s}]}).then(function(){
+    ks.forEach(function(k){ Object.keys(ACT.c).forEach(function(x){ if (x.indexOf(BRS[k].th + '|') === 0 && ACT.c[x].plan[F.d]) { var o = ACT.c[x].plan[F.d]; ACT.c[x].got = 0; ACT.c[x].plan[F.d] = {k: F.k, t: F.k === 'off' ? 'งดกิจกรรม' : F.t.trim(), s: F.s, n: o.n}; } }); });
+    if (ACT.f === F) { ACT.f = null; if (CAREV.indexOf('acte') === 0) { actBack(); setTimeout(function(){ actLoad(1); }, 300); } }
+  }, function(e){ F.busy = 0; F.msg = 'บันทึกไม่ได้: ' + ((e && e.message) || 'ลองใหม่'); if (CAREV.indexOf('acte') === 0) draw(); });
+}
+function drawActE(){
+  var F = ACT.f, j = actD(), ks = brKeys(), h = actHead('เปลี่ยนกิจกรรม', actDn(F.d) + ' ' + fmtD(F.d), 1).replace(/<a class="me2".*?<\/a>/, '') + '<div class="amp">';
+  ['move', 'art', 'music', 'brain', 'heart'].sort(function(a, b){ return (b === F.g) - (a === F.g); }).forEach(function(g){ h += '<div class="amc"><div class="act1"><h4>' + j.ty[g].e + ' ' + j.ty[g].g + '</h4><div class="acc">' + j.lib.map(function(x, i){ return x[0] === g ? '<button class="' + (F.t === x[1] ? 'on' : '') + '" onclick="actPick(\'' + g + '\',' + i + ')">' + esc(x[1]) + '</button>' : ''; }).join('') + '</div></div></div>'; });
+  h += '<div class="amc"><div class="act1"><div class="acc" style="margin:0"><button class="' + (F.k === 'other' ? 'on' : '') + '" onclick="actPick(\'other\')">⭐ อื่นๆ พิมพ์เอง</button><button class="' + (F.k === 'off' ? 'on' : '') + '" onclick="actPick(\'off\')">🏖️ งดกิจกรรม</button></div>'
+    + (F.k === 'other' ? '<input type="text" id="acx" maxlength="60" placeholder="ชื่อกิจกรรม" value="' + esc(F.t) + '" oninput="ACT.f.t=this.value">' : '')
+    + '<input type="text" maxlength="120" placeholder="' + (F.k === 'off' ? 'เหตุผล เช่น วันหยุดพิเศษ' : 'รายละเอียดเพิ่ม (ไม่ใส่ก็ได้)') + '" value="' + esc(F.s) + '" oninput="ACT.f.s=this.value"></div></div>';
+  if (ks.length > 1 && !j.only) h += '<div class="amc"><label class="act1" style="display:flex;gap:10px;align-items:center"><input type="checkbox" style="width:22px;height:22px" ' + (F.all ? 'checked' : '') + ' onchange="ACT.f.all=this.checked?1:0"> ใช้กับทุกสาขา</label></div>';
+  if (F.msg) h += '<div class="amc"><p class="pm">' + esc(F.msg) + '</p></div>';
+  $('root').innerHTML = h + '<button class="dcb" ' + (F.busy ? 'disabled' : '') + ' onclick="actSave()">' + (F.busy ? 'กำลังบันทึก…' : 'บันทึก') + '</button></div></div>';
+}
+/* ตารางส่งญาติ: หน้าตาเดียวกับการ์ดตารางกายภาพส่งญาติ (roster/index.html .pff) · ไม่มีชื่อคนไข้และพนักงาน */
+var ACT_NOTE = '* กิจกรรมอาจเปลี่ยนแปลงได้ตามความเหมาะสม';
+function actTitle(){ return ACT.v === 'm' ? 'เดือน' + actMoT(actMo()) : 'สัปดาห์ ' + actRng(ACT.from); }
+function actLine(p){ return p.k === 'off' ? 'งดกิจกรรม' + (p.s ? ' · ' + p.s : '') : p.t; }
+function actText(j){ var wk = ''; return 'ตารางกิจกรรมสันทนาการ\nU Well Care ' + j.br + '\n' + actTitle() + '\nจันทร์-ศุกร์ ' + ACT_TM + '\n' + actDays(j, ACT.v).map(function(d){ var w = actMon(d), t = w !== wk ? '\n' : ''; wk = w; return t + actDs(d) + ' ' + actLine(j.plan[d]); }).join('\n') + '\n\n' + ACT_NOTE; }
+function actCopyT(){ var t = actText(actD()), ok = function(){ ACT.msg = 'คัดลอกแล้ว วางในแชท LINE OA ได้เลย'; draw(); }, old = function(){ var a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select(); try{ document.execCommand('copy'); ok(); }catch(e){ ACT.msg = 'คัดลอกไม่ได้ ใช้ปุ่มรูปแทน'; draw(); } a.remove(); }; if (navigator.clipboard) navigator.clipboard.writeText(t).then(ok, old); else old(); }
+function actPng(j){
+  var S = 2, W = 720, P = 28, ds = actDays(j, ACT.v), rows = [], wk = '';
+  ds.forEach(function(d){ var w = actMon(d); if (w !== wk) { wk = w; if (j.theme[w]) rows.push({h: 40, th: 'สัปดาห์' + j.theme[w]}); else if (rows.length) rows.push({h: 14}); } rows.push({h: 44, d: d, p: j.plan[d]}); });
+  var H = 150 + rows.reduce(function(a, r){ return a + r.h; }, 0) + 56, v = document.createElement('canvas'), g = v.getContext('2d'); v.width = W * S; v.height = H * S; g.scale(S, S);
+  var F = 'system-ui,-apple-system,"Sukhumvit Set","Noto Sans Thai",sans-serif', T = function(t, x, y, c, f, m){ g.fillStyle = c; var z = f; g.font = z + ' ' + F; if (m) { var n = parseInt(/(\d+)px/.exec(f)[1], 10); while (g.measureText(t).width > m && n > 14) { n--; g.font = f.replace(/\d+px/, n + 'px') + ' ' + F; } } g.fillText(t, x, y); };
+  g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.fillStyle = '#4b3392'; g.fillRect(0, 0, W, 126);
+  T('U Well Care · ' + j.br, P, 36, '#ddd3f7', '600 19px'); T('ตารางกิจกรรมสันทนาการ', P, 74, '#fff', '700 30px'); T(actTitle() + ' · จ-ศ ' + ACT_TM, P, 106, '#ddd3f7', '21px', W - 2 * P);
+  var y = 140;
+  rows.forEach(function(r){
+    if (r.th) T(r.th, P, y + 28, '#8a5a00', '700 19px');
+    else if (r.d) { var o = r.p.k === 'off'; T(actDs(r.d), P, y + 29, o ? '#9a92b0' : '#4b3392', '700 22px'); T(actLine(r.p), P + 86, y + 29, o ? '#9a92b0' : '#3b2a6b', '22px', W - 2 * P - 86); g.fillStyle = '#eeeaf6'; g.fillRect(P, y + 43, W - 2 * P, 1); }
+    y += r.h;
+  });
+  T(ACT_NOTE, P, y + 32, '#7a7094', '16.5px');
+  return v;
+}
+function actImg(){
+  var j = actD(), v = actPng(j), nm = 'ตารางกิจกรรม-' + j.br + '-' + (ACT.v === 'm' ? j.mo : ACT.from) + '.png';
+  v.toBlob(function(b){
+    var show = function(){ var u = URL.createObjectURL(b), o = document.createElement('div'); o.className = 'acov'; o.innerHTML = '<img alt="ตารางกิจกรรมสันทนาการ" src="' + u + '"><p>กดค้างที่รูปเพื่อบันทึก แล้วส่งในแชท LINE OA</p><button class="dcb">ปิด</button>'; o.addEventListener('click', function(e){ if (e.target === o || e.target.tagName === 'BUTTON') { o.remove(); URL.revokeObjectURL(u); } }); document.body.appendChild(o); };
+    try{ var f = new File([b], nm, {type: 'image/png'}); if (navigator.canShare && navigator.canShare({files: [f]})) return navigator.share({files: [f], title: 'ตารางกิจกรรมสันทนาการ'}).catch(function(e){ if (!e || e.name !== 'AbortError') show(); }); }catch(e){}
+    show();
+  }, 'image/png');
+}
+function drawActP(){
+  var j = actD(), h = actHead('ตารางส่งญาติ', '', 1) + '<div class="amp" style="padding-top:2px">' + actTabs() + actNav();
+  if (!j) { $('root').innerHTML = h + actWait() + '</div></div>'; return; }
+  var wk = '';
+  h += '<div class="acf"><div class="acf-h"><small>U Well Care · ' + esc(j.br) + '</small><b>ตารางกิจกรรมสันทนาการ</b><small>' + esc(actTitle()) + ' · จ-ศ ' + ACT_TM + '</small></div><div class="acf-b">'
+    + actDays(j, ACT.v).map(function(d){ var p = j.plan[d], w = actMon(d), t = ''; if (w !== wk) { wk = w; t = '<div class="w">' + (j.theme[w] ? 'สัปดาห์' + esc(j.theme[w]) : '') + '</div>'; } return t + '<div class="r' + (p.k === 'off' ? ' off' : '') + '"><b>' + actDs(d) + '</b><span>' + esc(actLine(p)) + '</span></div>'; }).join('')
+    + '<div class="n">' + ACT_NOTE + '</div></div></div>'
+    + '<button class="dcb" onclick="actImg()">🖼️ บันทึกเป็นรูป</button><div class="dc2"><a href="#" onclick="actCopyT();return false">คัดลอกข้อความ</a></div>';
+  if (ACT.msg) { h += '<div class="amc"><p class="pm">' + esc(ACT.msg) + '</p></div>'; ACT.msg = ''; }
+  $('root').innerHTML = h + '</div><p class="foot">ในตารางไม่มีชื่อคนไข้และพนักงาน' + (j.send ? '<br>ปุ่มส่งเข้า LINE ญาติทั้งสาขา ยังไม่เปิดใช้' : '') + '</p></div>';
+}
 /* ---------- 🚽 ขับถ่าย (23/12/2569 Note "ญาติชอบถาม เป็นอีกไอคอนนึงก็ดี พยาบาลจะได้เห็น") ----------
    ระบบยา action doctor op bowel (Bowel.gs): จากช่อง "ถ่ายล่าสุด" ที่ NA กรอกทุกคืน · ดูอย่างเดียว ไม่ส่งข้อความเอง
    m = 14 วันถึงวันนี้ y ถ่าย · n ไม่ถ่าย · q ยังไม่มีบันทึก (ไม่เดาว่าไม่ถ่าย) · ≥3 วัน = เกณฑ์เดียวกับส่งเวร */
@@ -1932,7 +2084,7 @@ function start(tabs){
   if (NA.only) return naDraw();
   if (!start.na && SYS.filter(function(x){ return tabs[x[0]]; }).every(function(x){ return x[0] === 'roster'; })) { start.na = 1; return naEntry(function(){ start(tabs); }); }   // 24/12/69 NA ได้สิทธิ์ดูตารางเวรแล้ว จึงไม่ใช่ "ไม่มีสิทธิ์" อีก: ถาม NA ก่อน
   loadKept(); careKept(); if (FIN.on || BILL.on) return;
-  var qc = new URLSearchParams(location.search).get('care'); if (qc && !start.opened && /^(shift|hand|inc|ok|dec|bow)$/.test(qc)) { start.opened = 1; CAREV = qc; try{ history.replaceState({care: qc, br: BR}, '', location.search); }catch(e){} }
+  var qc = new URLSearchParams(location.search).get('care'); if (qc && !start.opened && /^(shift|hand|inc|ok|dec|bow|act)$/.test(qc)) { start.opened = 1; CAREV = qc; if (qc === 'act') setTimeout(function(){ actLoad(); }, 0); try{ history.replaceState({care: qc, br: BR}, '', location.search); }catch(e){} }
   var qp = new URLSearchParams(location.search).get('p'), qb = new URLSearchParams(location.search).get('b'); if (qb && brOk(qb) && !start.opened) BR = qb;   // ลิงก์จากหน้าอาหารบอกสาขามาด้วย
   if (!qp && !PCUR && !start.opened && new URLSearchParams(location.search).get('all')) { start.opened = 1; PALL = true; try{ history.replaceState({all: 1, br: BR}, '', location.search); }catch(e){} }
   if (qp && !PCUR && !start.opened) { start.opened = 1; try{ history.replaceState({p: qp, br: BR}, '', location.search); }catch(e){} PCUR = {app: qp, name: qp}; }
@@ -2609,7 +2761,7 @@ function naZoneBar(sel, fn){ fn = fn || 'naPick'; sel = sel || NA.zone; var z = 
     + '<div class="chips nazc">' + Z.map(function(q){ return '<button class="' + (q === cur ? 'on' : '') + '" style="--c:' + q.c + ';opacity:' + (1 - q.d) + '" onclick="' + fn + '(\'' + esc(q.x) + '\')">' + esc(naZL(q.x)) + '<b>' + q.n + '</b></button>'; }).join('') + '</div></div>'; }
 function naDm(at){ var m = String(at || '').match(/^\d{4}-(\d\d)-(\d\d)(.*)$/); return m ? (+m[2]) + '/' + (+m[1]) + m[3] : at; }
 function naAgo(at){ if (!at) return ''; var d = new Date(at.replace(' ', 'T') + ':00+07:00'), m = Math.round((Date.now() - d) / 60000); return m < 60 ? m + ' นาที' : Math.floor(m / 60) + ' ชม. ' + (m % 60) + ' นาที'; }
-function naDraw(){ NA.pvo = [];
+function naDraw(){ if (/^act/.test(CAREV)) return; NA.pvo = [];
   if (!NA.v) return;
   if (NA.v === 'req' || NA.v === 'wait') return naDrawReq();
   if (NA.v === 'users') return naDrawUsers();
@@ -2647,7 +2799,7 @@ function naDraw(){ NA.pvo = [];
     var row = function(x){ if (!x) return ''; var go = /^(vs|dtx|io)$/.test(x[0]) ? 'NA.tab=\'all\';NA.open=\'\';openNa(\'vs\')' : 'NA.form={};NA.open=\'\';openNa(\'' + x[0] + '\')', num = /^\d+$/.test(x[1]), done = num && x[4] === 'ok' && x[3];
       return '<a href="#" class="nar' + (done ? ' ok' : '') + '" onclick="' + go + ';return false"><span class="' + (num ? 'nn' : 'ni') + '">' + (done ? '✓' : x[1]) + '</span><span class="tx">' + esc(x[2]) + '<small>' + esc(x[6] || '') + '</small></span>' + (x[3] ? '<i class="' + x[4] + '">' + esc(x[3]) + '</i>' : '') + '<b class="chv">›</b></a>'; };
     /* 24/12/69 Note: "ตอนเปิดมาให้เค้าเลือกได้ สามปุ่ม" = งานในเวร NA · ตารางเวร · ประวัติ Bedside (ดูอย่างเดียว) */
-    h += '<div class="nach"><a class="on" href="#" onclick="window.scrollTo(0,0);return false"><b>📝</b>งานในเวร NA</a><a href="/app/roster/"><b>📅</b>ตารางเวร</a><a href="#" onclick="NA.open=\'\';openNa(\'bh\');return false"><b>📋</b>ประวัติ Bedside</a></div>';
+    h += '<div class="nach"><a class="on" href="#" onclick="window.scrollTo(0,0);return false"><b>📝</b>งานในเวร NA</a><a href="/app/roster/"><b>📅</b>ตารางเวร</a><a href="#" onclick="NA.open=\'\';openNa(\'bh\');return false"><b>📋</b>ประวัติ Bedside</a>' + (SUP ? '<a href="#" onclick="openAct();return false"><b>🎨</b>กิจกรรม</a>' : '') + '</div>';
     h += '<div class="nahm"><div class="nasc"><div class="nst">' + esc(SEC[0]) + ' <span>' + esc(SEC[1]) + '</span></div><div class="nacd">' + ['shift', 'vs', 'turn', 'meal', 'med', 'hyg'].map(function(k){ return row(byK[k]); }).join('') + '</div></div>'
       + '<div class="nasc"><div class="nst">' + esc(L6('sec')) + ' <span>' + esc(L6('secS')) + '</span></div><div class="nacd">' + naRpHome(ps).map(row).join('') + '</div></div>'
       + '<div class="nasc"><div class="nst">' + esc(SEC[2]) + '</div><div class="nacd naal">' + row(byK.alert) + '</div></div>'
