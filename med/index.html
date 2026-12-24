@@ -958,7 +958,7 @@ async function rxSave(force){
   window.scrollTo(0,0);
 }
 /* ---------- ➕ เพิ่มยาใหม่ (ยาที่ยังไม่มีในรายการ) + หยุดยาที่เพิ่มผิด ---------- */
-let CAT = null; const NM_COMMON = ['OD pc','bid pc','tid pc','hs','OD ac','bid ac','tid ac','OD pc เย็น','QID pc','QID ac'];   // QID มีเฉพาะรายการของคนไข้ฟีด (เหมือนแอประบบยา)
+let CAT = null; const NM_COMMON = ['OD pc','bid pc','tid pc','hs','OD ac','bid ac','tid ac','OD pc เย็น','QID pc','QID ac'];
 async function nmOpen(){ const res = work.res, meds = work.meds||[]; work = {nm:true, res, meds, step:1, q:'', drug:null, name:'', strength:'', unit:'', type:'ประจำ', freq:'', more:false, ftime:'', dose:1, storage:'ตลับจัดยา', instr:'', qty:0, exp:'', photos:[], up:0, note:'', fi:null, start:'', startPick:false, stop:'', stopN:0, stopPick:false, src:'ญาตินำมา', minq:0, days:[], mi:0, mx:0};
   loading('กำลังโหลดรายชื่อยา…');
   try{ const [c, f] = await Promise.all([api('rxCatalog'), api('rxFreq',{residentId:res.id})]); CAT = c.items; work.fi = f; lastErr=''; renderNm(); window.scrollTo(0,0); }
@@ -991,7 +991,7 @@ function nmSchedHtml(){ const w = work; if (!w.freq) return '';
     ${w.days.length?`<div class="rxa" style="margin-top:8px">✓ ${esc(nmDaysTxt(w.days))}</div>`:''}</div>`; }
 const nmSchedTxt = w => w.type==='PRN' ? [w.mi?'เว้น ≥'+fmt(w.mi)+' ชม.':'', w.mx?'ไม่เกิน '+fmt(w.mx)+' ครั้ง/วัน':''].filter(Boolean).join(' · ') : (w.days.length ? nmDaysTxt(w.days) : '');
 const nmSchedReq = w => w.type==='PRN' ? {minIntervalHours:w.mi||0, maxPerDay:w.mx||0} : {daysOfWeek:w.days.slice()};
-const nmFtOpts = f => /^ฉีด q 24 hr/.test(f) ? [['10:00','10 น.'],['22:00','22 น.']] : /^ฉีด q 12 hr/.test(f) ? [['06:00','6 น. และ 18 น.'],['10:00','10 น. และ 22 น.']] : null;
+const nmFtOpts = f => /^ฉีด q 24 hr/.test(f) ? (work.fi && work.fi.ft24 ? [['06:00','6 น.'],['10:00','10 น.'],['18:00','18 น.'],['20:00','20 น.'],['22:00','22 น.']] : [['10:00','10 น.'],['22:00','22 น.']]) : /^ฉีด q 12 hr/.test(f) ? [['06:00','6 น. และ 18 น.'],['10:00','10 น. และ 22 น.']] : null;
 function nmFtDefault(f){ const o = nmFtOpts(f); return o ? (o.some(x=>x[0]===work.ftime) ? work.ftime : '10:00') : ''; }
 function nmPick(i){ const d = nmHits()[i]; if (!d) return; const w = work; w.drug = d; w.name = d.n; const ss = nmStrengths(d); w.strength = ss.length===1 ? ss[0] : ''; w.unit = d.u || w.unit; renderNm(); }
 function nmTyped(){ const w = work; w.drug = null; w.name = w.q.trim(); w.strength = ''; renderNm(); }
@@ -1005,12 +1005,12 @@ function nmHitsHtml(){ const w = work, h = nmHits(), q = w.q.trim();
   return `<button class="btn ${h.length?'sec2':'main'}" style="margin:4px 0 8px;font-size:16px;overflow-wrap:anywhere" onclick="nmTyped()">${h.length?'ไม่มีในรายการ? ':''}➕ เพิ่มยาใหม่ชื่อ “${esc(q)}”</button><p class="meta" style="margin:0 0 6px">${h.length?`ถ้าเป็นยาในรายการนี้ ให้แตะเลือก (${h.length}${h.length===20?'+':''})`:'ไม่พบชื่อนี้ในรายการยา กดปุ่มด้านบนเพื่อเพิ่มและทำต่อได้เลย'}</p>` +
     h.map((d,i)=>`<div class="drug nmhit" onclick="nmPick(${i})"><b>${esc(d.n)}</b>${d.t?` <span class="meta">${esc(d.t)}</span>`:''}<div class="meta">${esc(d.s||'')}${d.u?' · '+esc(d.u):''}${d.o?`<br>ชื่ออื่น: ${esc(d.o)}`:''}</div></div>`).join(''); }
 function nmFreqs(){ const w = work; return w.type==='PRN' ? w.fi.prn : w.fi.freq; }
-/* 24/12/2569 รายการวิธีกินมี 2 ชุดตามแอประบบยา: ทานทางปาก / ฟีดทางสาย (QID pc, QID ac มีเฉพาะชุดฟีด) · คนไข้ใหม่ที่แฟ้มยังไม่ขึ้นว่าฟีด จะหา QID ไม่เจอ
-   → สลับได้ในฟอร์มนี้เลย ใช้ feedSet ตัวเดียวกับหน้าแฟ้ม (ปุ่ม "สลับ Feed หรือ ทานเอง" ในแอป) แล้วโหลดรายการวิธีกินใหม่ · ไม่แก้ยาเดิม */
+/* 24/12/2569 รายการวิธีกินมี 2 ชุดตามแอประบบยา: ทานทางปาก / ฟีดทางสาย · QID มีทั้ง 2 ชุด แต่คนละเวลา (ทานทางปาก 8-12-18-20 / 7-11-17-20 · ฟีด 6-12-18-22 / 5-11-17-21) ชุดทานทางปากมีเฉพาะบนเว็บ ไม่มีในแอป
+   → สลับได้ในฟอร์มนี้เลย ใช้ feedSet ตัวเดียวกับหน้าแฟ้ม (ปุ่ม "สลับ Feed หรือ ทานเอง" ในแอป) แล้วโหลดรายการวิธีกินใหม่ · ไม่แก้แถวยาเดิม แต่ระบบยาคิดเวลาจาก FeedMode ยาเดิมจึงย้ายไปใช้เวลาแบบใหม่ด้วย */
 function nmFeedHtml(){ const w = work; if (w.type==='PRN' || WEB) return ''; const on = !!w.fi.feed, ask = w.feedAsk;
   return `<div class="sec"><h2 style="margin:0 0 8px">คนไข้รับยาทางไหน</h2><div class="chips">${nmChip(!on,'🥄 ทานทางปาก',"nmFeedAsk(false)")}${nmChip(on,'🍼 ฟีดทางสาย',"nmFeedAsk(true)")}</div>
-    ${ask?`<div class="rxa" style="margin-top:10px;background:#fdf6e9;color:inherit"><b>เปลี่ยนคนไข้คนนี้เป็น${on?'ทานทางปาก':'ฟีดทางสาย'}?</b><div class="meta" style="margin:4px 0 10px">มีผลทั้งแฟ้มคนไข้ และเวลาให้ยาที่เลือกได้จะเปลี่ยนเป็นแบบ${on?'ทานทางปาก':'ฟีด'} · ยาเดิมที่บันทึกไว้แล้วไม่เปลี่ยนเวลา</div><div style="display:flex;gap:8px"><button class="btn ghost" style="flex:1" onclick="nmFeedAsk(null)">ไม่เปลี่ยน</button><button class="btn main" style="flex:1" onclick="nmFeedGo()">ใช่ เปลี่ยน</button></div></div>`
-      :on?'':'<p class="meta" style="margin:8px 0 0">ให้ยาทางสาย หรือหา QID (วันละ 4 ครั้ง) ไม่เจอ ให้กด 🍼 ฟีดทางสาย</p>'}</div>`; }
+    ${ask?`<div class="rxa" style="margin-top:10px;background:#fdf6e9;color:inherit"><b>เปลี่ยนคนไข้คนนี้เป็น${on?'ทานทางปาก':'ฟีดทางสาย'}?</b><div class="meta" style="margin:4px 0 10px">มีผลกับยาประจำทุกตัวของคนไข้คนนี้ ยาเดิมจะเปลี่ยนไปใช้เวลาแบบ${on?'ทานทางปาก':'ฟีด'}ด้วย (เช่น หลังอาหารเช้า ${on?'6 น. เป็น 8 น.':'8 น. เป็น 6 น.'})</div><div style="display:flex;gap:8px"><button class="btn ghost" style="flex:1" onclick="nmFeedAsk(null)">ไม่เปลี่ยน</button><button class="btn main" style="flex:1" onclick="nmFeedGo()">ใช่ เปลี่ยน</button></div></div>`
+      :on?'':'<p class="meta" style="margin:8px 0 0">ถ้าให้ยาทางสาย ให้กด 🍼 ฟีดทางสาย เวลาให้ยาจะเปลี่ยนเป็นแบบฟีด</p>'}</div>`; }
 function nmFeedAsk(v){ const w = work; if (busy) return; w.feedAsk = v !== null && v !== !!w.fi.feed; renderNm(); }
 async function nmFeedGo(){ const w = work; if (busy || !w.nm) return; const on = !w.fi.feed; busy = true; loading('กำลังเปลี่ยนเป็น' + (on?'ฟีดทางสาย':'ทานทางปาก') + '…');
   try{ await api('nurseForm', {op:'feedSet', residentId:w.res.id, mode:on?'ฟีด':'ทานทางปาก'}, NM_WAIT); const fi = await api('rxFreq', {residentId:w.res.id}, NM_WAIT);
