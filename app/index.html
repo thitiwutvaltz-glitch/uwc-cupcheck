@@ -1740,16 +1740,16 @@ function actNext(m, n){ return new Date(Date.UTC(+m.slice(0, 4), +m.slice(5) - 1
 function actSendOk(mo){ var n = bkTd().slice(0, 7); return mo >= '2027-01' && (mo === n || mo === actNext(n, 1)); }
 function actSendBox(j){
   if (ACT.v !== 'm') return '<div class="dc2"><a href="#" onclick="actV(\'m\');return false">ส่งเข้า LINE ญาติ: เปิดแบบเดือน</a></div>';
-  if (!actSendOk(j.mo)) return '<div class="amc"><p class="pm">ส่งเข้า LINE ญาติได้เฉพาะเดือนนี้และเดือนหน้า (เริ่ม ม.ค. 2570)</p></div>';
+  if (!actSendOk(j.mo)) return '<div class="amc" style="margin-top:10px"><p class="pm">ส่งเข้า LINE ญาติได้เฉพาะเดือนนี้และเดือนหน้า (เริ่ม ม.ค. 2570)</p></div>';
   var S = ACT.s && ACT.s.k === j.br + j.mo ? ACT.s : null, r = S && S.r, b = function(t, f, off){ return '<button class="dcb"' + (off ? ' disabled style="opacity:.45"' : '') + ' onclick="' + f + '">' + t + '</button>'; };
   if (!S) return b('ส่งเข้า LINE ญาติทั้งสาขา', 'actSend(1)');
-  var h = '<div class="amc"><div class="act1"><h4>ส่งเข้า LINE ญาติ · ' + esc(j.br) + ' · ' + actMoT(j.mo) + '</h4>';
+  var h = '<div class="amc" style="margin-top:10px"><div class="act1"><h4>ส่งเข้า LINE ญาติ · ' + esc(j.br) + ' · ' + actMoT(j.mo) + '</h4>';
   if (S.busy) return h + '<span class="sk"></span> ' + (S.busy === 1 ? 'กำลังเช็คจำนวนญาติ…' : 'กำลังส่ง ห้ามปิดหน้านี้…') + '</div></div>';
   if (S.err) h += '<div style="color:#b3261e">' + esc(S.err) + '</div>';
   if (r && r.sent != null) h += '✓ ส่งแล้ว ' + r.sent + ' แชท' + (r.fail ? '<br>ส่งไม่สำเร็จ ' + r.fail + ' แชท' : '') + (r.todo > (r.fail || 0) ? '<br>ยังเหลือ ' + (r.todo - (r.fail || 0)) + ' แชท กดเช็คอีกครั้งเพื่อส่งต่อ' : '');
   else if (r) h += 'ญาติ ' + r.n + ' แชท ของคนไข้ ' + r.pts + ' คน' + (r.n > r.todo ? '<br>ส่งไปแล้ว ' + (r.n - r.todo) + ' แชท' : '') + '<br>จะส่ง <b>' + r.todo + ' แชท</b>' + (r.todo ? ' ใช้โควตา LINE ' + r.cost + ' ข้อความ' : '')
     + (r.left == null ? '' : r.left < 0 ? '<br>เช็คโควตาไม่ได้' : '<br>โควตาเดือนนี้เหลือ ' + r.left.toLocaleString('en-US')) + (r.lost ? '<br>' + r.lost + ' กลุ่มที่บัญชี LINE ไม่ได้อยู่แล้ว จะส่งไม่ถึง' : '')
-    + (ACT_TEST ? '<small>เว็บทดสอบ ไม่ส่งจริง</small>' : r.on ? '' : '<small>ยังไม่เปิดส่งจริง</small>');
+    + (ACT_TEST ? '<br>เว็บทดสอบ ไม่ส่งจริง' : r.on ? '' : '<br>ยังไม่เปิดส่งจริง');
   h += '</div></div>';
   if (r && r.sent == null && r.todo) h += b('ยืนยันส่ง ' + r.todo + ' แชท', 'actSend(0)', ACT_TEST || !r.on || r.left < 0 || (r.left != null && r.cost > r.left));
   return h + '<div class="dc2"><a href="#" onclick="actSend(1);return false">เช็คอีกครั้ง</a><a href="#" onclick="ACT.s=null;draw();return false">ปิด</a></div>';
