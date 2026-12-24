@@ -721,9 +721,9 @@ function __run(){
     withSuccessHandler: function(f){ ok = f; return o; }, withFailureHandler: function(f){ bad = f; return o; }
   };
   var go = function(p){ p.then(function(j){ ok(j); }, function(e){ bad(e); }); };
-  o.getRoster = function(){ go(api('roster').then(function(j){ ME.canEdit = !!j.canEdit; ME.pt = !!j.pt; ME.ptEdit = !!j.ptEdit; ME.ptRo = !!j.ptRo;
+  o.getRoster = function(){ go(api('roster').then(function(j){ ME.canEdit = !!j.canEdit; ME.only = j.only || ''; ME.pt = !!j.pt; ME.ptEdit = !!j.ptEdit; ME.ptRo = !!j.ptRo;
     /* 18/12/69 เก็บตารางล่าสุดไว้ในเครื่อง เปิดครั้งหน้าขึ้นทันที แล้วค่อยอัปเดตจากระบบ */
-    try{ var s = ''; try{ s = (liff.getDecodedIDToken()||{}).sub || ''; }catch(e){} localStorage.setItem('ros_c', JSON.stringify({sub: s, t: Date.now(), me: {canEdit: ME.canEdit, pt: ME.pt, ptEdit: ME.ptEdit, ptRo: ME.ptRo}, d: {rn: j.rn, na: j.na, med: j.med}})); }catch(e){}
+    try{ var s = ''; try{ s = (liff.getDecodedIDToken()||{}).sub || ''; }catch(e){} localStorage.setItem('ros_c', JSON.stringify({sub: s, t: Date.now(), me: {canEdit: ME.canEdit, only: ME.only, pt: ME.pt, ptEdit: ME.ptEdit, ptRo: ME.ptRo}, d: {rn: j.rn, na: j.na, med: j.med}})); }catch(e){}
     return {rn: j.rn, na: j.na, med: j.med}; })); };
   o.checkPin = function(){ go(Promise.resolve(ME.canEdit)); };
   o.saveChanges = function(pin, changes){ go(api('rosterSave', {changes: changes})); };
@@ -758,7 +758,7 @@ function cell(v){const o=parse(v);if(o.off)return '<b class="O">/</b>';
 const cnt=v=>{const o=parse(v);return [o.D?1:0,o.N?1:0,(o.D&&o.D.l?1:0)+(o.N&&o.N.l?1:0)]};
 
 function months(){const s=new Set(Object.keys(DATA));s.add(nowYm);if(editing){const mx=[...s].sort().pop();s.add(addM(mx,1))}return [...s].sort()}
-function branches(){const s=new Set(BR_ORDER);Object.keys(DATA[ym]||{}).forEach(b=>s.add(b));const bi=x=>{const i=BR_ORDER.indexOf(x);return i<0?99:i};return [...s].sort((a,b)=>bi(a)-bi(b))}
+function branches(){if(ME.only)return [ME.only];const s=new Set(BR_ORDER);Object.keys(DATA[ym]||{}).forEach(b=>s.add(b));const bi=x=>{const i=BR_ORDER.indexOf(x);return i<0?99:i};return [...s].sort((a,b)=>bi(a)-bi(b))}
 function toast(t){const e=$("toast");e.textContent=t;e.style.display="block";clearTimeout(e._t);e._t=setTimeout(()=>e.style.display="none",2200)}
 const BSHORT={"อนุสาวรีย์":"อนุฯ","ศรีนครินทร์":"ศรีฯ","พระราม 3":"พ.3"};
 function homeOf(n){const m=DATA[ym]||{};return Object.keys(m).find(b=>m[b].some(r=>r.n===n&&!r.guest))}
@@ -959,7 +959,7 @@ function fullMsg(t,retry){$("grid").innerHTML='<div class="full">'+t+(retry?'<br
 let ROS_C=null;try{ROS_C=JSON.parse(localStorage.getItem("ros_c")||"null");if(ROS_C&&(!ROS_C.d||Date.now()-ROS_C.t>14*864e5))ROS_C=null}catch(e){ROS_C=null}
 function rosApply(d,me,cached){
   if(!cached&&(editing||pending.length||saving))return;
-  if(me){ME.canEdit=!!me.canEdit;ME.pt=!!me.pt;ME.ptEdit=!!me.ptEdit;ME.ptRo=!!me.ptRo}
+  if(me){ME.canEdit=!!me.canEdit;ME.only=me.only||'';ME.pt=!!me.pt;ME.ptEdit=!!me.ptEdit;ME.ptRo=!!me.ptRo}
   ALL=d||{};ALL.rn=ALL.rn||{};ALL.na=ALL.na||{};ALL.med=ALL.med||{};DATA=ALL[grp];
   $("sumBtn").hidden=false;$("edBtn").hidden=!ME.canEdit||!!cached;$("ptTab").hidden=!ME.pt;
   if(ME.pt&&localStorage.getItem("pt_open")==="1"&&!document.body.classList.contains("ptmode"))setTimeout(()=>{if(typeof ptOpen==="function"&&!document.body.classList.contains("ptmode"))ptOpen()},0);
