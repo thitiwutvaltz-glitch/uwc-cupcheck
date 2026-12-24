@@ -2603,7 +2603,7 @@ function naDrawBed(){
   $('root').innerHTML = h;
 }
 /* ②④⑦ หน้าเดียว แยกแท็บ */
-function naOpen(n){ NA.open = NA.open === n ? '' : n; NA.edit = null; NA.vAlert = null; NA.vx = {}; NA.form = {}; NA.ph = {}; NA.msg = ''; NA.focus = true; naDraw(); }
+function naOpen(n){ NA.open = NA.open === n ? '' : n; NA.rid = ''; NA.edit = null; NA.vAlert = null; NA.vx = {}; NA.form = {}; NA.ph = {}; NA.msg = ''; NA.focus = true; naDraw(); }
 function naIn(k, lab, mode){ var v = NA.form[k] == null ? '' : NA.form[k]; return '<label><span>' + esc(lab) + '</span><input inputmode="' + (mode || 'numeric') + '"' + (naChg(k) ? ' class="chg"' : '') + ' value="' + esc(v) + '" oninput="NA.form.' + k + '=this.value;this.classList.toggle(\'chg\',naChg(\'' + k + '\'))"></label>'; }
 function naForm(p, tab){
   var h = '<div class="naf" onclick="event.stopPropagation()">' + naEditBar() + naEditBtn(tab, p.n) + (tab === 'dtx' && NA.me && NA.me.approver && NA.mo && !NA.edit ? '<div style="margin:0 0 8px;display:flex;gap:6px;flex-wrap:wrap">' + naBtnS(L4('dtxSet'), 'naDtxOpen(\'' + esc(p.n) + '\')') + naBtnS('🩸 ' + L4('dtxTog'), 'naDtxTog(\'' + esc(p.n) + '\')') + '</div>' : '') + '<div class="g3">';
@@ -2625,16 +2625,16 @@ function naBurWarn(el){ var b = naBur(el.value); el.classList.toggle('bad', b); 
 /* รูป: ย่อในเครื่องก่อนส่ง (ด้านยาวสุด 1280 px) */
 function naShot(inp, tab, col, who){
   var f = inp.files && inp.files[0]; if (!f) return; var key = who ? 'T:' + who.n : col;
-  NA.pv = NA.pv || {}; delete NA.pv[key]; NA.ph[key] = ''; NA.msg = '⏳ ' + L('saving'); NA.bad = false; naDraw();
+  NA.pv = NA.pv || {}; delete NA.pv[key]; var ph0 = NA.ph; ph0[key] = ''; NA.upl = (NA.upl || 0) + 1; NA.msg = '⏳ ' + L('saving'); NA.bad = false; naDraw();
   var img = new Image(), url = URL.createObjectURL(f);
   img.onload = function(){ var s = Math.min(1, 1280 / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * s); c.height = Math.round(img.height * s); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); var pv = {u: c.toDataURL('image/jpeg', 0.8), f: ''}; NA.pv[key] = pv; naDraw();
     if (!NA.rid) NA.rid = Math.random().toString(16).slice(2, 10);
-    naPost({sub: 'photo', tab: tab, col: who ? 'รูป' + who.idx : col, id: NA.rid, photo: c.toDataURL('image/jpeg', 0.72)}).then(function(j){ NA.ph[key] = j.file; pv.f = j.file; NA.msg = ''; naDraw(); }, function(e){ if (NA.pv[key] === pv) delete NA.pv[key]; NA.msg = (e && e.message) || 'ส่งรูปไม่สำเร็จ'; NA.bad = true; naDraw(); }); };
-  img.onerror = function(){ NA.msg = 'อ่านรูปไม่ได้'; NA.bad = true; naDraw(); };
+    naPost({sub: 'photo', tab: tab, col: who ? 'รูป' + who.idx : col, id: NA.rid, photo: c.toDataURL('image/jpeg', 0.72)}).then(function(j){ NA.upl--; /* 24/12/69 บั๊ก: รูปที่ส่งเสร็จหลังกดบันทึก/เปลี่ยนคน ไปติดฟอร์มคนถัดไป → ทิ้งถ้าฟอร์มเปลี่ยนแล้ว */ if (NA.ph !== ph0) { if (NA.pv[key] === pv) delete NA.pv[key]; return naDraw(); } NA.ph[key] = j.file; pv.f = j.file; NA.msg = ''; naDraw(); }, function(e){ NA.upl--; if (NA.pv[key] === pv) delete NA.pv[key]; if (NA.ph !== ph0) return naDraw(); NA.msg = (e && e.message) || 'ส่งรูปไม่สำเร็จ'; NA.bad = true; naDraw(); }); };
+  img.onerror = function(){ NA.upl--; NA.msg = 'อ่านรูปไม่ได้'; NA.bad = true; naDraw(); };
   img.src = url;
 }
 function naSaveVs(name){
-  if (NA.busy) return; var f = NA.form, tab = NA.tab;
+  if (NA.busy) return; if (NA.upl > 0) { NA.msg = '⏳ รูปยังส่งไม่เสร็จ รอสักครู่แล้วกดบันทึกอีกครั้ง'; NA.bad = true; return naDraw(); }  var f = NA.form, tab = NA.tab;
   if (naBur(f.note)) { NA.msg = L('burmese'); NA.bad = true; return naDraw(); }
   var body = {sub: 'savevs', name: name, note: f.note || '', id: NA.rid || Math.random().toString(16).slice(2, 10), photos: {}};
   ['sys', 'dia', 'pr', 'rr', 'o2', 't', 'dtx', 'win', 'wout'].forEach(function(k){ if (String(f[k] || '').trim() !== '') body[k] = String(f[k]).trim(); });
@@ -2734,7 +2734,7 @@ function naTurnEditSave(){
     function(e){ NA.msg = (e && e.message) || 'บันทึกไม่สำเร็จ'; NA.bad = true; }).then(function(){ NA.busy = false; naDraw(); });
 }
 function naSaveTurn(){
-  if (NA.busy) return;
+  if (NA.busy) return; if (NA.upl > 0) { NA.msg = '⏳ รูปยังส่งไม่เสร็จ รอสักครู่แล้วกดบันทึกอีกครั้ง'; NA.bad = true; return naDraw(); } 
   var picked = Object.keys(NA.turn).filter(function(n){ return NA.turn[n].pose; });
   if (!picked.length) { NA.msg = L('turnPick'); NA.bad = true; return naDraw(); }
   if (picked.some(function(n){ return !NA.ph['T:' + n]; })) { NA.msg = L('turnNoPhoto'); NA.bad = true; return naDraw(); }
@@ -3371,7 +3371,7 @@ function naSet(k, i, listKey, multi){ var list = NA.z.E[listKey] || NA.z[listKey
 function naMsgHtml(){ return NA.msg ? '<p class="namsg' + (NA.bad ? ' bad' : '') + '">' + esc(NA.msg) + '</p>' : ''; }
 function naSaveBtn(fn, n){ return '<button class="b p" ' + (NA.busy ? 'disabled' : '') + ' onclick="' + fn + '">' + esc(NA.busy ? L('saving') : L('save')) + (n != null ? ' (' + n + ')' : '') + '</button>'; }
 function naSend(body, done){
-  if (NA.busy) return; NA.busy = true; NA.msg = ''; naDraw();
+  if (NA.busy) return; if (NA.upl > 0) { NA.msg = '⏳ รูปยังส่งไม่เสร็จ รอสักครู่แล้วกดบันทึกอีกครั้ง'; NA.bad = true; return naDraw(); } NA.busy = true; NA.msg = ''; naDraw();
   /* 23/12/69: ห้ามทับ id ที่ส่งมา (กลับแล้ว / อัปเดตแจ้งอาการ / แก้งานประจำ ใช้ id ของแถวเดิม · งานประจำใหม่ส่ง id ว่าง) · ใส่ id ใหม่เฉพาะคำขอที่ไม่มี id */
   if (!('id' in body)) body.id = NA.rid || Math.random().toString(16).slice(2, 10);
   naPost(body).then(function(j){ NA.msg = L('saved'); NA.bad = false; NA.rid = ''; NA.ph = {}; if (done) done(j); naStatLoad(1); },
