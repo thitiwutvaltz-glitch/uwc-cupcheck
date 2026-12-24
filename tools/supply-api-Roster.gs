@@ -49,9 +49,11 @@ function rosCanEdit_(sub) {
 function rosterTab_(sub, t) {
   try {
     for (var k in t) if (k !== 'roster' && t[k]) return true;
-    return rosCanEdit_(sub);
+    return rosCanEdit_(sub) || rosNaOk_(sub);
   } catch (e) { return false; }
 }
+/* NA ที่อนุมัติแล้วในหน้างาน NA (ระบบยา แท็บ NA_Users สถานะ approved) = ดูตารางเวรได้อย่างเดียว */
+function rosNaOk_(sub) { try { return ok_(extUsers_('na', MED_ID, 'NA_Users')[sub]); } catch (e) { return false; } }
 function rosLog_(who, action, detail) {
   try { rosTab_(ROSTER_T.log).appendRow([new Date(), who.sub, who.name || '', action, String(detail || '').slice(0, 500)]); } catch (e) {}
 }
@@ -105,6 +107,7 @@ function roster_(b, who) {
   if (!edit) {
     var t = {}; try { t = tabsOf_(who.sub) || {}; } catch (e) {}
     var any = false; for (var k in t) if (k !== 'roster' && t[k]) any = true;
+    if (!any) any = rosNaOk_(who.sub);
     if (!any) return { ok: false, error: 'บัญชีนี้ยังไม่มีสิทธิ์ดูตารางเวร', code: 'denied' };
   }
   if (b.action === 'roster') {
