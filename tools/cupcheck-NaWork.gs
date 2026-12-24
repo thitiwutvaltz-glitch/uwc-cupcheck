@@ -815,9 +815,12 @@ function naAlertUp_(me, req){
 function naOut_(me, req){
   var name = String(req.name || '').trim(); if (!name) throw new Error('เลือกผู้รับบริการก่อน');
   var k = naPick_(req.k, NA_OUT), to = naNote_(req.to).slice(0, 120), note = naNote_(req.note), id = naId_(req);
-  /* 24/12/69 Note: ออกนอกศูนย์ต้องมีรูปยืนยัน · Patient_Out ไม่เคยมีรูป (ไม่มีโฟลเดอร์รูปของตัวเอง) จึงเก็บไฟล์ในโฟลเดอร์ Zone_Round_Images แล้วใส่ทางไฟล์ในช่อง รูป */
+  /* 24/12/69 Note: ออกนอกศูนย์ต้องมีรูปยืนยัน · Patient_Out ของแอปไม่มีช่องรูป (ไม่แก้แท็บของแอป) จึงเก็บไฟล์ในโฟลเดอร์ Zone_Round_Images
+     แล้วจดทางไฟล์ในแท็บของเว็บ Patient_Out_Photo (ID เดียวกับแถว Patient_Out) */
   var pp = String((req.photos || {})['รูป'] || ''); if (!pp || !naImgOk_('Zone_Round', pp)) throw new Error('ต้องมีรูปยืนยันการออก');
-  var r = naAppend_('Patient_Out', function(put){ put('รูป', pp); put('ID', id); put('ชื่อคนไข้', name); put('ประเภท', k); put('ไปที่', to); put('เวลาออก', srNow_()); put('ผู้บันทึก', naWho_(me)); put('หมายเหตุ', note); }, id, ['nam1a:', 'nam1b:']);
+  try{ var ss0 = dvSS_(), ps0 = ss0.getSheetByName('Patient_Out_Photo'); if (!ps0){ ps0 = ss0.insertSheet('Patient_Out_Photo'); ps0.appendRow(['ID', 'ชื่อคนไข้', 'เวลาบันทึก', 'รูป', 'ผู้บันทึก']); ps0.setFrozenRows(1); }
+    ps0.appendRow([id, name, srNow_(), pp, naWho_(me)]); }catch(e){ throw new Error('บันทึกรูปไม่สำเร็จ ลองใหม่'); }
+  var r = naAppend_('Patient_Out', function(put){ put('ID', id); put('ชื่อคนไข้', name); put('ประเภท', k); put('ไปที่', to); put('เวลาออก', srNow_()); put('ผู้บันทึก', naWho_(me)); put('หมายเหตุ', note); }, id, ['nam1a:', 'nam1b:']);
   naAwayPatch_(name, 1); return r;
 }
 function naBack_(me, req){
