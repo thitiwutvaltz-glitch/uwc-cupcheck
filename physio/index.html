@@ -1375,7 +1375,7 @@ function userForm(i){
     ${adm?'<div class="meta" style="margin-top:4px">CS เห็นได้เฉพาะบิลและราคากายภาพ ไม่เห็นข้อมูลผู้ป่วย</div>':''}
     <label class="f" style="margin-top:8px">ประเภท</label><select id="ut"><option value="">ไม่ระบุ</option>${['Full-time','Part-time'].map(x=>`<option ${x===u.type?'selected':''}>${x}</option>`).join('')}</select>
     <label class="f" style="margin-top:8px">${adm?'สาขา (ไม่ติ๊ก = ทุกสาขา · แอดมินเห็นทุกสาขาเสมอ)':'สาขา (เลือกได้เฉพาะสาขาที่คุณดูแล)'}</label>${(adm?ME.branchAll:ME.branches).map(b=>`<label class="pick"><input type="checkbox" class="ub" value="${esc(b)}" ${brs.includes(b)?'checked':''}>${esc(BR_TH[b]||b)}</label>`).join('')}
-    <label class="f" style="margin-top:8px">สถานะ</label><select id="us"><option value="approved" ${u.status==='approved'?'selected':''}>ใช้ได้</option><option value="pending" ${u.status==='pending'?'selected':''}>รออนุมัติ</option><option value="blocked" ${u.status==='blocked'?'selected':''}>ปิดการใช้งาน</option></select>
+    <label class="f" style="margin-top:8px">สถานะ</label><select id="us">${adm || u.status==='approved' ? `<option value="approved" ${u.status==='approved'?'selected':''}>ใช้ได้</option>` : ''}<option value="pending" ${u.status==='pending'?'selected':''}>รออนุมัติ</option><option value="blocked" ${u.status==='blocked'?'selected':''}>ปิดการใช้งาน</option></select>${!adm && u.status!=='approved' ? '<div class="meta" style="margin-top:4px">อนุมัติคนใหม่ได้เฉพาะแอดมินและคุณดวงกมล ที่หน้าแรก ปุ่ม "อนุมัติผู้ใช้ใหม่"</div>' : ''}
     <div id="uerr" style="margin-top:8px"></div><button class="btn" style="margin-top:12px" id="uok">บันทึก</button></div>`;
   document.body.appendChild(sh);
   sh.querySelector('#uok').onclick = async () => {
