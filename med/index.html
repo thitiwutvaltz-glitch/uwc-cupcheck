@@ -1207,6 +1207,7 @@ async function start(){
     if (me.status === 'approved'){ ME = NURSE = me.name; if (early && !$('rxrows')){ upd(false); rxGet(BRANCH).catch(()=>{}); return; } /* กดไปหน้าอื่นแล้ว ไม่ดึงกลับ */ if (!QS.get('m')) return QS.get('go')==='appt' ? (NAVL = 'nurse', apList()) : QS.get('go')==='vit' ? (NAVL = 'nurse', apVit()) : QS.get('go')==='assess' ? (NAVL = 'nurse', paDueList()) : QS.get('go')==='supply' ? (NAVL = 'nurse', srHome('new')) : QS.get('go')==='lowfam' ? (NAVL = 'nurse', lwHome()) : QS.get('go')==='sum' && QS.get('n') ? (NAVL = 'nurse', dvOpen(QS.get('n'), 'home')) : QS.get('go')==='log' ? (NAVL = 'more', elList({})) : QS.get('go')==='as' && AS_T[QS.get('t')] ? (NAVL = 'more', asOpen(QS.get('t'))) : pickMode(); view = {screen:'list', tab: PREP?'รอจัด':RECV?'ตรวจแล้ว':'รอตรวจ'}; if (RECV){ NA = lsGet('uwc_na_' + BRANCH); ME = NA || 'เลือกชื่อ'; } await loadList(); if (RECV && !NA) pickNA(); }
     else if (QS.get('go')==='supply' && await srNaTry()) return;
     else if (me.status === 'pending') showPending(me.name);
+    else if (me.status === 'blocked') showBlocked(me.name);
     else if (me.status === 'new' && Array.isArray(me.nurses)) showRegister(me);
     else throw new Error('สถานะบัญชี LINE ไม่ถูกต้อง (' + JSON.stringify(me).slice(0,160) + ') กรุณาแคปหน้านี้ส่งแอดมิน');
   }catch(e){ $('app').innerHTML = head('ตรวจนับถ้วยยา',BTH()) + `<div class="err">⚠️ ${esc(e.message)}<br><small>${esc(String(e.stack||'').split('\n')[0])}</small></div><div class="sec"><button class="btn sec2" onclick="location.reload()">ลองใหม่</button></div>`; }
@@ -1382,11 +1383,15 @@ let regSel = null, regData = null;
 function showRegister(me){
   regData = me || regData;
   $('app').innerHTML = head('ลงทะเบียนครั้งแรก','ตรวจนับถ้วยยา · ' + BTH()) + errBox() +
-  `<div class="sec"><h2>บัญชี LINE: ${esc(regData.lineName)}</h2><p style="margin:0 0 12px">เลือกชื่อของคุณ ทำครั้งเดียว ใช้งานได้ทันที ไม่ต้องใส่รหัส</p>
+  `<div class="sec"><h2>บัญชี LINE: ${esc(regData.lineName)}</h2><p style="margin:0 0 12px">เลือกชื่อของคุณ ทำครั้งเดียว ไม่ต้องใส่รหัส · แอดมินกดอนุมัติแล้วใช้งานได้</p>
   <div class="names">${(regData.nurses||[]).map(n=>`<button class="${regSel===n.id?'on':''}" onclick="regSel='${esc(n.id)}';showRegister()">${esc(n.name)}</button>`).join('')}</div>
   <button class="btn main" style="margin-top:14px" ${regSel?'':'disabled'} onclick="doRegister()">ส่งคำขอลงทะเบียน</button></div>`;
 }
 async function doRegister(){ try{ loading('กำลังส่ง…'); const r = await api('register',{staffId:regSel}); lastErr=''; if (r.status==='approved') return start(); showPending(r.name); }catch(e){ lastErr=e.message; showRegister(); } }
+function showBlocked(name){
+  $('app').innerHTML = head('ยังใช้งานไม่ได้','ระบบยา') + `<div class="sec"><div class="center" style="padding:16px 0"><p>บัญชีของ <b>${esc(name)}</b> ถูกปิดสิทธิ์หรือไม่ได้รับอนุมัติ<br>ถ้ายังทำงานอยู่ แจ้งแอดมินให้กดอนุมัติใหม่</p></div>
+  <button class="btn sec2" onclick="loading();start()">ตรวจสถานะอีกครั้ง</button></div>`;
+}
 function showPending(name){
   $('app').innerHTML = head('รอแอดมินอนุมัติ','ตรวจนับถ้วยยา · ' + BTH()) +
   `<div class="sec"><div class="center" style="padding:16px 0"><div style="font-size:40px">⏳</div><p>ส่งคำขอในชื่อ <b>${esc(name)}</b> แล้ว<br>เมื่อแอดมินอนุมัติ กดปุ่มด้านล่างเพื่อเข้าใช้งาน</p></div>

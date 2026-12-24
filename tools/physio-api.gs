@@ -729,6 +729,7 @@ function setUser_(b, u) {
     if (u.role !== 'แอดมิน') {
       var cur = ROLES.indexOf(String(r['บทบาท']).trim()) >= 0 ? String(r['บทบาท']).trim() : 'นักกายภาพ';
       if (cur !== 'นักกายภาพ' || b.role !== 'นักกายภาพ') throw new Error('หัวหน้าจัดการได้เฉพาะบัญชีนักกายภาพ');
+      if (b.status === 'approved' && String(r['สถานะ']).trim() !== 'approved') throw new Error('อนุมัติคนใหม่ได้เฉพาะแอดมินและคุณดวงกมล ที่หน้าแรก ปุ่มอนุมัติผู้ใช้ใหม่');   // 24/12/69 Note
       if (!headCan_(u, r)) throw new Error('หัวหน้าจัดการได้เฉพาะนักกายภาพในสาขาของตัวเอง');
       if (!within_(u, brList_(br))) throw new Error('เลือกได้เฉพาะสาขาที่คุณดูแล');
     }
