@@ -580,7 +580,9 @@ function nav(){
     ? b('bill','💰','คิดเงิน') + b('people','👥','สรุปรายคน') + b('excel','📄','รายงาน') + b('more','☰','เพิ่มเติม')
     : b('home','🏠','วันนี้') + b('people','👥','สรุปรายคน') + b('round','🩺','เยี่ยมไข้') + b('more','☰','เพิ่มเติม')}</div></nav>`;
 }
-function go(t){ TAB = t; ({home:renderHome, people:renderPeople, round:renderRounds, more:renderMore, bill:renderBilling, excel:renderExcel})[t](); nav(); window.scrollTo(0,0); }
+/* 24/12/69 เยี่ยมไข้และแพทย์เยี่ยมย้ายไปหน้าใหม่แบบแตะ (หน้าแรก) · หน้านี้เหลือประวัติย้อนหลัง */
+function goNv(v){ location.href = '/app/?care=' + v; }
+function go(t, hist){ if (t === 'round' && !isCS() && !hist) return goNv('nv'); TAB = t; ({home:renderHome, people:renderPeople, round:renderRounds, more:renderMore, bill:renderBilling, excel:renderExcel})[t](); nav(); window.scrollTo(0,0); }
 function errHtml(e){ return `<div class="err">⚠️ ${esc(e && e.message || e)}</div>`; }
 const OB_PAGE = 'proc';
 /* ===== 15/12/69 บันทึกทันทีแบบ AppSheet (แบบเดียวกับหน้ายา): กดบันทึกแล้วไปต่อได้เลย งานเข้าคิวในเครื่อง (IndexedDB) แล้วส่งเบื้องหลัง
@@ -894,7 +896,7 @@ function drawHome(){
     <div class="stats">
       <div class="stat" onclick="openDay()"><b>${items.length}</b><small>หัตถการวันนี้</small></div>
       <div class="stat" onclick="openDay()"><b>${pts}</b><small>ผู้ป่วยที่ทำแล้ว</small></div>
-      <div class="stat" onclick="go('round')"><b style="color:${d.urgent?'var(--bad)':'inherit'}">${d.urgent||0}</b><small>ด่วน/Admit 3 วัน</small></div>
+      <div class="stat" onclick="go('round', 1)"><b style="color:${d.urgent?'var(--bad)':'inherit'}">${d.urgent||0}</b><small>ด่วน/Admit 3 วัน</small></div>
     </div>
     <button class="btn" onclick="newVisit()">＋ บันทึกหัตถการ</button>
     <div class="sec-h">⏰ ถึงรอบเปลี่ยน <small>${due.length} รายการ</small></div>
@@ -1124,7 +1126,7 @@ function drawPatient(key, r){
   const tot = money() ? r.items.filter(x=>x.date >= todayBkk().slice(0,8)+'01').reduce((s,x)=>s+(+x.fee||0),0) : 0;
   const canAdd = !isCS();
   $('pm').innerHTML = `
-    ${canAdd ? `<div class="grid2"><button class="btn" onclick="newVisit('${attr(key)}')">＋ หัตถการ</button><button class="btn sec" onclick="newRound('${attr(key)}')">＋ เยี่ยมไข้</button></div>` : ''}
+    ${canAdd ? `<div class="grid2"><button class="btn" onclick="newVisit('${attr(key)}')">＋ หัตถการ</button><button class="btn sec" onclick="goNv('nv')">🩺 เยี่ยมไข้</button></div>` : ''}
     ${money() ? `<div class="card" style="display:flex;justify-content:space-between"><span>ค่าบริการเดือนนี้</span><b class="money">${baht(tot)} บาท</b></div>` : ''}
     ${r.due && r.due.length ? `<div class="card"><h2>⏰ ถึงรอบเปลี่ยน</h2>${r.due.map(x=>`<div class="it"><div class="hd"><span>${esc(x.item)}</span><span class="chip ${x.late?'bad':'warn'}">${x.late?`เลย ${x.late} วัน`:'ครบ '+thDate(x.due)}</span></div></div>`).join('')}</div>` : ''}
     ${Object.keys(sum).length ? `<div class="card"><h2>สรุป 30 วัน</h2><table class="t"><tr><th>หัตถการ</th><th>จำนวน</th></tr>${Object.keys(sum).sort().map(k=>`<tr><td>${esc(k)}</td><td>${sum[k]}</td></tr>`).join('')}</table></div>` : ''}
@@ -1199,14 +1201,14 @@ async function delEdit(){
 const WATCH = ['Falling precaution','เฝ้าระวังแผลกดทับ','เฝ้าระวังการสำลัก','ติดตามอาการไข้ ไอ เหนื่อย','Secretion obstruction / suction PRN','เฝ้าระวังอาการชัก','Hypo/Hyperglycemia (เจาะ DTX)','Contact precaution','ติดตามการรับประทานอาหาร','ติดตามการขับถ่าย/ปัสสาวะ','Obs ระดับความรู้สึกตัว','ติดตามการนอนหลับ/สับสน','เฝ้าระวังการแกะเกา/ดึงสาย','Bleeding precautions','ติดตามอาการปวด'];
 let RCACHE = null;
 function roundItem(x){
-  return `<div class="it ${lvlCls(x.level)}" style="padding-left:8px"><div class="hd"><b>${thDate(x.date)} · ${SHIFT_TH[x.shift]||esc(x.shift)}</b><span class="chip ${/ด่วน/.test(x.level)?'bad':/Admit/.test(x.level)?'pri':'warn'}">${esc(x.level)}</span></div>
+  return `<div class="it ${lvlCls(x.level)}" style="padding-left:8px"><div class="hd"><b>${thDate(x.date)} · ${SHIFT_TH[x.shift]||esc(x.shift)}</b><span class="chip ${/ด่วน/.test(x.level)?'bad':/Admit/.test(x.level)?'pri':/ปกติ/.test(x.level)?'teal':'warn'}">${esc(x.level)}</span></div>
     ${x.watch.length?`<div class="chips" style="margin-top:4px">${x.watch.map(w=>`<span class="chip">${esc(w)}</span>`).join('')}</div>`:''}
     ${x.detail?`<div class="tx">${esc(x.detail)}</div>`:''}${x.vitals?`<div class="tx">สัญญาณชีพ: ${esc(x.vitals)}</div>`:''}${x.plan?`<div class="tx">แผนต่อ: ${esc(x.plan)}</div>`:''}
     ${x.photo?thumbsHtml([x.photo]):''}<div class="meta">${esc(x.nurse)}</div></div>`;
 }
 async function renderRounds(){
   try{ await ensureBoot(); }catch(e){}
-  $('app').innerHTML = head('เยี่ยมไข้', '3 วันล่าสุด') + `<main>${brBar()}${isCS()?'':`<button class="btn" onclick="newRound()">＋ บันทึกเยี่ยมไข้</button>`}<div id="rl"><div class="center"><div class="spin"></div></div></div></main>`;
+  $('app').innerHTML = head('เยี่ยมไข้', '3 วันล่าสุด') + `<main>${brBar()}${isCS()?'':`<button class="btn" onclick="goNv('nv')">ไปหน้าเยี่ยมไข้วันนี้</button>`}<div id="rl"><div class="center"><div class="spin"></div></div></div></main>`;
   const br0 = BRANCH;
   await swr('r_' + br0, () => api('rounds', {branch: br0, days: 3}), r => { RCACHE = r;
     const by = {}; r.rounds.forEach(x => (by[x.patient] = by[x.patient] || []).push(x));
@@ -1285,7 +1287,8 @@ function renderMore(){
   const it = (ic, t, fn, sub) => `<div class="row" onclick="${fn}"><div><div class="nm">${ic} ${t}</div>${sub?`<div class="mt">${sub}</div>`:''}</div><span class="meta">›</span></div>`;
   $('app').innerHTML = head('เพิ่มเติม') + `<main>${brBar()}
     <div class="list">
-      ${isCS() ? it('🩺','เยี่ยมไข้','go(\'round\')','ดูอย่างเดียว') : it('🏠','หัตถการวันนี้','go(\'home\')')}
+      ${isCS() ? '' : it('🏠','หัตถการวันนี้','go(\'home\')')}
+      ${it('🩺','ประวัติเยี่ยมไข้','go(\'round\', 1)', isCS() ? 'ดูอย่างเดียว' : 'ย้อนหลัง 3 วัน')}
       ${it('📅','หัตถการรายวัน','openDay()','ดูย้อนหลังทีละวัน')}
       ${it('👨‍⚕️','แพทย์เยี่ยม','openDoc()','รอบแพทย์และสิ่งที่แพทย์แจ้งรายคน')}
       ${it('🕒','เวรประจำวัน','openShifts()','จำนวนพยาบาลและผู้ดูแลแต่ละเวร')}
@@ -1312,7 +1315,7 @@ function renderMore(){
 let DOCS = null;
 async function openDoc(){
   try{ await ensureBoot(); }catch(e){}
-  $('app').innerHTML = head('แพทย์เยี่ยม', '60 วันล่าสุด', `go('more')`) + `<main>${brBar()}${isCS()?'':`<button class="btn" onclick="newDocRound()">＋ เพิ่มรอบแพทย์เยี่ยม</button>`}<div id="dl"><div class="center"><div class="spin"></div></div></div></main>`;
+  $('app').innerHTML = head('แพทย์เยี่ยม', '60 วันล่าสุด', `go('more')`) + `<main>${brBar()}${isCS()?'':`<button class="btn" onclick="goNv('nvd')">ไปหน้าแพทย์เยี่ยม</button>`}<div id="dl"><div class="center"><div class="spin"></div></div></div></main>`;
   const br0 = BRANCH;
   await swr('doc_' + br0, () => api('docRounds', {branch: br0}), r => { DOCS = r;
     $('dl').innerHTML = DOCS.rounds.length ? DOCS.rounds.map(r=>`<div class="card"><h2>${thDate(r.date)} · ${esc(r.doctor)}<span class="chip" style="margin-left:auto">${r.patients.length} คน</span></h2><div class="meta">พยาบาล ${esc(r.nurse)}</div>

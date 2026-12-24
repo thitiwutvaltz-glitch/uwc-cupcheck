@@ -62,6 +62,7 @@ var ACTIONS = {
   upPhoto: upPhoto_, img: img_,
   saveVisit: saveVisit_, editItem: editItem_,
   rounds: rounds_, saveRound: saveRound_,
+  nrGet: nrGet_, nrSave: nrSave_, nrDel: nrDel_, nrDone: nrDone_,   // 24/12/69 เยี่ยมไข้แบบแตะ อยู่ในไฟล์ NurseRound.gs
   docRounds: docRounds_, saveDocRound: saveDocRound_, saveDocPatient: saveDocPatient_,
   shifts: shifts_, saveShift: saveShift_,
   incidents: incidents_, saveIncident: saveIncident_, updIncident: updIncident_,
@@ -441,9 +442,7 @@ function boot_(b, u) {
     var today = today_(), pts = patients_(b.branch), pm = priceMap_(), logs = logs_();
     var todays = logs.filter(function (r) { return r[L.branch] === b.branch && r[L.day] === today; }).map(function (r) { return itemOut_(r, true, pm); });
     var d3 = addDays_(today, -2), urgent = 0;
-    ctable_(ROUNDS).rows.forEach(function (r) {
-      if (String(r['สาขา']).trim() === b.branch && dayOf_(r['วันที่']) >= d3 && /ด่วน|Admit/.test(String(r['ระดับ']))) urgent++;
-    });
+    allRounds_().forEach(function (r) { if (r.branch.trim() === b.branch && r.date >= d3 && /ด่วน|Admit/.test(r.level)) urgent++; });
     base = { today: today, patients: pts, nurses: nurses_(b.branch), items: todays, due: due_(logs, b.branch, pts, pm), urgent: urgent };
     try { cache.put(ck, JSON.stringify(base), 60); } catch (e) {}
   }
@@ -466,8 +465,8 @@ function branchPages_(b, u) {
   var pts = patients_(br), pages = {};
   pts.forEach(function (p) { pages[p.key] = { patient: p, items: [], rounds: [], docs: [], due: [] }; });
   logs.forEach(function (r) { var pg = pages[r[L.patient]]; if (pg && r[L.day] >= from) pg.items.push(itemOut_(r, money, pm)); });
-  ctable_(ROUNDS).rows.forEach(function (r) { var pg = pages[ck_(r['ผู้ป่วย'])]; if (pg && dayOf_(r['วันที่']) >= r60) pg.rounds.push(roundOut_(r)); });
-  ctable_(DOCP).rows.forEach(function (r) { var pg = pages[ck_(r['ผู้ป่วย'])]; if (pg) pg.docs.push(docOut_(r)); });
+  allRounds_().forEach(function (r) { var pg = pages[r.patient]; if (pg && r.date >= r60) pg.rounds.push(r); });
+  allDocs_().forEach(function (r) { var pg = pages[r.patient]; if (pg) pg.docs.push(r); });
   due_(logs, br, pts, pm).forEach(function (x) { var pg = pages[x.patient]; if (pg) pg.due.push(x); });
   var bl = billed_();
   Object.keys(pages).forEach(function (k) {
@@ -486,9 +485,9 @@ function patient_(b, u) {
   var items = logs.filter(function (r) { return r[L.patient] === key && r[L.day] >= from; }).map(function (r) { return itemOut_(r, money, pm); })
     .sort(function (a, c) { return a.date + a.time < c.date + c.time ? 1 : -1; });
   var r60 = addDays_(today_(), -60);
-  var rounds = ctable_(ROUNDS).rows.filter(function (r) { return ck_(r['ผู้ป่วย']) === key && dayOf_(r['วันที่']) >= r60; }).map(roundOut_)
+  var rounds = allRounds_().filter(function (r) { return r.patient === key && r.date >= r60; })
     .sort(function (a, c) { return a.saved < c.saved ? 1 : -1; });
-  var docs = ctable_(DOCP).rows.filter(function (r) { return ck_(r['ผู้ป่วย']) === key; }).map(docOut_)
+  var docs = allDocs_().filter(function (r) { return r.patient === key; })
     .sort(function (a, c) { return a.saved < c.saved ? 1 : -1; }).slice(0, 20);
   var pt = patients_(br).filter(function (p) { return p.key === key; })[0] || { key: key, name: key.split(SEP)[0] };
   return { patient: pt, items: items, rounds: rounds, docs: docs, due: due_(logs, br, [], pm, key), billed: billed_()[key] || '' };
@@ -711,7 +710,7 @@ function shiftNow_() { var h = +Utilities.formatDate(new Date(), TZ, 'H'); retur
 function rounds_(b, u) {
   needBranch_(u, b.branch);
   var days = Math.min(Math.max(Number(b.days) || 3, 1), 30), from = addDays_(today_(), -(days - 1));
-  var out = ctable_(ROUNDS).rows.filter(function (r) { return String(r['สาขา']).trim() === b.branch && dayOf_(r['วันที่']) >= from; }).map(roundOut_)
+  var out = allRounds_().filter(function (r) { return r.branch.trim() === b.branch && r.date >= from; })
     .sort(function (a, c) { return a.saved < c.saved ? 1 : -1; });
   return { from: from, rounds: out, shiftNow: shiftNow_(), watchList: WATCH, levels: LEVELS };
 }
