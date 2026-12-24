@@ -3623,11 +3623,13 @@ function naDrawOut(){
     return '<div class="it"><div class="tx">' + naN(o.n) + (p.r ? ' · ' + esc(p.r) : '') + '<small>' + esc(naE(o.k) + (o.to ? ' · ' + o.to : '') + ' · ' + naDm(o.at.slice(0, 10)) + ' ' + o.at.slice(11) + (o.by ? ' · ' + L4('outBy') + ' ' + o.by : '')) + '</small></div>' + naBtnS(L4('outBack'), "naBack('" + esc(o.id) + "')", 'p') + '</div>'; }).join('') : '<p class="pm">' + esc(L4('outNone')) + '</p>') + '</div>';
   var outN = m.out.map(function(o){ return o.n; });
   h += '<div class="lb" style="margin:14px 16px 4px;font-weight:700">' + esc(L4('outAdd')) + '</div><div class="card"><div class="naf" style="border:0">' + naPersonSel('on', z.people.filter(function(p){ return outN.indexOf(p.n) < 0; }));
-  h += '<div class="lb">ประเภท</div>' + naCh('ok', m.E.out, 0) + naTxt('oto', L4('outTo')) + naNoteIn('onote') + naSaveBtn('naOutSave()').replace(esc(L('save')), esc(L4('outSave'))) + '</div></div>';
+  if (NA.oph !== f.on) { NA.ph = {}; NA.rid = ''; NA.oph = f.on; }
+  h += '<div class="lb">ประเภท</div>' + naCh('ok', m.E.out, 0) + naTxt('oto', L4('outTo')) + '<div class="naph" style="margin-top:8px">' + naCam('รูปออก', L4('hygPh'), 'Zone_Round') + '</div>' + naNoteIn('onote') + naSaveBtn('naOutSave()').replace(esc(L('save')), esc(L4('outSave'))) + '</div></div>';
   $('root').innerHTML = h + naMsgHtml() + '<p class="foot">' + esc(L4('outNote')) + '</p></div>';
 }
 function naOutSave(){ var f = NA.form; if (!f.on) { NA.msg = L4('pickP'); NA.bad = true; return naDraw(); } if (!f.ok) { NA.msg = 'ประเภท?'; NA.bad = true; return naDraw(); }
-  var n = f.on; naSend({sub: 'out', name: n, k: f.ok, to: f.oto || '', note: f.onote || ''}, function(){ NA.form = {}; NA.z.people.forEach(function(p){ if (p.n === n) p.away = 1; }); naMoreLoad(1); }); }
+  if (!NA.ph['รูปออก']) { NA.msg = L4('hygPh') + '?'; NA.bad = true; return naDraw(); }   // 24/12/69 Note: ออกนอกศูนย์ต้องมีรูปยืนยัน
+  var n = f.on; naSend({sub: 'out', name: n, k: f.ok, to: f.oto || '', note: f.onote || '', photos: {'รูป': NA.ph['รูปออก']}}, function(){ NA.form = {}; NA.ph = {}; NA.rid = ''; NA.oph = ''; NA.z.people.forEach(function(p){ if (p.n === n) p.away = 1; }); naMoreLoad(1); }); }
 function naBack(id){ if (!confirm(L4('outQ'))) return; var o = NA.mo.out.filter(function(x){ return x.id === id; })[0];
   naSend({sub: 'back', id: id}, function(){ if (o) NA.z.people.forEach(function(p){ if (p.n === o.n) p.away = 0; }); naMoreLoad(1); }); }
 

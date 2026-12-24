@@ -815,7 +815,9 @@ function naAlertUp_(me, req){
 function naOut_(me, req){
   var name = String(req.name || '').trim(); if (!name) throw new Error('เลือกผู้รับบริการก่อน');
   var k = naPick_(req.k, NA_OUT), to = naNote_(req.to).slice(0, 120), note = naNote_(req.note), id = naId_(req);
-  var r = naAppend_('Patient_Out', function(put){ put('ID', id); put('ชื่อคนไข้', name); put('ประเภท', k); put('ไปที่', to); put('เวลาออก', srNow_()); put('ผู้บันทึก', naWho_(me)); put('หมายเหตุ', note); }, id, ['nam1a:', 'nam1b:']);
+  /* 24/12/69 Note: ออกนอกศูนย์ต้องมีรูปยืนยัน · Patient_Out ไม่เคยมีรูป (ไม่มีโฟลเดอร์รูปของตัวเอง) จึงเก็บไฟล์ในโฟลเดอร์ Zone_Round_Images แล้วใส่ทางไฟล์ในช่อง รูป */
+  var pp = String((req.photos || {})['รูป'] || ''); if (!pp || !naImgOk_('Zone_Round', pp)) throw new Error('ต้องมีรูปยืนยันการออก');
+  var r = naAppend_('Patient_Out', function(put){ put('รูป', pp); put('ID', id); put('ชื่อคนไข้', name); put('ประเภท', k); put('ไปที่', to); put('เวลาออก', srNow_()); put('ผู้บันทึก', naWho_(me)); put('หมายเหตุ', note); }, id, ['nam1a:', 'nam1b:']);
   naAwayPatch_(name, 1); return r;
 }
 function naBack_(me, req){
