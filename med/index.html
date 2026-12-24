@@ -870,7 +870,7 @@ function renderRxRecv(){
   const w = work, n = rxCount(), up = w.up > 0, nPh = w.photos.filter(p=>p.file).length, ok = n && nPh && !up;
   const cards = rxRecvCards(w.meds), low = cards.filter(c=>c.low), rest = cards.filter(c=>!c.low);
   const ph = w.photos.map((p,i)=>`<div class="ph" style="background-image:url(${p.thumb})">${p.file?'':`<b>${p.err?'⚠️ ลองใหม่':'กำลังส่ง…'}</b>`}</div>`).join('');
-  const cam = (cls, txt) => `<label class="${cls}">${txt}<input type="file" accept="image/*" capture="environment" style="display:none" onchange="rxPhoto(this)"></label>`;
+  const cam = (cls, txt, gal) => `<label class="${cls}">${txt}<input type="file" accept="image/*" ${gal?'':'capture="environment" '}style="display:none" onchange="rxPhoto(this)"></label>`;
   const st = (on, i, t) => `<div class="${on?'done':''}"><i>${on?'✓':i}</i>${t}</div>`;
   const btn = !n ? `<button class="btn main" disabled>ใส่จำนวนยาที่ญาตินำมาก่อน</button>`
     : !nPh && !up ? cam('btn main cam', '📷 ถ่ายรูปยาที่รับ')
@@ -881,8 +881,8 @@ function renderRxRecv(){
     ${low.length?`<div class="rxg warn">⚠️ ใกล้หมด / หมดแล้ว (${low.length})</div>${low.map(rxCardHtml).join('')}`:''}
     ${rest.length?`<div class="rxg">${low.length?'ยาอื่น ๆ':'รายการยา'} (${rest.length})</div>${rest.map(rxCardHtml).join('')}`:''}
     ${w.meds.length?'':'<div class="sec">คนไข้นี้ยังไม่มียาในรายการ</div>'}
-    <div class="sec"><h2 style="margin:0 0 8px">📷 รูปยาที่รับ ${nPh?`(${nPh})`:''}</h2><div class="rxp">${ph}${cam('', '<span>📷</span>ถ่ายรูป')}</div>
-      <p class="meta" style="margin:8px 0">ถ่ายได้หลายรูป ให้เห็นฉลากยา</p><input class="rxn" placeholder="หมายเหตุ เช่น ญาติที่นำยามา" value="${esc(w.note)}" oninput="work.note=this.value"></div>
+    <div class="sec"><h2 style="margin:0 0 8px">📷 รูปยาที่รับ ${nPh?`(${nPh})`:''}</h2><div class="rxp">${ph}${cam('', '<span>📷</span>ถ่ายรูป')}${cam('', '<span>🖼️</span>คลังรูป', 1)}</div>
+      <p class="meta" style="margin:8px 0">ใส่ได้หลายรูป ให้เห็นฉลากยา</p><input class="rxn" placeholder="หมายเหตุ เช่น ญาติที่นำยามา" value="${esc(w.note)}" oninput="work.note=this.value"></div>
     <p class="meta" style="margin:4px 16px">บันทึกผิด? กลับไปเมนูคนไข้ → ↩️ แก้รายการที่บันทึกผิด</p><div style="height:110px"></div>
     <div class="bottom"><div class="hint">${n?`ใส่จำนวนแล้ว ${n} รายการ`:'ยังไม่ได้ใส่จำนวน'} · ${nPh?`รูป ${nPh} รูป`:'ยังไม่ถ่ายรูป'}</div>${btn}</div>`;
 }
@@ -1064,7 +1064,7 @@ function nmStep3(){ const w = work, nPh = w.photos.filter(p=>p.file).length;
   return `<div class="sec"><h2 style="margin:0 0 8px">ตรวจก่อนบันทึก</h2>${row('ยา', esc(w.name + (w.strength?' '+w.strength:'')))}${row('ประเภท', w.type==='PRN'?'PRN (เมื่อมีอาการ)':'ยาประจำ')}${row('วิธีกิน', esc(w.freq))}${nmSchedTxt(w)?row(w.type==='PRN'?'PRN':'วันที่ให้', esc(nmSchedTxt(w))):''}${row('ครั้งละ', fmt(w.dose)+' '+esc(w.unit))}${row('เก็บที่', esc(w.storage))}${w.instr?row('คำแนะนำ', esc(w.instr)):''}${row('เริ่มกิน', w.start ? '<b style="color:var(--bad)">'+esc(startTh(w.start))+'</b>' : 'วันนี้')}${row('รับมา', w.qty ? fmt(w.qty)+' '+esc(w.unit)+(w.exp?' · หมดอายุ '+esc(w.exp):'') : 'ยังไม่รับยา (เพิ่มแค่รายการ)')}${row('รูป', nPh+' รูป')}</div>
     <div class="sec" style="background:#eef5fc;border-color:#cfe0f3;font-size:14px">ℹ️ ${w.type==='PRN'?'ยา PRN ไม่ใส่ถ้วยประจำมื้อ'+(w.start?' · ใช้ได้ตั้งแต่ '+esc(startTh(w.start)):''):w.start?'ยายังไม่เข้าถ้วยวันนี้ จะเข้าถ้วยตั้งแต่ '+esc(startTh(w.start))+' · ระบบเริ่มนับยาที่ใช้และวันยาหมดจากวันนั้น':'บันทึกแล้วยาจะเข้าถ้วยที่ยังรอจัดของวันนี้ทันที (มื้อที่จัดไปแล้วไม่เปลี่ยน)'} · เพิ่มผิดกด "หยุดยานี้" ในหน้าคนไข้ได้</div>${nmSame().length?`<div class="sec" style="background:#fdf6e9;border-color:#f0c36d;font-size:14px">💊 เพิ่มเป็น<b>รายการที่ ${nmSame().length+1}</b> ของ ${esc(w.name+(w.strength?' '+w.strength:''))} · รายการเดิมยังใช้ต่อ · หน้า 📦 รับยาจะรวมเป็นกลุ่มเดียว ใส่จำนวนครั้งเดียว ระบบแบ่งให้แต่ละรายการตามที่ใช้ต่อวัน</div>`:''}`; }
 function nmOk(){ const w = work; if (w.step===1) return w.name && w.unit ? '' : (!w.name ? 'เลือกหรือพิมพ์ชื่อยาก่อน' : 'เลือกหน่วยยาก่อน');
-  if (w.step===2){ if (!w.freq) return 'เลือกวิธีกินก่อน'; if (w.type!=='PRN' && nmWeekly() && w.days.length!==1) return 'เลือกวันที่ให้ยา (อาทิตย์ละครั้ง)'; if (!w.change && nmSameClash()) return nmClashTxt(nmSameClash()); if (w.up) return 'กำลังส่งรูป…'; if (w.qty && !w.photos.some(p=>p.file)) return 'ถ่ายรูปยาก่อน'; } return ''; }
+  if (w.step===2){ if (!w.freq) return 'เลือกวิธีกินก่อน'; if (w.type!=='PRN' && nmWeekly() && w.days.length!==1) return 'เลือกวันที่ให้ยา (อาทิตย์ละครั้ง)'; if (!w.change && nmSameClash()) return nmClashTxt(nmSameClash()); if (w.up) return 'กำลังส่งรูป…'; if (w.qty && !w.photos.some(p=>p.file)) return 'ใส่รูปยาก่อน'; } return ''; }
 function renderNm(){ const w = work; if (!w || !w.nm) return; const bad = nmOk();
   const st = (i, t) => `<div class="${w.step>i?'done':''}"><i>${w.step>i?'✓':(w.change?i-1:i)}</i>${t}</div>`;
   const btn = w.step<3 ? `<button class="btn main" ${bad?'disabled':''} onclick="nmNext()">${bad||'ถัดไป ›'}</button>` : `<button class="btn main" onclick="${w.change?'nmChange()':'nmSave()'}">${w.change?'✅ บันทึกการเปลี่ยน':'✅ บันทึกยาใหม่'}</button>`;
@@ -1121,16 +1121,16 @@ async function cupPhotos(id){ const c = cups.find(x=>x.id===id) || {name:'', rou
   }catch(e){ $('sheet').innerHTML = `<div class="err">⚠️ ${esc(e.message)}</div><div class="acts"><button class="btn ghost" onclick="closeModal()">ปิด</button></div>`; } }
 function rxShowPhotos(id){ const t = (work.recent||[]).find(x=>x.id===id); if (!t) return; t.photos = t.photos || [];
   openModal(`<h3>📷 ${esc(t.name)}</h3><p class="meta" style="margin:0">${esc(t.at)} · รับ ${fmt(t.qty)} · ${esc(t.by)}${t.cancelled?' · ยกเลิกแล้ว':''} · รูป ${t.photos.length} รูป</p><div style="max-height:60vh;overflow:auto">${t.photos.map(phImg).join('') || '<p class="meta">ยังไม่มีรูป</p>'}</div>
-   ${t.cancelled?'':`<label class="btn ghost" id="rxaddph" style="display:block;text-align:center;margin-top:8px">📷 ถ่ายรูปเพิ่ม (ถ่ายไม่ครบ)<input type="file" accept="image/*" capture="environment" style="display:none" onchange="rxAddPh(this,'${esc(id)}')"></label><div class="err" id="rxpherr" style="display:none;margin:8px 0 0"></div>`}
+   ${t.cancelled?'':`<label class="btn ghost" id="rxaddph" style="display:block;text-align:center;margin-top:8px">📷 ถ่ายรูปเพิ่ม (ถ่ายไม่ครบ)<input type="file" accept="image/*" capture="environment" style="display:none" onchange="rxAddPh(this,'${esc(id)}')"></label><label class="btn ghost" id="rxaddgal" style="display:block;text-align:center;margin-top:8px">🖼️ เลือกจากคลังรูป<input type="file" accept="image/*" style="display:none" onchange="rxAddPh(this,'${esc(id)}')"></label><div class="err" id="rxpherr" style="display:none;margin:8px 0 0"></div>`}
    <div class="acts"><button class="btn ghost" onclick="closeModal()">ปิด</button>${t.cancelled?'':`<button class="btn main" style="width:auto;background:var(--bad)" onclick="closeModal();rxAskCancel('${esc(id)}')">รับผิด · ยกเลิก</button>`}</div>`);
   phLoad(); }
 /* 15/12/69 ถ่ายรูปยาไม่ครบ → เพิ่มรูปให้รายการรับยาเดิม (ไม่ต้องยกเลิกแล้วรับใหม่) */
 function rxAddPh(inp, id){ const t = (work.recent||[]).find(x=>x.id===id); if (!t || busy) return;
-  nfImg(inp, async data => { const b = $('rxaddph'), er = $('rxpherr'); busy = true;
+  nfImg(inp, async data => { const b = $('rxaddph'), g = $('rxaddgal'), er = $('rxpherr'); busy = true; if (g) g.style.display = 'none';
     if (b){ b.style.pointerEvents = 'none'; b.style.opacity = '.6'; b.firstChild.textContent = '⏳ กำลังส่งรูป… อย่าปิดหน้านี้'; }
     try{ const f = (await api('rxPhoto',{photo:data, kind:'extra'})).file; await api('rxAddPhoto',{txnId:id, photos:[f]}, NM_WAIT);
       busy = false; PHC[f] = data; t.photos.push(f); cDelRes(work.res.id); rxShowPhotos(id); renderRx(); }
-    catch(e){ busy = false; if (b){ b.style.pointerEvents = ''; b.style.opacity = ''; b.firstChild.textContent = '📷 ถ่ายรูปเพิ่ม (ถ่ายไม่ครบ)'; }
+    catch(e){ busy = false; if (g) g.style.display = 'block'; if (b){ b.style.pointerEvents = ''; b.style.opacity = ''; b.firstChild.textContent = '📷 ถ่ายรูปเพิ่ม (ถ่ายไม่ครบ)'; }
       if (er){ er.textContent = e.message==='TIMEOUT' ? 'ระบบตอบช้า ปิดแล้วเปิดดูรูปอีกครั้งก่อนลองใหม่' : 'ส่งรูปไม่สำเร็จ: ' + e.message; er.style.display = 'block'; } } }); }
 function errBox(){ return lastErr ? `<div class="err">⚠️ ${esc(lastErr)}</div>` : ''; }
 
@@ -1739,7 +1739,7 @@ function nfImg(inp, cb){ const f0 = inp.files && inp.files[0]; if (!f0) return; 
   img.onload = () => { const s = Math.min(1, 1280/Math.max(img.width, img.height)), cv = document.createElement('canvas'); cv.width = Math.round(img.width*s); cv.height = Math.round(img.height*s); cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height); URL.revokeObjectURL(img.src); cb(cv.toDataURL('image/jpeg', 0.75)); };
   img.src = URL.createObjectURL(f0); }
 async function nfUpload(kind, data, h, render){ h.up = 1; render(); try{ const r = await nfApi('photo', {kind, photo:data}); h.up = 0; lastErr = ''; return r.file; }catch(e){ h.up = 0; lastErr = 'ส่งรูปไม่สำเร็จ ลองถ่ายใหม่อีกครั้ง (' + e.message + ')'; return ''; } }
-const nfCam = (fn, has, up) => `<div class="rxp">${has?'<div class="ph" style="background:#e6f6ef;display:flex;align-items:center;justify-content:center;font-size:13px;color:var(--ok);font-weight:700">✅ มีรูป</div>':''}<label><span>📷</span>${has?'ถ่ายใหม่':'ถ่ายรูป'}<input type="file" accept="image/*" capture="environment" style="display:none" onchange="${fn}(this)"></label>${up?'<span class="meta" style="align-self:center">กำลังส่งรูป…</span>':''}</div>`;
+const nfCam = (fn, has, up) => `<div class="rxp">${has?'<div class="ph" style="background:#e6f6ef;display:flex;align-items:center;justify-content:center;font-size:13px;color:var(--ok);font-weight:700">✅ มีรูป</div>':''}<label><span>📷</span>${has?'ถ่ายใหม่':'ถ่ายรูป'}<input type="file" accept="image/*" capture="environment" style="display:none" onchange="${fn}(this)"></label><label><span>🖼️</span>คลังรูป<input type="file" accept="image/*" style="display:none" onchange="${fn}(this)"></label>${up?'<span class="meta" style="align-self:center">กำลังส่งรูป…</span>':''}</div>`;
 
 /* ----- 📋 รายชื่อผู้รับบริการ ----- */
 async function nfList(force, pick){ WCUR = ''; nfPick = pick || null; if (!NFL[BRANCH] || force) loading('กำลังโหลดรายชื่อ…'); const ng = NAVGEN; try{ await nfLoad(force); lastErr = ''; }catch(e){ lastErr = e.message; } if (ng!==NAVGEN) return; nfRenderList(); window.scrollTo(0,0); }
