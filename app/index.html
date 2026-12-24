@@ -302,6 +302,9 @@ body{background:radial-gradient(120% 50% at 0% 0%,rgba(138,98,150,.16),transpare
 .amb .b2{display:block;width:100%;border:0;text-align:center;text-decoration:none;border-radius:15px;color:#fff;font:inherit;font-weight:700;font-size:17px;padding:12px 6px;line-height:1.3;cursor:pointer;margin:0 0 9px}.amb .b2 small{display:block;font-weight:400;font-size:13px}.amb .b2:active{filter:brightness(.92)}.amb .b2[disabled]{opacity:.55}
 .b2.red{background:#b3323a}.b2.pu{background:linear-gradient(135deg,#7c5cc4,#5b47a8)}.b2.wh{background:#fff;color:#4b3f7a}.ampl.cal{color:#4b3f7a;background:#f1eefa}.amr.off{opacity:.5;pointer-events:none}
 .amb .two{display:flex;gap:9px}.amb .two>*{flex:1;min-width:0}.amst{display:flex;justify-content:space-between;margin:12px 6px 7px;font-size:14px;font-weight:700;color:#4b3f7a}.amst span{font-weight:400;color:#5b5780}
+.saib{padding:14px 16px;font-size:16px;line-height:1.65;color:#1f2a44}.saib small{display:block;font-size:13px;color:#5f6680;line-height:1.5;margin-top:4px}.dcr .saif{color:#92400e;font-weight:700}
+.saih{padding:11px 16px;border-top:1px solid #eeeaf7;font-size:15px;color:#1f2a44}.saih:first-child,.sait:first-child{border-top:0}.sait{display:flex;gap:12px;padding:11px 16px;border-top:1px solid #eeeaf7;font-size:15px;color:#1f2a44}.sait>b{flex:0 0 52px;color:#5b47a8}.sait div{flex:1;min-width:0;overflow-wrap:anywhere}.sait small{display:block;font-weight:400;font-size:12.5px;color:#5f6680}
+.sais{padding:2px 16px 10px;background:#faf9fe}.sais div{padding:8px 0;border-top:1px dashed #e3ddf3;font-size:14.5px;color:#1f2a44;cursor:pointer}.sais div:first-child{border-top:0}.sais small{display:block;font-size:12.5px;color:#5f6680}
 .amc{background:rgba(255,255,255,.95);border-radius:17px;overflow:hidden;margin:0 0 9px}.amr{display:flex;align-items:center;gap:11px;padding:11px 13px;border-top:1px solid #eef0f6;min-height:54px;cursor:pointer;color:inherit;text-decoration:none}.amr:first-child{border:0}.amr .tx{flex:1;min-width:0;font-weight:700;font-size:16px;line-height:1.35;color:#1f2a44}.amr small{display:block;white-space:normal;overflow:visible;font-weight:400;font-size:13.5px;color:#5f6680}
 .amr .ic{flex:none;width:34px;height:34px;border-radius:50%;border:1.5px solid #ddd3ee;display:flex;align-items:center;justify-content:center;font-size:16px}.ampl{flex:none;font-size:13px;font-weight:700;padding:3px 10px;border-radius:99px;white-space:nowrap}.ampl.er{color:#b91c1c;background:#fde8e8}.ampl.in{color:#1d4ed8;background:#e6eefe}.ampl.ok{color:#15803d;background:#e4f9ec}.ampl.wa{color:#9a4a08;background:#fff3d6}
 .amq{padding:11px 13px;border-top:1px solid #eef0f6}.amq:first-child{border:0}.amq>label{display:flex;justify-content:space-between;gap:8px;font-size:14.5px;font-weight:700;color:#4b3f7a;margin-bottom:7px}.amq>label i{font-style:normal;font-weight:400;color:#15803d;font-size:13px}
@@ -1364,12 +1367,12 @@ function drawP(){
    op daily = บันทึกประจำวันรายคน (Log_Daily_Report) + สัญญาณชีพ (Vitals_Log) ของแฟ้มรายคน */
 var CARE = null, CAREV = '', CAREZ = '', CAREP = null, CAREO = {};
 function careKey(){ return 'uwc_care_' + BR; }
-function careKept(){ decKept(); bowKept(); CARE = null; try{ var c = JSON.parse(ls(careKey()) || 'null'); if (c && c.ok) CARE = c; }catch(e){} if (typeof sokKept === 'function') { SOKP = null; sokKept(); } }
+function careKept(){ decKept(); bowKept(); saiKept(); CARE = null; try{ var c = JSON.parse(ls(careKey()) || 'null'); if (c && c.ok) CARE = c; }catch(e){} if (typeof sokKept === 'function') { SOKP = null; sokKept(); } }
 function careOn(){ var t = TABS || {}; return !!(t.med && MED && who().rn); }
 function careLoad(force){
   if (!careOn()) return; decLoad(force, 1); bowLoad(force, 1); sokLoad(force === 'btn' ? '' : force); if (CAREP && !force) return; var br = BR, b = BRS[BR];
   CAREP = post(MED, {action:'doctor', op:'care', branch: b.med, fresh: force === 'btn' ? 1 : 0}).then(function(j){ if (br !== BR) return; CARE = j; CARE.err = ''; try{ ls(careKey(), JSON.stringify(j)); }catch(e){} },
-    function(e){ if (br !== BR) return; CARE = CARE || {}; CARE.err = (e && e.message) || 'ลองใหม่'; }).then(function(){ CAREP = null; draw(); });
+    function(e){ if (br !== BR) return; CARE = CARE || {}; CARE.err = (e && e.message) || 'ลองใหม่'; }).then(function(){ CAREP = null; saiLoad(force); draw(); });
 }
 function careIss(){ var z = (CARE && CARE.zones) || {}, n = 0; Object.keys(z).forEach(function(k){ z[k].forEach(function(p){ if (p.iss && p.iss.some(function(x){ return x.l !== 'info'; })) n++; }); }); return n; }
 function openCare(v, back, tab){ CAREV = v; CAREO = {}; SOKC = ''; if (!back) try{ history[tab && history.state && history.state.care ? 'replaceState' : 'pushState']({care: v, br: BR}, '', '?care=' + v); }catch(e){} window.scrollTo(0, 0); if (!CARE) careKept(); if (v === 'ok') { if (!SOK) sokKept(); sokLoad(); } draw(); careLoad(); }
@@ -1401,10 +1404,11 @@ function drawCare(){
   if (/^dec/.test(CAREV)) return drawDec();
   if (/^bow/.test(CAREV)) return drawBow();
   if (CAREV === 'ok') return drawOk();
-  var C = CARE, v = CAREV, h;
+  if (/^sai/.test(CAREV)) return drawSai();
+  var C = CARE, v = CAREV, h, sai = saiOk();
   var title = v === 'shift' ? 'งานในเวร' : v === 'inc' ? 'เหตุการณ์ผิดปกติ 7 วัน' : 'ส่งเวรทั้งโซน';
   h = careHead(title, C && C.at ? 'ข้อมูล ' + esc(C.at.slice(11)) + ' น.' + (CAREP ? ' · กำลังโหลดใหม่…' : '') : '');
-  if (v === 'hand') h += careTabs('hand') + decHand();
+  if (v === 'hand') h += careTabs('hand') + (sai ? saiZones(C) + saiHand() : saiWait() + decHand());
   else if (v !== 'inc') h += '<div class="card" style="margin-top:12px"><div class="it" onclick="openCare(\'ok\')"><span class="dot c-' + sokDot() + '"></span><div class="tx">📋 ความครบท้ายเวร (V/S · I/O · ขับถ่าย)<small>' + esc(sokSub()) + '</small></div><span class="chev">›</span></div></div>';
   if (!C || !C.tasks) { $('root').innerHTML = h + '<div class="card" style="margin-top:12px"><p class="pm">' + (C && C.err ? 'ดึงข้อมูลไม่ได้: ' + esc(C.err) : '<span class="sk"></span> กำลังโหลดข้อมูลจากแอปสาขา (ครั้งแรกอาจ ~20 วิ)…') + '</p></div></div>'; return; }
   if (v === 'shift') {
@@ -1423,8 +1427,9 @@ function drawCare(){
   } else {
     var Z = C.zones || {}, zs = Object.keys(Z).sort(function(a, b){ return a.localeCompare(b, 'th', {numeric: true}); });
     var z = CAREZ && Z[CAREZ] ? CAREZ : (Z[ls('uwc_care_z_' + BR)] ? ls('uwc_care_z_' + BR) : zs[0]);
+    if (sai) { z = CAREZ && Z[CAREZ] ? CAREZ : ''; if (!z) { $('root').innerHTML = h + '<p class="foot">แตะโซนด้านบนเพื่อดูรายคนทั้งโซนและส่งเวรที่ลงในแอปสาขา<br>ดูอย่างเดียว การส่งเวรยังทำในแอปสาขา</p></div>'; return; } }
     var nIz = function(k){ return Z[k].filter(function(p){ return p.iss.some(function(x){ return x.l !== 'info'; }); }).length; };
-    h += '<div class="aseg">' + zs.map(function(k){ var n = nIz(k); return '<button class="' + (k === z ? 'on' : '') + '" onclick="careZ(\'' + esc(k) + '\')">' + esc(k) + (n ? ' · ' + n : '') + '</button>'; }).join('') + '</div>';
+    if (!sai) h += '<div class="aseg">' + zs.map(function(k){ var n = nIz(k); return '<button class="' + (k === z ? 'on' : '') + '" onclick="careZ(\'' + esc(k) + '\')">' + esc(k) + (n ? ' · ' + n : '') + '</button>'; }).join('') + '</div>';
     var ps = Z[z] || [], tag = function(p){ var l = p.iss.some(function(x){ return x.l === 'bad'; }) ? 'bad' : p.iss.some(function(x){ return x.l === 'warn'; }) ? 'warn' : p.iss.length ? 'info' : 'ok'; return l; };
     var hasI = ps.filter(function(p){ return p.iss.length; }), ok = ps.filter(function(p){ return !p.iss.length; });
     h += '<div class="card"><div class="ct">เวร' + esc(C.shift || '') + ' · ' + esc(z) + ' <small>' + ps.length + ' คน · มีเรื่อง ' + hasI.length + '</small></div>'
@@ -1439,6 +1444,68 @@ function drawCare(){
       : '<p class="pm">ยังไม่มีการส่งเวรโซนนี้ในแอปสาขา 2 วันนี้</p>') + '</div>';
     h += '<p class="foot">เรื่องที่ขึ้นด้านบนระบบดึงจากงานในแอปสาขา: สัญญาณชีพผิดปกติ 24 ชม. · บันทึกประจำวัน (เหตุการณ์ อาหาร การนอน อารมณ์ ไม่ถ่าย ≥3 วัน) · ยาเลยเวลา · พลิกตัวเกิน · ออกนอกศูนย์<br>ดูอย่างเดียว การส่งเวรยังทำในแอปสาขา</p>';
   }
+  $('root').innerHTML = h + '</div>';
+}
+/* ---------- 🔁 สรุปส่งเวรโดย AI (24/12/2569 Note "ดูอย่างเดียวก่อน") ----------
+   ระบบยา action doctor op shiftai (ShiftAi.gs): ระบบเลือกคนที่ต้องเฝ้าระวังจากเกณฑ์เดิม AI แค่เรียบเรียงบันทึก (ตัดชื่อออกก่อนส่ง)
+   sub get = รายชื่อกับเหตุ มาก่อน · sub ai = ที่มาของสรุปกับข้อความ AI ตามมา · ดึงไม่ได้ = กลับไปแสดงหน้าส่งเวรแบบเดิม */
+var SAI = null, SAIP = null, SAIT = 0, SAIW = 0;
+function saiKey(){ return 'uwc_sai_' + BR; }
+function saiKept(){ SAI = null; SAIP = null; SAIT = 0; SAIW = 0; try{ var c = JSON.parse(ls(saiKey()) || 'null'); if (c && c.ok && c.branch === BRS[BR].med && Date.now() - c.got < 12 * 3600e3) SAI = c; }catch(e){} }
+function saiOk(){ return !!(SAI && SAI.watch); }
+function saiDraw(br){ if (br === BR && /^(hand|sai)/.test(CAREV)) draw(); }
+function saiLoad(force){
+  if (!careOn() || SAIP || !/^(hand|sai)/.test(CAREV) || (force !== 'btn' && Date.now() - SAIT < 60000)) return;
+  var br = BR, fresh = force === 'btn' ? 1 : 0; SAIT = Date.now();
+  var me = SAIP = post(MED, {action:'doctor', op:'shiftai', sub:'get', branch: BRS[BR].med, fresh: fresh}).then(function(j){ if (br !== BR || SAIP !== me) return; j.got = Date.now(); SAI = j; saiSave(); return j.part || j.wait ? saiText(br, fresh, 0) : 0; })
+    .catch(function(e){ if (br !== BR) return; SAIT = 0; if (SAI) SAI.err2 = (e && e.message) || 'ลองใหม่'; }).then(function(){ if (SAIP === me) SAIP = null; saiDraw(br); });
+}
+function saiSave(){ try{ ls(saiKey(), JSON.stringify(SAI)); }catch(e){} }
+function saiText(br, fresh, n){
+  SAIW = 1; saiDraw(br);
+  return post(MED, {action:'doctor', op:'shiftai', sub:'ai', branch: BRS[br].med, fresh: fresh}).then(function(a){ if (br !== BR || !saiOk()) return;
+    SAI.watch.forEach(function(w){ if (a.src && a.src[w.n]) w.src = a.src[w.n]; if (a.ai && a.ai[w.n]) w.ai = a.ai[w.n]; }); SAI.part = 0; SAI.wait = a.wait || 0; SAI.aiOn = a.aiOn; SAI.aiErr = a.aiErr || ''; saiSave();
+    if (a.wait && n < 3) return new Promise(function(ok){ setTimeout(ok, 8000); }).then(function(){ if (br === BR) return saiText(br, 0, n + 1); }); },
+    function(e){ if (br === BR && SAI) SAI.aiErr = (e && e.message) || 'ลองใหม่'; }).then(function(){ if (br === BR) SAIW = 0; });
+}
+function saiWho(x){ return decWho(x); }
+function saiIn(a){ return CAREZ ? a.filter(function(x){ return x.z === CAREZ; }) : a; }
+function saiZones(C){
+  var Z = (C && C.zones) || {}, zs = Object.keys(Z).sort(function(a, b){ return a.localeCompare(b, 'th', {numeric: true}); }); if (CAREZ && !Z[CAREZ]) CAREZ = '';
+  return zs.length ? '<div class="aseg" style="margin-top:12px"><button class="' + (CAREZ ? '' : 'on') + '" onclick="careZ(\'\')">ทั้งสาขา ' + SAI.total + '</button>' + zs.map(function(k){ return '<button class="' + (k === CAREZ ? 'on' : '') + '" onclick="careZ(\'' + naQ(k) + '\')">' + esc(k) + ' · ' + Z[k].length + '</button>'; }).join('') + '</div>' : '';
+}
+function saiWait(){ return SAIP || CAREP ? '<div class="amp"><div class="amst" style="margin-top:2px">สรุปเวรนี้</div><div class="amc" style="margin:0"><p class="pm"><span class="sk"></span> กำลังอ่านบันทึกของเวรนี้…</p></div></div>' : ''; }
+function saiMiss(){ var o = {}; SAI.miss.forEach(function(m){ saiIn(m.p).forEach(function(x){ o[x.n] = 1; }); }); return Object.keys(o).length; }
+function openSai(v){ CAREV = v; try{ history.pushState({care: v, br: BR}, '', '?care=hand'); }catch(e){} window.scrollTo(0, 0); draw(); }
+function saiHand(){
+  var S = SAI, W = saiIn(S.watch), nM = saiMiss(), chg = saiIn(S.chg), out = saiIn(S.out), fine = saiIn(S.fine), ai = S.watch.some(function(w){ return w.ai; }), day = S.at.slice(0, 10) === bowDay() ? '' : fmtD(S.at.slice(0, 10)) + ' ';
+  var row = function(k, t, sub, a, c){ return a.length ? '<div class="dcr" onclick="careTog(\'' + k + '\')"><div class="tx">' + t + (sub ? '<small>' + sub + '</small>' : '') + '</div><span class="dcp ' + c + '">' + a.length + ' คน</span><i>' + (CAREO[k] ? '▴' : '▾') + '</i></div>'
+    + (CAREO[k] ? '<div class="sais">' + a.map(function(x){ var w = saiWho(x); return '<div onclick="openP(\'' + naQ(w.name) + '\')">' + esc(w.name) + '<small>' + decSub(w) + (x.s ? ' · ' + esc(x.s) : '') + '</small></div>'; }).join('') + '</div>' : '') : ''; };
+  var h = '<div class="amp"><div class="amst" style="margin-top:2px">' + (ai ? 'สรุปโดย AI' : 'สรุปเวรนี้') + '<span>' + (SAIP && !SAIW ? 'กำลังโหลดใหม่…' : 'ข้อมูลถึง ' + esc(day + S.at.slice(11))) + '</span></div>'
+    + '<div class="amc saib">เวร' + esc(S.shift) + ' ส่งต่อเวร' + esc(S.next) + '<br>ต้องเฝ้าระวัง <b>' + W.length + ' คน</b><br>วันนี้ยังลงบันทึกไม่ครบ <b>' + nM + ' คน</b>' + (S.err && S.err.length ? '<small>อ่านไม่ได้ตอนนี้: ' + esc(S.err.join(', ')) + ' จึงยังไม่รวมในสรุป</small>' : '')
+    + (S.err2 ? '<small>โหลดใหม่ไม่ได้: ' + esc(S.err2) + '</small>' : '') + (SAIW ? '<small><span class="sk"></span> ' + (S.aiOn ? 'AI กำลังเรียบเรียง…' : 'กำลังอ่านบันทึกทั้งเวร…') + '</small>' : W.length && !S.aiOn ? '<small>ยังไม่ได้เปิด AI ตอนนี้แสดงเหตุที่ระบบตรวจพบ</small>' : W.length && S.aiErr ? '<small>AI ยังไม่ตอบ ตอนนี้แสดงเหตุที่ระบบตรวจพบ</small>' : '') + '</div>';
+  h += '<div class="amst">ต้องเฝ้าระวัง<span>' + (W.length > 1 ? 'เรียงตามความเร่งด่วน' : '') + '</span></div><div class="amc">' + (W.length ? W.map(function(x){ var w = saiWho(x);
+      return '<div class="dcr" onclick="openSai(\'sai|' + naQ(x.n) + '\')"><div class="tx">' + esc(w.name) + '<small>' + decSub(w) + '</small>' + (x.ai ? '<span class="wy">' + esc(x.ai) + '</span>' : x.why.slice(0, 4).map(function(t){ return '<span class="wy">' + esc(t) + '</span>'; }).join('')) + (x.todo.length ? '<span class="wy saif">ส่งต่อ: ' + esc(x.todo.join(' · ')) + '</span>' : '')
+        + (x.seen ? '<small style="color:#15803d;font-weight:600">✓ มีพยาบาลไปดูแล้ว ' + esc(x.seen) + '</small>' : '') + '</div><i>›</i></div>'; }).join('') : '<p class="pm">ยังไม่พบคนที่ค่าหรือบันทึกเข้าเกณฑ์</p>') + '</div>';
+  h += '<div class="amst">งานและเรื่องอื่น</div><div class="amc" style="margin-bottom:0">' + (nM ? '<div class="dcr" onclick="openSai(\'saim\')"><div class="tx">ยังไม่ลงบันทึก<small>' + esc(S.miss.filter(function(m){ return saiIn(m.p).length; }).map(function(m){ return m.t; }).join(' · ')) + '</small></div><span class="dcp">' + nM + ' คน</span><i>›</i></div>' : '')
+    + row('saic', 'ยาที่เปลี่ยนในเวรนี้', 'จากใบยาหัวเตียง', chg, 'in') + row('saio', 'ไม่อยู่ศูนย์', '', out, 'in') + row('said', 'ปกติ', 'ลงครบและไม่เข้าเกณฑ์เฝ้าระวัง', fine, 'ok') + '</div></div>';
+  return h;
+}
+function drawSai(){
+  var S = SAI, one = CAREV.split('|')[1], x = one && saiOk() ? S.watch.filter(function(a){ return a.n === one; })[0] : null, w = x ? saiWho(x) : null, h;
+  var hd = function(t, s){ return careHead(t, s).replace(HOMEP, '<div class="hrow"><a class="hmp" href="#" onclick="if(history.state&&history.state.care)history.back();else openCare(\'hand\',1);return false"><i>\u2039</i>ส่งเวร</a></div>'); };
+  if (!saiOk() || (one && !x)) { $('root').innerHTML = hd(one ? esc(pName(one)) : 'ยังไม่ลงบันทึก', '') + '<div class="amp"><div class="amc" style="margin:0"><p class="pm">' + (saiOk() ? 'ตอนนี้ไม่เข้าเกณฑ์เฝ้าระวังแล้ว' : 'กำลังโหลด…') + '</p></div></div></div>'; return; }
+  if (one) {
+    h = hd(esc(w.name), decSub(w) + ' · เวร' + esc(S.shift)) + '<div class="amp">' + (x.ai ? '<div class="amst" style="margin-top:2px">สรุปโดย AI</div><div class="amc saib">' + esc(x.ai) + '</div>' : '')
+      + '<div class="amst"' + (x.ai ? '' : ' style="margin-top:2px"') + '>เหตุที่ระบบขึ้นเตือน</div><div class="amc">' + x.why.map(function(t){ return '<div class="saih">' + esc(t) + '</div>'; }).join('') + '</div>'
+      + (x.todo.length ? '<div class="amst">เรื่องส่งต่อเวร' + esc(S.next) + '</div><div class="amc">' + x.todo.map(function(t){ return '<div class="saih"><b>' + esc(t) + '</b></div>'; }).join('') + '</div>' : '')
+      + '<div class="amst">ที่มาของสรุป<span>จากที่ลงไว้ในเวรนี้</span></div><div class="amc">' + (x.src.length ? x.src.map(function(a){ var d = a[0].slice(0, 10); return '<div class="sait"><b>' + (a[0].length > 10 ? esc(a[0].slice(11)) + (d === S.at.slice(0, 10) ? '' : '<small>' + esc(fmtD(d)) + '</small>') : esc(fmtD(d))) + '</b><div>' + esc(a[1]) + '<small>' + esc(a[2]) + '</small></div></div>'; }).join('') : S.part ? '' : '<p class="pm">ยังไม่มีบันทึกในเวรนี้</p>') + (S.part ? '<p class="pm">' + (SAIW ? '<span class="sk"></span> กำลังอ่านบันทึกทั้งเวร…' : 'อ่านบันทึกทั้งเวรไม่ได้ กด ↻ เพื่อลองใหม่') + '</p>' : '') + '</div>'
+      + '<div class="dc2"><a href="#" onclick="openP(\'' + naQ(w.name) + '\');return false">เปิดแฟ้มคนไข้</a></div><div class="dcn">' + (x.ai ? 'AI เรียบเรียงจากที่ลงไว้เท่านั้น ไม่วินิจฉัยและไม่สั่งยา<br>ถ้าไม่มีใครลงไว้ AI จะไม่รู้' : 'ระบบบอกจากที่ลงไว้เท่านั้น ถ้าไม่มีใครลงไว้ ระบบจะไม่รู้') + '</div></div>';
+    $('root').innerHTML = h + '</div>'; return;
+  }
+  var M = S.miss.map(function(m){ return {t: m.t, p: saiIn(m.p)}; }).filter(function(m){ return m.p.length; });
+  h = hd('ยังไม่ลงบันทึก', 'วันนี้ · ' + saiMiss() + ' คน' + (CAREZ ? ' · ' + esc(CAREZ) : '')) + '<div class="amp">' + (M.length ? M.map(function(m, i){ return '<div class="amst"' + (i ? '' : ' style="margin-top:2px"') + '>' + esc(m.t) + '<span>' + m.p.length + ' คน</span></div><div class="amc">' + m.p.map(function(x){ var w = saiWho(x); return '<div class="dcr" onclick="openP(\'' + naQ(w.name) + '\')"><div class="tx">' + esc(w.name) + '<small>' + decSub(w) + (x.s ? ' · ' + esc(x.s) : '') + '</small></div><i>›</i></div>'; }).join('') + '</div>'; }).join('') : '<div class="amc"><p class="pm">✓ ลงครบแล้ว</p></div>')
+    + '<div class="dcn">เลยเวลาแล้วแต่ยังไม่มีในระบบ อาจทำแล้วแต่ลืมลง<br>พอลงบันทึกแล้ว ชื่อจะหายไปเองในรอบโหลดถัดไป</div></div>';
   $('root').innerHTML = h + '</div>';
 }
 /* ---------- 📈 เริ่มต่างจากปกติ (23/12/2569 Note "ทำขึ้นเทสและตัวจริง") ----------
