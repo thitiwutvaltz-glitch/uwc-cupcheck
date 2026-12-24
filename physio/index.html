@@ -843,9 +843,9 @@ function renderRecord(){
     <div><label class="f">รูปแบบเวลา</label>${seg(FMTS, F.fmt, 'setFmt')}</div>
     <div><label class="f">${F.fmt==='ไม่ได้ทำ'?'เหตุผลที่ไม่ได้ทำ':'ข้อความถึงญาติ'}</label><textarea id="fm" oninput="F.msg=this.value;saveDraft()" placeholder="${F.fmt==='ไม่ได้ทำ'?'เช่น ไปพบแพทย์ / admit':'วันนี้ทำอะไร ผลเป็นอย่างไร (ญาติจะเห็นข้อความนี้)'}">${esc(F.msg)}</textarea></div>
     <div><label class="f">รูป (สูงสุด 3)</label><div class="media">${ph}</div></div>
-    <div><label class="f">วิดีโอ (สูงสุด 3)</label><div class="media">${vd}</div><div class="meta" style="margin-top:4px">วิดีโอเริ่มย่อและส่งทันทีที่เลือก กดบันทึกแล้วทำคนถัดไปได้เลย</div></div>
+    <div><label class="f">วิดีโอ (สูงสุด 3)</label><div class="media">${vd}</div><div class="meta" style="margin-top:4px">วิดีโอเริ่มส่งทันทีที่เลือก กดบันทึกแล้วทำคนถัดไปได้เลย</div></div>
     <div class="toggle" onclick="F.send=!F.send;saveDraft();this.querySelector('.sw').classList.toggle('on',F.send)"><div><b>ส่งให้ญาติ</b><div class="meta">ส่งพร้อมรายงานประจำวันรอบ 17:00</div></div><div class="sw ${F.send?'on':''}"></div></div>
-    <div id="ferr"></div>
+    <div id="ferr"></div><div id="vhint" style="text-align:center;font-weight:600;color:#15803d;line-height:1.5">${vidHintT()}</div>
     <button class="btn" id="fsave" onclick="submitRecord()">${F.mode==='edit'?'บันทึกการแก้ไข':'บันทึก'}</button>
     <input type="file" id="fileP" accept="image/*" hidden onchange="gotFile(this,'p')"><input type="file" id="fileV" accept="video/*" hidden onchange="gotFile(this,'v')">
   </main>`;
@@ -976,21 +976,29 @@ function vidBegin(x, d){ x.d = d; x.st = 'wait'; x.pct = 0;
   x.up = VQ.p.then(() => vidWork(x)).then(p => { x.path = p; vidSet(x, 'ok', 100); if (F && F.videos.includes(x)) saveDraft(); return p; }, e => { vidSet(x, 'err', 0); throw e; });
   VQ.p = x.up.catch(() => {}); return x; }
 function vidSet(x, st, pct){ pct = Math.floor(pct); if (x.st === st && x.pct === pct) return; x.st = st; x.pct = pct; VQ.now = st === 'shrink' || st === 'up' ? x : null;
-  document.querySelectorAll('.slot[data-v]').forEach(el => { if (F && F.videos[+el.dataset.v] === x){ const t = el.querySelector('.vt'); if (t) t.textContent = vidText(x); } }); obBadge(); }
+  document.querySelectorAll('.slot[data-v]').forEach(el => { if (F && F.videos[+el.dataset.v] === x){ const t = el.querySelector('.vt'); if (t) t.textContent = vidText(x); } }); vidHint(); obBadge(); }
+/* 24/12/69 พนักงานรอให้ครบ 100% ก่อนกดบันทึก ทั้งที่กดได้เลย: บอกที่ปุ่มบันทึกตรง ๆ */
+const vidBusy = () => !!F && F.videos.some(y => y && !y.path);
+const vidHintT = () => vidBusy() ? '✅ กดบันทึกได้เลย ไม่ต้องรอวิดีโอ ระบบส่งต่อให้เอง แค่เปิดหน้ากายภาพไว้' : '';
+function vidHint(){ const h = document.getElementById('vhint'); if (h && h.textContent !== vidHintT()) h.textContent = vidHintT(); }
 function vidText(x){ const mb = x.d ? (x.d.file.size/1048576).toFixed(1) + ' MB' : 'มีวิดีโอ';
-  return x.st === 'shrink' ? `ย่อ ${x.pct}%` : x.st === 'up' ? `ส่ง ${x.pct}%` : x.st === 'ok' ? '✓ ' + mb : x.st === 'err' ? 'รอส่งใหม่' : x.d ? 'รอคิว' : mb; }
+  return x.st === 'shrink' ? `เตรียม ${x.pct}%` : x.st === 'up' ? `ส่ง ${x.pct}%` : x.st === 'ok' ? '✓ ' + mb : x.st === 'err' ? 'รอส่งใหม่' : x.d ? 'รอคิว' : mb; }
 /* จดไว้ก่อนย่อ ลบเมื่อส่งวิดีโอครบ (หรือกดลบคลิป) · เปิดหน้ามาแล้วยังเจอ = รอบก่อนหน้าหลุดกลางทาง: ส่งไฟล์เดิมเลย ไม่ย่อซ้ำ (เดิมวนย่อใหม่ไม่จบ)
    หลุดเกิน 1 คลิปใน 24 ชม. = เครื่องนี้ย่อไม่ไหว ส่งไฟล์เดิมทุกคลิป */
 function vidMarks(fn){ let m = {}; try{ m = JSON.parse(lsGet('uwc_physio_shr')||'{}') || {}; }catch(e){}
   if (typeof m.k === 'string') m = {[m.k.split('.').slice(0,2).join('.')]: Date.now()};   // แบบเก่า {k,n}
   Object.keys(m).forEach(k => { if (!(Date.now() - m[k] < 24*3600000)) delete m[k]; });
   if (fn){ fn(m); lsSet('uwc_physio_shr', JSON.stringify(m)); } return m; }
+/* 24/12/69 คลิปที่ส่งไฟล์เดิมเสร็จก่อน = ไม่ย่อ (ย่อบน iPhone กินเวลาราวความยาวคลิป แต่ส่งเข้า Drive ตรงได้ 1-2 MB/วิ)
+   จำความเร็วของเครื่องนี้: up = ไบต์/มิลลิวินาทีตอนส่ง · sh = มิลลิวินาที/ไบต์ตอนย่อ · r = ไฟล์เหลือกี่ส่วน */
+function vidSpd(o){ let m = {}; try{ m = JSON.parse(lsGet('uwc_physio_spd')||'{}') || {}; }catch(e){} if (o) lsSet('uwc_physio_spd', JSON.stringify(m = Object.assign(m, o))); return m; }
+function vidRaw(size){ if (size > 100*1048576) return false; const m = vidSpd(), up = m.up || 1500, raw = size/up; return raw <= 12000 || raw <= size*(m.sh || .001) + size*(m.r || .15)/up; }
 async function vidWork(x){ const d = x.d, k = d.id + '.' + d.slot, done = () => vidMarks(m => { delete m[k]; }); if (x.gone){ done(); throw new Error('ยกเลิกแล้ว'); }
-  if (!d.small && d.file.size > 4*1048576 && window.VideoEncoder && window.VideoDecoder){
+  if (!d.small && d.file.size > 4*1048576 && !vidRaw(d.file.size) && window.VideoEncoder && window.VideoDecoder){
     const old = vidMarks();
     if (!old[k] && Object.keys(old).length < 2){
       vidSet(x, 'shrink', 0); vidMarks(m => { m[k] = Date.now(); });
-      try{ const lib = await vidLib(), o = await lib.shrink(d.file, {onProgress: p => vidSet(x, 'shrink', p*100), cancelled: () => !!x.gone}); if (o) d.file = o; }catch(e){ console.warn('shrink', e); }
+      try{ const lib = await vidLib(), t0 = Date.now(), n0 = d.file.size, o = await lib.shrink(d.file, {onProgress: p => vidSet(x, 'shrink', p*100), cancelled: () => !!x.gone}); if (o){ d.file = o; vidSpd({sh: (Date.now()-t0)/n0, r: o.size/n0}); } }catch(e){ console.warn('shrink', e); }
     }
     d.small = 1;
     await Promise.race([Promise.all(OB.items.filter(it => obVids(it).some(mk => it.ph[mk].data === d)).map(obPut)), vidSleep(8000)]);
@@ -1018,9 +1026,9 @@ async function vidDirect(x, s, f, keep){ let bad = 0, ask = s.off > 0 || !!s.sen
   while (bad < 3){ if (x.gone) return false;
     try{
       if (ask){ const q = await vidPut(s.url, 'bytes */' + f.size); if (q.done) return true; s.off = q.next; keep(s); ask = false; }
-      const off = s.off; vidSet(x, 'up', off/f.size*100); s.sent = 1; keep(s);
+      const off = s.off, t0 = Date.now(); vidSet(x, 'up', off/f.size*100); s.sent = 1; keep(s);
       const r = await vidPut(s.url, `bytes ${off}-${f.size-1}/${f.size}`, off ? f.slice(off) : f, p => vidSet(x, 'up', Math.min(99, (off + (f.size-off)*p)/f.size*100)));
-      if (r.done) return true;
+      if (r.done){ if (f.size - off > 1048576) vidSpd({up: (f.size-off)/Math.max(1, Date.now()-t0)}); return true; }
       if (r.next > off) bad = 0; else bad++;
       s.off = r.next; keep(s);
     }catch(e){ console.warn('direct', e); bad++; ask = true; await vidSleep(1000*bad); } }
@@ -1140,7 +1148,7 @@ function renderGroupForm(){
     <div><label class="f">รูป (สูงสุด 10)</label><div class="media">${ph}</div></div>
     <div><label class="f">วิดีโอ (สูงสุด 2)</label><div class="media">${vd}</div></div>
     <div class="toggle" onclick="F.send=!F.send;saveDraft();this.querySelector('.sw').classList.toggle('on',F.send)"><div><b>ส่งให้ญาติ</b><div class="meta">ส่งให้ญาติของผู้เข้าร่วมรอบ 17:00</div></div><div class="sw ${F.send?'on':''}"></div></div>
-    <div id="ferr"></div><button class="btn" id="fsave" onclick="submitGroup()">บันทึกกิจกรรม</button>
+    <div id="ferr"></div><div id="vhint" style="text-align:center;font-weight:600;color:#15803d;line-height:1.5">${vidHintT()}</div><button class="btn" id="fsave" onclick="submitGroup()">บันทึกกิจกรรม</button>
     <input type="file" id="fileP" accept="image/*" hidden onchange="gotFile2(this,'p')"><input type="file" id="fileV" accept="video/*" hidden onchange="gotFile2(this,'v')">
   </main>`;
 }
