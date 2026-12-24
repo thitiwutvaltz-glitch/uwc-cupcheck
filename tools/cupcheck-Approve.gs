@@ -103,3 +103,22 @@ function auDecidePt_(who, req){
     return {ok:true, st:a.st};
   } finally { lock.releaseLock(); }
 }
+
+/* ---------- ล็อกพยาบาลตามสาขา (24/12/2569 Note เลือก "ล็อกตามสาขาที่ตั้งไว้") ----------
+   อ่านจากแท็บ Staff ช่อง Branch ของรหัสพยาบาลนั้น · คืน null = เปิดได้ทุกสาขา (แอดมิน, NA, CS, ไม่ได้ตั้งไว้, ตั้งครบ 3 สาขา)
+   แก้ช่อง Branch แล้วมีผลใน ~2 นาที · ปิดทั้งระบบ: Script Property NURSE_LOCK_OFF = TRUE */
+function nbr_(sub){
+  if (!sub) return null;
+  var c = CacheService.getScriptCache(), k = 'nbr:' + sub, hit = c.get(k); if (hit) return JSON.parse(hit);
+  var out = null;
+  try{
+    var u = PropertiesService.getScriptProperties().getProperty('NURSE_LOCK_OFF') === 'TRUE' ? null : userRow_(sub);
+    if (u && u.Status === 'approved' && String(u.StaffID) !== 'ADMIN'){
+      var s = table_('Staff').rows.filter(function(r){ return String(r.StaffID) === String(u.StaffID); })[0], all = Object.keys(BRANCHES);
+      var on = s ? all.filter(function(b){ return String(s.Branch || '').indexOf(b) >= 0; }) : [];
+      if (on.length && on.length < all.length) out = on;
+    }
+  }catch(e){ console.error('nbr ' + e); return null; }
+  try{ c.put(k, JSON.stringify(out), 120); }catch(e){}
+  return out;
+}
