@@ -8,7 +8,7 @@
  *   - แท็บ จัดยา: เดือน | สาขา | วันที่ | เวร (D/N) | โซน | ชื่อ
  *   - แท็บ Web_Users (สร้างเอง): ใครแก้ตารางได้ (สถานะ approved) · แอดมิน (ADMINS) แก้ได้เสมอ
  *   - แท็บ Web_Log (สร้างเอง): ใครแก้อะไรเมื่อไร
- * ใครดูได้: บัญชี LINE ที่ได้รับอนุมัติในระบบใดระบบหนึ่ง (ยา/กายภาพ/หัตถการ/เบิกของ/อาหาร/สมัครงาน) หรือแก้ตารางได้
+ * ใครดูได้: ตามตำแหน่ง ดู rosSee_ (กายภาพ/พยาบาล/NA เห็นเฉพาะของตัวเอง · CS/แอดมินเห็นหมด)
  *
  * ต่อเข้า Code.js (doPost) หลัง `var who = verify_(b.idToken);` และหลังบรรทัด hr:
  *   if (/^roster/.test(String(b.action))) return json_(roster_(b, who));
@@ -45,14 +45,26 @@ function rosCanEdit_(sub) {
   try { c.put(k, ok ? '1' : '0', 120); } catch (e) {}
   return ok;
 }
-/* ปุ่ม 🗓️ ในแถบระบบ: มีสิทธิ์ระบบใดระบบหนึ่ง หรือแก้ตารางได้ */
+/* 24/12/69 Note: แต่ละตำแหน่งเห็นเฉพาะตารางของตัวเอง (ข้อมูลของตำแหน่งอื่นไม่ถูกส่งไปที่เครื่องเลย)
+ *   กายภาพ = กายภาพ · พยาบาล = พยาบาล + NA · NA = NA สาขาตัวเอง · CS/แอดมิน/คนแก้ตาราง = ทุกตาราง
+ *   มีหลายตำแหน่ง = เห็นรวมกัน · ตำแหน่งอื่น (เช่น โภชนาการ) ไม่มีตารางของตัวเอง = ไม่เห็น */
+function rosSee_(sub) {
+  var med = extUsers_('med', MED_ID, 'Cup_LineUsers')[sub], proc = extUsers_('proc', PROC_ID, 'Web_Users')[sub], su = null, pr = '';
+  try { su = userOf_(sub); } catch (e) {}
+  try { pr = ptRole_(sub); } catch (e) {}
+  var boss = function (x) { return ok_(x) && (x.role === 'CS' || x.role === 'แอดมิน' || x.role === 'ADMIN'); };
+  if (rosCanEdit_(sub) || boss(med) || boss(proc) || boss(su) || pr === 'CS' || pr === 'แอดมิน') return { rn: true, na: true, pt: true, only: '' };
+  var nurse = ok_(med) || ok_(proc), nb = !nurse && rosNaOk_(sub) ? rosNaBr_(sub) : '';   // NA ที่ไม่มีสาขา = ไม่เห็น (ไม่ปล่อยให้เห็นทุกสาขา)
+  return { rn: nurse, na: nurse || !!nb, pt: !!pr, only: nb };
+}
+/* ปุ่ม 🗓️ ในแถบระบบ: เฉพาะคนที่มีตารางให้ดู */
 function rosterTab_(sub, t) {
-  try {
-    for (var k in t) if (k !== 'roster' && t[k]) return true;
-    return rosCanEdit_(sub) || rosNaOk_(sub);
-  } catch (e) { return false; }
+  try { var s = rosSee_(sub); return s.rn || s.na || s.pt; } catch (e) { return false; }
 }
 /* NA ที่อนุมัติแล้วในหน้างาน NA (ระบบยา แท็บ NA_Users สถานะ approved) = ดูตารางเวรได้อย่างเดียว */
+/* 24/12/69 สาขาของ NA (แท็บ NA_Users) เป็นชื่อไทยแบบในชีตตารางเวร */
+function rosNaBr_(sub) { var b = String((extUsers_('na', MED_ID, 'NA_Users')[sub] || {}).branch || ''); return {Srinakarin: 'ศรีนครินทร์', Victory: 'อนุสาวรีย์', Rama3: 'พระราม 3'}[b] || b; }
+function rosOnly_(o, br) { var r = {}; for (var ym in o) { r[ym] = {}; if (o[ym][br]) r[ym][br] = o[ym][br]; } return r; }
 function rosNaOk_(sub) { try { return ok_(extUsers_('na', MED_ID, 'NA_Users')[sub]); } catch (e) { return false; } }
 function rosLog_(who, action, detail) {
   try { rosTab_(ROSTER_T.log).appendRow([new Date(), who.sub, who.name || '', action, String(detail || '').slice(0, 500)]); } catch (e) {}
@@ -104,18 +116,13 @@ function rosName_(s) { s = String(s || '').replace(/\s+/g, ' ').trim(); if (!s) 
 function roster_(b, who) {
   if (/^rosterPt/.test(String(b.action))) return pt_(b, who);
   var edit = rosCanEdit_(who.sub);
-  if (!edit) {
-    var t = {}; try { t = tabsOf_(who.sub) || {}; } catch (e) {}
-    var any = false; for (var k in t) if (k !== 'roster' && t[k]) any = true;
-    if (!any) any = rosNaOk_(who.sub);
-    if (!any) return { ok: false, error: 'บัญชีนี้ยังไม่มีสิทธิ์ดูตารางเวร', code: 'denied' };
-  }
   if (b.action === 'roster') {
-    var tt = {}; try { tt = tabsOf_(who.sub) || {}; } catch (e) {}
-    var ptv = false, pte = false, pro = false; try { ptv = ptCanView_(who.sub); pte = ptv && ptCanEdit_(who.sub); pro = ptv && ptRole_(who.sub) === 'CS'; } catch (e) {}
-    return { ok: true, canEdit: edit, pt: ptv, ptEdit: pte, ptRo: pro, rn: rosReadGrid_('rn'), na: rosReadGrid_('na'), med: rosReadMed_() };
+    var s = rosSee_(who.sub), role = s.pt ? ptRole_(who.sub) : '';
+    if (!s.rn && !s.na && !s.pt) return { ok: false, error: 'บัญชีนี้ยังไม่มีสิทธิ์ดูตารางเวร', code: 'denied' };
+    var na = s.na ? rosReadGrid_('na') : {};
+    return { ok: true, canEdit: edit, see: { rn: s.rn, na: s.na, pt: s.pt }, only: s.only, pt: s.pt, ptEdit: s.pt && ptCanEdit_(who.sub), ptRo: role === 'CS',
+      rn: s.rn ? rosReadGrid_('rn') : {}, na: s.only ? rosOnly_(na, s.only) : na, med: s.rn ? rosReadMed_() : {} };
   }
-  if (false) return { ok: true, canEdit: edit, rn: rosReadGrid_('rn'), na: rosReadGrid_('na'), med: rosReadMed_() };
   if (!edit) return { ok: false, error: 'บัญชีนี้ดูได้อย่างเดียว แก้ไม่ได้', code: 'readonly' };
   var fn = { rosterSave: rosSave_, rosterAdd: rosAdd_, rosterMed: rosMed_ }[b.action];
   if (!fn) return { ok: false, error: 'ไม่รู้จักคำสั่ง' };
@@ -209,8 +216,10 @@ function ptRole_(sub) {
     var v = ptUsersV_();
     for (var i = 1; i < v.length; i++) if (String(v[i][0]).trim() === sub && String(v[i][5]).trim() === 'approved') role = String(v[i][3]).trim() || 'นักกายภาพ';
   } catch (e) {}
+  /* 24/12/69 (Note): แอดมินเห็นทุกตาราง · แอดมินของระบบยา/หัตถการ/เบิกของ ที่ไม่มีบทบาทในระบบกายภาพ = ดูอย่างเดียวเหมือน CS */
   /* 18/12/69 (Note): CS ต้องเห็นตารางกายภาพ เพราะญาติถามบ่อย · CS ที่อนุมัติในระบบเบิกของ (หรือ CS ของหัตถการ) = ดูอย่างเดียว */
-  if (!role) { try { var su = userOf_(sub); if (su && su.status === 'approved' && su.role === 'CS') role = 'CS'; } catch (e) {} }
+  if (!role) { try { var su = userOf_(sub); if (su && su.status === 'approved' && (su.role === 'CS' || su.role === 'แอดมิน')) role = 'CS'; } catch (e) {} }
+  if (!role) { try { var mu = extUsers_('med', MED_ID, 'Cup_LineUsers')[sub]; if (ok_(mu) && mu.role === 'ADMIN' || rosCanEdit_(sub)) role = 'CS'; } catch (e) {} }
   try { c.put(k, role, 120); } catch (e) {}
   return role;
 }
