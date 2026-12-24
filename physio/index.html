@@ -499,8 +499,8 @@ function obAdd(o){ const it = Object.assign({id: obId(), at: Date.now(), sent: 0
 const obPend = () => OB.items.filter(x=>!x.fail), obFails = () => OB.items.filter(x=>x.fail);
 const obNet = m => /Failed to fetch|Load failed|NetworkError|network|TIMEOUT|abort|JSON|Unexpected|Lock|ล็อก|Service|ขัดข้อง|เชื่อมต่อ|timed out|Too many|Exceeded|ยืนยันตัวตน|ไม่ตอบ/i.test(m);
 function obKick(ms){ clearTimeout(OB.timer); OB.timer = setTimeout(obRun, ms||0); }
-async function obRun(){ if (OB.run) return; OB.run = true;
-  try{ for (const it of OB.items.slice()){ if (it.fail || OB.items.indexOf(it) < 0) continue;
+async function obRun(){ obVidRun(); if (OB.run){ OB.again = true; return; } OB.run = true;
+  try{ for (const it of OB.items.slice()){ if (it.fail || OB.items.indexOf(it) < 0 || obHeld(it)) continue;
       try{
         for (const mk of Object.keys(it.ph||{})){ const e = OB.ph[mk.slice(5)]; let path = '';
           if (e && e.p){ try{ path = await e.p; }catch(err){} }
@@ -514,21 +514,21 @@ async function obRun(){ if (OB.run) return; OB.run = true;
         if (/บันทึกไปแล้ว|already/i.test(m)){ obDone(it); continue; }
         if (obNet(m) && it.sent < 30){ it.err = m; obPut(it); obBadge(); obKick(Math.min(60000, 3000 * Math.max(1, it.sent))); break; }
         it.fail = true; it.err = m; obPut(it); obBadge(); } } }
-  finally{ OB.run = false; obBadge(); } }
+  finally{ OB.run = false; obBadge(); if (OB.again){ OB.again = false; obKick(300); } } }
 function obDone(it){ OB.items = OB.items.filter(x=>x!==it); obDel(it.id); obBadge(); try{ if (typeof obAfter === 'function') obAfter(it); }catch(e){} }
 function obBadge(){ let b = document.getElementById('obb'); const p = obPend().length, f = obFails().length;
   if (!p && !f){ if (b) b.remove(); return; }
   if (!b){ b = document.createElement('button'); b.id = 'obb'; b.onclick = obShow; b.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);top:calc(62px + env(safe-area-inset-top));z-index:9999;border:0;border-radius:999px;padding:9px 16px;color:#fff;font:inherit;font-size:14px;font-weight:600;box-shadow:0 3px 10px rgba(0,0,0,.25);white-space:nowrap'; document.body.appendChild(b); }
-  b.style.background = f ? '#d64545' : '#1f6feb'; b.textContent = f ? `⚠️ ส่งไม่สำเร็จ ${f}${p?` · รอส่ง ${p}`:''} · แตะดู` : `⏳ กำลังส่งเข้าระบบ ${p} รายการ`; }
+  b.style.background = f ? '#d64545' : '#1f6feb'; b.textContent = f ? `⚠️ ส่งไม่สำเร็จ ${f}${p?` · รอส่ง ${p}`:''} · แตะดู` : VQ.now && OB.items.some(x=>obVids(x).length) ? `🎬 กำลัง${vidText(VQ.now).replace(' ', 'วิดีโอ ')}${p>1?` · รอส่ง ${p}`:''}` : `⏳ กำลังส่งเข้าระบบ ${p} รายการ`; }
 function obShow(){ obClose(); const v = document.createElement('div'); v.id = 'obv'; v.style.cssText = 'position:fixed;inset:0;z-index:10000;background:rgba(15,20,30,.45);display:flex;align-items:flex-end;justify-content:center'; v.onclick = e => { if (e.target === v) obClose(); };
   const btn = 'border:1px solid #ccd;background:#fff;border-radius:10px;padding:8px 10px;font:inherit;font-size:14px';
   const row = x => `<div style="border-top:1px solid #eee;padding:10px 0"><b>${esc(x.label||x.action)}</b><div style="font-size:13px;color:#667">${new Date(x.at).toTimeString().slice(0,5)} · ${x.fail ? '<span style="color:#d64545">'+esc(x.err)+'</span>' : x.err ? 'รอสัญญาณ ลองใหม่อัตโนมัติ' : 'กำลังส่ง…'}</div>
     ${x.fail ? `<div style="display:flex;gap:8px;margin-top:6px"><button style="${btn}" onclick="obRetry('${x.id}')">ลองส่งอีกครั้ง</button><button style="${btn};color:#d64545" onclick="obDrop('${x.id}')">ทิ้งรายการนี้</button></div>` : ''}</div>`;
-  v.innerHTML = `<div style="background:#fff;width:100%;max-width:480px;border-radius:16px 16px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));max-height:80vh;overflow:auto"><h3 style="margin:0 0 4px">งานที่ส่งเบื้องหลัง</h3><div style="font-size:13px;color:#667;margin-bottom:6px">กดบันทึกแล้วไปทำต่อได้เลย เครื่องจะส่งเข้าระบบให้เอง ปิด LINE ได้ งานไม่หาย</div>${OB.items.map(row).join('') || '<p>ส่งครบแล้ว</p>'}<button style="${btn};width:100%;margin-top:10px" onclick="obClose()">ปิด</button></div>`;
+  v.innerHTML = `<div style="background:#fff;width:100%;max-width:480px;border-radius:16px 16px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));max-height:80vh;overflow:auto"><h3 style="margin:0 0 4px">งานที่ส่งเบื้องหลัง</h3><div style="font-size:13px;color:#667;margin-bottom:6px">กดบันทึกแล้วไปทำต่อได้เลย เครื่องจะส่งเข้าระบบให้เอง วิดีโอส่งเฉพาะตอนเปิดหน้ากายภาพอยู่ ถ้าปิดไปก่อน เปิดหน้านี้ใหม่จะส่งต่อเอง</div>${OB.items.map(row).join('') || '<p>ส่งครบแล้ว</p>'}<button style="${btn};width:100%;margin-top:10px" onclick="obClose()">ปิด</button></div>`;
   document.body.appendChild(v); }
 function obClose(){ const v = document.getElementById('obv'); if (v) v.remove(); }
-function obRetry(id){ const x = OB.items.find(i=>i.id===id); if (!x) return; x.fail = false; x.err = ''; obPut(x); obBadge(); obClose(); obKick(0); }
-function obDrop(id){ const x = OB.items.find(i=>i.id===id); if (!x) return; OB.items = OB.items.filter(i=>i!==x); obDel(id); obBadge(); obClose(); }
+function obRetry(id){ const x = OB.items.find(i=>i.id===id); if (!x) return; x.fail = false; x.err = ''; x.vtry = 0; x.vwait = 0; obPut(x); obBadge(); obClose(); obKick(0); }
+function obDrop(id){ const x = OB.items.find(i=>i.id===id); if (!x) return; const same = OB.items.filter(i=>i===x || (x.data && x.data.id && i.data && i.data.id===x.data.id && OB.items.indexOf(i)>OB.items.indexOf(x))); same.forEach(i => { obVids(i).forEach(mk => { const e = OB.ph[mk.slice(5)]; if (e && e.x) e.x.gone = 1; }); obDel(i.id); }); OB.items = OB.items.filter(i=>!same.includes(i)); obBadge(); obClose(); }
 obLoad().then(() => { obBadge(); if (OB.items.length) obKick(1500); });
 window.addEventListener('online', () => obKick(0));
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && obPend().length) obKick(500); });
@@ -823,6 +823,7 @@ function blankForm(key){ return {mode:'new', id: hexId(), patient: key||'', date
 function openRecord(key){ F = blankForm(key); renderRecord(); }
 function editLog(key, id){
   const l = (PCACHE[key]||{logs:[]}).logs.find(x=>x.id===id); if (!l) return;
+  if (OB.items.some(x=>x.data && x.data.id===id)) return toast('รายการนี้ยังส่งไม่เสร็จ รอส่งครบก่อนค่อยแก้ไข');
   F = {mode:'edit', id:l.id, patient:key, date:l.date, kind:l.kind||'PT', fmt:l.fmt||'Standard', msg:l.msg, send:l.send,
     photos: l.photos.map(p=>p?{path:p}:null), videos: l.videos.map(p=>p?{path:p}:null)};
   renderRecord();
@@ -841,9 +842,9 @@ function renderRecord(){
     <div><label class="f">รูปแบบเวลา</label>${seg(FMTS, F.fmt, 'setFmt')}</div>
     <div><label class="f">${F.fmt==='ไม่ได้ทำ'?'เหตุผลที่ไม่ได้ทำ':'ข้อความถึงญาติ'}</label><textarea id="fm" oninput="F.msg=this.value;saveDraft()" placeholder="${F.fmt==='ไม่ได้ทำ'?'เช่น ไปพบแพทย์ / admit':'วันนี้ทำอะไร ผลเป็นอย่างไร (ญาติจะเห็นข้อความนี้)'}">${esc(F.msg)}</textarea></div>
     <div><label class="f">รูป (สูงสุด 3)</label><div class="media">${ph}</div></div>
-    <div><label class="f">วิดีโอ (สูงสุด 3)</label><div class="media">${vd}</div><div class="meta" style="margin-top:4px">วิดีโอใหญ่ใช้เวลาอัปโหลดนาน ควรต่อ Wi-Fi</div></div>
+    <div><label class="f">วิดีโอ (สูงสุด 3)</label><div class="media">${vd}</div><div class="meta" style="margin-top:4px">วิดีโอเริ่มย่อและส่งทันทีที่เลือก กดบันทึกแล้วทำคนถัดไปได้เลย</div></div>
     <div class="toggle" onclick="F.send=!F.send;saveDraft();this.querySelector('.sw').classList.toggle('on',F.send)"><div><b>ส่งให้ญาติ</b><div class="meta">ส่งพร้อมรายงานประจำวันรอบ 17:00</div></div><div class="sw ${F.send?'on':''}"></div></div>
-    <div id="ferr"></div><div id="fprog"></div>
+    <div id="ferr"></div>
     <button class="btn" id="fsave" onclick="submitRecord()">${F.mode==='edit'?'บันทึกการแก้ไข':'บันทึก'}</button>
     <input type="file" id="fileP" accept="image/*" hidden onchange="gotFile(this,'p')"><input type="file" id="fileV" accept="video/*" hidden onchange="gotFile(this,'v')">
   </main>`;
@@ -853,9 +854,9 @@ function slotHtml(t, i, x){
   const vid = t==='v';
   if (!x) return `<div class="slot ${vid?'vid':''}" onclick="addMedia('${t}',${i})"><span class="ic">${vid?'🎬':'📷'}</span>${vid?'วิดีโอ':'รูป'} ${i+1}</div>`;
   const bg = !vid && (x.url || IMGC[x.path]) ? `style="background-image:url(${x.url||IMGC[x.path]})"` : '';
-  const label = vid ? `<span class="ic">🎬</span>${x.file ? (x.file.size/1048576).toFixed(1)+' MB' : 'มีวิดีโอ'}` : (bg ? '' : '<span class="ic">🖼</span>มีรูป');
+  const label = vid ? `<span class="ic">🎬</span><span class="vt">${vidText(x)}</span>` : (bg ? '' : '<span class="ic">🖼</span>มีรูป');
   const st = !vid && x.st ? `<span class="st">${x.st === 'ok' ? '✓' : x.st === 'err' ? 'ยังไม่ขึ้น' : '⏳'}</span>` : '';
-  return `<div class="slot has ${vid?'vid':''}" ${bg} ${!vid?`data-u="${i}"`:''}>${label}${st}<button class="x" onclick="event.stopPropagation();delMedia('${t}',${i})">✕</button></div>`;
+  return `<div class="slot has ${vid?'vid':''}" ${bg} ${vid?`data-v="${i}"`:`data-u="${i}"`}>${label}${st}<button class="x" onclick="event.stopPropagation();delMedia('${t}',${i})">✕</button></div>`;
 }
 let SLOT = null;
 /* ---- กล้องในหน้าเว็บสำหรับ Android (20/12/2569) เหมือนหน้า /med/ ----
@@ -902,13 +903,13 @@ function pickPhotoFile(cb, gallery){ // cb(File) · gallery() = เปิดค�
 }
 function addMedia(t, i){ SLOT = {t, i}; const el = $(t==='p'?'fileP':'fileV'); el.value=''; if (t==='p') pickPhotoFile(f => gotFile({files:[f]}, 'p'), () => el.click()); else el.click(); }
 function rerender(){ F && F.kind2 === 'group' ? renderGroupForm() : renderRecord(); }
-function delMedia(t, i){ (t==='p'?F.photos:F.videos)[i] = null; saveDraft(); rerender(); }
+function delMedia(t, i){ if (t==='v' && F.videos[i]) F.videos[i].gone = 1; (t==='p'?F.photos:F.videos)[i] = null; saveDraft(); rerender(); }
 function setKind(v){ F.kind = v; saveDraft(); renderRecord(); }
 function setFmt(v){ F.fmt = v; saveDraft(); renderRecord(); }
 async function gotFile(inp, t){
   const f = inp.files && inp.files[0]; if (!f || !SLOT) return;
   if (t==='p'){ try{ const b = await resizeImg(f); const x = F.photos[SLOT.i] = {blob:b, url: URL.createObjectURL(b)}; upEarly(x, SLOT.i); }catch(e){ toast('อ่านรูปไม่ได้'); } }
-  else { if (f.size > 300*1048576){ toast('วิดีโอใหญ่เกิน 300 MB'); return; } F.videos[SLOT.i] = {file:f}; }
+  else { if (f.size > 300*1048576){ toast('วิดีโอใหญ่เกิน 300 MB'); return; } F.videos[SLOT.i] = vidBegin({}, {kind: F.kind2 === 'group' ? 'group' : 'log', id: F.id, slot: SLOT.i+1, file: f}); }
   rerender();
 }
 function resizeImg(file){
@@ -930,6 +931,7 @@ function pickPatient(){
 function leaveForm(key){
   const dirty = F && (F.msg || F.photos.some(x=>x&&!x.path) || F.videos.some(x=>x&&!x.path));
   if (dirty && !confirmLeave()) return;
+  if (F) F.videos.forEach(x=>{ if (x) x.gone = 1; });
   F = null; lsSet('uwc_physio_draft', null);
   key ? openPatient(key) : go(TAB === 'home' ? 'home' : TAB);
 }
@@ -944,9 +946,8 @@ function restoreDraft(){
   F = d.F; loadBoot().catch(()=>{}).finally(()=>{ if (F && F.kind2 === 'group') renderGroupForm(); else renderRecord(); toast('เปิดข้อความที่กรอกค้างไว้ (รูป/วิดีโอต้องแนบใหม่)'); });
   return true;
 }
-function progress(t, pct){ const el = $('fprog'); if (el) el.innerHTML = `<div class="meta" style="margin-bottom:6px">${esc(t)}</div><div class="prog"><i style="width:${Math.round(pct)}%"></i></div>`; }
 /* 15/12/2569: นักกายภาพบอกว่าช้าตอนอัปรูป · เดิมรูปเริ่มอัปโหลดตอนกดบันทึก ทีละรูป (รูปละหลายวินาที)
-   ตอนนี้: ย่อรูปให้เล็กลง (1280 px) แล้วเริ่มอัปโหลดทันทีที่เลือกรูป ระหว่างพิมพ์ข้อความ · ตอนกดบันทึกรอเฉพาะรูปที่ยังไม่เสร็จ (พร้อมกันทุกรูป) */
+   ตอนนี้: ย่อรูปให้เล็กลง (1280 px) แล้วเริ่มอัปโหลดทันทีที่เลือกรูป ระหว่างพิมพ์ข้อความ · กดบันทึกแล้วส่งต่อเบื้องหลัง */
 function upOne(x, i){
   const F0 = F, kind = F0.kind2 === 'group' ? 'group' : 'log';
   x.st = 'up';
@@ -957,55 +958,99 @@ function upOne(x, i){
 }
 function upEarly(x, i){ upOne(x, i).catch(() => {}); }
 function slotMark(x){ document.querySelectorAll('.slot[data-u]').forEach(el => { const y = F && F.photos[+el.dataset.u]; if (y === x){ const st = el.querySelector('.st'); if (st) st.textContent = x.st === 'ok' ? '✓' : x.st === 'err' ? 'ยังไม่ขึ้น' : '⏳'; } }); }
-async function uploadPhotos(kind, arr, done, total){
-  progress('กำลังอัปโหลดรูป…', (done.n/total)*100);
-  return Promise.all(arr.map((x, i) => {
-    if (!x) return '';
-    if (x.path) return x.path;
-    return (x.up || upOne(x, i)).then(p => { done.n++; progress('กำลังอัปโหลดรูป…', (done.n/total)*100); return p; });
-  }));
-}
-async function uploadVideos(kind, arr, done, total){
-  const out = [], CH = 8*1024*1024;   // 15/12/2569: ทีละ 8 MB (เดิม 2 MB) จำนวนรอบลดลง 4 เท่า · Google ต้องการทวีคูณ 256 KB
-  for (let i = 0; i < arr.length; i++){ const x = arr[i];
-    if (!x){ out.push(''); continue; }
-    if (x.path){ out.push(x.path); continue; }
-    const f = x.file, ext = (f.name.split('.').pop()||'mp4').toLowerCase();
-    const st = await api('vidStart', {kind, id: F.id, slot: i+1, size: f.size, ext});
-    let off = 0, tries = 0;
-    while (off < f.size){
-      progress(`กำลังอัปโหลดวิดีโอ ${i+1} · ${Math.round(off/f.size*100)}%`, ((done.n + off/f.size)/total)*100);
-      try{ const r = await api('vidChunk', {token: st.token, offset: off, b64: await b64(f.slice(off, off+CH))});
-        if (r.done){ off = f.size; break; } off = r.next || (off + CH); tries = 0; }
-      catch(e){ if (++tries > 3) throw e; await new Promise(r=>setTimeout(r, 1500*tries)); }
-    }
-    x.path = st.path; done.n++; out.push(st.path);
+/* ===== 24/12/2569 วิดีโอ: ย่อบนมือถือ (720p) แล้วส่งเบื้องหลังตั้งแต่เลือกคลิป · กดบันทึกแล้วไปทำคนถัดไปได้เลย
+   เดิมส่งไฟล์เต็ม (คลิป 2 นาที ~170 MB) เริ่มตอนกดบันทึก และต้องรอที่หน้านี้จนเสร็จ
+   ย่อไม่ได้ (เครื่องเก่า/ไฟล์แปลก) = ส่งไฟล์เดิม · เน็ตสะดุด = ตัดแล้วส่งต่อจากจุดเดิม · ทำทีละคลิป ===== */
+const VID_LIB = {url:'https://raw.githubusercontent.com/thitiwutvaltz-glitch/uwc-cupcheck/107d6bf1653b61100be53ea267d2b21033130106/physio/vidshrink.js', integrity:'sha384-8VAGbTxAhTBY7PdqiUuw7WBeQe2cc3aVB5BhNP5QIDtN/HzGANlC0gDHs532ptdk'};
+const VID_CH = 256*1024, VQ = {p: Promise.resolve(), lib: null, now: null};
+const vidSleep = ms => new Promise(r => setTimeout(r, ms));
+function vidLib(){ if (!VQ.lib) VQ.lib = Promise.race([
+    fetch(VID_LIB.url, {integrity: VID_LIB.integrity, cache:'force-cache'}).then(r => { if (!r.ok) throw new Error('lib ' + r.status); return r.text(); }).then(t => { const u = URL.createObjectURL(new Blob([t], {type:'text/javascript'})); return import(u); }),
+    vidSleep(25000).then(() => { throw new Error('lib timeout'); })]).catch(e => { VQ.lib = null; throw e; });
+  return VQ.lib; }
+/* d = {kind,id,slot,file} เก็บลงเครื่องได้ · x = สถานะบนหน้าจอ */
+function vidBegin(x, d){ x.d = d; x.st = 'wait'; x.pct = 0;
+  x.up = VQ.p.then(() => vidWork(x)).then(p => { x.path = p; vidSet(x, 'ok', 100); if (F && F.videos.includes(x)) saveDraft(); return p; }, e => { vidSet(x, 'err', 0); throw e; });
+  VQ.p = x.up.catch(() => {}); return x; }
+function vidSet(x, st, pct){ pct = Math.floor(pct); if (x.st === st && x.pct === pct) return; x.st = st; x.pct = pct; VQ.now = st === 'shrink' || st === 'up' ? x : null;
+  document.querySelectorAll('.slot[data-v]').forEach(el => { if (F && F.videos[+el.dataset.v] === x){ const t = el.querySelector('.vt'); if (t) t.textContent = vidText(x); } }); obBadge(); }
+function vidText(x){ const mb = x.d ? (x.d.file.size/1048576).toFixed(1) + ' MB' : 'มีวิดีโอ';
+  return x.st === 'shrink' ? `ย่อ ${x.pct}%` : x.st === 'up' ? `ส่ง ${x.pct}%` : x.st === 'ok' ? '✓ ' + mb : x.st === 'err' ? 'รอส่งใหม่' : x.d ? 'รอคิว' : mb; }
+async function vidWork(x){ const d = x.d; if (x.gone) throw new Error('ยกเลิกแล้ว');
+  /* เคยย่อแล้วหน้าหลุดกลางทาง 2 ครั้ง = เครื่องนี้ย่อคลิปนี้ไม่ไหว ส่งไฟล์เดิมแทน */
+  const k = d.id + '.' + d.slot + '.' + d.file.size; let tr = {}; try{ tr = JSON.parse(lsGet('uwc_physio_shr')||'{}'); }catch(e){}
+  const n = tr.k === k ? tr.n : 0;
+  if (!d.small && d.file.size > 4*1048576 && window.VideoEncoder && window.VideoDecoder && n < 2){
+    vidSet(x, 'shrink', 0); lsSet('uwc_physio_shr', JSON.stringify({k, n: n+1}));
+    try{ const lib = await vidLib(), o = await lib.shrink(d.file, {onProgress: p => vidSet(x, 'shrink', p*100), cancelled: () => !!x.gone}); if (o) d.file = o; }catch(e){ console.warn('shrink', e); }
+    lsSet('uwc_physio_shr', null); d.small = 1;
+    OB.items.filter(it => obVids(it).some(mk => it.ph[mk].data === d)).forEach(obPut);
   }
-  return out;
-}
+  return vidSend(x); }
+const vidTokOld = () => { try{ const e = (liff.getDecodedIDToken()||{}).exp || 0; return !!e && e*1000 < Date.now() + 90000; }catch(e){ return false; } };
+/* ส่ง 1 ก้อน: ไม่ขยับ 30 วิ หรือส่งครบแล้วเงียบเกิน 75 วิ = ตัดแล้วลองใหม่ */
+async function vidPost(data, onUp){ await freshToken();
+  return new Promise((ok, bad) => { const r = new XMLHttpRequest(); let t = 0; const arm = ms => { clearTimeout(t); t = setTimeout(() => r.abort(), ms); }, net = () => { clearTimeout(t); bad(new Error('เชื่อมต่อระบบไม่ได้ ตรวจสัญญาณเน็ตแล้วลองใหม่')); };
+    r.open('POST', C.PROXY || C.API_URL); r.onerror = net; r.onabort = net;
+    r.upload.onprogress = e => { arm(e.loaded >= e.total ? 75000 : 30000); if (e.total) onUp(e.loaded/e.total); }; r.upload.onload = () => arm(75000);
+    r.onload = () => { clearTimeout(t); let j; try{ j = JSON.parse(r.responseText); }catch(e){ return net(); } j.ok ? ok(j) : bad(new Error(j.error || 'ระบบขัดข้อง')); };
+    arm(30000); r.send(JSON.stringify(Object.assign({action:'vidChunk', idToken: liff.getIDToken()}, data))); }); }
+async function vidSend(x){ const d = x.d, f = d.file, key = d.kind + '.' + d.id + '.' + d.slot + '.' + f.size;
+  let all = {}; try{ all = JSON.parse(lsGet('uwc_physio_vid')||'{}'); }catch(e){}
+  Object.keys(all).forEach(k => { if (Date.now() - all[k].at > 5*3600000) delete all[k]; });
+  const keep = s => { if (s) all[key] = s; else delete all[key]; lsSet('uwc_physio_vid', JSON.stringify(all)); };
+  let s = all[key] || null, ch = 4*VID_CH, tries = 0, lost = false;
+  for (;;){
+    if (x.gone){ keep(null); throw new Error('ยกเลิกแล้ว'); }
+    while (F && vidTokOld()) await vidSleep(3000);   // ใกล้ต้องเข้า LINE ใหม่ (หน้าจะโหลดใหม่): รอให้กดบันทึกฟอร์มที่เปิดอยู่ก่อน
+    vidSet(x, 'up', s ? s.off/f.size*100 : 0);
+    try{
+      if (!s){ const r = await api('vidStart', {kind: d.kind, id: d.id, slot: d.slot, size: f.size, ext: (f.name||'video.mp4').split('.').pop().toLowerCase()}); s = {token: r.token, path: r.path, off: 0, at: Date.now()}; keep(s); }
+      const end = Math.min(f.size, s.off + ch), t0 = Date.now(), last = end === f.size, off = s.off;
+      let r; try{ r = await vidPost({token: s.token, offset: off, b64: await b64(f.slice(off, end))}, p => vidSet(x, 'up', Math.min(99, (off + (end-off)*p)/f.size*100))); }
+      catch(e){ if (last && lost && /หมดเวลา/.test(e.message)){ keep(null); return s.path; }   // ก้อนสุดท้ายถึงแล้วแต่คำตอบหลุด: ระบบปิดงานนี้ไปแล้ว
+        if (/เชื่อมต่อ/.test(e.message)) lost = lost || last; throw e; }
+      if (r.done){ const p = s.path; keep(null); return p; }
+      const ms = Date.now() - t0; if (ms < 9000) ch = Math.min(32*VID_CH, ch*2); else if (ms > 25000) ch = Math.max(2*VID_CH, Math.floor(ch/2/VID_CH)*VID_CH);
+      if (r.next > s.off) tries = 0; else if (++tries > 5) throw new Error('เชื่อมต่อระบบไม่ได้ ลองใหม่อีกครั้ง');
+      s.off = r.next; keep(s);
+    }catch(e){ const net = /เชื่อมต่อ/.test(e.message);
+      if (++tries > 5) throw e;
+      if (!net && (tries > 1 || /หมดเวลา/.test(e.message))){ s = null; lost = false; keep(null); }   // ระบบไม่รับก้อนนี้: เริ่มส่งคลิปนี้ใหม่
+      ch = Math.max(2*VID_CH, Math.floor(ch/2/VID_CH)*VID_CH); await vidSleep(1500*tries); }
+  } }
+/* วิดีโอในฟอร์ม → รหัสแทน (@@ph:) แบบเดียวกับรูป */
+const obVideos = arr => arr.map(x => { if (!x) return ''; if (x.path) return x.path; const pid = obId(); OB.ph[pid] = {action:'vid', data: x.d, path:'', x}; return '@@ph:' + pid; });
+const obVids = it => Object.keys(it.ph||{}).filter(mk => it.ph[mk].action === 'vid');
+/* ยังส่งแถวนี้ไม่ได้: รอวิดีโอ หรือรอแถวก่อนหน้าของรายการเดียวกัน */
+const obHeld = it => obVids(it).length > 0 || OB.items.slice(0, OB.items.indexOf(it)).some(y => y.data && y.data.id && y.data.id === (it.data||{}).id);
+/* คิววิดีโอแยกจากคิวบันทึก: วิดีโอช้าไม่ทำให้รายการของคนอื่นช้าตาม */
+async function obVidRun(){ if (OB.vrun) return; OB.vrun = true; clearTimeout(OB.vtimer);
+  try{ for (;;){ const it = OB.items.find(x => !x.fail && obVids(x).length && !(x.vwait > Date.now())); if (!it) break;
+      const mk = obVids(it)[0], pid = mk.slice(5); let e = OB.ph[pid];
+      if (!e || !e.x || e.x.st === 'err') e = OB.ph[pid] = {action:'vid', data: it.ph[mk].data, x: vidBegin({}, it.ph[mk].data)};
+      try{ const path = await e.x.up; if (OB.items.indexOf(it) < 0) continue;
+        it.data = JSON.parse(JSON.stringify(it.data).split('"' + mk + '"').join(JSON.stringify(path))); delete it.ph[mk]; it.err = ''; it.vtry = 0; await obPut(it); obKick(0); }
+      catch(err){ if (OB.items.indexOf(it) < 0) continue; it.err = String(err && err.message || err); it.vtry = (it.vtry||0) + 1; it.vwait = Date.now() + Math.min(60000, 4000*it.vtry);
+        if (!obNet(it.err) && it.vtry > 2 || it.vtry > 30) it.fail = true; obPut(it); obBadge(); } } }
+  finally{ OB.vrun = false; const w = OB.items.filter(x => !x.fail && obVids(x).length); if (w.length) OB.vtimer = setTimeout(obVidRun, Math.max(500, Math.min(...w.map(x => (x.vwait||0) - Date.now())))); } }
 async function submitRecord(){
   const btn = $('fsave'); $('ferr').innerHTML = '';
   if (!F.patient) return $('ferr').innerHTML = errHtml('เลือกผู้ป่วยก่อน');
   if (F.fmt !== 'ไม่ได้ทำ' && !F.msg.trim()) return $('ferr').innerHTML = errHtml('เขียนข้อความถึงญาติก่อน');
   btn.disabled = true; btn.textContent = 'กำลังบันทึก…';
-  /* 15/12/69 ไม่มีวิดีโอค้างส่ง: บันทึกทันที ส่งเบื้องหลัง (วิดีโอยังรออัปโหลดแบบเดิม เพราะไฟล์ใหญ่) */
-  if (!F.videos.some(x=>x&&!x.path)) try{
-    const photos = await obPhotos(F.kind2 === 'group' ? 'group' : 'log', F.photos, F.id);
-    const body = {id:F.id, patient:F.patient, date:F.date, kind:F.kind, fmt:F.fmt, msg:F.msg, send:F.send, photos, videos:F.videos.map(x=>x&&x.path||'')};
-    obAdd({action: F.mode==='edit'?'editLog':'saveLog', label:'กายภาพ ' + nameOf(F.patient), data: body});
-    const key = F.patient; F = null; lsSet('uwc_physio_draft', null); delete PCACHE[key]; ptDrop(key); if (DATA) DATA.at = 0;
-    toast('บันทึกแล้ว ⏳ กำลังส่งเบื้องหลัง'); openPatient(key, true); return;
-  }catch(e){ $('ferr').innerHTML = errHtml(e); btn.disabled = false; btn.textContent = 'ลองบันทึกอีกครั้ง'; return; }
+  /* บันทึกทันที ส่งเบื้องหลัง · มีวิดีโอค้างส่ง: ส่งข้อความกับรูปก่อน วิดีโอส่งเสร็จแล้วเติมเข้ารายการเดิม
+     (นักกายภาพแก้รายการย้อนหลังไม่ได้ ถ้าลงย้อนหลังให้รอวิดีโอแล้วส่งครั้งเดียว) */
   try{
-    const total = F.photos.filter(x=>x&&!x.path).length + F.videos.filter(x=>x&&!x.path).length || 1, done = {n:0};
-    const photos = await uploadPhotos('log', F.photos, done, total);
-    const videos = await uploadVideos('log', F.videos, done, total);
-    progress('กำลังบันทึกข้อมูล…', 100);
-    const body = {id:F.id, patient:F.patient, date:F.date, kind:F.kind, fmt:F.fmt, msg:F.msg, send:F.send, photos, videos};
-    await api(F.mode==='edit'?'editLog':'saveLog', body);
+    const vid = F.videos.some(x=>x&&!x.path), two = vid && (F.mode==='edit' || F.date === DATA.today || ME.role !== 'นักกายภาพ');
+    const photos = await obPhotos('log', F.photos, F.id);
+    const body = {id:F.id, patient:F.patient, date:F.date, kind:F.kind, fmt:F.fmt, msg:F.msg, send:F.send, photos, videos: two ? F.videos.map(x=>x&&x.path||'') : obVideos(F.videos)};
+    const act = F.mode==='edit'?'editLog':'saveLog', label = 'กายภาพ ' + nameOf(F.patient);
+    obAdd({action: act, label, data: body});
+    if (two) obAdd({action:'editLog', label:'🎬 วิดีโอ ' + nameOf(F.patient), data: Object.assign({}, body, {videos: obVideos(F.videos)})});
     const key = F.patient; F = null; lsSet('uwc_physio_draft', null); delete PCACHE[key]; ptDrop(key); if (DATA) DATA.at = 0;
-    toast('บันทึกแล้ว ✅'); openPatient(key, true);
-  }catch(e){ $('ferr').innerHTML = errHtml(e); $('fprog').innerHTML = ''; btn.disabled = false; btn.textContent = 'ลองบันทึกอีกครั้ง'; }
+    toast(vid ? 'บันทึกแล้ว 🎬 วิดีโอส่งต่อเบื้องหลัง เปิดหน้ากายภาพไว้จนส่งครบ' : 'บันทึกแล้ว ⏳ กำลังส่งเบื้องหลัง'); openPatient(key, true);
+  }catch(e){ $('ferr').innerHTML = errHtml(e); btn.disabled = false; btn.textContent = 'ลองบันทึกอีกครั้ง'; }
 }
 
 /* ---------------- ตรวจสอบ ---------------- */
@@ -1064,7 +1109,7 @@ function renderGroupForm(){
     <div><label class="f">รูป (สูงสุด 10)</label><div class="media">${ph}</div></div>
     <div><label class="f">วิดีโอ (สูงสุด 2)</label><div class="media">${vd}</div></div>
     <div class="toggle" onclick="F.send=!F.send;saveDraft();this.querySelector('.sw').classList.toggle('on',F.send)"><div><b>ส่งให้ญาติ</b><div class="meta">ส่งให้ญาติของผู้เข้าร่วมรอบ 17:00</div></div><div class="sw ${F.send?'on':''}"></div></div>
-    <div id="ferr"></div><div id="fprog"></div><button class="btn" id="fsave" onclick="submitGroup()">บันทึกกิจกรรม</button>
+    <div id="ferr"></div><button class="btn" id="fsave" onclick="submitGroup()">บันทึกกิจกรรม</button>
     <input type="file" id="fileP" accept="image/*" hidden onchange="gotFile2(this,'p')"><input type="file" id="fileV" accept="video/*" hidden onchange="gotFile2(this,'v')">
   </main>`;
 }
@@ -1082,24 +1127,17 @@ function pickPeople(){
   sh.querySelector('#pnone').onclick = () => { sel.clear(); list.querySelectorAll('input').forEach(i=>i.checked=false); };
   sh.querySelector('#pok').onclick = () => { F.people = pts.map(p=>p.key).filter(k=>sel.has(k)); sh.remove(); saveDraft(); renderGroupForm(); };
 }
-function leaveGroup(){ const dirty = F && (F.msg || F.title || F.photos.some(x=>x&&!x.path)); if (dirty && !confirmLeave()) return; F = null; lsSet('uwc_physio_draft', null); go('group'); }
+function leaveGroup(){ const dirty = F && (F.msg || F.title || F.photos.some(x=>x&&!x.path) || F.videos.some(x=>x&&!x.path)); if (dirty && !confirmLeave()) return; if (F) F.videos.forEach(x=>{ if (x) x.gone = 1; }); F = null; lsSet('uwc_physio_draft', null); go('group'); }
 async function submitGroup(){
   const btn = $('fsave'); $('ferr').innerHTML = '';
   if (!F.title.trim()) return $('ferr').innerHTML = errHtml('ใส่ชื่อกิจกรรมก่อน');
   if (!F.people.length) return $('ferr').innerHTML = errHtml('เลือกผู้เข้าร่วมก่อน');
   btn.disabled = true; btn.textContent = 'กำลังบันทึก…';
-  if (!F.videos.some(x=>x&&!x.path)) try{
-    const photos = await obPhotos('group', F.photos, F.id);
-    obAdd({action:'saveGroup', label:'กิจกรรม ' + F.title, data:{id:F.id, branch:BRANCH, date:F.date, title:F.title, detail:F.detail, msg:F.msg, people:F.people, send:F.send, photos, videos:F.videos.map(x=>x&&x.path||'')}});
-    delete GRC[BRANCH]; F = null; lsSet('uwc_physio_draft', null); toast('บันทึกกิจกรรมแล้ว ⏳ กำลังส่งเบื้องหลัง'); go('group'); return;
-  }catch(e){ $('ferr').innerHTML = errHtml(e); btn.disabled = false; btn.textContent = 'ลองบันทึกอีกครั้ง'; return; }
   try{
-    const total = F.photos.filter(x=>x&&!x.path).length + F.videos.filter(x=>x&&!x.path).length || 1, done = {n:0};
-    const photos = await uploadPhotos('group', F.photos, done, total), videos = await uploadVideos('group', F.videos, done, total);
-    progress('กำลังบันทึกข้อมูล…', 100);
-    await api('saveGroup', {id:F.id, branch:BRANCH, date:F.date, title:F.title, detail:F.detail, msg:F.msg, people:F.people, send:F.send, photos, videos}); delete GRC[BRANCH];
-    F = null; lsSet('uwc_physio_draft', null); toast('บันทึกกิจกรรมแล้ว ✅'); go('group');
-  }catch(e){ $('ferr').innerHTML = errHtml(e); $('fprog').innerHTML=''; btn.disabled = false; btn.textContent = 'ลองบันทึกอีกครั้ง'; }
+    const photos = await obPhotos('group', F.photos, F.id);
+    obAdd({action:'saveGroup', label:'กิจกรรม ' + F.title, data:{id:F.id, branch:BRANCH, date:F.date, title:F.title, detail:F.detail, msg:F.msg, people:F.people, send:F.send, photos, videos: obVideos(F.videos)}});
+    delete GRC[BRANCH]; F = null; lsSet('uwc_physio_draft', null); toast('บันทึกกิจกรรมแล้ว ⏳ กำลังส่งเบื้องหลัง'); go('group');
+  }catch(e){ $('ferr').innerHTML = errHtml(e); btn.disabled = false; btn.textContent = 'ลองบันทึกอีกครั้ง'; }
 }
 
 /* ---------------- เพิ่มเติม ---------------- */
