@@ -469,8 +469,9 @@ function branchPages_(b, u) {
   ctable_(ROUNDS).rows.forEach(function (r) { var pg = pages[ck_(r['ผู้ป่วย'])]; if (pg && dayOf_(r['วันที่']) >= r60) pg.rounds.push(roundOut_(r)); });
   ctable_(DOCP).rows.forEach(function (r) { var pg = pages[ck_(r['ผู้ป่วย'])]; if (pg) pg.docs.push(docOut_(r)); });
   due_(logs, br, pts, pm).forEach(function (x) { var pg = pages[x.patient]; if (pg) pg.due.push(x); });
+  var bl = billed_();
   Object.keys(pages).forEach(function (k) {
-    var pg = pages[k];
+    var pg = pages[k]; pg.billed = bl[k] || '';
     pg.items.sort(function (a, c) { return a.date + a.time < c.date + c.time ? 1 : -1; });
     pg.rounds.sort(function (a, c) { return a.saved < c.saved ? 1 : -1; });
     pg.docs = pg.docs.sort(function (a, c) { return a.saved < c.saved ? 1 : -1; }).slice(0, 20);
@@ -490,7 +491,7 @@ function patient_(b, u) {
   var docs = ctable_(DOCP).rows.filter(function (r) { return ck_(r['ผู้ป่วย']) === key; }).map(docOut_)
     .sort(function (a, c) { return a.saved < c.saved ? 1 : -1; }).slice(0, 20);
   var pt = patients_(br).filter(function (p) { return p.key === key; })[0] || { key: key, name: key.split(SEP)[0] };
-  return { patient: pt, items: items, rounds: rounds, docs: docs, due: due_(logs, br, [], pm, key) };
+  return { patient: pt, items: items, rounds: rounds, docs: docs, due: due_(logs, br, [], pm, key), billed: billed_()[key] || '' };
 }
 
 
@@ -616,8 +617,12 @@ function editItem_(b, u) {
     if (!rn) { if (b.del) return { id: id, gone: true }; throw new Error('ไม่พบรายการ'); }   // ลบซ้ำ (เน็ตหลุดตอนรอคำตอบ) = ลบไปแล้ว
     var cur = sh.getRange(rn, 1, 1, h.length).getValues()[0], get = function (k) { return cur[h.indexOf(k)]; };
     br = String(get('สาขา')).trim() || branchOfKey_(get('ผู้ป่วย')); needBranch_(u, br);
-    if (u.role === 'พยาบาล' && (dayOf_(get('วันที่')) !== today_() || String(get('พยาบาล')).trim() !== u.name))
-      throw new Error(b.del ? 'พยาบาลลบได้เฉพาะรายการของตัวเองในวันนี้' : 'พยาบาลแก้ได้เฉพาะรายการของตัวเองในวันนี้');
+    if (u.role === 'พยาบาล') {
+      var act = b.del ? 'ลบ' : 'แก้', sv = stamp_(get('บันทึกเมื่อ'));
+      if (String(get('พยาบาล')).trim() !== u.name || !fixDay_(dayOf_(get('วันที่')), sv)) throw new Error('พยาบาล' + act + 'ได้เฉพาะรายการของตัวเอง ย้อนหลังไม่เกิน ' + FIX_DAYS + ' วัน');
+      var bl = billed_()[ck_(get('ผู้ป่วย'))];
+      if (bl && (sv || dayOf_(get('วันที่'))) <= bl) throw new Error('รายการนี้อยู่ในรอบบิลที่อนุมัติแล้ว แจ้งแอดมินให้' + act);
+    }
     if (b.del) return delItem_(u, id, sh, h, rn, cur);
     var f = itemFields_({ item: get('หัตถการ'), qty: b.qty, rel: b.rel, charge: b.charge, note: b.note, photos: b.photos }, priceMap_());
     delete f.o['หัตถการ']; delete f.o['ประเภท'];
@@ -628,6 +633,31 @@ function editItem_(b, u) {
   } finally { lock.releaseLock(); }
   audit_(u, 'editItem', id, 'qty ' + b.qty + ' ' + (b.rel || ''));
   return { id: id };
+}
+
+// 24/12/69 (Note): พยาบาลแก้/ลบรายการของตัวเองย้อนหลังได้ 3 วัน นับจากวันที่ทำหรือวันที่ลงบันทึก (อันที่ใหม่กว่า) · หน้าเว็บใช้กติกาเดียวกัน (FIX_DAYS)
+var FIX_DAYS = 3;
+function fixDay_(day, saved) { var s = String(saved || '').slice(0, 10), d = /^\d{4}-/.test(s) && s > day ? s : day; return !!d && d >= addDays_(today_(), -FIX_DAYS); }
+// บิลล่าสุดของแต่ละคนที่อนุมัติ/ออกแล้ว (แท็บ Web_ร่างบิล ในชีตเบิกของ อ่านอย่างเดียว) → { คีย์คนไข้: 'yyyy-MM-dd HH:mm' ที่อนุมัติ }
+// รายการที่ลงก่อนเวลานั้นอาจอยู่ในบิลแล้ว พยาบาลแก้/ลบไม่ได้ (CS/แอดมินได้) · อ่านไม่ได้ = ไม่ล็อก
+var SUP_SHEET_ID = '1XdgallcOA_lAlMei3UJ_DOza8yjYMmwI2hbs-WIIFg4';
+function billed_() {
+  var c = CacheService.getScriptCache(), k = c.get('billed:v1');
+  if (k) { try { return JSON.parse(k); } catch (e) {} }
+  var out = {};
+  try {
+    var v = SpreadsheetApp.openById(SUP_SHEET_ID).getSheetByName('Web_ร่างบิล').getDataRange().getValues();
+    var h = v[0].map(function (x) { return String(x).trim(); }), iS = h.indexOf('สถานะ'), iB = h.indexOf('สาขา'), iN = h.indexOf('ชื่อ'), iJ = h.indexOf('json');
+    for (var i = 1; i < v.length; i++) {
+      if (!/^(approved|issued)$/.test(String(v[i][iS]).trim())) continue;
+      var j = {}; try { j = JSON.parse(v[i][iJ] || '{}'); } catch (e) {}
+      var at = new Date(j.decidedAt || j.issuedAt || ''); if (isNaN(at)) continue;
+      var key = ck_(String(v[i][iN]).trim() + SEP + String(v[i][iB]).trim()), t = stamp_(at);
+      if (!out[key] || out[key] < t) out[key] = t;
+    }
+  } catch (e) { console.log('billed_ ' + e); return {}; }
+  try { c.put('billed:v1', JSON.stringify(out), 300); } catch (e) {}
+  return out;
 }
 
 // 15/12/69: ลบรายการหัตถการจากหน้าเว็บ (editItem + del:true ผ่าน worker เดิม ซึ่งทำให้สำเนาคนไข้นั้นเก่าให้เอง)
