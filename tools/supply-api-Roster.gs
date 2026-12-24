@@ -1018,7 +1018,7 @@ function ptSendOne_(br, n, mon, by, label) {
 /* 24/12/2569 (Note เลือก "สร้างทั้งสัปดาห์และเดือน"): การ์ดแบบใหม่ ทั้งสัปดาห์และเดือน · เรียกเมื่อหน้าเว็บส่ง fam:1 เท่านั้น
    กติกาเดียวกับ ptFamOf ใน roster/index.html: คิวข้างหน้า + ที่ทำแล้ว (รวมสำรองที่ทำชดเชย) · คิวที่ผ่านมาแล้วไม่มีบันทึกว่าทำ = ไม่แสดง
    กิจกรรมบำบัด (OT) แยกจากกายภาพ · ไม่มีราคา ไม่มีชื่อนักกายภาพ
-   ⚠️ trigger ptWeeklySend รันโค้ด HEAD ทันที จึงยังใช้ ptSendOne_ แบบเดิม จนกว่า Note ให้ขึ้นจริง */
+   ptWeeklySend (ทุกวันอาทิตย์) ใช้การ์ดนี้ด้วย ตั้งแต่ขึ้นจริง 24/12/2569 · trigger รันโค้ด HEAD */
 var PT_FC = { s: ['#DCF5E7', '#0C6B45'], e: ['#FDEEC4', '#8A5A00'], o: ['#E3DCFB', '#4B3392'] };
 function ptFamDays_(b) {
   if (b.mo) { var ym = rosYm_(b.mo), nd = new Date(Date.UTC(+ym.slice(0, 4), +ym.slice(5), 0)).getUTCDate(), o = []; for (var i = 1; i <= nd; i++) o.push(ym + '-' + ('0' + i).slice(-2)); return o; }
@@ -1123,7 +1123,7 @@ function ptWeeklySend() {
   var sh = ptAutoTab_(), v = sh.getDataRange().getDisplayValues(), mon = ptMonday_(Utilities.formatDate(new Date(), 'Asia/Bangkok', 'yyyy-MM-dd')); mon = new Date(mon.getTime() + 7 * 864e5);
   for (var i = 1; i < v.length; i++) {
     if (v[i][2] !== 'เปิด') continue;
-    var r = {}; try { r = ptSendOne_(v[i][0], v[i][1], mon, 'อัตโนมัติ', 'สัปดาห์หน้า'); } catch (e) { r = { ok: false, error: String(e) }; }
+    var r = {}; try { r = ptFamSend_({ wk: ptIsoU_(mon), label: 'สัปดาห์หน้า' }, { sub: 'auto', name: 'อัตโนมัติ' }, v[i][0], v[i][1]); } catch (e) { r = { ok: false, error: String(e) }; }
     sh.getRange(i + 1, 6).setValue(Utilities.formatDate(new Date(), 'Asia/Bangkok', 'yyyy-MM-dd HH:mm') + ' ' + (r.skipped ? r.skipped : r.ok ? 'ส่ง ' + (r.sent || 0) + '/' + (r.n || 0) : '⚠️ ' + (r.error || '')));
   }
 }
