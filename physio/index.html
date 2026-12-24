@@ -1002,6 +1002,26 @@ async function vidPost(data, onUp){ await freshToken();
     r.upload.onprogress = e => { arm(e.loaded >= e.total ? 75000 : 30000); if (e.total) onUp(e.loaded/e.total); }; r.upload.onload = () => arm(75000);
     r.onload = () => { clearTimeout(t); let j; try{ j = JSON.parse(r.responseText); }catch(e){ return net(); } j.ok ? ok(j) : bad(new Error(j.error || 'ระบบขัดข้อง')); };
     arm(30000); r.send(JSON.stringify(Object.assign({action:'vidChunk', idToken: liff.getIDToken()}, data))); }); }
+/* 24/12/69 ส่งเข้า Drive ตรงจากมือถือในรอบเดียว (เดิมทีละก้อนผ่านสคริปต์ Google: คลิป 4 MB ~15 วิ → ~3 วิ)
+   s.url = ลิงก์อัปโหลดของคลิปนี้คลิปเดียว ที่ vidStart ให้มา (สคริปต์รุ่นเก่าไม่ให้ = ใช้ทางเดิม) · หลุดกลางทาง: ถามว่าถึงไหนแล้วส่งต่อ */
+function vidPut(url, range, body, onUp){ return new Promise((ok, bad) => { const r = new XMLHttpRequest(); let t = 0; const arm = ms => { clearTimeout(t); t = setTimeout(() => r.abort(), ms); }, net = () => { clearTimeout(t); bad(new Error('เชื่อมต่อ Drive ไม่ได้')); };
+    r.open('PUT', url); r.setRequestHeader('Content-Range', range); r.onerror = net; r.onabort = net;
+    if (body) r.upload.onprogress = e => { arm(e.loaded >= e.total ? 60000 : 20000); if (e.total) onUp(e.loaded/e.total); };
+    r.onload = () => { clearTimeout(t); if (r.status === 200 || r.status === 201) return ok({done: true});
+      if (r.status === 308){ const m = String(r.getResponseHeader('Range') || '').match(/-(\d+)$/); return ok({done: false, next: m ? Number(m[1]) + 1 : 0}); }
+      bad(new Error('Drive ' + r.status)); };
+    arm(20000); r.send(body || null); }); }
+async function vidDirect(x, s, f, keep){ let bad = 0, ask = s.off > 0 || !!s.sent;
+  while (bad < 3){ if (x.gone) return false;
+    try{
+      if (ask){ const q = await vidPut(s.url, 'bytes */' + f.size); if (q.done) return true; s.off = q.next; keep(s); ask = false; }
+      const off = s.off; vidSet(x, 'up', off/f.size*100); s.sent = 1; keep(s);
+      const r = await vidPut(s.url, `bytes ${off}-${f.size-1}/${f.size}`, off ? f.slice(off) : f, p => vidSet(x, 'up', Math.min(99, (off + (f.size-off)*p)/f.size*100)));
+      if (r.done) return true;
+      if (r.next > off) bad = 0; else bad++;
+      s.off = r.next; keep(s);
+    }catch(e){ console.warn('direct', e); bad++; ask = true; await vidSleep(1000*bad); } }
+  return false; }   // ส่งตรงไม่ได้: กลับไปส่งทีละก้อนทางเดิม ต่อจากจุดเดิม
 async function vidSend(x){ const d = x.d, f = d.file, key = d.kind + '.' + d.id + '.' + d.slot + '.' + f.size;
   let all = {}; try{ all = JSON.parse(lsGet('uwc_physio_vid')||'{}'); }catch(e){}
   Object.keys(all).forEach(k => { if (Date.now() - all[k].at > 5*3600000) delete all[k]; });
@@ -1012,7 +1032,8 @@ async function vidSend(x){ const d = x.d, f = d.file, key = d.kind + '.' + d.id 
     while (F && vidTokOld()) await vidSleep(3000);   // ใกล้ต้องเข้า LINE ใหม่ (หน้าจะโหลดใหม่): รอให้กดบันทึกฟอร์มที่เปิดอยู่ก่อน
     vidSet(x, 'up', s ? s.off/f.size*100 : 0);
     try{
-      if (!s){ const r = await api('vidStart', {kind: d.kind, id: d.id, slot: d.slot, size: f.size, ext: (f.name||'video.mp4').split('.').pop().toLowerCase()}); s = {token: r.token, path: r.path, off: 0, at: Date.now()}; keep(s); }
+      if (!s){ const r = await api('vidStart', {kind: d.kind, id: d.id, slot: d.slot, size: f.size, ext: (f.name||'video.mp4').split('.').pop().toLowerCase(), origin: location.origin}); s = {token: r.token, path: r.path, off: 0, at: Date.now(), url: r.url || ''}; keep(s); }
+      if (s.url){ if (await vidDirect(x, s, f, keep)){ const p = s.path; keep(null); return p; } if (x.gone) continue; s.url = ''; keep(s); }
       const end = Math.min(f.size, s.off + ch), t0 = Date.now(), last = end === f.size, off = s.off;
       let r; try{ r = await vidPost({token: s.token, offset: off, b64: await b64(f.slice(off, end))}, p => vidSet(x, 'up', Math.min(99, (off + (end-off)*p)/f.size*100))); }
       catch(e){ if (last && lost && /หมดเวลา/.test(e.message)){ keep(null); return s.path; }   // ก้อนสุดท้ายถึงแล้วแต่คำตอบหลุด: ระบบปิดงานนี้ไปแล้ว
