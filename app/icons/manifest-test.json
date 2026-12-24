@@ -1,0 +1,17 @@
+{
+  "id": "https://test.uwellcareplus.com/app/",
+  "name": "U Well Care",
+  "short_name": "U Well Care",
+  "lang": "th",
+  "start_url": "https://test.uwellcareplus.com/app/?icon=1",
+  "scope": "https://test.uwellcareplus.com/app/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
+  "launch_handler": {"client_mode": "navigate-existing"},
+  "icons": [
+    {"src": "https://raw.githubusercontent.com/thitiwutvaltz-glitch/uwc-cupcheck/d25dc8b08cecf15e3fafd7a6726832f28c823705/app/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "https://raw.githubusercontent.com/thitiwutvaltz-glitch/uwc-cupcheck/d25dc8b08cecf15e3fafd7a6726832f28c823705/app/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "https://raw.githubusercontent.com/thitiwutvaltz-glitch/uwc-cupcheck/d25dc8b08cecf15e3fafd7a6726832f28c823705/app/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
