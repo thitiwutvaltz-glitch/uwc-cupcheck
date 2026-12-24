@@ -976,17 +976,23 @@ function vidSet(x, st, pct){ pct = Math.floor(pct); if (x.st === st && x.pct ===
   document.querySelectorAll('.slot[data-v]').forEach(el => { if (F && F.videos[+el.dataset.v] === x){ const t = el.querySelector('.vt'); if (t) t.textContent = vidText(x); } }); obBadge(); }
 function vidText(x){ const mb = x.d ? (x.d.file.size/1048576).toFixed(1) + ' MB' : 'มีวิดีโอ';
   return x.st === 'shrink' ? `ย่อ ${x.pct}%` : x.st === 'up' ? `ส่ง ${x.pct}%` : x.st === 'ok' ? '✓ ' + mb : x.st === 'err' ? 'รอส่งใหม่' : x.d ? 'รอคิว' : mb; }
-async function vidWork(x){ const d = x.d; if (x.gone) throw new Error('ยกเลิกแล้ว');
-  /* เคยย่อแล้วหน้าหลุดกลางทาง 2 ครั้ง = เครื่องนี้ย่อคลิปนี้ไม่ไหว ส่งไฟล์เดิมแทน */
-  const k = d.id + '.' + d.slot + '.' + d.file.size; let tr = {}; try{ tr = JSON.parse(lsGet('uwc_physio_shr')||'{}'); }catch(e){}
-  const n = tr.k === k ? tr.n : 0;
-  if (!d.small && d.file.size > 4*1048576 && window.VideoEncoder && window.VideoDecoder && n < 2){
-    vidSet(x, 'shrink', 0); lsSet('uwc_physio_shr', JSON.stringify({k, n: n+1}));
-    try{ const lib = await vidLib(), o = await lib.shrink(d.file, {onProgress: p => vidSet(x, 'shrink', p*100), cancelled: () => !!x.gone}); if (o) d.file = o; }catch(e){ console.warn('shrink', e); }
-    lsSet('uwc_physio_shr', null); d.small = 1;
-    OB.items.filter(it => obVids(it).some(mk => it.ph[mk].data === d)).forEach(obPut);
+/* จดไว้ก่อนย่อ ลบเมื่อส่งวิดีโอครบ (หรือกดลบคลิป) · เปิดหน้ามาแล้วยังเจอ = รอบก่อนหน้าหลุดกลางทาง: ส่งไฟล์เดิมเลย ไม่ย่อซ้ำ (เดิมวนย่อใหม่ไม่จบ)
+   หลุดเกิน 1 คลิปใน 24 ชม. = เครื่องนี้ย่อไม่ไหว ส่งไฟล์เดิมทุกคลิป */
+function vidMarks(fn){ let m = {}; try{ m = JSON.parse(lsGet('uwc_physio_shr')||'{}') || {}; }catch(e){}
+  if (typeof m.k === 'string') m = {[m.k.split('.').slice(0,2).join('.')]: Date.now()};   // แบบเก่า {k,n}
+  Object.keys(m).forEach(k => { if (!(Date.now() - m[k] < 24*3600000)) delete m[k]; });
+  if (fn){ fn(m); lsSet('uwc_physio_shr', JSON.stringify(m)); } return m; }
+async function vidWork(x){ const d = x.d, k = d.id + '.' + d.slot, done = () => vidMarks(m => { delete m[k]; }); if (x.gone){ done(); throw new Error('ยกเลิกแล้ว'); }
+  if (!d.small && d.file.size > 4*1048576 && window.VideoEncoder && window.VideoDecoder){
+    const old = vidMarks();
+    if (!old[k] && Object.keys(old).length < 2){
+      vidSet(x, 'shrink', 0); vidMarks(m => { m[k] = Date.now(); });
+      try{ const lib = await vidLib(), o = await lib.shrink(d.file, {onProgress: p => vidSet(x, 'shrink', p*100), cancelled: () => !!x.gone}); if (o) d.file = o; }catch(e){ console.warn('shrink', e); }
+    }
+    d.small = 1;
+    await Promise.race([Promise.all(OB.items.filter(it => obVids(it).some(mk => it.ph[mk].data === d)).map(obPut)), vidSleep(8000)]);
   }
-  return vidSend(x); }
+  try{ const p = await vidSend(x); done(); return p; }catch(e){ if (x.gone) done(); throw e; } }
 const vidTokOld = () => { try{ const e = (liff.getDecodedIDToken()||{}).exp || 0; return !!e && e*1000 < Date.now() + 90000; }catch(e){ return false; } };
 /* ส่ง 1 ก้อน: ไม่ขยับ 30 วิ หรือส่งครบแล้วเงียบเกิน 75 วิ = ตัดแล้วลองใหม่
    ลิงก์เก่า (/physio/) ไม่มี PROXY: ต้องผ่านเว็บเราเสมอ เพราะ XHR ที่ดู % การส่ง ยิงตรงไป Google ไม่ได้ (Google ไม่รับ preflight) */
