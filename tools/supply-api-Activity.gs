@@ -118,20 +118,21 @@ function actMon_(ymd) { return actAdd_(ymd, -((actDow_(ymd) + 6) % 7)); }
 function actToday_() { return Utilities.formatDate(new Date(), 'Asia/Bangkok', 'yyyy-MM-dd'); }
 function actTxt_(v, n) { return String(v == null ? '' : v).replace(/[\u0000-\u001f<>]+/g, ' ').replace(/\s+/g, ' ').replace(/^[\s=+@-]+/, '').trim().slice(0, n); }
 
-/* {วันที่: จำนวนคนที่เข้าร่วม (ไม่นับซ้ำ)} · ทีมมักบันทึกคนละแถว จึงรวมทั้งวัน */
+/* วันที่ทำแล้ว: คนที่เข้าร่วม (ไม่นับซ้ำ) และชื่อกิจกรรมที่ทำจริง · ทีมมักบันทึกคนละแถว จึงรวมทั้งวัน */
 function actDone_(br, from, to) {
-  var c = CacheService.getScriptCache(), k = 'actd:' + br + ':' + from, h = c.get(k); if (h) return JSON.parse(h);
+  var c = CacheService.getScriptCache(), k = 'actr:' + br + ':' + from, h = c.get(k); if (h) return JSON.parse(h);
   var sh = SpreadsheetApp.openById(PT_USERS_ID).getSheetByName('กิจกรรมกลุ่ม'), n = sh ? sh.getLastRow() : 0, out = {};
-  if (n < 2) return out;
+  if (n < 2) return out;   // {วันที่: {n: คนเข้าร่วม, t: กิจกรรมที่ทำจริง}}
   var hd = sh.getRange(1, 1, 1, 5).getValues()[0].map(function (x) { return String(x).trim(); });
-  if (hd[1] !== 'วันที่' || hd[2] !== 'สาขา' || hd[4] !== 'ผู้เข้าร่วม') throw new Error('หัวคอลัมน์กิจกรรมกลุ่มเปลี่ยน');
-  var pb = br === 'อนุสาวรีย์' ? 'Victory' : br, seen = {};
+  if (hd[1] !== 'วันที่' || hd[2] !== 'สาขา' || hd[3] !== 'ชื่อกิจกรรม' || hd[4] !== 'ผู้เข้าร่วม') throw new Error('หัวคอลัมน์กิจกรรมกลุ่มเปลี่ยน');
+  var pb = br === 'อนุสาวรีย์' ? 'Victory' : br, seen = {}, ti = {};
   sh.getRange(2, 2, n - 1, 4).getValues().forEach(function (r) {
     if (String(r[1]).trim() !== pb || !(r[0] instanceof Date)) return;
     var d = Utilities.formatDate(r[0], 'Asia/Bangkok', 'yyyy-MM-dd'); if (d < from || d > to) return;
+    var tt = actTxt_(actTxt_(r[2], 80).replace(/^-?\s*กิจกรรม(?=\S{3})/, ''), 60); ti[d] = ti[d] || {}; if (tt) ti[d][tt] = (ti[d][tt] || 0) + 1;
     String(r[3]).split(/\s+,\s+/).forEach(function (p) { p = p.replace(/\s+/g, ''); if (!p) return; (seen[d] = seen[d] || {})[p] = 1; });
   });
-  Object.keys(seen).forEach(function (d) { out[d] = Object.keys(seen[d]).length; });
+  Object.keys(seen).forEach(function (d) { var L = Object.keys(ti[d]).sort(function (a, b) { return ti[d][b] - ti[d][a]; }), t = L.slice(0, 3).join(' / ') + (L.length > 3 ? ' +' + (L.length - 3) : ''); out[d] = { n: Object.keys(seen[d]).length, t: t, k: t ? actKind_(t) : '' }; });
   try { c.put(k, JSON.stringify(out), 60); } catch (e) {}
   return out;
 }
@@ -171,7 +172,7 @@ function act_(b, who) {
   if (b.action === 'rosterAct') {
     var br = only || okBr(b.br), td = actToday_(), mo = b.mo ? rosYm_(b.mo) : td.slice(0, 7), P = actPlan_(br, mo), done = {}, derr = '';
     if (!b.lite && P.from <= td) try { done = actDone_(br, P.from, P.to); } catch (e) { derr = String(e && e.message || e); }
-    return { ok: true, br: br, only: only, mo: mo, from: P.from, to: P.to, today: td, plan: P.plan, theme: P.theme, done: done, doneErr: derr, edit: edit, send: edit || role === 'CS', lib: ACT_LIB, ty: ACT_TY };
+    return { ok: true, br: br, only: only, mo: mo, from: P.from, to: P.to, today: td, plan: P.plan, theme: P.theme, real: done, doneErr: derr, edit: edit, send: edit || role === 'CS', lib: ACT_LIB, ty: ACT_TY };
   }
   if (b.action === 'rosterActSend') {
     if (!edit && role !== 'CS') return { ok: false, error: 'ส่งตารางให้ญาติได้เฉพาะหัวหน้า/CS/แอดมิน' };

@@ -1657,9 +1657,10 @@ function drawAct(){
   else {
     var wk = '';
     actDays(j, ACT.v).forEach(function(d){
-      var p = j.plan[d], n = (j.done || {})[d], w = actMon(d), off = p.k === 'off';
+      var p = j.plan[d], R = (j.real || {})[d], n = R && R.n, w = actMon(d); if (n && R.t) p = {k: R.k, t: R.t};   // วันที่บันทึกแล้ว โชว์กิจกรรมที่ทำจริง ไม่ใช่ตามแผน
+      var off = p.k === 'off';
       if (w !== wk) { h += (wk ? '</div>' : '') + '<div class="act-w">' + (j.theme[w] ? 'สัปดาห์' + esc(j.theme[w]) : M ? 'สัปดาห์ ' + actRng(w) : '') + '</div><div class="amc acl">'; wk = w; }
-      h += '<div class="acr' + (d === td ? ' acn' : '') + (off ? ' off' : '') + (M ? ' s' : '') + '" onclick="openAct(\'actd|' + d + '\')"><div class="d">' + actDs(d).split(' ')[0] + '<b>' + (+d.slice(8)) + '</b></div><div class="tx">' + actE(j, p) + ' ' + esc(p.t) + (p.s || p.n ? '<small>' + esc([p.s, p.n].filter(Boolean).join(' · ')) + '</small>' : '') + '</div>'
+      h += '<div class="acr' + (d === td ? ' acn' : '') + (off ? ' off' : '') + (M ? ' s' : '') + '" onclick="openAct(\'actd|' + d + '\')"><div class="d">' + actDs(d).split(' ')[0] + '<b>' + (+d.slice(8)) + '</b></div><div class="tx">' + (p.k === 'other' && n ? '' : actE(j, p) + ' ') + esc(p.t) + (p.s || p.n ? '<small>' + esc([p.s, p.n].filter(Boolean).join(' · ')) + '</small>' : '') + '</div>'
         + (n ? '<span class="dcp ok">✓ ' + n + ' คน</span>' : d === td && !off ? '<span class="dcp">วันนี้</span>' : '<span class="chev">›</span>') + '</div>';
     });
     h += '</div>';
@@ -1671,12 +1672,12 @@ function drawAct(){
 function drawActD(d){
   var j = actD(), p = j && j.plan[d], h, c = function(t, x){ return x ? '<div class="amc"><div class="act1"><h4>' + t + '</h4>' + x + '</div></div>' : ''; };
   if (!p) { $('root').innerHTML = actHead('กิจกรรม', fmtD(d), 1) + '<div class="amp">' + actWait() + '</div></div>'; return; }
-  var a = (j.ty || {})[p.k] || {}, L = (j.lib || []).filter(function(x){ return x[1] === p.t; })[0], n = (j.done || {})[d];
+  var a = (j.ty || {})[p.k] || {}, L = (j.lib || []).filter(function(x){ return x[1] === p.t; })[0], R = (j.real || {})[d];
   h = actHead(actE(j, p) + ' ' + esc(p.t), actDn(d) + ' ' + fmtD(d), 1) + '<div class="amp">';
+  if (R && R.n) h += c('ทำจริง', (R.t ? esc(R.t) + '<br>' : '') + '✓ เข้าร่วม ' + R.n + ' คน');
   if (p.k === 'off') h += c('งดกิจกรรม', esc(p.s) || 'ไม่มีกิจกรรมกลุ่ม');
   else {
-    if (n) h += c('บันทึกแล้ว', '✓ เข้าร่วม ' + n + ' คน');
-    h += c('ลำดับกิจกรรม', '<dl><dt>10:30</dt><dd>ทักทาย บอกวันที่ ยืดเหยียดเบาๆ</dd><dt>10:40</dt><dd>' + esc(p.t) + (p.s ? '<small>' + esc(p.s) + '</small>' : '') + '</dd><dt>11:20</dt><dd>พักดื่มน้ำ สรุปกิจกรรม<small>จบ 11:30</small></dd></dl>')
+    h += c('ลำดับกิจกรรมตามแผน', '<dl><dt>10:30</dt><dd>ทักทาย บอกวันที่ ยืดเหยียดเบาๆ</dd><dt>10:40</dt><dd>' + esc(p.t) + (p.s ? '<small>' + esc(p.s) + '</small>' : '') + '</dd><dt>11:20</dt><dd>พักดื่มน้ำ สรุปกิจกรรม<small>จบ 11:30</small></dd></dl>')
       + c('ช่วยเรื่อง', esc(a.h || '')) + c('คนนั่งรถเข็นหรือติดเตียง', esc(a.b || '')) + c('เตรียมของ', L ? esc(L[2]) : '')
       + '<div class="amc"><div class="act1" style="font-size:14.5px;color:#5f6680">คนกลืนลำบาก ให้ดื่มน้ำตามที่พยาบาลกำหนดเท่านั้น</div></div>';
   }
