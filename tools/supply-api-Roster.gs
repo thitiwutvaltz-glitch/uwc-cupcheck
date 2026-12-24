@@ -1014,6 +1014,78 @@ function ptSendOne_(br, n, mon, by, label) {
   var r = ptRelayCall_(br, { patient: n, alt: 'ตารางกายภาพ' + label + ' ' + n + ' (' + W.items.length + ' ครั้ง)', flex: ptFlex_(br, n, W, label), by: by || '' });
   r.items = W.items.length; return r;
 }
+/* 24/12/2569 (Note เลือก "สร้างทั้งสัปดาห์และเดือน"): การ์ดแบบใหม่ ทั้งสัปดาห์และเดือน · เรียกเมื่อหน้าเว็บส่ง fam:1 เท่านั้น
+   กติกาเดียวกับ ptFamOf ใน roster/index.html: คิวข้างหน้า + ที่ทำแล้ว (รวมสำรองที่ทำชดเชย) · คิวที่ผ่านมาแล้วไม่มีบันทึกว่าทำ = ไม่แสดง
+   กิจกรรมบำบัด (OT) แยกจากกายภาพ · ไม่มีราคา ไม่มีชื่อนักกายภาพ
+   ⚠️ trigger ptWeeklySend รันโค้ด HEAD ทันที จึงยังใช้ ptSendOne_ แบบเดิม จนกว่า Note ให้ขึ้นจริง */
+var PT_FC = { s: ['#DCF5E7', '#0C6B45'], e: ['#FDEEC4', '#8A5A00'], o: ['#E3DCFB', '#4B3392'] };
+function ptFamDays_(b) {
+  if (b.mo) { var ym = rosYm_(b.mo), nd = new Date(Date.UTC(+ym.slice(0, 4), +ym.slice(5), 0)).getUTCDate(), o = []; for (var i = 1; i <= nd; i++) o.push(ym + '-' + ('0' + i).slice(-2)); return o; }
+  var mon = ptMonday_(b.wk), w = []; for (var j = 0; j < 7; j++) w.push(ptIsoU_(new Date(mon.getTime() + j * 864e5))); return w;
+}
+function ptFamItems_(br, n, days, td) {
+  var k = ptNk_(n), rows = ptRows_().rows, a = days[0], z = days[days.length - 1];
+  var L = rows.map(function (x) { return x.r; }).filter(function (r) { var s = r[8] || 'คิว'; return r[2] === br && r[1] >= a && r[1] <= z && ptNk_(r[5]) === k && (s === 'คิว' || s === 'สำรอง') && r[9] !== 'งด'; });
+  var ld = L.some(function (r) { return !r[9] && r[1] <= td; }) ? ptLogDone_(br, a, z, rows) : {};
+  var items = L.map(function (r) {
+    var o = ptObj_(r), dn = o.x === 'ทำแล้ว' || (!o.x && !!ld[o.id]), ex = o.e ? ' Extra ' + o.m + ' นาที' : '';
+    return { d: o.d, t: o.t, s: o.s, dn: dn, c: o.k === 'OT' ? 'o' : o.e ? 'e' : 's', lb: o.k === 'OT' ? 'กิจกรรมบำบัด' + ex : ex ? 'กายภาพ' + ex : 'กายภาพ Standard' };
+  }).filter(function (x) { return x.dn || (x.s === 'คิว' && x.d >= td); }).sort(function (p, q) { return (p.d + p.t).localeCompare(q.d + q.t); });
+  return { days: days, items: items, done: items.filter(function (x) { return x.dn; }).length };
+}
+function ptFamFlex_(n, W, mo, label, td) {
+  var nm = /^คุณ/.test(n) ? n : 'คุณ' + n, D = function (d) { return new Date(d + 'T00:00:00Z'); }, d0 = D(W.days[0]), d6 = D(W.days[W.days.length - 1]), yr = d6.getUTCFullYear() + 543;
+  var T = function (t, o) { o = o || {}; o.type = 'text'; o.text = t; return o; }, by = {};
+  W.items.forEach(function (x) { (by[x.d] = by[x.d] || []).push(x); });
+  var rng = mo ? PT_THM[d0.getUTCMonth()] + ' ' + yr : d0.getUTCDate() + (d0.getUTCMonth() !== d6.getUTCMonth() ? ' ' + PT_THM[d0.getUTCMonth()] : '') + '–' + d6.getUTCDate() + ' ' + PT_THM[d6.getUTCMonth()] + ' ' + yr;
+  var cell = function (d) {
+    var L = by[d] || [], c = L.some(function (x) { return x.c === 'e'; }) ? 'e' : L.some(function (x) { return x.c === 'o'; }) ? 'o' : L.length ? 's' : '', q = PT_FC[c] || ['#F4F2F8', '#9A92B0'];
+    var o = { type: 'box', layout: 'vertical', flex: 1, cornerRadius: '6px', paddingTop: '3px', paddingBottom: '3px', backgroundColor: q[0], contents: [] };
+    if (d === td) { o.borderWidth = '2px'; o.borderColor = '#4B3392'; }
+    if (!mo) o.contents.push(T(PT_DOW[D(d).getUTCDay()], { size: 'xxs', align: 'center', color: q[1] }));
+    o.contents.push(T(String(D(d).getUTCDate()), { size: mo ? 'xs' : 'md', weight: 'bold', align: 'center', color: q[1] }));
+    if (mo) L.forEach(function (x) { o.contents.push(T(x.dn ? '✓' : x.t || '–', { size: '10px', align: 'center', color: PT_FC[x.c][1] })); });
+    return o;
+  };
+  var row = function (c) { return { type: 'box', layout: 'horizontal', spacing: 'xs', contents: c }; }, body = [];
+  if (mo) {
+    var cells = [], pad = (d0.getUTCDay() + 6) % 7, wk = [];
+    for (var i = 0; i < pad; i++) cells.push({ type: 'filler', flex: 1 });
+    W.days.forEach(function (d) { cells.push(cell(d)); });
+    while (cells.length % 7) cells.push({ type: 'filler', flex: 1 });
+    wk.push(row(['จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส', 'อา'].map(function (x) { return T(x, { size: 'xxs', align: 'center', color: '#8A80A5', flex: 1 }); })));
+    for (var j = 0; j < cells.length; j += 7) wk.push(row(cells.slice(j, j + 7)));
+    body.push({ type: 'box', layout: 'vertical', spacing: 'xs', contents: wk });
+    var lg = [['s', 'Standard'], ['e', 'Extra'], ['o', 'กิจกรรมบำบัด']].filter(function (a) { return W.items.some(function (x) { return x.c === a[0]; }); })
+      .map(function (a) { return { type: 'box', layout: 'vertical', flex: 0, cornerRadius: '4px', backgroundColor: PT_FC[a[0]][0], paddingStart: '6px', paddingEnd: '6px', contents: [T(a[1], { size: 'xxs', color: PT_FC[a[0]][1] })] }; });
+    if (W.done) lg.push(T('✓ ทำแล้ว', { size: 'xxs', color: '#0C6B45', flex: 0 }));
+    body.push(row(lg));
+  } else {
+    body.push(row(W.days.map(cell)));
+    W.items.forEach(function (x) {
+      var c = [T(PT_DOW[D(x.d).getUTCDay()] + ' ' + D(x.d).getUTCDate(), { size: 'sm', flex: 2, color: '#3B2A6B' }), T(x.t || '–', { size: 'sm', flex: 2, weight: 'bold', color: '#3B2A6B' }), T(x.lb, { size: 'sm', flex: 5, wrap: true, color: x.c === 's' ? '#3B2A6B' : PT_FC[x.c][1] })];
+      if (x.dn) c.push(T('✓ ทำแล้ว', { size: 'xxs', flex: 0, color: '#0C6B45', gravity: 'center' }));
+      body.push(row(c));
+    });
+  }
+  var left = W.items.length - W.done;
+  body.push({ type: 'separator' });
+  body.push(T('รวม ' + W.items.length + ' ครั้ง' + (W.done ? ' · ทำแล้ว ' + W.done + (left ? ' · เหลือ ' + left : '') : ''), { size: 'sm', weight: 'bold', color: '#3B2A6B', wrap: true }));
+  body.push(T('* ตารางกายภาพ Standard อาจมีการเปลี่ยนแปลงได้โดยไม่ได้แจ้งให้ทราบล่วงหน้า', { size: '10px', color: '#7A7094', wrap: true }));
+  return { type: 'bubble', size: 'mega',
+    header: { type: 'box', layout: 'vertical', backgroundColor: '#4B3392', paddingAll: '14px', contents: [T('ตารางกายภาพ' + label, { color: '#FFFFFF', weight: 'bold', size: 'md', wrap: true }), T(nm + ' · ' + rng, { color: '#DDD3F7', size: 'xs', wrap: true })] },
+    body: { type: 'box', layout: 'vertical', spacing: 'md', paddingAll: '12px', contents: body } };
+}
+function ptFamSend_(b, who, br, n) {
+  var td = Utilities.formatDate(new Date(), 'Asia/Bangkok', 'yyyy-MM-dd'), days = ptFamDays_(b), W = ptFamItems_(br, n, days, td), r;
+  if (b.dry) { r = ptRelayCall_(br, { patient: n, dry: true }); r.items = W.items.length; return r; }
+  if (b.test) return { ok: false, error: 'เว็บทดสอบ: ไม่ส่งเข้า LINE จริง' };
+  if (!W.items.length) return { ok: true, n: 0, sent: 0, items: 0, skipped: 'ไม่มีคิว' };
+  var label = String(b.label || (b.mo ? 'เดือนนี้' : 'สัปดาห์นี้')).slice(0, 40);
+  r = ptRelayCall_(br, { patient: n, alt: 'ตารางกายภาพ' + label + ' ' + n + ' (' + W.items.length + ' ครั้ง)', flex: ptFamFlex_(n, W, !!b.mo, label, td), by: who.name || '' }); r.items = W.items.length;
+  rosLog_(who, 'ส่งตารางกายภาพให้ญาติ', br + ' ' + n + ' ' + (b.mo ? 'เดือน ' + b.mo : days[0]) + ' → ' + (r.sent || 0) + '/' + (r.n || 0) + (r.error ? ' ' + r.error : ''));
+  return r;
+}
 function ptSendApi_(b, who) {
   var br = rosBr_(b.br || 'พระราม 3'), n = String(b.n || '').replace(/\s+/g, ' ').trim();
   if (!n) throw new Error('ยังไม่ได้เลือกคนไข้');
@@ -1026,6 +1098,7 @@ function ptSendApi_(b, who) {
     rosLog_(who, 'ส่งตารางกายภาพอัตโนมัติ', br + ' ' + n + ' ' + val);
     return { ok: true, auto: ptAutoList_(br) };
   }
+  if (b.fam) return ptFamSend_(b, who, br, n);
   if (b.dry) { var W0 = ptWeekItems_(br, n, ptMonday_(b.wk)), r0 = ptRelayCall_(br, { patient: n, dry: true }); r0.items = W0.items.length; return r0; }
   var r = ptSendOne_(br, n, ptMonday_(b.wk), who.name || '', b.label || 'สัปดาห์นี้');
   rosLog_(who, 'ส่งตารางกายภาพให้ญาติ', br + ' ' + n + ' ' + ptIsoU_(ptMonday_(b.wk)) + ' → ' + (r.sent || 0) + '/' + (r.n || 0) + (r.error ? ' ' + r.error : ''));
