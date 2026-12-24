@@ -1,0 +1,47 @@
+--- a/Code.gs
++++ b/Code.gs
+@@ -597,7 +597,7 @@
+   var res = tableC_('Residents').rows.filter(function(r){ return r.ResidentID===req.residentId; })[0];
+   if (!res || res.Branch!==BRANCH) throw new Error('ไม่พบคนไข้ในสาขานี้');
+   var feed = rxIsFeed_(res);
+-  return {ok:true, feed:feed, freq:feed ? RX_FREQ.feed : RX_FREQ.norm, prn:RX_FREQ.prn, units:RX_UNITS};
++  return {ok:true, feed:feed, freq:feed ? RX_FREQ.feed : RX_FREQ.norm, prn:RX_FREQ.prn, units:RX_UNITS, ext:1};
+ }
+ function rxAddMed_(u, req){
+   var name = String(req.drugName||'').trim().slice(0,120), strength = String(req.strength||'').trim().slice(0,60), unit = String(req.unit||'').trim().slice(0,20);
+@@ -610,6 +610,8 @@
+   var photos = (req.photos||[]).filter(function(f){ return /^Receive(Batch|Photo)_Images\/[\w.]+\.jpg$/.test(f); });
+   if (qty > 0 && !photos.length) throw new Error('ยังไม่ได้ถ่ายรูปยา');
+   var sd = rxStartDate_(req.startDate), sched = rxSched_(req, type, freq, null);
++  var stop = rxStopDate_(req.stopDate, sd), minQ = Number(req.minQty)||0, medNote = String(req.medNote||'').trim().slice(0,150);
++  if (minQ < 0 || minQ > 1000) throw new Error('จำนวนที่ให้เตือนไม่ถูกต้อง');
+   var lock = LockService.getScriptLock(); lock.waitLock(20000);
+   try{
+     var res = table_('Residents').rows.filter(function(r){ return r.ResidentID===req.residentId; })[0];
+@@ -623,8 +625,8 @@
+     var batchPhoto = photos.filter(function(f){ return f.indexOf('ReceiveBatch_Images/')===0; })[0] || photos[0] || '';
+     var extra = photos.filter(function(f){ return f !== batchPhoto; });
+     rxAppend_('Medications', [{MedID:medId, ResidentID:res.ResidentID, DrugName:name, Strength:strength, Unit:unit, Morning:0, Noon:0, Evening:0, Bedtime:0,
+-      Type:type, ScheduleType:'มาตรฐาน', StartDate:sd ? sd.mdy : today, StopDate:'', Source:'ญาตินำมา', DrugCode:String(req.drugCode||'').slice(0,40) || name, AlertDays:7,
+-      Note:'เพิ่มผ่าน LINE โดย ' + who, Active:true, Storage:storage, Instruction:String(req.instruction||'').trim().slice(0,200), LowFlag:false,
++      Type:type, ScheduleType:'มาตรฐาน', StartDate:sd ? sd.mdy : today, StopDate:stop, Source:req.source==='ศูนย์จัดหา' ? 'ศูนย์จัดหา' : 'ญาตินำมา', DrugCode:String(req.drugCode||'').slice(0,40) || name, AlertDays:7, MinQty:type==='PRN' && minQ ? minQ : '',
++      Note:'เพิ่มผ่าน LINE โดย ' + who + (medNote ? ' · ' + medNote : ''), Active:true, Storage:storage, Instruction:String(req.instruction||'').trim().slice(0,200), LowFlag:false,
+       InitQty:qty || '', InitExpiry:req.expiry||'', BatchID:batch, MealTiming:'', Frequency:freq, DoseQty:dose, FreqTime:/^(06|10|22):00$/.test(String(req.freqTime||'')) ? String(req.freqTime) : '', InitPhoto:batchPhoto,
+       DaysOfWeek:sched.days, MinIntervalHours:sched.mi, MaxPerDay:sched.mx}]);
+     rxAppend_('ReceiveBatch', [{BatchID:batch, DateTime:now, ResidentID:res.ResidentID, Branch:BRANCH, StaffName:who, Note:'เพิ่มยาใหม่ผ่าน LINE' + (req.note ? ' · ' + String(req.note).slice(0,150) : ''), Photo:batchPhoto}]);
+@@ -637,6 +639,15 @@
+   var sync = {}; if (type==='PRN') sync = {ok:true, prn:true}; else if (sd) sync = {ok:true, future:true}; else { try{ CacheService.getScriptCache().remove('cupSync'); sync = cupSync_(); }catch(e){ sync = {ok:false}; } }
+   return {ok:true, medId:medId, sync:sync, start:sd ? sd.ymd : ''};
+ }
++/* 24/12/69 วันสุดท้ายที่กิน (StopDate): '' = กินต่อเนื่อง · ต้องไม่ก่อนวันเริ่ม และไม่เกิน 366 วัน · คืนรูปแบบ MM/dd/yyyy แบบเดียวกับ StartDate */
++function rxStopDate_(v, sd){
++  var s = String(v||'').trim(); if (!s) return '';
++  var m = s.match(/^(\d{4})-(\d{2})-(\d{2})$/), d = m && new Date(Number(m[1]), Number(m[2])-1, Number(m[3]));
++  if (!m || d.getMonth()!==Number(m[2])-1 || d.getDate()!==Number(m[3])) throw new Error('วันสุดท้ายที่กินไม่ถูกต้อง');
++  if (s < (sd ? sd.ymd : Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd'))) throw new Error('วันสุดท้ายที่กินต้องไม่ก่อนวันเริ่มกิน');
++  if (s > Utilities.formatDate(new Date(Date.now() + 456*86400000), TZ, 'yyyy-MM-dd')) throw new Error('วันสุดท้ายที่กินไกลเกินไป');
++  return m[2] + '/' + m[3] + '/' + m[1];
++}
+ /* 13/12/69 วันเริ่มกิน: '' หรือวันนี้/ย้อนหลัง = วันนี้ (null) · 'yyyy-MM-dd' พรุ่งนี้ถึง 90 วัน → {ymd, mdy} · ยาจะเข้าถ้วยตามวันเริ่ม (ตัวสร้างถ้วยของแอประบบยาเช็ก StartDate อยู่แล้ว) */
+ function rxStartDate_(v){
+   var s = String(v||'').trim(); if (!s) return null;
