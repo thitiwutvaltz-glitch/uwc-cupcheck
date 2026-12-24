@@ -1370,7 +1370,7 @@ function careKey(){ return 'uwc_care_' + BR; }
 function careKept(){ decKept(); bowKept(); saiKept(); CARE = null; try{ var c = JSON.parse(ls(careKey()) || 'null'); if (c && c.ok) CARE = c; }catch(e){} if (typeof sokKept === 'function') { SOKP = null; sokKept(); } }
 function careOn(){ var t = TABS || {}; return !!(t.med && MED && who().rn); }
 function careLoad(force){
-  if (!careOn()) return; decLoad(force, 1); bowLoad(force, 1); sokLoad(force === 'btn' ? '' : force); if (CAREP && !force) return; var br = BR, b = BRS[BR];
+  if (!careOn()) return; if (!SAI) saiLoad(); decLoad(force, 1); bowLoad(force, 1); sokLoad(force === 'btn' ? '' : force); if (CAREP && !force) return; var br = BR, b = BRS[BR];
   CAREP = post(MED, {action:'doctor', op:'care', branch: b.med, fresh: force === 'btn' ? 1 : 0}).then(function(j){ if (br !== BR) return; CARE = j; CARE.err = ''; try{ ls(careKey(), JSON.stringify(j)); }catch(e){} },
     function(e){ if (br !== BR) return; CARE = CARE || {}; CARE.err = (e && e.message) || 'ลองใหม่'; }).then(function(){ CAREP = null; saiLoad(force); draw(); });
 }
@@ -1457,7 +1457,9 @@ function saiDraw(br){ if (br === BR && /^(hand|sai)/.test(CAREV)) draw(); }
 function saiLoad(force){
   if (!careOn() || SAIP || !/^(hand|sai)/.test(CAREV) || (force !== 'btn' && Date.now() - SAIT < 60000)) return;
   var br = BR, fresh = force === 'btn' ? 1 : 0; SAIT = Date.now();
-  var me = SAIP = post(MED, {action:'doctor', op:'shiftai', sub:'get', branch: BRS[BR].med, fresh: fresh}).then(function(j){ if (br !== BR || SAIP !== me) return; j.got = Date.now(); SAI = j; SAIE = 0; saiSave(); return j.part || j.wait ? saiText(br, fresh, 0) : 0; })
+  var me = SAIP = post(MED, {action:'doctor', op:'shiftai', sub:'get', branch: BRS[BR].med, fresh: fresh}).then(function(j){ if (br !== BR || SAIP !== me) return; j.got = Date.now(); SAI = j; SAIE = 0; saiSave(); if (!j.old) return j;
+    saiDraw(br); return post(MED, {action:'doctor', op:'shiftai', sub:'get', branch: BRS[br].med, fresh: 1}).then(function(n){ if (br !== BR || SAIP !== me) return; n.got = Date.now(); SAI = n; saiSave(); return n; }); })
+    .then(function(j){ return j && (j.part || j.wait) ? saiText(br, fresh, 0) : 0; })
     .catch(function(e){ if (br !== BR) return; SAIT = 0; if (SAI) SAI.err2 = (e && e.message) || 'ลองใหม่'; if (++SAIE === 1) setTimeout(function(){ if (br === BR) { saiLoad(); saiDraw(br); } }, 4000); }).then(function(){ if (SAIP === me) SAIP = null; saiDraw(br); });
 }
 function saiSave(){ try{ ls(saiKey(), JSON.stringify(SAI)); }catch(e){} }
@@ -1481,7 +1483,7 @@ function saiHand(){
   var S = SAI, W = saiIn(S.watch), nM = saiMiss(), chg = saiIn(S.chg), out = saiIn(S.out), fine = saiIn(S.fine), ai = S.watch.some(function(w){ return w.ai; }), day = S.at.slice(0, 10) === bowDay() ? '' : fmtD(S.at.slice(0, 10)) + ' ';
   var row = function(k, t, sub, a, c){ return a.length ? '<div class="dcr" onclick="careTog(\'' + k + '\')"><div class="tx">' + t + (sub ? '<small>' + sub + '</small>' : '') + '</div><span class="dcp ' + c + '">' + a.length + ' คน</span><i>' + (CAREO[k] ? '▴' : '▾') + '</i></div>'
     + (CAREO[k] ? '<div class="sais">' + a.map(function(x){ var w = saiWho(x); return '<div onclick="openP(\'' + naQ(w.name) + '\')">' + esc(w.name) + '<small>' + decSub(w) + (x.s ? ' · ' + esc(x.s) : '') + '</small></div>'; }).join('') + '</div>' : '') : ''; };
-  var h = '<div class="amp"><div class="amst" style="margin-top:2px">' + (ai ? 'สรุปโดย AI' : 'สรุปเวรนี้') + '<span>' + (SAIP && !SAIW ? 'กำลังโหลดใหม่…' : 'ข้อมูลถึง ' + esc(day + S.at.slice(11))) + '</span></div>'
+  var h = '<div class="amp"><div class="amst" style="margin-top:2px">' + (ai ? 'สรุปโดย AI' : 'สรุปเวรนี้') + '<span>' + 'ข้อมูลถึง ' + esc(day + S.at.slice(11)) + (SAIP && !SAIW ? ' · กำลังโหลดใหม่…' : '') + '</span></div>'
     + '<div class="amc saib">เวร' + esc(S.shift) + ' ส่งต่อเวร' + esc(S.next) + '<br>ต้องเฝ้าระวัง <b>' + W.length + ' คน</b><br>วันนี้ยังลงบันทึกไม่ครบ <b>' + nM + ' คน</b>' + (S.err && S.err.length ? '<small>อ่านไม่ได้ตอนนี้: ' + esc(S.err.join(', ')) + ' จึงยังไม่รวมในสรุป</small>' : '')
     + (S.err2 ? '<small>โหลดใหม่ไม่ได้: ' + esc(S.err2) + '</small>' : '') + (SAIW ? '<small><span class="sk"></span> ' + (S.aiOn ? 'AI กำลังเรียบเรียง…' : 'กำลังอ่านบันทึกทั้งเวร…') + '</small>' : W.length && !S.aiOn ? '<small>ยังไม่ได้เปิด AI ตอนนี้แสดงเหตุที่ระบบตรวจพบ</small>' : W.length && S.aiErr ? '<small>AI ยังไม่ตอบ ตอนนี้แสดงเหตุที่ระบบตรวจพบ</small>' : '') + '</div>';
   h += '<div class="amst">ต้องเฝ้าระวัง<span>' + (W.length > 1 ? 'เรียงตามความเร่งด่วน' : '') + '</span></div><div class="amc">' + (W.length ? W.map(function(x){ var w = saiWho(x);
