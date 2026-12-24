@@ -1449,16 +1449,16 @@ function drawCare(){
 /* ---------- 🔁 สรุปส่งเวรโดย AI (24/12/2569 Note "ดูอย่างเดียวก่อน") ----------
    ระบบยา action doctor op shiftai (ShiftAi.gs): ระบบเลือกคนที่ต้องเฝ้าระวังจากเกณฑ์เดิม AI แค่เรียบเรียงบันทึก (ตัดชื่อออกก่อนส่ง)
    sub get = รายชื่อกับเหตุ มาก่อน · sub ai = ที่มาของสรุปกับข้อความ AI ตามมา · ดึงไม่ได้ = กลับไปแสดงหน้าส่งเวรแบบเดิม */
-var SAI = null, SAIP = null, SAIT = 0, SAIW = 0;
+var SAI = null, SAIP = null, SAIT = 0, SAIW = 0, SAIE = 0;
 function saiKey(){ return 'uwc_sai_' + BR; }
-function saiKept(){ SAI = null; SAIP = null; SAIT = 0; SAIW = 0; try{ var c = JSON.parse(ls(saiKey()) || 'null'); if (c && c.ok && c.branch === BRS[BR].med && Date.now() - c.got < 12 * 3600e3) SAI = c; }catch(e){} }
+function saiKept(){ SAI = null; SAIP = null; SAIT = 0; SAIW = 0; SAIE = 0; try{ var c = JSON.parse(ls(saiKey()) || 'null'); if (c && c.ok && c.branch === BRS[BR].med && Date.now() - c.got < 12 * 3600e3) SAI = c; }catch(e){} }
 function saiOk(){ return !!(SAI && SAI.watch); }
 function saiDraw(br){ if (br === BR && /^(hand|sai)/.test(CAREV)) draw(); }
 function saiLoad(force){
   if (!careOn() || SAIP || !/^(hand|sai)/.test(CAREV) || (force !== 'btn' && Date.now() - SAIT < 60000)) return;
   var br = BR, fresh = force === 'btn' ? 1 : 0; SAIT = Date.now();
-  var me = SAIP = post(MED, {action:'doctor', op:'shiftai', sub:'get', branch: BRS[BR].med, fresh: fresh}).then(function(j){ if (br !== BR || SAIP !== me) return; j.got = Date.now(); SAI = j; saiSave(); return j.part || j.wait ? saiText(br, fresh, 0) : 0; })
-    .catch(function(e){ if (br !== BR) return; SAIT = 0; if (SAI) SAI.err2 = (e && e.message) || 'ลองใหม่'; }).then(function(){ if (SAIP === me) SAIP = null; saiDraw(br); });
+  var me = SAIP = post(MED, {action:'doctor', op:'shiftai', sub:'get', branch: BRS[BR].med, fresh: fresh}).then(function(j){ if (br !== BR || SAIP !== me) return; j.got = Date.now(); SAI = j; SAIE = 0; saiSave(); return j.part || j.wait ? saiText(br, fresh, 0) : 0; })
+    .catch(function(e){ if (br !== BR) return; SAIT = 0; if (SAI) SAI.err2 = (e && e.message) || 'ลองใหม่'; if (++SAIE === 1) setTimeout(function(){ if (br === BR) { saiLoad(); saiDraw(br); } }, 4000); }).then(function(){ if (SAIP === me) SAIP = null; saiDraw(br); });
 }
 function saiSave(){ try{ ls(saiKey(), JSON.stringify(SAI)); }catch(e){} }
 function saiText(br, fresh, n){
@@ -1474,7 +1474,7 @@ function saiZones(C){
   var Z = (C && C.zones) || {}, zs = Object.keys(Z).sort(function(a, b){ return a.localeCompare(b, 'th', {numeric: true}); }); if (CAREZ && !Z[CAREZ]) CAREZ = '';
   return zs.length ? '<div class="aseg" style="margin-top:12px"><button class="' + (CAREZ ? '' : 'on') + '" onclick="careZ(\'\')">ทั้งสาขา ' + SAI.total + '</button>' + zs.map(function(k){ return '<button class="' + (k === CAREZ ? 'on' : '') + '" onclick="careZ(\'' + naQ(k) + '\')">' + esc(k) + ' · ' + Z[k].length + '</button>'; }).join('') + '</div>' : '';
 }
-function saiWait(){ return SAIP || CAREP ? '<div class="amp"><div class="amst" style="margin-top:2px">สรุปเวรนี้</div><div class="amc" style="margin:0"><p class="pm"><span class="sk"></span> กำลังอ่านบันทึกของเวรนี้…</p></div></div>' : ''; }
+function saiWait(){ return SAIE > 1 && !SAIP ? '<p class="pm" style="margin:12px 18px 0">โหลดสรุปเวรไม่ได้ <a href="#" onclick="saiLoad(\'btn\');draw();return false">ลองใหม่</a></p>' : SAIP || CAREP || SAIE ? '<div class="amp"><div class="amst" style="margin-top:2px">สรุปเวรนี้</div><div class="amc" style="margin:0"><p class="pm"><span class="sk"></span> กำลังอ่านบันทึกของเวรนี้…</p></div></div>' : ''; }
 function saiMiss(){ var o = {}; SAI.miss.forEach(function(m){ saiIn(m.p).forEach(function(x){ o[x.n] = 1; }); }); return Object.keys(o).length; }
 function openSai(v){ CAREV = v; try{ history.pushState({care: v, br: BR}, '', '?care=hand'); }catch(e){} window.scrollTo(0, 0); draw(); }
 function saiHand(){
