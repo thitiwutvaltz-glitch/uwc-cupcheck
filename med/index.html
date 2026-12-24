@@ -1037,7 +1037,7 @@ function nmStep2(){ const w = work, all = nmFreqs(), sameBox = w.change ? '' : n
     ${w.change ? `<div class="sec"><h2 style="margin:0 0 8px">ประเภท</h2><div class="chips">${nmChip(w.type==='ประจำ','ยาประจำ',"nmSet('type','ประจำ')")}${nmChip(w.type==='PRN','PRN (เมื่อมีอาการ)',"nmSet('type','PRN')")}</div><input class="rxn" style="margin-top:10px" placeholder="หมายเหตุ เช่น หมอนัด 16/11 สั่งเพิ่มขนาด" value="${esc(w.note)}" onchange="work.note=this.value"></div>` : nmStartHtml() + `<div class="sec"><h2 style="margin:0 0 8px">💊 ญาตินำมากี่${esc(w.unit)}</h2><div class="rxq"><span class="lb">รับมา</span><button class="pm" onclick="nmQty(-1)" aria-label="ลด">−</button><input type="number" inputmode="numeric" min="0" value="${w.qty||''}" placeholder="0" onchange="nmQtySet(this.value)"><button class="pm" onclick="nmQty(1)" aria-label="เพิ่ม">+</button><span class="un">${esc(w.unit)}</span></div>
       <div class="rxc"><button onclick="nmQty(10)">+10</button><button onclick="nmQty(14)">+14</button><button onclick="nmQty(30)">+30</button></div>
       <div class="rxx"><label>หมดอายุ <input type="month" value="${esc(w.exp)}" onchange="work.exp=this.value"></label></div>
-      <h2 style="margin:12px 0 8px">📷 รูปยา/ฉลาก ${w.qty?'<small style="color:var(--bad)">(ต้องมี)</small>':''}</h2><div class="rxp">${ph}<label><span>📷</span>ถ่ายรูป<input type="file" accept="image/*" capture="environment" style="display:none" onchange="nmPhoto(this)"></label></div>
+      <h2 style="margin:12px 0 8px">📷 รูปยา/ฉลาก ${w.qty?'<small style="color:var(--bad)">(ต้องมี)</small>':''}</h2><div class="rxp">${ph}<label><span>📷</span>ถ่ายรูป<input type="file" accept="image/*" capture="environment" style="display:none" onchange="nmPhoto(this)"></label><label><span>🖼️</span>คลังรูป<input type="file" accept="image/*" style="display:none" onchange="nmPhoto(this)"></label></div>
       <input class="rxn" style="margin-top:8px" placeholder="หมายเหตุ เช่น ญาติที่นำยามา" value="${esc(w.note)}" onchange="work.note=this.value"></div>`}`; }
 function nmDose(dir){ const w = work, v = w.dose, st = v >= 10 && (dir > 0 || v > 10) ? 5 * dir : qStep(v, dir);   // ≥10 (เช่นยาน้ำ ml) ขยับทีละ 5 · สูงสุด 100 (11/12/2569)
   w.dose = Math.max(0.25, Math.min(100, Math.round((v + st) * 4) / 4)); renderNm(); }
@@ -1074,6 +1074,7 @@ function nmPhoto(inp){ const f = inp.files && inp.files[0]; if (!f) return; cons
   const img = new Image(); img.onload = () => { const s = Math.min(1, 1280/Math.max(img.width,img.height)); const cv = document.createElement('canvas');
     cv.width = Math.round(img.width*s); cv.height = Math.round(img.height*s); cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
     const p = {thumb: cv.toDataURL('image/jpeg', 0.5), data: cv.toDataURL('image/jpeg', 0.75), file:null}; w.photos.push(p); URL.revokeObjectURL(img.src); nmUp(p); renderNm(); };
+  img.onerror = () => { URL.revokeObjectURL(img.src); if (work===w){ lastErr = 'เปิดรูปนี้ไม่ได้ เลือกรูปอื่นหรือถ่ายใหม่'; renderNm(); } };
   img.src = URL.createObjectURL(f); }
 async function nmUp(p){ const w = work; w.up++;
   try{ const r = await api('rxPhoto',{photo:p.data, kind: w.photos.indexOf(p)===0 ? 'batch' : 'extra'}); p.file = r.file; p.data = null; }
