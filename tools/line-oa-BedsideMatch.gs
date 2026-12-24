@@ -187,6 +187,14 @@ function bs2Plan_(text, pats, today) {
 }
 function bs2Line_(x) { return bs2Clean_(x).replace(/\s+/g, ' ').trim(); }
 function bs2Lines_(s) { return String(s || '').split('\n').map(bs2Line_).filter(String); }
+/* บรรทัดที่ไม่ใช่รายการยา: หัวข้อที่ระบบใส่เอง / "Bedside:" / เลขห้องโดดๆ ("W1.") → ไม่ต้องขึ้นในแจ้งเตือน Bedside เปลี่ยน (Note 24/12/2569)
+   เลขที่ขึ้นต้น B D K ไม่ซ่อน เพราะอาจเป็นวิตามิน (B12, D3, K1) */
+function bs2Quiet_(s) {
+  return bsLines_(s).filter(function (x) {
+    x = String(x).trim();
+    return !/^\*\*(ข้อมูล|เพิ่ม)จากโพสต์กลุ่มวันที่[^*]*\*\*$/.test(x) && !/^bed\s*side\s*:?$/i.test(x) && !/^[AC-CE-JL-Z][A-Z]?\d{1,2}[.)]$/.test(x);
+  });
+}
 
 /* ตัวจริง: ผลลัพธ์หน้าตาเดียวกับ bsLineApply_ */
 function bs2Apply_(text, opt) {
