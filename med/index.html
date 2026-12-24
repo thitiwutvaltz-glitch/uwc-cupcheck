@@ -1433,7 +1433,7 @@ function renderCheck(top){
   $('app').innerHTML = head(esc(c.name), `ห้อง ${esc(c.room)} · ${esc(c.round)} ${esc(c.timing)}`, true) + errBox() +
    `<div class="sec"><h2>นับเม็ดยาในถ้วยจริง แล้วแตะตัวเลข</h2>${drugs}</div>
     <div class="sec"><h2>รูปถ้วยตอนตรวจ</h2>${work.photo?`<img class="photo" src="${work.photo}" alt="รูปถ้วย">`:''}
-     <label class="btn sec2">📷 ${work.photo?'ถ่ายใหม่':'ถ่ายรูป'}<input type="file" accept="image/*" capture="environment" style="display:none" onchange="gotPhoto(this)"></label>${photoState()}
+     ${cupCam()}${photoState()}
      <div class="meta" style="margin-top:6px">ถ่ายเฉพาะเม็ดยาในถ้วย ห้ามติดหน้าหรือชื่อคนไข้</div></div>
     <div class="note">จำนวนที่ RN คนที่ 1 จัด จะเห็นหลังกดตรวจนับเสร็จ เพื่อให้นับเองจริง ๆ</div>
     <div class="bottom"><div class="hint">${hint}</div><button class="btn main" ${hint||busy?'disabled':''} onclick="askSubmit()">✅ ตรวจนับเสร็จ</button></div>`;
@@ -1442,13 +1442,21 @@ function renderCheck(top){
 function setC(id,v){ work.counts[id]=v; work.other[id]=false; renderCheck(); }
 function togO(id){ work.other[id]=!work.other[id]; if (work.other[id] && work.counts[id]===undefined) work.counts[id]=4; renderCheck(); }
 function stepC(id,dir){ const v = work.counts[id]??4; work.counts[id]=Math.max(0, Math.round((v + qStep(v, dir)) * 4) / 4); renderCheck(); }
+// ปุ่มรูปถ้วย (จัด/ตรวจ/รับ): ถ่าย หรือเลือกจากคลังรูปในเครื่อง
+function cupCam(){
+  const b = (txt, cap) => `<label class="btn sec2" style="flex:1">${txt}<input type="file" accept="image/*" ${cap?'capture="environment" ':''}style="display:none" onchange="gotPhoto(this)"></label>`;
+  return `<div style="display:flex;gap:8px">${b('📷 ' + (work.photo?'ถ่ายใหม่':'ถ่ายรูป'), true)}${b('🖼️ คลังรูป', false)}</div><div class="meta" style="margin-top:6px">เลือกจากคลังได้ แต่ต้องเป็นรูปของถ้วยนี้ มื้อนี้เท่านั้น</div>`;
+}
 function gotPhoto(inp){
-  const f = inp.files && inp.files[0]; if (!f) return;
+  const f = inp.files && inp.files[0]; if (!f) return; const w = work; // เปลี่ยนถ้วยก่อนรูปโหลดเสร็จ = ไม่ใส่รูปผิดถ้วย
   const img = new Image(); img.onload = () => {
+    if (work !== w) return;
     const s = Math.min(1, 1024/Math.max(img.width,img.height)); const cv = document.createElement('canvas');
     cv.width = Math.round(img.width*s); cv.height = Math.round(img.height*s); cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
-    work.photo = cv.toDataURL('image/jpeg', 0.7); URL.revokeObjectURL(img.src); upload(); rerender();
-  }; img.src = URL.createObjectURL(f);
+    lastErr = ''; work.photo = cv.toDataURL('image/jpeg', 0.7); URL.revokeObjectURL(img.src); upload(); rerender();
+  };
+  img.onerror = () => { if (work !== w) return; lastErr = 'เปิดรูปนี้ไม่ได้ ลองเลือกรูปอื่นหรือถ่ายใหม่'; rerender(); window.scrollTo(0,0); };
+  img.src = URL.createObjectURL(f);
 }
 // อัปโหลดรูปทันทีที่ถ่าย ระหว่างที่ยังนับยาอยู่ — ตอนกดตรวจนับเสร็จจะได้ไม่ต้องรอรูป
 function upload(){
@@ -1558,7 +1566,7 @@ function renderPrep(top){
    (c.status==='ไม่ตรง' ? `<div class="err">❌ ถ้วยนี้ถูกส่งกลับ ${c.drugs.some(d=>d.bad) ? 'ตรวจนับไม่ตรง ' + c.drugs.filter(d=>d.bad).length + ' ตัวยา (ดูช่องสีแดง)' : esc(c.note||'')}${c.checkBy?' · ตรวจโดย '+esc(String(c.checkBy).split('@')[0]):''}<br>แก้ยาในถ้วยให้ตรงจำนวน แล้วถ่ายรูปใหม่</div>` : '') +
    `<div class="sec"><h2>ใส่ยาตามจำนวน แล้วแตะติ๊กทีละตัว</h2>${drugs}</div>
     <div class="sec"><h2>รูปถ้วยหลังจัด</h2>${work.photo?`<img class="photo" src="${work.photo}" alt="รูปถ้วย">`:''}
-     <label class="btn sec2">📷 ${work.photo?'ถ่ายใหม่':'ถ่ายรูป'}<input type="file" accept="image/*" capture="environment" style="display:none" onchange="gotPhoto(this)"></label>${photoState()}
+     ${cupCam()}${photoState()}
      <div class="meta" style="margin-top:6px">ถ่ายเฉพาะเม็ดยาในถ้วย ห้ามติดหน้าหรือชื่อคนไข้</div></div>
     <div class="bottom"><div class="hint">${hint}</div><button class="btn main" ${hint||busy?'disabled':''} onclick="doPrep()">✅ จัดเสร็จ ส่งตรวจ</button></div>`;
   window.scrollTo(0, top?0:y);
@@ -1644,7 +1652,7 @@ function renderRecv(top){
      ${c.solo?'<div class="err" style="margin:10px 0 0">⚠️ ถ้วยนี้พยาบาลจัดและตรวจคนเดียว ดูยาให้ละเอียดเป็นพิเศษ</div>':''}
      <div class="meta" style="margin-top:8px">รวม ${fmt(c.drugs.reduce((a,d)=>a+d.q,0))} เม็ด · พยาบาลตรวจแล้ว${c.checkBy?' ('+esc(String(c.checkBy).split('@')[0])+')':''}</div></div>
     <div class="sec"><h2>รูปถ้วยตอนรับ</h2>${work.photo?`<img class="photo" src="${work.photo}" alt="รูปถ้วย">`:''}
-     <label class="btn sec2">📷 ${work.photo?'ถ่ายใหม่':'ถ่ายรูป'}<input type="file" accept="image/*" capture="environment" style="display:none" onchange="gotPhoto(this)"></label>${photoState()}</div>
+     ${cupCam()}${photoState()}</div>
     <div class="bottom"><div class="hint">${hint}</div>
      <button class="btn main" ${hint||busy?'disabled':''} onclick="doRecv(true)">✅ รับถ้วยแล้ว</button>
      <button class="btn ghost" style="width:100%;margin-top:8px;color:var(--bad)" ${!work.photo||busy?'disabled':''} onclick="askBad()">⚠️ ยาไม่ตรง แจ้งพยาบาล</button></div>`;
