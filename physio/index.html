@@ -975,7 +975,7 @@ function vidLib(){ if (!VQ.lib) VQ.lib = Promise.race([
 function vidBegin(x, d){ x.d = d; x.st = 'wait'; x.pct = 0;
   x.up = VQ.p.then(() => vidWork(x)).then(p => { x.path = p; vidSet(x, 'ok', 100); if (F && F.videos.includes(x)) saveDraft(); return p; }, e => { vidSet(x, 'err', 0); throw e; });
   VQ.p = x.up.catch(() => {}); return x; }
-function vidSet(x, st, pct){ pct = Math.floor(pct); if (x.st === st && x.pct === pct) return; x.st = st; x.pct = pct; VQ.now = st === 'shrink' || st === 'up' ? x : null;
+function vidSet(x, st, pct){ if (st === 'up' && x.base) pct = x.base + (100 - x.base)*pct/100; pct = Math.floor(pct); if (x.st === st && x.pct === pct) return; x.st = st; x.pct = pct; VQ.now = st === 'shrink' || st === 'up' ? x : null;
   document.querySelectorAll('.slot[data-v]').forEach(el => { if (F && F.videos[+el.dataset.v] === x){ const t = el.querySelector('.vt'); if (t) t.textContent = vidText(x); } }); vidHint(); obBadge(); }
 /* 24/12/69 พนักงานรอให้ครบ 100% ก่อนกดบันทึก ทั้งที่กดได้เลย: บอกที่ปุ่มบันทึกตรง ๆ */
 const vidBusy = () => !!F && F.videos.some(y => y && !y.path);
@@ -993,17 +993,31 @@ function vidMarks(fn){ let m = {}; try{ m = JSON.parse(lsGet('uwc_physio_shr')||
    จำความเร็วของเครื่องนี้: up = ไบต์/มิลลิวินาทีตอนส่ง · sh = มิลลิวินาที/ไบต์ตอนย่อ · r = ไฟล์เหลือกี่ส่วน */
 function vidSpd(o){ let m = {}; try{ m = JSON.parse(lsGet('uwc_physio_spd')||'{}') || {}; }catch(e){} if (o) lsSet('uwc_physio_spd', JSON.stringify(m = Object.assign(m, o))); return m; }
 function vidRaw(size){ if (size > 100*1048576) return false; const m = vidSpd(), up = m.up || 1500, raw = size/up; return raw <= 12000 || raw <= size*(m.sh || .001) + size*(m.r || .15)/up; }
+/* คลิปใหญ่กว่า 20 MB ที่ส่งไฟล์เดิมแล้วยังเหลืออีกเกิน 30 วิ: ย่อไปพร้อมกับที่ส่ง ย่อเสร็จแล้วเร็วกว่าส่งต่อ = เปลี่ยนไปส่งตัวเล็ก */
+const vidCan = k => { const old = vidMarks(); return !!window.VideoEncoder && !!window.VideoDecoder && !old[k] && Object.keys(old).length < 2; };
+function vidRace(x, k){ const f = x.d.file, t0 = Date.now(); let n = 0, on = false; const left = () => (f.size - n)*(Date.now() - t0)/Math.max(1, n);
+  x.pace = async v => { n = v; if (on || Date.now() - t0 < 8000 || left() < 30000 || !vidCan(k)) return; on = true;
+    vidMarks(m => { m[k] = Date.now(); }); const t1 = Date.now(), up = n/(t1 - t0);
+    try{ const lib = await vidLib(), o = await lib.shrink(f, {cancelled: () => !!x.gone || !!x.fin});
+      if (o) vidSpd({sh: (Date.now()-t1)/f.size, r: o.size/f.size});
+      if (o && !x.fin && !x.gone && n < f.size*.9 && left() > o.size/up + 3000){ x.small = o; x.swap = true; if (x.xhr) x.xhr.abort(); }
+    }catch(e){ console.warn('race', e); } }; }
 async function vidWork(x){ const d = x.d, k = d.id + '.' + d.slot, done = () => vidMarks(m => { delete m[k]; }); if (x.gone){ done(); throw new Error('ยกเลิกแล้ว'); }
-  if (!d.small && d.file.size > 4*1048576 && !vidRaw(d.file.size) && window.VideoEncoder && window.VideoDecoder){
-    const old = vidMarks();
-    if (!old[k] && Object.keys(old).length < 2){
-      vidSet(x, 'shrink', 0); vidMarks(m => { m[k] = Date.now(); });
-      try{ const lib = await vidLib(), t0 = Date.now(), n0 = d.file.size, o = await lib.shrink(d.file, {onProgress: p => vidSet(x, 'shrink', p*100), cancelled: () => !!x.gone}); if (o){ d.file = o; vidSpd({sh: (Date.now()-t0)/n0, r: o.size/n0}); } }catch(e){ console.warn('shrink', e); }
-    }
-    d.small = 1;
-    await Promise.race([Promise.all(OB.items.filter(it => obVids(it).some(mk => it.ph[mk].data === d)).map(obPut)), vidSleep(8000)]);
+  const kept = () => Promise.race([Promise.all(OB.items.filter(it => obVids(it).some(mk => it.ph[mk].data === d)).map(obPut)), vidSleep(8000)]);
+  if (!d.small && d.file.size > 4*1048576 && window.VideoEncoder && window.VideoDecoder){
+    if (vidRaw(d.file.size)){ if (d.file.size > 20*1048576) vidRace(x, k); }
+    else { if (vidCan(k)){
+        vidSet(x, 'shrink', 0); vidMarks(m => { m[k] = Date.now(); });
+        try{ const lib = await vidLib(), t0 = Date.now(), n0 = d.file.size, o = await lib.shrink(d.file, {onProgress: p => vidSet(x, 'shrink', p*100), cancelled: () => !!x.gone}); if (o){ d.file = o; vidSpd({sh: (Date.now()-t0)/n0, r: o.size/n0}); } }catch(e){ console.warn('shrink', e); }
+      }
+      d.small = 1; await kept(); }
   }
-  try{ const p = await vidSend(x); done(); return p; }catch(e){ if (x.gone) done(); throw e; } }
+  try{ let p;
+    try{ p = await vidSend(x); }
+    catch(e){ if (!x.swap || x.gone) throw e;
+      d.file = x.small; d.small = 1; x.small = null; x.base = x.pct; x.pace = null; x.swap = false; await kept(); p = await vidSend(x); }
+    done(); return p;
+  }catch(e){ if (x.gone) done(); throw e; } finally { x.fin = 1; x.pace = null; x.base = 0; } }
 const vidTokOld = () => { try{ const e = (liff.getDecodedIDToken()||{}).exp || 0; return !!e && e*1000 < Date.now() + 90000; }catch(e){ return false; } };
 /* ส่ง 1 ก้อน: ไม่ขยับ 30 วิ หรือส่งครบแล้วเงียบเกิน 75 วิ = ตัดแล้วลองใหม่
    ลิงก์เก่า (/physio/) ไม่มี PROXY: ต้องผ่านเว็บเราเสมอ เพราะ XHR ที่ดู % การส่ง ยิงตรงไป Google ไม่ได้ (Google ไม่รับ preflight) */
@@ -1013,25 +1027,26 @@ async function vidPost(data, onUp){ await freshToken();
     r.upload.onprogress = e => { arm(e.loaded >= e.total ? 75000 : 30000); if (e.total) onUp(e.loaded/e.total); }; r.upload.onload = () => arm(75000);
     r.onload = () => { clearTimeout(t); let j; try{ j = JSON.parse(r.responseText); }catch(e){ return net(); } j.ok ? ok(j) : bad(new Error(j.error || 'ระบบขัดข้อง')); };
     arm(30000); r.send(JSON.stringify(Object.assign({action:'vidChunk', idToken: liff.getIDToken()}, data))); }); }
+/* เริ่มส่งแล้วเงียบ 7 วิ = ตัดแล้วต่อใหม่ทันที (บนมือถือจริงคลิป 1 MB หลายคลิปใช้ ~25 วิ น่าจะเพราะรอ 20 วิที่ตั้งไว้เดิม) ครั้งถัดไปรอนานขึ้น 12, 20 วิ */
 /* 24/12/69 ส่งเข้า Drive ตรงจากมือถือในรอบเดียว (เดิมทีละก้อนผ่านสคริปต์ Google: คลิป 4 MB ~15 วิ → ~3 วิ)
    s.url = ลิงก์อัปโหลดของคลิปนี้คลิปเดียว ที่ vidStart ให้มา (สคริปต์รุ่นเก่าไม่ให้ = ใช้ทางเดิม) · หลุดกลางทาง: ถามว่าถึงไหนแล้วส่งต่อ */
-function vidPut(url, range, body, onUp){ return new Promise((ok, bad) => { const r = new XMLHttpRequest(); let t = 0; const arm = ms => { clearTimeout(t); t = setTimeout(() => r.abort(), ms); }, net = () => { clearTimeout(t); bad(new Error('เชื่อมต่อ Drive ไม่ได้')); };
+function vidPut(url, range, body, onUp, n, x){ return new Promise((ok, bad) => { const r = new XMLHttpRequest(), w = [7000, 12000, 20000][n||0] || 20000; if (x) x.xhr = r; let t = 0; const arm = ms => { clearTimeout(t); t = setTimeout(() => r.abort(), ms); }, net = () => { clearTimeout(t); bad(new Error('เชื่อมต่อ Drive ไม่ได้')); };
     r.open('PUT', url); r.setRequestHeader('Content-Range', range); r.onerror = net; r.onabort = net;
-    if (body) r.upload.onprogress = e => { arm(e.loaded >= e.total ? 60000 : 20000); if (e.total) onUp(e.loaded/e.total); };
+    if (body) r.upload.onprogress = e => { arm(e.loaded >= e.total ? w*3 : w); if (e.total) onUp(e.loaded/e.total); };
     r.onload = () => { clearTimeout(t); if (r.status === 200 || r.status === 201) return ok({done: true});
       if (r.status === 308){ const m = String(r.getResponseHeader('Range') || '').match(/-(\d+)$/); return ok({done: false, next: m ? Number(m[1]) + 1 : 0}); }
       bad(new Error('Drive ' + r.status)); };
-    arm(20000); r.send(body || null); }); }
-async function vidDirect(x, s, f, keep){ let bad = 0, ask = s.off > 0 || !!s.sent;
-  while (bad < 3){ if (x.gone) return false;
+    arm(body ? w : 8000); r.send(body || null); }); }
+async function vidDirect(x, s, f, keep){ let bad = 0, ask = s.off > 0 || !!s.sent; const stop = () => x.gone || x.swap;
+  while (bad < 3){ if (stop()) return false;
     try{
-      if (ask){ const q = await vidPut(s.url, 'bytes */' + f.size); if (q.done) return true; s.off = q.next; keep(s); ask = false; }
+      if (ask){ const q = await vidPut(s.url, 'bytes */' + f.size); if (q.done) return true; if (stop()) return false; s.off = q.next; keep(s); ask = false; }
       const off = s.off, t0 = Date.now(); vidSet(x, 'up', off/f.size*100); s.sent = 1; keep(s);
-      const r = await vidPut(s.url, `bytes ${off}-${f.size-1}/${f.size}`, off ? f.slice(off) : f, p => vidSet(x, 'up', Math.min(99, (off + (f.size-off)*p)/f.size*100)));
+      const r = await vidPut(s.url, `bytes ${off}-${f.size-1}/${f.size}`, off ? f.slice(off) : f, p => { const n = off + (f.size-off)*p; vidSet(x, 'up', Math.min(99, n/f.size*100)); if (x.pace) x.pace(n); }, bad, x);
       if (r.done){ if (f.size - off > 1048576) vidSpd({up: (f.size-off)/Math.max(1, Date.now()-t0)}); return true; }
       if (r.next > off) bad = 0; else bad++;
       s.off = r.next; keep(s);
-    }catch(e){ console.warn('direct', e); bad++; ask = true; await vidSleep(1000*bad); } }
+    }catch(e){ if (stop()) return false; console.warn('direct', e); bad++; ask = true; await vidSleep(500*bad); } }
   return false; }   // ส่งตรงไม่ได้: กลับไปส่งทีละก้อนทางเดิม ต่อจากจุดเดิม
 async function vidSend(x){ const d = x.d, f = d.file, key = d.kind + '.' + d.id + '.' + d.slot + '.' + f.size;
   let all = {}; try{ all = JSON.parse(lsGet('uwc_physio_vid')||'{}'); }catch(e){}
@@ -1039,12 +1054,12 @@ async function vidSend(x){ const d = x.d, f = d.file, key = d.kind + '.' + d.id 
   const keep = s => { if (s) all[key] = s; else delete all[key]; lsSet('uwc_physio_vid', JSON.stringify(all)); };
   let s = all[key] || null, ch = 4*VID_CH, tries = 0, lost = false;
   for (;;){
-    if (x.gone){ keep(null); throw new Error('ยกเลิกแล้ว'); }
+    if (x.gone || x.swap){ keep(null); throw new Error('ยกเลิกแล้ว'); }
     while (F && vidTokOld()) await vidSleep(3000);   // ใกล้ต้องเข้า LINE ใหม่ (หน้าจะโหลดใหม่): รอให้กดบันทึกฟอร์มที่เปิดอยู่ก่อน
     vidSet(x, 'up', s ? s.off/f.size*100 : 0);
     try{
       if (!s){ const r = await api('vidStart', {kind: d.kind, id: d.id, slot: d.slot, size: f.size, ext: (f.name||'video.mp4').split('.').pop().toLowerCase(), origin: location.origin}); s = {token: r.token, path: r.path, off: 0, at: Date.now(), url: r.url || ''}; keep(s); }
-      if (s.url){ if (await vidDirect(x, s, f, keep)){ const p = s.path; keep(null); return p; } if (x.gone) continue; s.url = ''; keep(s); }
+      if (s.url){ if (await vidDirect(x, s, f, keep)){ const p = s.path; keep(null); return p; } if (x.gone || x.swap) continue; s.url = ''; keep(s); }
       const end = Math.min(f.size, s.off + ch), t0 = Date.now(), last = end === f.size, off = s.off;
       let r; try{ r = await vidPost({token: s.token, offset: off, b64: await b64(f.slice(off, end))}, p => vidSet(x, 'up', Math.min(99, (off + (end-off)*p)/f.size*100))); }
       catch(e){ if (last && lost && /หมดเวลา/.test(e.message)){ keep(null); return s.path; }   // ก้อนสุดท้ายถึงแล้วแต่คำตอบหลุด: ระบบปิดงานนี้ไปแล้ว
