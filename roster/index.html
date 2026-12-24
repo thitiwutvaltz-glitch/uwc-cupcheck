@@ -960,6 +960,7 @@ let ROS_C=null;try{ROS_C=JSON.parse(localStorage.getItem("ros_c")||"null");if(RO
 function rosApply(d,me,cached){
   if(!cached&&(editing||pending.length||saving))return;
   if(me){ME.canEdit=!!me.canEdit;ME.only=me.only||'';ME.pt=!!me.pt;ME.ptEdit=!!me.ptEdit;ME.ptRo=!!me.ptRo}
+  if(ME.only){grp="na";document.querySelectorAll("#tabs button[data-g]").forEach(x=>{x.hidden=x.dataset.g!=="na";x.setAttribute("aria-selected",x.dataset.g==="na"?"true":"false")})}   /* 24/12/69 Note: NA เห็นแค่ตาราง NA สาขาตัวเอง */
   ALL=d||{};ALL.rn=ALL.rn||{};ALL.na=ALL.na||{};ALL.med=ALL.med||{};DATA=ALL[grp];
   $("sumBtn").hidden=false;$("edBtn").hidden=!ME.canEdit||!!cached;$("ptTab").hidden=!ME.pt;
   if(ME.pt&&localStorage.getItem("pt_open")==="1"&&!document.body.classList.contains("ptmode"))setTimeout(()=>{if(typeof ptOpen==="function"&&!document.body.classList.contains("ptmode"))ptOpen()},0);
