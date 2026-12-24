@@ -52,10 +52,22 @@ function doGet() { return json_({ ok: true, service: 'UWC Supply API' }); }
 function doPost(e) {
   try {
     var b = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+    if (b.action === 'hrJoin') return json_(hrJoin_(b));   // public form, no LINE
+    if (b.action === 'hrApply') return json_(hrApply_(b));   // public job application, no LINE
     var who = verify_(b.idToken);
+    if (/^hr/.test(String(b.action))) return json_(hr_(b, who));
+    if (/^roster/.test(String(b.action))) return json_(roster_(b, who));
+    if (/^bill(List|Mark)$/.test(String(b.action))) return json_(bill_(b, who));   // 17/12/69 รอเรียกเก็บ อยู่ในไฟล์ Billing.gs
+    if (/^bd[A-Z]/.test(String(b.action))) return json_(bd_(b, who));   // 17/12/69 ร่างบิล อยู่ในไฟล์ BillDraft.gs
+    if (b.action === 'finGet') return json_(fin_(who));   // 18/12/69 การเงินทุกสาขา อยู่ในไฟล์ Finance.gs
+    if (b.action === 'finSlips') return json_(finSlips_(who));
+    if (b.action === 'finOut') return json_(finOut_(who));
+    if (b.action === 'finSlipImg') return json_(finSlipImg_(b, who));   // 21/12/69 ดูรูปสลิป (Finance.gs)
+    if (b.action === 'finSlipMark') return json_(finSlipMark_(b, who));
     if (b.action === 'tabs') return json_({ ok: true, tabs: tabsOf_(who.sub) });
     if (b.action === 'core') return json_(core_(who));
     if (b.action === 'me') return json_(me_(who));
+    if (b.action === 'ambNotify') return json_(ambNotify_(b, who));   // 23/12/69 AmbNotify.gs
     var u = userOf_(who.sub);
     if (!u || u.status !== 'approved') return json_({ ok: false, error: 'ยังไม่ได้รับอนุมัติ', code: 'pending' });
     u.who = who;
@@ -166,15 +178,19 @@ function labelOf_(store) { for (var i = 0; i < BR.length; i++) if (BR[i].store =
 // which of the 5 web systems this LINE user may open (cached 10 min)
 function tabsOf_(sub) {
   var c = CacheService.getScriptCache(), k = 't:' + sub, h = c.get(k);
-  if (h) return JSON.parse(h);
+  if (h) { var tc = JSON.parse(h); if (!('roster' in tc)) tc.roster = rosterTab_(sub, tc); if (!('bill' in tc)) tc.bill = bdOk_(sub); if (!('fin' in tc)) tc.fin = finOk_(sub); return tc; }
   var med = extUsers_('med', MED_ID, 'Cup_LineUsers')[sub], proc = extUsers_('proc', PROC_ID, 'Web_Users')[sub];
   var phy = extUsers_('physio', PHYSIO_ID, 'Web_Users')[sub], feed = extUsers_('feed', FEED_ID, 'Feed_Users')[sub];
   var sup = userOf_(sub);
-  var t = { med: ok_(med), physio: ok_(phy), proc: ok_(med) || ok_(proc), supply: !!sup && sup.status === 'approved', feed: ok_(feed) };
+  var t = { med: ok_(med), physio: ok_(phy), proc: ok_(med) || ok_(proc), supply: !!sup && sup.status === 'approved', feed: ok_(feed), hr: hrOk_(sub) };
   if (ADMINS.indexOf(sub) >= 0) Object.keys(t).forEach(function (x) { t[x] = true; });
+  t.roster = rosterTab_(sub, t);
+  t.bill = bdOk_(sub);   // 17/12/69 ร่างบิล (BillDraft.gs)
+  t.fin = finOk_(sub);   // 18/12/69 การเงินทุกสาขา (Finance.gs)
   try { c.put(k, JSON.stringify(t), 600); } catch (e) {}
   return t;
 }
+function hrOk_(sub){ try { return hrAllowed_(sub); } catch (e) { return false; } }
 function me_(who) {
   var u = userOf_(who.sub);
   if (!u) {
