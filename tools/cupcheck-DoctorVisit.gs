@@ -31,6 +31,7 @@ function doctor_(u, req){
   if (op === 'shiftok') return dcShiftOk_(req);   // 19/12/69 งานในเวร + ส่งเวรอัตโนมัติ + เหตุการณ์ผิดปกติ (ดูอย่างเดียว) อยู่ในไฟล์ DailyCare.gs
   if (op === 'weight') return weight_(u, req);   // 23/12/69 ⚖️ น้ำหนัก อยู่ในไฟล์ Weight.gs
   if (op === 'decline') return decline_(u, req);   // 23/12/69 📈 เริ่มต่างจากปกติ อยู่ในไฟล์ Decline.gs
+  if (op === 'shiftai') return shiftAi_(u, req);   // 24/12/69 🔁 สรุปส่งเวรโดย AI (ดูอย่างเดียว) อยู่ในไฟล์ ShiftAi.gs
   if (op === 'bowel') return bowel_(req);   // 23/12/69 🚽 ขับถ่าย (ดูอย่างเดียว) อยู่ในไฟล์ Bowel.gs
   if (op === 'lowfam') return lf_(u, req);   // 23/12/69 💊 แจ้งยาใกล้หมดให้ญาติ อยู่ในไฟล์ LowFam.gs
   return {ok:false, error:'ไม่รู้จักคำสั่ง ' + op};
