@@ -52,10 +52,22 @@ function doGet() { return json_({ ok: true, service: 'UWC Supply API' }); }
 function doPost(e) {
   try {
     var b = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+    if (b.action === 'hrJoin') return json_(hrJoin_(b));   // public form, no LINE
+    if (b.action === 'hrApply') return json_(hrApply_(b));   // public job application, no LINE
     var who = verify_(b.idToken);
+    if (/^hr/.test(String(b.action))) return json_(hr_(b, who));
+    if (/^roster/.test(String(b.action))) return json_(roster_(b, who));
+    if (/^bill(List|Mark)$/.test(String(b.action))) return json_(bill_(b, who));   // 17/12/69 รอเรียกเก็บ อยู่ในไฟล์ Billing.gs
+    if (/^bd[A-Z]/.test(String(b.action))) return json_(bd_(b, who));   // 17/12/69 ร่างบิล อยู่ในไฟล์ BillDraft.gs
+    if (b.action === 'finGet') return json_(fin_(who));   // 18/12/69 การเงินทุกสาขา อยู่ในไฟล์ Finance.gs
+    if (b.action === 'finSlips') return json_(finSlips_(who));
+    if (b.action === 'finOut') return json_(finOut_(who));
+    if (b.action === 'finSlipImg') return json_(finSlipImg_(b, who));   // 21/12/69 ดูรูปสลิป (Finance.gs)
+    if (b.action === 'finSlipMark') return json_(finSlipMark_(b, who));
     if (b.action === 'tabs') return json_({ ok: true, tabs: tabsOf_(who.sub) });
     if (b.action === 'core') return json_(core_(who));
     if (b.action === 'me') return json_(me_(who));
+    if (b.action === 'ambNotify') return json_(ambNotify_(b, who));   // 23/12/69 AmbNotify.gs
     var u = userOf_(who.sub);
     if (!u || u.status !== 'approved') return json_({ ok: false, error: 'ยังไม่ได้รับอนุมัติ', code: 'pending' });
     u.who = who;
@@ -166,15 +178,19 @@ function labelOf_(store) { for (var i = 0; i < BR.length; i++) if (BR[i].store =
 // which of the 5 web systems this LINE user may open (cached 10 min)
 function tabsOf_(sub) {
   var c = CacheService.getScriptCache(), k = 't:' + sub, h = c.get(k);
-  if (h) return JSON.parse(h);
+  if (h) { var tc = JSON.parse(h); if (!('roster' in tc)) tc.roster = rosterTab_(sub, tc); if (!('bill' in tc)) tc.bill = bdOk_(sub); if (!('fin' in tc)) tc.fin = finOk_(sub); return tc; }
   var med = extUsers_('med', MED_ID, 'Cup_LineUsers')[sub], proc = extUsers_('proc', PROC_ID, 'Web_Users')[sub];
   var phy = extUsers_('physio', PHYSIO_ID, 'Web_Users')[sub], feed = extUsers_('feed', FEED_ID, 'Feed_Users')[sub];
   var sup = userOf_(sub);
-  var t = { med: ok_(med), physio: ok_(phy), proc: ok_(med) || ok_(proc), supply: !!sup && sup.status === 'approved', feed: ok_(feed) };
+  var t = { med: ok_(med), physio: ok_(phy), proc: ok_(med) || ok_(proc), supply: !!sup && sup.status === 'approved', feed: ok_(feed), hr: hrOk_(sub) };
   if (ADMINS.indexOf(sub) >= 0) Object.keys(t).forEach(function (x) { t[x] = true; });
+  t.roster = rosterTab_(sub, t);
+  t.bill = bdOk_(sub);   // 17/12/69 ร่างบิล (BillDraft.gs)
+  t.fin = finOk_(sub);   // 18/12/69 การเงินทุกสาขา (Finance.gs)
   try { c.put(k, JSON.stringify(t), 600); } catch (e) {}
   return t;
 }
+function hrOk_(sub){ try { return hrAllowed_(sub); } catch (e) { return false; } }
 function me_(who) {
   var u = userOf_(who.sub);
   if (!u) {
@@ -363,8 +379,15 @@ function patients_(store) {
   cPut_(key, out, KEEP_SLOW);
   return out;
 }
+/* 24/12/69 ชื่อที่ใช้อยู่ของคนไข้คนนี้ (รหัส UWC เดียวกัน) · ชื่อเก่า/สะกดต่างในใบเก่ารวมเป็นคนเดียว · ไม่รู้รหัส = ชื่อเดิม · ชีตยังเก็บชื่อที่เขียนไว้เหมือนเดิม */
+var CN_ = {};
+function cn_(store, name) {
+  name = String(name == null ? '' : name).trim(); var id = name && uwcId_(store, name); if (!id) return name;
+  var m = CN_[store]; if (!m) { m = CN_[store] = {}; patients_(store).forEach(function (p) { var i = uwcId_(store, p.name) || p.uwc; if (i) m[i] = p.name; }); }
+  return m[id] || name;
+}
 function checkPatient_(store, name) {
-  name = str_(name, 200);
+  name = cn_(store, str_(name, 200));
   var ok = patients_(store).some(function (p) { return p.name === name; });
   if (!ok) throw new Error('ไม่พบชื่อคนไข้ในสาขานี้');
   return name;
@@ -383,7 +406,7 @@ function boot_(b, u) {
 
 /* ---------------- ใบขอจากแอปสาขา ---------------- */
 function slipOut_(r) {
-  return { id: String(r.ID || '').trim(), store: storeOf_(r['สาขา']), patient: String(r['ผู้ป่วย'] || ''), zone: String(r['Zone'] || ''), text: String(r['รายการขอ'] || ''),
+  return { id: String(r.ID || '').trim(), store: storeOf_(r['สาขา']), patient: cn_(storeOf_(r['สาขา']), r['ผู้ป่วย']), zone: String(r['Zone'] || ''), text: String(r['รายการขอ'] || ''),
     at: stamp_(r['เวลาขอ']), status: String(r['สถานะ'] || '').trim(), waitAt: stamp_(r['เวลารอส่วนกลาง']), prepAt: stamp_(r['เวลาเตรียมเสร็จ']),
     prep: String(r['ผู้เตรียม'] || ''), recvAt: stamp_(r['เวลารับของ']), recv: String(r['รายการที่รับ'] || ''), note: String(r['หมายเหตุ'] || '') };
 }
@@ -818,7 +841,7 @@ function trRecv_(b, u) {
 /* ---------------- ค่าใช้จ่ายคนไข้ (เฉพาะผู้ดูราคา) ---------------- */
 function chgOut_(r) {
   var pid = String(r.Patient_ID || ''), p = pid.split('|');
-  return { id: String(r.Charge_ID), day: dayOf_(r['วันที่']), store: storeOf_(r['สาขา']), patient: p.length > 1 ? p.slice(1).join('|') : pid, type: String(r['ประเภท'] || ''),
+  return { id: String(r.Charge_ID), day: dayOf_(r['วันที่']), store: storeOf_(r['สาขา']), patient: cn_(storeOf_(r['สาขา']), p.length > 1 ? p.slice(1).join('|') : pid), type: String(r['ประเภท'] || ''),
     detail: String(r['รายละเอียด'] || ''), hosp: String(r['โรงพยาบาล'] || ''), staff: String(r['เจ้าหน้าที่'] || ''), shift: String(r['ช่วงเวลา'] || ''),
     cost: num_(r['ราคาทุน']), fee: num_(r['ค่าบริการ']), total: num_(r['ราคาเรียกเก็บ']), status: String(r['สถานะ'] || '').trim(), billDay: dayOf_(r['วันที่ออกบิล']),
     note: String(r['หมายเหตุ'] || ''), by: String(r['ผู้บันทึก'] || ''), lab: String(r['แล็บ'] || ''), tests: String(r['รายการตรวจ'] || ''),
@@ -879,10 +902,10 @@ function labsOut_() {
 }
 // เจาะเลือดในหัตถการ ของคนไข้คนนี้ ภายใน 72 ชม. (3 วัน) จากวันที่ (เหมือน AppSheet [เจาะเลือดในหัตถการ])
 function bloodDraws_(store, patient, day) {
-  var pid = store + '|' + patient, out = [];
+  var out = [];
   try {
     table_(T.blood).rows.forEach(function (r) {
-      if (String(r.Patient_ID || '').trim() !== pid) return;
+      var pid = String(r.Patient_ID || '').trim(); if (pid.indexOf(store + '|') !== 0 || cn_(store, pid.slice(store.length + 1)) !== cn_(store, patient)) return;
       var d = dayOf_(r['วันที่']); if (!d || Math.abs(daysBetween_(d, day)) > 3) return;
       out.push({ day: d, what: String(r['หัตถการ'] || ''), note: String(r['หมายเหตุ'] || '').slice(0, 200), by: String(r['พยาบาล'] || '') });
     });
@@ -1004,7 +1027,7 @@ function report_(b, u) {
   ctable_(T.wd).rows.forEach(function (r) {
     if (storeOf_(r['คลัง']) !== store) return;
     var d = dayOf_(r['วันเวลาเบิก']); if (d.slice(0, 7) !== m) return;
-    heads[String(r.Withdraw_ID).trim()] = { to: String(r['เบิกให้'] || ''), who: String(r['ผู้ป่วย'] || r['พนักงานผู้ใช้'] || r['หน่วยงาน'] || '').trim() };
+    heads[String(r.Withdraw_ID).trim()] = { to: String(r['เบิกให้'] || ''), who: r['ผู้ป่วย'] ? cn_(store, r['ผู้ป่วย']) : String(r['พนักงานผู้ใช้'] || r['หน่วยงาน'] || '').trim() };
   });
   var items = {}, people = {}, pts = {};
   ctable_(T.wdl).rows.forEach(function (r) {
@@ -1243,16 +1266,20 @@ function core_(who) {
   return { ok: true, tabs: tabs, patients: p.patients, left: p.left, at: p.at };
 }
 function corePts_() {
-  var c = cGet_('core:pts2'); if (c) return c;
-  var act = [], left = [], s = function (v) { return String(v == null ? '' : v).trim(); };
+  var c = cGet_('core:pts3'); if (c) return c;
+  var act = [], left = [], aka = uidAka_(), s = function (v) { return String(v == null ? '' : v).trim(); };
   table_('Residents', SpreadsheetApp.openById(REG_ID)).rows.forEach(function (r) {
     var br = s(r.Branch), st = s(r.Status), app = s(r['ชื่อในแอปสาขา']) || s(r['ชื่อ-สกุล']);
     if (!app || !br) return;
-    if (st === 'Active') act.push({ id: s(r.ResidentID), name: s(r['ชื่อ-สกุล']) || app, app: app, br: br, zone: s(r.Zone), room: s(r['ห้อง/เตียง']) });
+    if (st === 'Active') {
+      var o = { id: s(r.ResidentID), name: s(r['ชื่อ-สกุล']) || app, app: app, br: br, zone: s(r.Zone), room: s(r['ห้อง/เตียง']) };
+      var ak = (aka[br + '|' + o.id] || []).filter(function (n) { return n !== uidNk_(o.name) && n !== uidNk_(app); }); if (ak.length) o.aka = ak;   // ชื่อแบบอื่นที่เคยเขียน (ย่อ ไม่มีคำนำหน้า) ให้หน้าเว็บรู้ว่าเป็นคนเดียวกัน
+      act.push(o);
+    }
     else if (st === 'ออกแล้ว') left.push({ id: s(r.ResidentID), app: app, br: br });
   });
   act.sort(function (a, b) { return a.br !== b.br ? (a.br < b.br ? -1 : 1) : a.zone !== b.zone ? (a.zone < b.zone ? -1 : 1) : (a.app < b.app ? -1 : 1); });
   var out = { patients: act, left: left, at: Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm') };
-  cPut_('core:pts2', out, 240);
+  cPut_('core:pts3', out, 240);
   return out;
 }

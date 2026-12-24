@@ -23,10 +23,10 @@ function diet_(u, req){
   if (sub === 'save') return dtSave_(u, req);
   return {ok:false, error:'ไม่รู้จักคำสั่ง ' + sub};
 }
-function dtKey_(n){ return 'dtb2:' + BRANCH + ':' + dvNorm_(n); }
+function dtKey_(n){ return 'dtb3:' + BRANCH + ':' + dvKey_(n); }
 function dtRes_(name){
   var a = tableC_('Residents').rows.filter(function(r){ return r.Branch === BRANCH && String(r.Active).toUpperCase() === 'TRUE'; });
-  return a.filter(function(r){ return String(r.Name).trim() === name; })[0] || a.filter(function(r){ return dvSame_(r.Name, name); })[0] || null;
+  return uidRow_(BRANCH, a, name) || a.filter(function(r){ return String(r.Name).trim() === name; })[0] || a.filter(function(r){ return dvSame_(r.Name, name); })[0] || null;
 }
 /* ข้อมูลอาหารของทุกคนในสาขาจาก Customer_Profile → แคชรายคน 5 นาที */
 function dtBranch_(name){

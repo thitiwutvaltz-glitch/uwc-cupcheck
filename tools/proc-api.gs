@@ -360,7 +360,8 @@ function logRow_(r, ix, rowNum) {
 // whole procedure log as compact rows. Kept in cache; new rows at the bottom are read alone.
 // A full re-read happens when rows were removed, the last known row changed, columns changed,
 // the copy is older than LOGS_FULL_MS, or force is set (time trigger).
-function logs_(force) {
+function logs_(force) { var v = logsRaw_(force); v.forEach(function (r) { r[L.patient] = ck_(r[L.patient]); }); return v; }   // 24/12/69 ชื่อต่างแบบของคนเดียวกัน = คีย์เดียว (ไม่แก้ชุดที่เก็บไว้)
+function logsRaw_(force) {
   var sh = ss_().getSheetByName(LOGS), n = sh.getLastRow(), w = sh.getLastColumn(), cache = CacheService.getScriptCache(), c = force ? null : cGet_('logs2');
   if (c && c.v) {
     if (c.w === w && n >= c.n && Date.now() - c.at < LOGS_FULL_MS) {
@@ -465,8 +466,8 @@ function branchPages_(b, u) {
   var pts = patients_(br), pages = {};
   pts.forEach(function (p) { pages[p.key] = { patient: p, items: [], rounds: [], docs: [], due: [] }; });
   logs.forEach(function (r) { var pg = pages[r[L.patient]]; if (pg && r[L.day] >= from) pg.items.push(itemOut_(r, money, pm)); });
-  ctable_(ROUNDS).rows.forEach(function (r) { var pg = pages[String(r['ผู้ป่วย']).trim()]; if (pg && dayOf_(r['วันที่']) >= r60) pg.rounds.push(roundOut_(r)); });
-  ctable_(DOCP).rows.forEach(function (r) { var pg = pages[String(r['ผู้ป่วย']).trim()]; if (pg) pg.docs.push(docOut_(r)); });
+  ctable_(ROUNDS).rows.forEach(function (r) { var pg = pages[ck_(r['ผู้ป่วย'])]; if (pg && dayOf_(r['วันที่']) >= r60) pg.rounds.push(roundOut_(r)); });
+  ctable_(DOCP).rows.forEach(function (r) { var pg = pages[ck_(r['ผู้ป่วย'])]; if (pg) pg.docs.push(docOut_(r)); });
   due_(logs, br, pts, pm).forEach(function (x) { var pg = pages[x.patient]; if (pg) pg.due.push(x); });
   Object.keys(pages).forEach(function (k) {
     var pg = pages[k];
@@ -479,14 +480,14 @@ function branchPages_(b, u) {
 }
 
 function patient_(b, u) {
-  var key = str_(b.key, 300), br = branchOfKey_(key); needBranch_(u, br);
+  var key = ck_(str_(b.key, 300)), br = branchOfKey_(key); needBranch_(u, br);
   var money = seesMoney_(u), pm = priceMap_(), logs = logs_(), from = addDays_(today_(), -120);
   var items = logs.filter(function (r) { return r[L.patient] === key && r[L.day] >= from; }).map(function (r) { return itemOut_(r, money, pm); })
     .sort(function (a, c) { return a.date + a.time < c.date + c.time ? 1 : -1; });
   var r60 = addDays_(today_(), -60);
-  var rounds = ctable_(ROUNDS).rows.filter(function (r) { return String(r['ผู้ป่วย']).trim() === key && dayOf_(r['วันที่']) >= r60; }).map(roundOut_)
+  var rounds = ctable_(ROUNDS).rows.filter(function (r) { return ck_(r['ผู้ป่วย']) === key && dayOf_(r['วันที่']) >= r60; }).map(roundOut_)
     .sort(function (a, c) { return a.saved < c.saved ? 1 : -1; });
-  var docs = ctable_(DOCP).rows.filter(function (r) { return String(r['ผู้ป่วย']).trim() === key; }).map(docOut_)
+  var docs = ctable_(DOCP).rows.filter(function (r) { return ck_(r['ผู้ป่วย']) === key; }).map(docOut_)
     .sort(function (a, c) { return a.saved < c.saved ? 1 : -1; }).slice(0, 20);
   var pt = patients_(br).filter(function (p) { return p.key === key; })[0] || { key: key, name: key.split(SEP)[0] };
   return { patient: pt, items: items, rounds: rounds, docs: docs, due: due_(logs, br, [], pm, key) };
@@ -496,7 +497,7 @@ function patient_(b, u) {
 // รูปแผล: รายการที่มีรูปในสาขา ย้อนหลัง N วัน (ไม่มีราคา)
 function photos_(b, u) {
   needBranch_(u, b.branch);
-  var days = Math.min(Math.max(Number(b.days) || 30, 1), 120), from = addDays_(today_(), -(days - 1)), key = str_(b.patient, 300);
+  var days = Math.min(Math.max(Number(b.days) || 30, 1), 120), from = addDays_(today_(), -(days - 1)), key = b.patient ? ck_(str_(b.patient, 300)) : '';
   var items = logs_().filter(function (r) { return r[L.branch] === b.branch && r[L.day] >= from && (r[L.p1] || r[L.p2] || r[L.p3]) && (!key || r[L.patient] === key); })
     .map(function (r) { return itemOut_(r, false, {}); }).sort(function (a, c) { return a.date + a.time < c.date + c.time ? 1 : -1; });
   return { from: from, items: items.slice(0, 200) };
@@ -553,7 +554,7 @@ function cleanPath_(p, kind) {
 
 /* ---------------- procedures ---------------- */
 function checkPatient_(u, key) {
-  key = str_(key, 300); var br = branchOfKey_(key); needBranch_(u, br);
+  key = ck_(str_(key, 300)); var br = branchOfKey_(key); needBranch_(u, br);
   var pt_ = patients_(br).filter(function (p) { return p.key === key; })[0];
   if (!pt_) throw new Error('ไม่พบผู้ป่วยในรายชื่อสาขานี้');
   regEnsure_(br, [pt_]);
@@ -672,7 +673,7 @@ function delItem_(u, id, sh, h, rn, cur) {
 /* ---------------- เยี่ยมไข้ ---------------- */
 function roundOut_(r) {
   return { id: String(r['รหัส']), date: dayOf_(r['วันที่']), shift: String(r['เวร'] || ''), branch: String(r['สาขา'] || ''), zone: String(r['Zone'] || ''),
-    patient: String(r['ผู้ป่วย'] || ''), nurse: String(r['พยาบาล'] || ''), level: String(r['ระดับ'] || ''),
+    patient: ck_(r['ผู้ป่วย']), nurse: String(r['พยาบาล'] || ''), level: String(r['ระดับ'] || ''),
     watch: String(r['เฝ้าระวัง'] || '').split(/\s*,\s*/).filter(function (x) { return WATCH.indexOf(x) >= 0; }),
     detail: String(r['รายละเอียด'] || ''), photo: String(r['รูป'] || ''), saved: stamp_(r['บันทึกเมื่อ']), vitals: String(r['สัญญาณชีพ'] || ''), plan: String(r['แผนต่อ'] || '') };
 }
@@ -707,7 +708,7 @@ function saveRound_(b, u) {
 
 /* ---------------- แพทย์เยี่ยม ---------------- */
 function docOut_(r) {
-  return { id: String(r['รหัส']), round: String(r['รหัสรอบ'] || ''), date: dayOf_(r['วันที่']), branch: String(r['สาขา'] || ''), patient: String(r['ผู้ป่วย'] || ''),
+  return { id: String(r['รหัส']), round: String(r['รหัสรอบ'] || ''), date: dayOf_(r['วันที่']), branch: String(r['สาขา'] || ''), patient: ck_(r['ผู้ป่วย']),
     says: String(r['แพทย์แจ้ง'] || ''), ask: String(r['สอบถามญาติ'] || ''), photos: [String(r['รูป'] || ''), String(r['รูป2'] || '')].filter(String),
     send: truthy_(r['ส่งให้ญาติ']), sendStatus: String(r['สถานะส่ง'] || ''), saved: stamp_(r['บันทึกเมื่อ']), doctor: String(r['แพทย์'] || '') };
 }
@@ -783,7 +784,7 @@ function saveShift_(b, u) {
 
 /* ---------------- อุบัติการณ์ ---------------- */
 function incOut_(r) {
-  return { id: String(r['รหัส']), date: dayOf_(r['วันที่']), time: timeOf_(r['เวลา']), branch: String(r['สาขา'] || ''), patient: String(r['ผู้ป่วย'] || ''),
+  return { id: String(r['รหัส']), date: dayOf_(r['วันที่']), time: timeOf_(r['เวลา']), branch: String(r['สาขา'] || ''), patient: ck_(r['ผู้ป่วย']),
     nurse: String(r['พยาบาล'] || ''), type: String(r['ประเภท'] || ''), level: String(r['ความรุนแรง'] || ''), detail: String(r['รายละเอียด'] || ''),
     photo: String(r['รูป'] || ''), saved: stamp_(r['บันทึกเมื่อ']), status: String(r['สถานะ'] || ''), notified: stamp_(r['แจ้งญาติเมื่อ']),
     checked: stamp_(r['หัวหน้าตรวจเมื่อ']), cause: String(r['สาเหตุ'] || ''), fix: String(r['การแก้ไข'] || ''), closed: stamp_(r['ปิดเรื่องเมื่อ']), report: String(r['รายงานหน่วยงาน'] || '') };
@@ -846,7 +847,7 @@ function billing_(b, u) {
   var to = dayOf_(b.to) || today_(), from = dayOf_(b.from) || to.slice(0, 8) + '01';
   if (from > to) throw new Error('ช่วงวันที่ไม่ถูกต้อง');
   if (from < addDays_(to, -400)) throw new Error('ช่วงวันที่ยาวเกินไป');
-  var key = str_(b.patient, 300), pm = priceMap_();
+  var key = b.patient ? ck_(str_(b.patient, 300)) : '', pm = priceMap_();
   var rows = logs_().filter(function (r) { return r[L.day] >= from && r[L.day] <= to && brs.indexOf(r[L.branch]) >= 0 && (!key || r[L.patient] === key); })
     .map(function (r) { return itemOut_(r, true, pm); })
     .sort(function (a, c) { return a.patient === c.patient ? (a.date + a.time < c.date + c.time ? -1 : 1) : (a.patient < c.patient ? -1 : 1); });
@@ -962,6 +963,31 @@ function selfTest() {
   console.log('LINE_CHANNEL_ID ' + (PropertiesService.getScriptProperties().getProperty('LINE_CHANNEL_ID') || 'ยังไม่ได้ตั้ง'));
 }
 
+/* ---------------- รหัสคนไข้เดียวกัน (24/12/2569) ----------------
+   คีย์ที่เก็บในชีตยังเป็น "ชื่อ · สาขา" เหมือนเดิม · ck_ แปลงคีย์ที่สะกดต่างกันของคนเดียวกัน (รหัส UWC เดียวกัน) เป็นคีย์ที่ใช้อยู่
+   ชื่อเปลี่ยน/สะกดใหม่ → ประวัติใต้ชื่อเก่ายังตามมา และไม่ขึ้นเป็นคนไข้ 2 คน · ไม่รู้รหัส = คีย์เดิม */
+var CK_ = {}, CKB_ = {};
+function ckName_(key) { return String(key).split(SEP).slice(0, -1).join(SEP).trim(); }
+function ckMap_(br) {
+  if (CKB_[br]) return CKB_[br];
+  var by = {}, out = {}, g = reg_();
+  ctable_('ผู้ป่วย', true).rows.forEach(function (r) {
+    var k = String(r['รหัสผู้ป่วย']).trim(), id = k && String(r['สาขา']).trim() === br ? uwcId_(br, ckName_(k)) : ''; if (id) (by[id] = by[id] || []).push(k);
+  });
+  Object.keys(by).forEach(function (id) { out[id] = by[id][0]; });
+  ((g && g.act[REG_BR[br]]) || []).forEach(function (r) {
+    var id = uwcId_(br, r.app), ks = by[id] || []; if (!id) return;
+    var pick = function (n) { return ks.filter(function (k) { return regNm_(ckName_(k)) === regNm_(n); })[0]; };
+    out[id] = pick(r.app) || pick(r.name) || r.app + SEP + br;
+  });
+  return (CKB_[br] = out);
+}
+function ck_(key) {
+  key = String(key == null ? '' : key).trim(); if (key in CK_) return CK_[key];
+  var br = branchOfKey_(key), id = br && REG_BR[br] ? uwcId_(br, ckName_(key)) : '';
+  return (CK_[key] = (id && ckMap_(br)[id]) || key);
+}
+
 /* ---------------- รายชื่อคนไข้ชุดเดียวกันทุกระบบ (ทะเบียนผู้ป่วยกลาง) · 13/12/2569 ----------------
    ซ่อนชื่อที่ทะเบียนกลางบอกว่า "ออกแล้ว" ในสาขานั้น (ถ้าไม่ได้ Active อยู่) และเพิ่มคนไข้ Active ในทะเบียนกลางที่ยังไม่มีในแท็บ ผู้ป่วย
    ชื่อที่ทะเบียนไม่รู้จักยังแสดงเหมือนเดิม · คนที่เพิ่มจากทะเบียนจะถูกเขียนลงแท็บ ผู้ป่วย (+ UWC_Map) ตอนบันทึกครั้งแรกเท่านั้น
@@ -1001,6 +1027,7 @@ function regApply_(branch, list, make) {
   var g = reg_(), b = REG_BR[branch]; if (!g || !b) return list;
   var have = {};
   var out = list.filter(function (p) {
+    if (ck_(p.key) !== p.key) return false;   // คนเดียวกันที่มีคีย์อื่นใช้อยู่ (รหัส UWC เดียวกัน)
     var a = regNm_(p.name), k = regNm_(String(p.key).split(SEP)[0]); have[a] = 1; have[k] = 1;
     var sa = g.k[b + '|' + a], sk = g.k[b + '|' + k];
     return sa === 'act' || sk === 'act' || (sa !== 'left' && sk !== 'left');

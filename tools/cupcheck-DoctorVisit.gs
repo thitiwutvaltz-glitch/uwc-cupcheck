@@ -42,7 +42,9 @@ var DVTZ = TZ;
 function dvSS_(){ var ss = SpreadsheetApp.openById(BRANCHES[BRANCH].sheet); DVTZ = ss.getSpreadsheetTimeZone() || TZ; return ss; }
 function dvCell_(ymd, hm){ var p = ymd.split('-'); return Number(p[1]) + '/' + Number(p[2]) + '/' + p[0] + ' ' + (hm || '0:00') + ':00'; }   // ข้อความ M/d/yyyy H:mm:ss ชีตแปลงเป็นวันเวลาตามเขตของชีต
 function dvNorm_(s){ return String(s || '').replace(/\s+/g, '').replace(/^(คุณ|นางสาว|นาง|นาย|น\.ส\.)/, ''); }
-function dvSame_(a, b){ a = dvNorm_(a); b = dvNorm_(b); if (!a || !b) return false; if (a === b) return true;
+function dvKey_(s){ return uwcId_(BRANCH, s) || dvNorm_(s); }   // 24/12/69 คีย์รายคน: รหัส UWC ถ้ารู้ ไม่รู้ใช้ชื่อแบบเดิม (UwcId.gs)
+function dvSame_(a, b){ var same = uidSame_(BRANCH, a, b); if (same !== null) return same;   // 24/12/69 เทียบด้วยรหัสก่อน
+  a = dvNorm_(a); b = dvNorm_(b); if (!a || !b) return false; if (a === b) return true;
   var lo = a.length < b.length ? a : b, hi = a.length < b.length ? b : a; return lo.length >= 4 && hi.slice(-lo.length) === lo; }   // ยศ/คำนำหน้าอื่น เช่น พ.ต.อ.
 function dvDate_(v, tz){   // ค่าในชีต → Date (รองรับ Date และข้อความ M/d/yyyy H:mm:ss)
   if (v instanceof Date) return isNaN(v) ? null : v;
@@ -244,7 +246,8 @@ function dvSum_(req){
   TM.profile = Date.now() - T0;
 
   // ยา + ADL + แพ้ยา (ระบบยา)
-  var res = tableC_('Residents').rows.filter(function(r){ return r.Branch === BRANCH && String(r.Active).toUpperCase() === 'TRUE' && dvSame_(r.Name, person.name); })[0];
+  var act = tableC_('Residents').rows.filter(function(r){ return r.Branch === BRANCH && String(r.Active).toUpperCase() === 'TRUE'; });
+  var res = uidRow_(BRANCH, act, person.name) || act.filter(function(r){ return dvSame_(r.Name, person.name); })[0];
   var meds = [], adl = null, intake = null, itxt = null;
   if (res){
     try{ meds = rxMeds_({residentId:res.ResidentID}).meds.map(function(m){ return {name:m.name, dose:m.dose, type:m.type, unit:m.unit}; }); }catch(e){}
@@ -258,7 +261,7 @@ function dvSum_(req){
   }
 
   // แพ้ยา: รวมทุกแถวของชื่อเดียวกันในแอปสาขา (คนที่กลับมาพักซ้ำมีหลายแถว) + ใบแรกรับ
-  var same = profs.filter(function(p){ return dvNorm_(p.name) === dvNorm_(person.name); });
+  var same = profs.filter(function(p){ return dvKey_(p.name) === dvKey_(person.name); });
   var alg = dvAlg_(same.map(function(p){ return [p.allergy, 'แอปสาขา']; }).concat(intake ? [[intake.allergy, 'ใบแรกรับ']] : []), intake ? [[intake.food, 'ใบแรกรับ']] : [],
     same.map(function(p){ return [p.algt, 'ข้อความแรกรับ']; }).concat([[itxt, 'ข้อความแรกรับ']]), !!(intake && intake.noAllergy));
   TM.yaa = Date.now() - T0;
@@ -315,7 +318,7 @@ function dvVitals_(req){
  * ติดตั้งครั้งเดียว: รัน dvWarmInstall() ในหน้าแก้สคริปต์ (หรือ clasp run) · เลิกใช้: dvWarmRemove()
  * อ่านเฉพาะชีตสาขา (Vitals_Log · Customer_Profile · Schedul_Patient) ไม่แตะชีตระบบยา */
 function dvWarm(){
-  var keep = typeof BRANCH === 'undefined' ? null : BRANCH, log = [];
+  var keep = typeof BRANCH === 'undefined' ? null : BRANCH, log = []; uidLoad_();   // ตารางชื่อกับรหัส ใหม่ทุก 10 นาที
   ['Srinakarin', 'Victory', 'Rama3'].filter(function(b){ return BRANCHES[b]; }).forEach(function(b){
     var t = Date.now();
     try{

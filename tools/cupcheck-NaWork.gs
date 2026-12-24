@@ -150,7 +150,7 @@ function naAdm_(ss){
   var po = ss.getSheetByName('Patient_Out'), last = {}, lim = Date.now() + 86400e3; if (!po || po.getLastRow() < 2) return [];
   var h = dvHead_(po), iN = h.indexOf('ชื่อคนไข้'), iK = h.indexOf('ประเภท'), iO = h.indexOf('เวลาออก'), iB = h.indexOf('เวลากลับ'); if (iN < 0 || iK < 0 || iO < 0 || iB < 0) return [];
   po.getRange(2, 1, po.getLastRow() - 1, h.length).getValues().forEach(function(r){
-    var k = dvNorm_(r[iN]); if (!k) return; var d = typeof r[iO] === 'number' ? new Date((r[iO] - 25569) * 86400e3) : dvDate_(r[iO]), t = d ? d.getTime() : 0; if (t > lim) return;
+    var k = dvKey_(r[iN]); if (!k) return; var d = typeof r[iO] === 'number' ? new Date((r[iO] - 25569) * 86400e3) : dvDate_(r[iO]), t = d ? d.getTime() : 0; if (t > lim) return;
     if (!last[k] || t >= last[k].t) last[k] = {n: String(r[iN]).trim(), t: t, on: /แอดมิท/.test(String(r[iK])) && (r[iB] === '' || r[iB] == null)}; });
   return Object.keys(last).filter(function(k){ return last[k].on; }).map(function(k){ return [last[k].n, last[k].t ? Utilities.formatDate(new Date(last[k].t), DVTZ, 'yyyy-MM-dd') : '-']; });
 }

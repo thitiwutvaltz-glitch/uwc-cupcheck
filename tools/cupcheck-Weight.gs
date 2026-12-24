@@ -51,7 +51,7 @@ function wtDays_(rows){
 }
 function wtGet_(u, req){
   var name = String(req.name || '').trim(); if (!name) throw new Error('เลือกผู้รับบริการก่อน');
-  var t0 = Date.now(), A = wtNew_(!!req.fresh), O = wtOld_(!!req.arc), all = (O || []).concat(A.r), nn = dvNorm_(name), mine = all.filter(function(x){ return dvNorm_(x[1]) === nn; });
+  var t0 = Date.now(), A = wtNew_(!!req.fresh), O = wtOld_(!!req.arc), all = (O || []).concat(A.r), nn = dvKey_(name), mine = all.filter(function(x){ return dvKey_(x[1]) === nn; });
   if (!mine.length) mine = all.filter(function(x){ return dvSame_(x[1], name); });
   return {ok:true, name:name, today:today_(), can:pfCan_(u), rows:wtDays_(mine), old:Date.now() - A.at > WT_TTL * 1000 ? 1 : 0, arc:O ? 1 : 0, ms:Date.now() - t0};
 }
@@ -60,7 +60,7 @@ function wtSave_(u, req){
   var name = String(req.name || '').trim(), w = Number(req.w); if (!name) throw new Error('เลือกผู้รับบริการก่อน');
   if (!wtOk_(w)) throw new Error('น้ำหนักต้องอยู่ระหว่าง ' + WT_OK[0] + '–' + WT_OK[1] + ' กก.');
   w = Math.round(w * 100) / 100;
-  var P = dvProfiles_().filter(function(p){ return dvNorm_(p.name) === dvNorm_(name); }), p = P.filter(function(x){ return /^active$/i.test(x.active); })[0] || P[0], r = p ? null : pfRes_(name);
+  var P = dvProfiles_().filter(function(p){ return dvKey_(p.name) === dvKey_(name); }), p = P.filter(function(x){ return /^active$/i.test(x.active); })[0] || P[0], r = p ? null : pfRes_(name);
   if (!p && !r) throw new Error('ไม่พบชื่อนี้ในสาขา');
   var app = p ? p.name : String(r.Name).trim(), zone = wtZone_(app), id = naId_(req);
   var o = naAppend_('Zone_Round', function(put){ put('ID', id); put('เวลาบันทึก', srNow_()); put('Zone', zone); put('ชื่อคนไข้', app); put('งาน', NA_WT); put('ผู้ทำ', dvWho_(u)); put('น้ำหนัก', w); }, id, ['nam1a:', 'nam1b:']);

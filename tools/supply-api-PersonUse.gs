@@ -11,7 +11,7 @@ function personUse_(b, u) {
   var im = itemMap_(), head = {}, wd = [], names = {};
   ctable_(T.wd).rows.forEach(function (r) {
     if (storeOf_(r['คลัง']) !== store || String(r['เบิกให้']).trim() !== 'คนไข้') return;
-    var who = String(r['ผู้ป่วย'] || '').trim(), at = stamp_(r['วันเวลาเบิก']); if (!who || at.slice(0, 10) < from) return;
+    var who = cn_(store, r['ผู้ป่วย']), at = stamp_(r['วันเวลาเบิก']); if (!who || at.slice(0, 10) < from) return;
     var o = { at: at, who: who, picker: String(r['ผู้หยิบของ'] || ''), note: String(r['หมายเหตุ'] || ''), lines: [] };
     head[String(r.Withdraw_ID).trim()] = o; wd.push(o); names[who] = 1;
   });
