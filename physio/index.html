@@ -156,6 +156,7 @@ main{padding:12px 14px;display:flex;flex-direction:column;gap:12px}
 .list{background:#fff;border-radius:14px;overflow:hidden}
 .row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line);cursor:pointer}
 .row:last-child{border-bottom:0}.row .nm{font-size:15.5px;font-weight:500}.row .mt{font-size:12.5px;color:var(--muted);margin-top:1px}
+.gac{display:flex;flex-wrap:wrap;gap:8px}.gac button{border:1px solid #cfd8d5;background:#fff;color:inherit;border-radius:99px;font:inherit;font-size:15px;padding:10px 14px;cursor:pointer}.gac button.on{background:var(--pri,#0f766e);border-color:var(--pri,#0f766e);color:#fff;font-weight:700}
 .chip{font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px;white-space:nowrap;background:#eef1f0;color:var(--muted)}
 .chip.ok{background:var(--ok-bg);color:var(--ok)}.chip.warn{background:var(--warn-bg);color:var(--warn)}.chip.bad{background:var(--bad-bg);color:var(--bad)}.chip.blue{background:var(--blue-bg);color:var(--blue)}.chip.pri{background:var(--pri-2);color:var(--pri)}
 .search{width:100%;border:1px solid var(--line);border-radius:12px;padding:11px 14px;font:inherit;font-size:16px;background:#fff}
@@ -1143,6 +1144,7 @@ function paintGroups(r, err, more){
   const gs = r ? r.groups : [];
   $('app').innerHTML = head('กิจกรรมกลุ่ม', esc(BR_TH[BRANCH])) + `<main>${brBar()}${err}
     <button class="btn" onclick="openGroupForm()">＋ บันทึกกิจกรรมกลุ่ม</button>
+    <a class="btn ghost" style="text-decoration:none" href="/app/?care=act">🗓️ ดูตารางกิจกรรมประจำสัปดาห์</a>
     ${more ? `<p class="meta" style="text-align:center;margin:0">⏳ กำลังอัปเดตข้อมูลล่าสุด…</p>` : ''}
     <div class="card"><h2>30 วันล่าสุด <span class="meta" style="margin-left:auto;font-weight:400">${gs.length} ครั้ง</span></h2>${gs.length?gs.map(g=>`<div class="log"><div class="hd"><b>${thDate(g.date)} · ${esc(g.title)}</b><span class="chip">${g.count} คน</span></div>${g.detail?`<div class="tx">${esc(g.detail)}</div>`:''}
       ${(g.photos.length||g.video)?`<div class="thumbs">${g.photos.map(x=>thOne(x)).join('')}${g.video?'<button disabled style="background:#1c2421;color:#fff">🎬 วิดีโอ</button>':''}</div>`:''}
@@ -1158,8 +1160,8 @@ function renderGroupForm(){
   $('nav').innerHTML = ''; TAB = 'group';
   const ph = F.photos.map((x,i)=>slotHtml('p',i,x)).join(''), vd = F.videos.map((x,i)=>slotHtml('v',i,x)).join('');
   $('app').innerHTML = head('บันทึกกิจกรรมกลุ่ม', esc(BR_TH[BRANCH]), 'leaveGroup()') + `<main>
-    <div><label class="f">ชื่อกิจกรรม</label><input type="text" id="gt" value="${esc(F.title)}" oninput="F.title=this.value;saveDraft()" placeholder="เช่น ต่อบล็อคไม้ / ระบายสี"></div>
-    <div><label class="f">วันที่</label><input type="date" value="${esc(F.date)}" min="${addDays(DATA.today,-7)}" max="${DATA.today}" onchange="F.date=this.value;saveDraft()"></div>
+    <div><label class="f">วันที่</label><input type="date" value="${esc(F.date)}" min="${addDays(DATA.today,-7)}" max="${DATA.today}" onchange="F.date=this.value;saveDraft();gaPaint();gaLoad()"></div>
+    <div><label class="f">กิจกรรม <span class="meta">แตะเลือก เลือกได้มากกว่า 1</span></label><div id="gac"></div></div>
     <div><label class="f">ผู้เข้าร่วม</label><button class="btn ghost" style="justify-content:space-between;padding:0 14px;font-weight:500" onclick="pickPeople()">${F.people.length?`เลือกแล้ว ${F.people.length} คน`:'<span class="meta">แตะเพื่อเลือกผู้เข้าร่วม</span>'}<span>▾</span></button>
       ${F.people.length?`<div class="meta" style="margin-top:6px;line-height:1.6">${F.people.map(k=>esc(nameOf(k))).join(', ')}</div>`:''}</div>
     <div><label class="f">รายละเอียดกิจกรรม</label><textarea id="gd" style="min-height:90px" oninput="F.detail=this.value;saveDraft()">${esc(F.detail)}</textarea></div>
@@ -1170,7 +1172,33 @@ function renderGroupForm(){
     <div id="ferr"></div><div id="vhint" style="text-align:center;font-weight:600;color:#15803d;line-height:1.5">${vidHintT()}</div><button class="btn" id="fsave" onclick="submitGroup()">บันทึกกิจกรรม</button>
     <input type="file" id="fileP" accept="image/*" hidden onchange="gotFile2(this,'p')"><input type="file" id="fileV" accept="video/*" hidden onchange="gotFile2(this,'v')">
   </main>`;
+  gaPaint(); gaLoad();
 }
+/* 24/12/69 Note "แตะเลือกดีกว่า": ชื่อกิจกรรมแตะเลือก · กิจกรรมตามแผนของวันนั้นขึ้นก่อน (Supply API rosterAct) แล้วตามด้วยที่ทำบ่อย · อื่นๆ = พิมพ์เอง
+   แผนโหลดไม่ได้ก็ยังเลือกและบันทึกได้ตามเดิม · F.title ยังเป็นข้อความเดียวเหมือนเดิม คั่นด้วย " / " */
+const GA_OFTEN = ['ออกกำลังกาย', 'ระบายสี', 'บิงโก', 'ต่อจิ๊กซอ', 'ต่อบล็อคไม้', 'ร้องเพลง', 'โยนรับลูกบอล', 'เกมฝึกสมอง', 'พูดคุย ดูทีวีร่วมกัน', 'สวดมนต์'];
+const GAP = {}; let GA_ON = null, GA_CF = null;
+const gaKey = () => BRANCH + '|' + (F ? F.date.slice(0, 7) : '');
+function gaPlan(){ const j = GAP[gaKey()], p = j && j.plan && j.plan[F.date]; return p && p.k !== 'off' ? p.t : ''; }
+async function gaLoad(){
+  const k = gaKey(); if (!F || GAP[k]) return; GAP[k] = {};
+  try{
+    if (!window.SUPPLY_CONFIG) await (GA_CF = GA_CF || new Promise((ok, no) => { const s = document.createElement('script'); s.src = '/app/supply/config.js'; s.onload = ok; s.onerror = no; document.head.appendChild(s); }));
+    const r = await fetch(window.SUPPLY_CONFIG.API_URL, {method:'POST', body: JSON.stringify({action:'rosterAct', lite:1, idToken: liff.getIDToken(), br: BR_TH[BRANCH] || BRANCH, mo: k.split('|')[1]})}), j = await r.json();
+    if (!j.ok || j.br !== (BR_TH[BRANCH] || BRANCH)) throw 0; GAP[k] = j; if (F && F.kind2 === 'group' && $('gac')) gaPaint();
+  }catch(e){ delete GAP[k]; }
+}
+function gaParts(){ return String(F.title || '').split(' / ').map(x => x.trim()).filter(Boolean); }
+function gaPaint(){
+  const box = $('gac'); if (!box) return; const plan = gaPlan(), list = (plan ? [plan] : []).concat(GA_OFTEN.filter(x => !plan.includes(x))), sel = gaParts(), own = sel.filter(x => !list.includes(x));
+  if (GA_ON !== F.id && own.length) GA_ON = F.id; const oth = GA_ON === F.id;
+  box.innerHTML = (plan ? `<div class="meta" style="margin:2px 0 6px">ตามแผนของวันที่เลือก</div>` : '') + `<div class="gac">` + list.map((x, i) => `${plan && i === 1 ? '</div><div class="meta" style="margin:10px 0 6px">ที่ทำบ่อย</div><div class="gac">' : ''}<button type="button" class="${sel.includes(x) ? 'on' : ''}" data-t="${esc(x)}" onclick="gaPick(this.dataset.t)">${esc(x)}</button>`).join('')
+    + `<button type="button" class="${oth ? 'on' : ''}" onclick="gaOther()">อื่นๆ</button></div>` + (oth ? `<input type="text" id="gt" style="margin-top:8px" maxlength="120" value="${esc(own.join(' / '))}" oninput="gaOwn(this.value)" placeholder="พิมพ์ชื่อกิจกรรม">` : '');
+}
+function gaPick(t){ const s = gaParts(), i = s.indexOf(t); if (i < 0) s.push(t); else s.splice(i, 1); F.title = s.join(' / '); saveDraft(); gaPaint(); }
+function gaKnown(){ const p = gaPlan(); return gaParts().filter(x => x === p || GA_OFTEN.includes(x)); }
+function gaOther(){ if (GA_ON === F.id){ F.title = gaKnown().join(' / '); GA_ON = null; saveDraft(); gaPaint(); } else { GA_ON = F.id; gaPaint(); const e = $('gt'); if (e) e.focus(); } }
+function gaOwn(v){ const k = gaKnown(); F.title = k.concat(v.trim() ? [v] : []).join(' / '); saveDraft(); }
 async function gotFile2(inp, t){ await gotFile(inp, t); }
 function pickPeople(){
   const pts = DATA.patients.filter(p=>!p.future && !p.away).sort((a,b)=>a.name.localeCompare(b.name,'th')), sel = new Set(F.people);
@@ -1188,7 +1216,7 @@ function pickPeople(){
 function leaveGroup(){ const dirty = F && (F.msg || F.title || F.photos.some(x=>x&&!x.path) || F.videos.some(x=>x&&!x.path)); if (dirty && !confirmLeave()) return; if (F) F.videos.forEach(x=>{ if (x) x.gone = 1; }); F = null; lsSet('uwc_physio_draft', null); go('group'); }
 async function submitGroup(){
   const btn = $('fsave'); $('ferr').innerHTML = '';
-  if (!F.title.trim()) return $('ferr').innerHTML = errHtml('ใส่ชื่อกิจกรรมก่อน');
+  if (!F.title.trim()) return $('ferr').innerHTML = errHtml('แตะเลือกกิจกรรมก่อน');
   if (!F.people.length) return $('ferr').innerHTML = errHtml('เลือกผู้เข้าร่วมก่อน');
   btn.disabled = true; btn.textContent = 'กำลังบันทึก…';
   try{
