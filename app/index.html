@@ -1737,6 +1737,30 @@ function actImg(){
     show();
   }, 'image/png');
 }
+/* ส่งเข้า LINE ญาติทั้งสาขา เดือนละครั้ง (Note เลือก 24/12/2569): เช็คจำนวนและโควตาก่อนเสมอ แล้วจึงกดยืนยัน · กดซ้ำไม่ส่งซ้ำแชทเดิม */
+function actNext(m, n){ return new Date(Date.UTC(+m.slice(0, 4), +m.slice(5) - 1 + n, 1)).toISOString().slice(0, 7); }
+function actSendOk(mo){ var n = bkTd().slice(0, 7); return mo >= '2027-01' && (mo === n || mo === actNext(n, 1)); }
+function actSendBox(j){
+  if (ACT.v !== 'm') return '<div class="dc2"><a href="#" onclick="actV(\'m\');return false">ส่งเข้า LINE ญาติ: เปิดแบบเดือน</a></div>';
+  if (!actSendOk(j.mo)) return '<div class="amc" style="margin-top:10px"><p class="pm">ส่งเข้า LINE ญาติได้เฉพาะเดือนนี้และเดือนหน้า (เริ่ม ม.ค. 2570)</p></div>';
+  var S = ACT.s && ACT.s.k === j.br + j.mo ? ACT.s : null, r = S && S.r, b = function(t, f, off){ return '<button class="dcb"' + (off ? ' disabled style="opacity:.45"' : '') + ' onclick="' + f + '">' + t + '</button>'; };
+  if (!S) return b('ส่งเข้า LINE ญาติทั้งสาขา', 'actSend(1)');
+  var h = '<div class="amc" style="margin-top:10px"><div class="act1"><h4>ส่งเข้า LINE ญาติ · ' + esc(j.br) + ' · ' + actMoT(j.mo) + '</h4>';
+  if (S.busy) return h + '<span class="sk"></span> ' + (S.busy === 1 ? 'กำลังเช็คจำนวนญาติ…' : 'กำลังส่ง ห้ามปิดหน้านี้…') + '</div></div>';
+  if (S.err) h += '<div style="color:#b3261e">' + esc(S.err) + '</div>';
+  if (r && r.sent != null) h += '✓ ส่งแล้ว ' + r.sent + ' แชท' + (r.fail ? '<br>ส่งไม่สำเร็จ ' + r.fail + ' แชท' : '') + (r.todo > (r.fail || 0) ? '<br>ยังเหลือ ' + (r.todo - (r.fail || 0)) + ' แชท กดเช็คอีกครั้งเพื่อส่งต่อ' : '');
+  else if (r) h += 'ญาติ ' + r.n + ' แชท ของคนไข้ ' + r.pts + ' คน' + (r.n > r.todo ? '<br>ส่งไปแล้ว ' + (r.n - r.todo) + ' แชท' : '') + '<br>จะส่ง <b>' + r.todo + ' แชท</b>' + (r.todo ? ' ใช้โควตา LINE ' + r.cost + ' ข้อความ' : '')
+    + (r.left == null ? '' : r.left < 0 ? '<br>เช็คโควตาไม่ได้' : '<br>โควตาเดือนนี้เหลือ ' + r.left.toLocaleString('en-US')) + (r.lost ? '<br>' + r.lost + ' กลุ่มที่บัญชี LINE ไม่ได้อยู่แล้ว จะส่งไม่ถึง' : '')
+    + (ACT_TEST ? '<br>เว็บทดสอบ ไม่ส่งจริง' : r.on ? '' : '<br>ยังไม่เปิดส่งจริง');
+  h += '</div></div>';
+  if (r && r.sent == null && r.todo) h += b('ยืนยันส่ง ' + r.todo + ' แชท', 'actSend(0)', ACT_TEST || !r.on || r.left < 0 || (r.left != null && r.cost > r.left));
+  return h + '<div class="dc2"><a href="#" onclick="actSend(1);return false">เช็คอีกครั้ง</a><a href="#" onclick="ACT.s=null;draw();return false">ปิด</a></div>';
+}
+function actSend(dry){
+  var j = actD(), S; if (!j || (ACT.s && ACT.s.busy)) return; if (!dry && ACT_TEST) return;
+  S = ACT.s = {k: j.br + j.mo, busy: dry ? 1 : 2}; var re = function(){ if (ACT.s === S && CAREV.indexOf('actp') === 0) draw(); }; re();
+  post(SUP, {action:'rosterActSend', br: j.br, mo: j.mo, dry: dry ? 1 : 0, test: ACT_TEST ? 1 : 0}).then(function(r){ S.r = r; }, function(e){ S.err = (dry ? 'เช็คไม่ได้: ' : '') + ((e && e.message) || 'ลองใหม่') + (dry ? '' : ' · กดเช็คอีกครั้งก่อนส่งซ้ำ'); }).then(function(){ S.busy = 0; re(); });
+}
 function drawActP(){
   var j = actD(), h = actHead('ตารางส่งญาติ', '', 1) + '<div class="amp" style="padding-top:2px">' + actTabs() + actNav();
   if (!j) { $('root').innerHTML = h + actWait() + '</div></div>'; return; }
@@ -1745,8 +1769,9 @@ function drawActP(){
     + actDays(j, ACT.v).map(function(d){ var p = j.plan[d], w = actMon(d), t = ''; if (w !== wk) { wk = w; t = '<div class="w">' + (j.theme[w] ? 'สัปดาห์' + esc(j.theme[w]) : '') + '</div>'; } return t + '<div class="r' + (p.k === 'off' ? ' off' : '') + '"><b>' + actDs(d) + '</b><span>' + esc(actLine(p)) + '</span></div>'; }).join('')
     + '<div class="n">' + ACT_NOTE + '</div></div></div>'
     + '<button class="dcb" onclick="actImg()">🖼️ บันทึกเป็นรูป</button><div class="dc2"><a href="#" onclick="actCopyT();return false">คัดลอกข้อความ</a></div>';
+  if (j.send) h += actSendBox(j);
   if (ACT.msg) { h += '<div class="amc"><p class="pm">' + esc(ACT.msg) + '</p></div>'; ACT.msg = ''; }
-  $('root').innerHTML = h + '</div><p class="foot">ในตารางไม่มีชื่อคนไข้และพนักงาน' + (j.send ? '<br>ปุ่มส่งเข้า LINE ญาติทั้งสาขา ยังไม่เปิดใช้' : '') + '</p></div>';
+  $('root').innerHTML = h + '</div><p class="foot">ในตารางไม่มีชื่อคนไข้และพนักงาน' + '</p></div>';
 }
 /* ---------- 🚽 ขับถ่าย (23/12/2569 Note "ญาติชอบถาม เป็นอีกไอคอนนึงก็ดี พยาบาลจะได้เห็น") ----------
    ระบบยา action doctor op bowel (Bowel.gs): จากช่อง "ถ่ายล่าสุด" ที่ NA กรอกทุกคืน · ดูอย่างเดียว ไม่ส่งข้อความเอง
