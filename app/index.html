@@ -1819,15 +1819,17 @@ function nvLoad(force){
 }
 /* ใครบ้าง: รายชื่อ ห้อง และค่าผิดปกติจากหน้าส่งเวร (แอปสาขา) · ไม่มีสิทธิ์ระบบยา (CS) ใช้รายชื่อจากหน้าหัตถการ */
 function nvPeople(){
-  var D = nvD(), C = CARE && CARE.zones && CARE.branch === BRS[BR].med ? CARE : null; if (NVB && NVB.C === C && NVB.D === D) return NVB.L;
+  var D = nvD(), C = CARE && CARE.zones && CARE.branch === BRS[BR].med ? CARE : null; if (NVB && NVB.C === C && NVB.D === D && NVB.E === decOpen().length) return NVB.L;
   var P = (D && D.people) || [], L = [], used = {}, by = {};
+  var dc = C ? decOpen().filter(function(a){ return a.s >= 2; }) : [];   // คนที่เริ่มต่างจากปกติ (ชุดเดียวกับหน้าแรก) ต้องเปิดดูก่อน กดปกติจากรายชื่อไม่ได้
   if (C) { P.forEach(function(q){ by[nn(q.n)] = q; by[nn(q.k.split(' · ')[0])] = q; });
     Object.keys(C.zones).forEach(function(z){ C.zones[z].forEach(function(p){ var q = by[nn(p.name)] || P.filter(function(a){ return !used[a.k] && (samePerson(a.n, p.name) || samePerson(a.k.split(' · ')[0], p.name)); })[0]; if (q) used[q.k] = 1;
       var w = p.iss.filter(function(i){ return (i.l === 'bad' || i.l === 'warn') && (i.s === 'vit' || i.s === 'daily'); }).map(function(i){ return i.t; }), o = p.iss.filter(function(i){ return i.s === 'out'; })[0];
+      dc.forEach(function(a){ if (nn(a.n) === nn(p.name) || samePerson(a.n, p.name)) w.push('ต่างจากช่วงก่อน ' + a.sig.map(function(g){ return decSig(g).replace(/<[^>]*>/g, ''); }).join(' · ')); });
       L.push({k: q ? q.k : p.name + ' · ' + BRS[BR].proc, n: p.name, z: p.zone, room: p.room || '', aw: p.away || p.out ? (o ? o.t : 'ไม่อยู่ศูนย์') : '', w: w}); }); }); }
   else P.forEach(function(q){ L.push({k: q.k, n: q.n, z: q.z, room: '', aw: '', w: []}); });
   L.sort(function(a, b){ return String(a.room || '~').localeCompare(String(b.room || '~'), 'th', {numeric: true}) || a.n.localeCompare(b.n, 'th'); });
-  NVB = {C: C, D: D, L: L}; return L;
+  NVB = {C: C, D: D, E: decOpen().length, L: L}; return L;
 }
 function nvMine(q){ return q.br === BR && q.sub === sub(); }
 function nvRec(x, t){ // บันทึกของวันนี้ = ที่ระบบมี + ที่ยังอยู่ในคิวของเครื่องนี้
@@ -1939,7 +1941,7 @@ function nvForm0(x){ var r = nvRec(x, 'N'), d = r ? JSON.parse(JSON.stringify(r.
 function nvVit(x){ // สัญญาณชีพล่าสุด + อาหารของคนนี้ (ดูอย่างเดียว)
   var o = NV.V[BR + x.k]; if ((!o || Date.now() - o.t > 300e3) && careOn()) { o = NV.V[BR + x.k] = {t: Date.now(), v: o && o.v, p: 1}; post(MED, {action: 'doctor', op: 'daily', branch: BRS[BR].med, name: x.n, days: 2}).then(function(j){ o.p = 0; var v = (j.vitals || []).filter(function(a){ return a.sys != null || a.t != null || a.o2 != null; }).pop(), f = (j.rows || []).filter(function(a){ return a.food; }).pop(); o.v = {v: v, f: f}; }, function(){ o.p = 0; o.e = 1; }).then(function(){ if (CAREV === 'nvp|' + x.k) nvDraw(); }); }
   var h = ''; if (o && o.v) { var v = o.v.v, f = o.v.f, at = function(s){ s = String(s || ''); return (s.slice(0, 10) === ymd(new Date()) ? '' : fmtD(s) + ' ').replace(/ \d\d:\d\d.*$/, ' ') + s.slice(11, 16); }, c = function(t, s, b){ return '<div class="' + (b ? 'h' : '') + '">' + t + '<small>' + s + '</small></div>'; };
-    if (v) { var w = at(v.at || v.d); h += (v.t != null ? c('ไข้ ' + v.t, w, v.t >= 37.5) : '') + (v.sys != null ? c('ความดัน ' + v.sys + '/' + (v.dia == null ? '-' : v.dia), w, v.sys >= 160 || v.sys < 90 || v.dia >= 100) : '') + (v.o2 != null ? c('ออกซิเจน ' + v.o2 + '%', w, v.o2 < 94) : '') + (v.pr != null ? c('ชีพจร ' + v.pr, w, v.pr >= 110 || v.pr < 50) : ''); }
+    if (v) { var w = at(v.at || v.d); h += (v.t != null ? c((v.t >= 37.5 ? 'ไข้ ' : 'อุณหภูมิ ') + v.t, w, v.t >= 37.5) : '') + (v.sys != null ? c('ความดัน ' + v.sys + '/' + (v.dia == null ? '-' : v.dia), w, v.sys >= 160 || v.sys < 90 || v.dia >= 100) : '') + (v.o2 != null ? c('ออกซิเจน ' + v.o2 + '%', w, v.o2 < 94) : '') + (v.pr != null ? c('ชีพจร ' + v.pr, w, v.pr >= 110 || v.pr < 50) : ''); }
     if (f) h += c('อาหาร ' + esc(f.food), esc(fmtD(f.d)), /น้อย|ไม่ทาน|ไม่กิน|ปฏิเสธ/.test(f.food)); }
   return nvSt('ค่าที่ลงไว้แล้ว', 'ดึงมาเอง') + '<div class="amc">' + (x.w.length ? '<div class="nvhi">' + esc(x.w.join(' · ')) + '</div>' : '') + (h ? '<div class="nvfx">' + h + '</div>' : '<p class="pm">' + (o && o.p ? '<span class="sk"></span> กำลังดึงค่าล่าสุด…' : 'ยังไม่มีค่าใน 2 วันนี้') + '</p>') + '</div>'; }
 function nvCh(f, list, on, one){ return '<div class="amh">' + list.map(function(t, i){ return '<button class="' + (on.indexOf(t) >= 0 ? 'on' : '') + '" onclick="nvT(\'' + f + '\',\'' + naQ(t) + '\')">' + esc(t) + '</button>'; }).join('') + '</div>'; }
@@ -2026,7 +2028,7 @@ function nvDForm(x){
   h += nvSt('อาการวันนี้', 'ไม่บังคับ') + '<div class="amc nvpd">' + nvCh('sy', NVY, d.sy) + '</div>' + nvSt('แจ้งแล้ว') + '<div class="amc nvpd">' + nvCh('tl', NVT, d.tl) + '</div>' + nvSt('ข้อความเพิ่ม', 'ไม่บังคับ') + '<div class="amc nvpd"><textarea rows="2" placeholder="พิมพ์ หรือกดไมค์ที่แป้นพิมพ์เพื่อพูด" oninput="NV.f.d.x=this.value">' + esc(d.x) + '</textarea></div>';
   return ro ? h : h + '<div class="nvft"><button class="dcb" style="margin:0" onclick="nvDDone()">บันทึก</button></div>'; }
 function nvO(k){ var o = NV.f.d.o, e = o.filter(function(q){ return q.k === k; }); if (e.length && NVO[k].length && !e[e.length - 1].t) o.splice(o.indexOf(e[e.length - 1]), 1); else if (e.length && !NVO[k].length) o.splice(o.indexOf(e[0]), 1); else o.push({k: k, t: '', st: NVO[k][0] || '', ok: 0, okBy: ''}); draw(); }
-function nvMeds(x){ var m = NV.M[BR + x.k]; if (!m && careOn() && NV.f.d.o.some(function(o){ return /^(ปรับขนาดยา|หยุดยา)$/.test(o.k); })) { m = NV.M[BR + x.k] = {p: 1}; post(MED, {action: 'doctor', op: 'sum', name: x.n, days: 1, branch: BRS[BR].med}).then(function(j){ var s = {}; m.l = (j.meds || []).map(function(a){ return [a.name, a.dose].filter(Boolean).join(' '); }).filter(function(t){ if (!t || s[t]) return false; return (s[t] = 1); }); }, function(){}).then(function(){ m.p = 0; if (CAREV === 'nvdp|' + x.k) nvDraw(); }); } return m || {}; }
+function nvMeds(x){ var m = NV.M[BR + x.k]; if (!m && careOn()) { m = NV.M[BR + x.k] = {p: 1}; post(MED, {action: 'doctor', op: 'sum', name: x.n, days: 1, branch: BRS[BR].med}).then(function(j){ var s = {}; m.l = (j.meds || []).map(function(a){ return [a.name, a.dose].filter(Boolean).join(' '); }).filter(function(t){ if (!t || s[t]) return false; return (s[t] = 1); }); }, function(){}).then(function(){ m.p = 0; if (CAREV === 'nvdp|' + x.k) nvDraw(); }); } return m || {}; }
 function nvM(i, j){ var x = nvAt(NV.f.k); NV.f.d.o[i].t = NV.M[BR + x.k].l[j]; draw(); }
 function nvDDone(){ var F = NV.f, d = F.d, x = nvAt(F.k), er = !(d.dr = d.dr || nvDr()) ? 'เลือกชื่อแพทย์ก่อน' : d.o.some(function(o){ return !String(o.t).trim() && !/^(ทำแผล|ส่งต่อ รพ\.)$/.test(o.k); }) ? 'ใส่ชื่อยาหรือรายละเอียดของข้อที่แตะไว้' : ''; if (er) { NV.msg = er; NV.bad = 1; window.scrollTo(0, 0); return draw(); }
   d.x = String(d.x || '').trim(); nvSave(x, 'D', d.o.length || d.x || d.sy.length ? 'มีแผน' : 'ไม่มีแผนเพิ่ม', d); nvNext(x, 'D', F.ed); }
