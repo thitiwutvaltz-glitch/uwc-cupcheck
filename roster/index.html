@@ -516,7 +516,7 @@ html.prem .tabbar button.on b,html.prem .bottom button.on b{box-shadow:inset 0 0
   <button class="nav" id="next" aria-label="เดือนถัดไป">›</button>
   <button class="ed" id="sumBtn" hidden>📊 สรุป</button><button class="ed" id="edBtn" hidden>✏️ แก้ไข</button><span class="ro" id="roTag" hidden>ดูอย่างเดียว</span>
 </div>
-<div class="tabs" id="tabs" role="tablist"><button role="tab" data-g="rn" aria-selected="true">พยาบาล</button><button role="tab" data-g="na" aria-selected="false">ผู้ช่วย (NA)</button><button role="tab" data-g="pt" aria-selected="false" id="ptTab" hidden>🦵 กายภาพ</button></div>
+<div class="tabs" id="tabs" role="tablist"><button role="tab" data-g="rn" aria-selected="true" hidden>พยาบาล</button><button role="tab" data-g="na" aria-selected="false" hidden>ผู้ช่วย (NA)</button><button role="tab" data-g="pt" aria-selected="false" id="ptTab" hidden>🦵 กายภาพ</button></div>
 <div class="seg" id="seg" role="group" aria-label="สาขา"></div>
 <div class="view" id="view" role="group" aria-label="มุมมอง"><button data-m="grid" aria-pressed="true">ทั้งเดือน</button><button data-m="day" aria-pressed="false">รายวัน แยกโซน</button></div>
 <div class="brush" id="brush">
@@ -721,9 +721,9 @@ function __run(){
     withSuccessHandler: function(f){ ok = f; return o; }, withFailureHandler: function(f){ bad = f; return o; }
   };
   var go = function(p){ p.then(function(j){ ok(j); }, function(e){ bad(e); }); };
-  o.getRoster = function(){ go(api('roster').then(function(j){ ME.canEdit = !!j.canEdit; ME.only = j.only || ''; ME.pt = !!j.pt; ME.ptEdit = !!j.ptEdit; ME.ptRo = !!j.ptRo;
+  o.getRoster = function(){ go(api('roster').then(function(j){ ME.canEdit = !!j.canEdit; ME.only = j.only || ''; ME.see = j.see || null; ME.pt = !!j.pt; ME.ptEdit = !!j.ptEdit; ME.ptRo = !!j.ptRo;
     /* 18/12/69 เก็บตารางล่าสุดไว้ในเครื่อง เปิดครั้งหน้าขึ้นทันที แล้วค่อยอัปเดตจากระบบ */
-    try{ var s = ''; try{ s = (liff.getDecodedIDToken()||{}).sub || ''; }catch(e){} localStorage.setItem('ros_c', JSON.stringify({sub: s, t: Date.now(), me: {canEdit: ME.canEdit, only: ME.only, pt: ME.pt, ptEdit: ME.ptEdit, ptRo: ME.ptRo}, d: {rn: j.rn, na: j.na, med: j.med}})); }catch(e){}
+    try{ var s = ''; try{ s = (liff.getDecodedIDToken()||{}).sub || ''; }catch(e){} localStorage.setItem('ros_c', JSON.stringify({sub: s, t: Date.now(), me: {canEdit: ME.canEdit, only: ME.only, see: ME.see, pt: ME.pt, ptEdit: ME.ptEdit, ptRo: ME.ptRo}, d: {rn: j.rn, na: j.na, med: j.med}})); }catch(e){}
     return {rn: j.rn, na: j.na, med: j.med}; })); };
   o.checkPin = function(){ go(Promise.resolve(ME.canEdit)); };
   o.saveChanges = function(pin, changes){ go(api('rosterSave', {changes: changes})); };
@@ -956,14 +956,18 @@ $("next").onclick=()=>{const ms=months(),i=ms.indexOf(ym);if(i<ms.length-1){ym=m
 window.addEventListener("beforeunload",()=>flush());
 function fullMsg(t,retry){$("grid").innerHTML='<div class="full">'+t+(retry?'<br><br><button class="ed" style="color:var(--brand);border-color:var(--brand);padding:8px 18px;font-size:15px" onclick="location.reload()">ลองใหม่</button>':'')+'</div>'}
 /* 18/12/69 (Note: ตารางเวรยังช้า) แสดงตารางที่จำไว้ในเครื่องทันทีก่อนเข้า LINE เสร็จ แล้วอัปเดตจากระบบเบื้องหลัง · ถ้ากำลังแก้อยู่ไม่วาดทับ */
-let ROS_C=null;try{ROS_C=JSON.parse(localStorage.getItem("ros_c")||"null");if(ROS_C&&(!ROS_C.d||Date.now()-ROS_C.t>14*864e5))ROS_C=null}catch(e){ROS_C=null}
+let ROS_C=null;try{ROS_C=JSON.parse(localStorage.getItem("ros_c")||"null");if(ROS_C&&(!ROS_C.d||Date.now()-ROS_C.t>14*864e5||!ROS_C.me||!ROS_C.me.see)){ROS_C=null;localStorage.removeItem("ros_c")}}catch(e){ROS_C=null}
 function rosApply(d,me,cached){
   if(!cached&&(editing||pending.length||saving))return;
-  if(me){ME.canEdit=!!me.canEdit;ME.only=me.only||'';ME.pt=!!me.pt;ME.ptEdit=!!me.ptEdit;ME.ptRo=!!me.ptRo}
-  if(ME.only){grp="na";document.querySelectorAll("#tabs button[data-g]").forEach(x=>{x.hidden=x.dataset.g!=="na";x.setAttribute("aria-selected",x.dataset.g==="na"?"true":"false")})}   /* 24/12/69 Note: NA เห็นแค่ตาราง NA สาขาตัวเอง */
+  if(me){ME.canEdit=!!me.canEdit;ME.only=me.only||'';ME.see=me.see||null;ME.pt=!!me.pt;ME.ptEdit=!!me.ptEdit;ME.ptRo=!!me.ptRo}
+  /* 24/12/69 Note: แต่ละตำแหน่งเห็นเฉพาะตารางตัวเอง (กายภาพ · พยาบาล+NA · NA สาขาตัวเอง · CS/แอดมินเห็นหมด) สิทธิ์มาจากเซิร์ฟเวอร์ */
+  const see=ME.see||(ME.only?{na:true}:{rn:true,na:true,pt:ME.pt}),ptm=document.body.classList.contains("ptmode"),solo=see.pt&&!see.rn&&!see.na;
+  document.querySelectorAll("#tabs button[data-g]").forEach(x=>{x.hidden=!see[x.dataset.g]});
+  if(!see[grp]&&(see.rn||see.na))grp=see.rn?"rn":"na";
+  if(ptm&&!see.pt)ptClose();
   ALL=d||{};ALL.rn=ALL.rn||{};ALL.na=ALL.na||{};ALL.med=ALL.med||{};DATA=ALL[grp];
-  $("sumBtn").hidden=false;$("edBtn").hidden=!ME.canEdit||!!cached;$("ptTab").hidden=!ME.pt;
-  if(ME.pt&&localStorage.getItem("pt_open")==="1"&&!document.body.classList.contains("ptmode"))setTimeout(()=>{if(typeof ptOpen==="function"&&!document.body.classList.contains("ptmode"))ptOpen()},0);
+  $("sumBtn").hidden=false;$("edBtn").hidden=!ME.canEdit||!!cached;
+  if(see.pt&&(solo||localStorage.getItem("pt_open")==="1")&&!document.body.classList.contains("ptmode"))setTimeout(()=>{if(typeof ptOpen==="function"&&!document.body.classList.contains("ptmode"))ptOpen()},0);
   $("roTag").hidden=ME.canEdit&&!cached;$("grid").innerHTML="";render();
   let n=$("rosStale");if(cached){if(!n){n=document.createElement("div");n.id="rosStale";n.style.cssText="text-align:center;font-size:12px;color:#64748B;padding:4px";$("grid").before(n)}
     const t=new Date(ROS_C.t);n.textContent="ข้อมูลเมื่อ "+t.getDate()+"/"+(t.getMonth()+1)+" "+String(t.getHours()).padStart(2,"0")+":"+String(t.getMinutes()).padStart(2,"0")+" น. · กำลังอัปเดต…"}else if(n)n.remove();
@@ -980,13 +984,13 @@ async function start(){
       return liff.login({redirectUri:location.origin+location.pathname});
     }
     let sub="";try{sub=(liff.getDecodedIDToken()||{}).sub||""}catch(e){}
-    if(shown&&ROS_C.sub&&sub&&ROS_C.sub!==sub){shown=false;ME={canEdit:false};$("grid").innerHTML='<div class="msg">กำลังโหลดตารางเวร…</div>';const n=$("rosStale");if(n)n.remove()}
+    if(shown&&ROS_C.sub&&sub&&ROS_C.sub!==sub){shown=false;ME={canEdit:false};document.querySelectorAll("#tabs button").forEach(x=>{x.hidden=true});$("grid").innerHTML='<div class="msg">กำลังโหลดตารางเวร…</div>';const n=$("rosStale");if(n)n.remove()}
     uwcTabsPaint();
     try{if(/[?&]pt=1/.test(location.search))localStorage.setItem("pt_open","1")}catch(e){}
     if(localStorage.getItem("pt_open")==="1"){$("ptTab").hidden=false;const go=()=>{if(typeof ptOpen==="function"){if(!document.body.classList.contains("ptmode"))ptOpen()}else setTimeout(go,30)};go()}
     const t0=Date.now(),iv=setInterval(()=>{const m=document.querySelector("#grid .msg");if(m)m.textContent="กำลังโหลดตารางเวร… "+Math.round((Date.now()-t0)/1000)+" วิ";else clearInterval(iv)},1000);
     google.script.run.withSuccessHandler(d=>{clearInterval(iv);rosApply(d,null,false)})
-      .withFailureHandler(e=>{clearInterval(iv);if(e&&e.code==="denied"){try{localStorage.removeItem("ros_c")}catch(x){}return fullMsg("🔒 บัญชีนี้ยังไม่มีสิทธิ์ดูตารางเวร<br>ให้แอดมินเพิ่มสิทธิ์ในระบบใดระบบหนึ่งก่อน")}
+      .withFailureHandler(e=>{clearInterval(iv);if(e&&e.code==="denied"){try{localStorage.removeItem("ros_c")}catch(x){}document.querySelectorAll("#tabs button").forEach(x=>{x.hidden=true});if(document.body.classList.contains("ptmode"))ptClose();$("title").textContent="ตารางเวร";return fullMsg("🔒 บัญชีนี้ยังไม่มีสิทธิ์ดูตารางเวร<br>แต่ละตำแหน่งเห็นเฉพาะตารางของตัวเอง · ถ้าควรเห็น แจ้งแอดมิน")}
         if(shown){const n=$("rosStale");if(n)n.textContent="⚠️ อัปเดตไม่สำเร็จ แสดงข้อมูลที่จำไว้ · ดึงลงเพื่อลองใหม่";return}fullMsg("⚠️ "+esc(e&&e.message||e),true)}).getRoster();
   }catch(e){if(!shown)fullMsg("⚠️ "+esc(e.message||e),true)}
 }
