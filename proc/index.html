@@ -948,6 +948,7 @@ function feePreview(x){
   return x.qty * u;
 }
 function drawVisit(){
+  if (F.patient) dupLoad(F.patient);
   const p = F.patient ? ptOf(F.patient) : null;
   const nurses = [...new Set([ME.name].concat(DATA.nurses||[]))];
   const total = money() ? F.items.reduce((s,x)=>s+(feePreview(x)||0),0) : 0;
@@ -1002,11 +1003,48 @@ function drawPts(){ const el = $('ppl'); if (!el) return; const q = PPQ.trim().t
   el.innerHTML = v.bar + (v.list.map((p, i) => { const w = uwcZ.where(BRANCH, p); return v.head(i) + `<div class="pick" data-k="${attr(p.key)}" onclick="setPatient(this.dataset.k,PPK)"><span style="flex:1">${esc(p.name)}${p.away?' <span class="chip">ไม่อยู่</span>':''}${w?`<div class="meta">${esc(w)}</div>`:''}</span></div>`; }).join('') || '<div class="meta" style="padding:12px 4px">ไม่พบชื่อ</div>'); }
 function filterPts(q){ PPQ = q; drawPts(); }
 function setPatient(k, kind){ F.patient = k; closeSheet(); saveDraft(); ({visit:drawVisit, round:drawRoundForm, inc:drawIncForm, doc:drawDocPatient})[kind](); }
-async function saveVisit(){
+/* 24/12/69 (Note) เตือนก่อนลงซ้ำ: คนไข้เดิม หัตถการเดิม มีคนลงไว้แล้ว → ถามก่อน แต่กดบันทึกต่อได้ (บางอย่างทำวันละหลายครั้งจริง)
+   ลงของวันนี้: เตือนเมื่อห่างไม่เกิน 2 ชม. (ของที่มีรอบเปลี่ยน เช่น สายสวน เตือนทั้งวัน) · ลงย้อนหลัง: ไม่รู้เวลาจริง จึงเตือนเมื่อมีของวันนั้นแล้ว
+   ขอรายการล่าสุดไว้ตั้งแต่เลือกคนไข้ ตอนกดบันทึกรอไม่เกิน 3 วิ เน็ตช้าใช้ข้อมูลที่มีในเครื่อง */
+const DUP_MIN = 120;
+let DUP = {key:'', at:0, items:null, p:null};
+function dupLoad(key){
+  if (!key || (DUP.key === key && Date.now() - DUP.at < 60000)) return;
+  const d = DUP = {key, at: Date.now(), items: null, p: null};
+  d.p = api('patient', {key}).then(r => { d.items = r.items || []; }).catch(() => { d.at = 0; });
+}
+const hmMin = t => { const m = /^(\d{1,2}):(\d{2})/.exec(t || ''); return m ? m[1]*60 + +m[2] : null; };
+function dupFind(f){
+  const seen = {}, all = [];
+  const put = x => { if (x && x.patient === f.patient && x.visit !== f.visit && !seen[x.id]){ seen[x.id] = 1; all.push(x); } };
+  if (DUP.key === f.patient && DUP.items) DUP.items.forEach(put);
+  else { ((PCACHE[f.patient]||{}).items||[]).forEach(put); ((DATA||{}).items||[]).forEach(put); }
+  OB.items.forEach(o => { if (o.action === 'saveVisit') (o.data.items||[]).forEach(i => put({id:i.id, visit:o.data.visit, patient:o.data.patient, date:o.data.date, nurse:o.data.nurse, item:i.item, time:o.data.date === todayBkk() ? new Date(o.at + 7*3600e3).toISOString().slice(11,16) : '12:00'})); });
+  const today = f.date === todayBkk(), now = hmMin(bkk().slice(11,16)), out = [];
+  [...new Set(f.items.map(i => i.item))].forEach(n => {
+    const c = ((DATA||{}).catalog||[]).find(y => y.name === n) || {};
+    all.filter(x => x.item === n && x.date === f.date).forEach(x => { const t = hmMin(x.time), ago = today && t != null && now >= t ? now - t : null;
+      if (!today || c.cycle || (ago != null && ago <= DUP_MIN)) out.push(Object.assign({ago}, x)); });
+  });
+  return out.sort((a, b) => a.time < b.time ? 1 : -1);
+}
+const agoTh = m => m < 1 ? 'เมื่อครู่นี้' : m < 60 ? m + ' นาทีก่อน' : Math.floor(m/60) + ' ชม.' + (m%60 ? ' ' + m%60 + ' นาที' : '') + 'ก่อน';
+function askDup(list){
+  sheet(`<h3 style="margin:0 0 6px">ลงซ้ำหรือเปล่า?</h3><div class="meta" style="margin-bottom:4px">${esc(ptOf(F.patient).name)} มีรายการเดียวกันของวันที่ ${thDate(F.date)} แล้ว</div>
+    ${list.slice(0,5).map(x => `<div class="it"><b>${esc(x.item)}</b><div class="meta">${esc(x.nurse)} ลงไว้${x.date === todayBkk() ? ' ' + esc(x.time.slice(0,5)) + ' น.' : ''}${x.ago != null ? ' · ' + agoTh(x.ago) : ''}</div></div>`).join('')}
+    <button class="btn" style="margin-top:12px" onclick="closeSheet()">กลับไปแก้</button><button class="btn ghost" style="margin-top:8px" onclick="closeSheet();saveVisit(true)">ทำอีกครั้งจริง บันทึกเลย</button>`);
+}
+async function saveVisit(sure){
   const b = $('fsave'); b.disabled = true; b.textContent = 'กำลังบันทึก…'; $('ferr').innerHTML = '';
+  if (sure !== true){
+    const f = F; let dup = [];
+    try{ dupLoad(f.patient); if (!DUP.items && DUP.p) await Promise.race([DUP.p, new Promise(r => setTimeout(r, 3000))]); dup = dupFind(f); }catch(e){ dlog('เช็กลงซ้ำไม่ได้ ' + (e && e.message)); }
+    if (F !== f || $('fsave') !== b) return;   // ออกจากฟอร์มระหว่างรอ
+    if (dup.length){ b.disabled = false; b.textContent = 'บันทึก'; return askDup(dup); }
+  }
   try{
     obAdd({action:'saveVisit', label:'หัตถการ ' + nameOf(F.patient) + ' · ' + F.items.length + ' รายการ', data:{visit: F.visit, patient: F.patient, nurse: F.nurse, date: F.date, note: F.note, items: F.items.map(x=>({id:x.id, item:x.item, qty:x.qty, rel:x.rel, charge:x.charge, note:x.note, photos:x.photos}))}});
-    clearDraft(); toast('บันทึกแล้ว ⏳ กำลังส่งเบื้องหลัง'); const pk = F.patient; F = null; DATA.at = 0; dropBoot(); delete PCACHE[pk]; dropView('p_' + pk); dropView('d_' + BRANCH + '_' + todayBkk());
+    clearDraft(); toast('บันทึกแล้ว ⏳ กำลังส่งเบื้องหลัง'); const pk = F.patient; F = null; DATA.at = 0; DUP.at = 0; dropBoot(); delete PCACHE[pk]; dropView('p_' + pk); dropView('d_' + BRANCH + '_' + todayBkk());
     go('home');
   }catch(e){ $('ferr').innerHTML = errHtml(e); b.disabled = false; b.textContent = 'บันทึก'; }
 }
@@ -1064,7 +1102,7 @@ async function openPatient(key){
   }
   if (warm){
     /* วาดจากที่เตรียมไว้แล้ว: ข้อมูลสดมาถึงค่อยวาดใหม่เฉพาะเมื่อต่างจากที่เห็นอยู่ */
-    const sig = o => JSON.stringify([o.items, o.due, o.rounds, o.docs]), w = sig(PCACHE[key]);
+    const sig = o => JSON.stringify([o.items, o.due, o.rounds, o.docs, o.billed||'']), w = sig(PCACHE[key]);
     try{ const r = await fresh; viewPut('p_' + key, r); PCACHE[key] = Object.assign({}, r, {at: Date.now()}); if ($('pm') && CURP === key && sig(r) !== w) drawPatient(key, r); }
     catch(e){ if ($('pm') && CURP === key) toast(e.message); }
     return;
@@ -1106,12 +1144,17 @@ function histMore(cnt){
   if (HIST_IO) HIST_IO.disconnect();
   if (left > 0 && window.IntersectionObserver){ HIST_IO = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) histMore(); }, {rootMargin: '200px'}); HIST_IO.observe(m); }
 }
+/* 24/12/69 (Note) พยาบาลแก้/ลบรายการของตัวเองย้อนหลังได้ 3 วัน นับจากวันที่ทำหรือวันที่ลงบันทึก (อันที่ใหม่กว่า) · รายการที่อยู่ในรอบบิลที่อนุมัติแล้ว ต้องให้แอดมินแก้ (หลังบ้านเช็กซ้ำ) */
+const FIX_DAYS = 3;
+const ownRecent = x => { const s = String(x.saved||'').slice(0,10), d = /^\d{4}-/.test(s) && s > x.date ? s : x.date; return x.nurse === ME.name && d >= addDays(todayBkk(), -FIX_DAYS); };
+const inBill = (x, key) => { const b = (PCACHE[key]||{}).billed || ''; return !!b && (x.saved || x.date) <= b; };
 function logItem(x, key){
-  const mine = isAdmin() || isCS() || (x.date === todayBkk() && x.nurse === ME.name);
+  const own = !isAdmin() && !isCS() && ownRecent(x), lock = own && inBill(x, key);
+  const mine = isAdmin() || isCS() || (own && !lock);
   return `<div class="it"><div class="hd"><span><b>${esc(x.item)}</b>${x.qty>1?' ×'+x.qty:''}</span>${money()?`<span class="money">${baht(x.fee)}</span>`:''}</div>
     <div class="meta">${esc(x.time.slice(0,5))} · ${esc(x.nurse)}${x.rel&&x.rel!=='ไม่ได้นำมา'?' · ญาติ'+esc(x.rel):''}${!x.charge?' · ไม่คิดค่าบริการ':''}</div>
     ${x.note?`<div class="tx">${esc(x.note)}</div>`:''}${thumbsHtml(x.photos)}
-    ${mine && (!isCS() || csFix()) ? `<button class="chip pri" style="margin-top:6px" onclick="editLog('${attr(x.id)}','${attr(key)}')">แก้ไข</button>` : ''}${csFix() ? ` <button class="chip bad" style="margin-top:6px" onclick="editLog('${attr(x.id)}','${attr(key)}');askDelEdit()">🗑 ลบ</button>` : ''}</div>`;
+    ${mine && (!isCS() || csFix()) ? `<button class="chip pri" style="margin-top:6px" onclick="editLog('${attr(x.id)}','${attr(key)}')">แก้ไข</button>` : ''}${lock ? '<div class="meta" style="margin-top:4px">🔒 ออกบิลแล้ว แก้หรือลบให้แจ้งแอดมิน</div>' : ''}${csFix() || (own && !lock) ? ` <button class="chip bad" style="margin-top:6px" onclick="editLog('${attr(x.id)}','${attr(key)}');askDelEdit()">🗑 ลบ</button>` : ''}</div>`;
 }
 function editLog(id, key){
   const x = ((PCACHE[key]||{}).items||[]).find(y=>y.id===id); if (!x) return;
@@ -1137,7 +1180,7 @@ async function saveEdit(){
   catch(e){ $('ferr').innerHTML = errHtml(e); b.disabled = false; b.textContent = 'บันทึกการแก้ไข'; }
 }
 
-/* 15/12/69: ลบรายการ (พยาบาล: ของตัวเองวันนี้ · แอดมิน: ได้ทุกวัน) ระบบเก็บสำเนาไว้ในชีต Web_ลบแล้ว กู้คืนได้ */
+/* 15/12/69: ลบรายการ (พยาบาล: ของตัวเองย้อนหลัง 3 วัน · แอดมิน: ได้ทุกวัน) ระบบเก็บสำเนาไว้ในชีต Web_ลบแล้ว กู้คืนได้ */
 function askDelEdit(){ const x = F; if (!x) return;
   sheet(`<h3 style="margin:0 0 6px">ลบรายการนี้?</h3><div class="meta" style="margin-bottom:12px"><b>${esc(x.item)}</b>${x.qty>1?' ×'+x.qty:''} · ${esc(ptOf(x.patient).name)}<br>ลบแล้วรายการจะหายจากประวัติและบิล (ระบบเก็บสำเนาไว้ ถ้าลบผิดแจ้งแอดมินกู้คืนได้)</div>
     <button class="btn" style="background:#c0392b" onclick="closeSheet();delEdit()">ลบ</button><button class="btn ghost" style="margin-top:8px" onclick="closeSheet()">ยกเลิก</button>`); }
