@@ -33,7 +33,7 @@ function pfile_(u, req){
 function pfRes_(name){
   name = String(name || '').trim(); if (!name) throw new Error('เลือกผู้รับบริการก่อน');
   var a = tableC_('Residents').rows.filter(function(r){ return r.Branch === BRANCH && nfTF_(r.Active); });
-  return a.filter(function(r){ return String(r.Name).trim() === name; })[0] || a.filter(function(r){ return dvSame_(r.Name, name); })[0] || null;
+  return uidRow_(BRANCH, a, name) || a.filter(function(r){ return String(r.Name).trim() === name; })[0] || a.filter(function(r){ return dvSame_(r.Name, name); })[0] || null;
 }
 function pfCan_(u){ if (u.StaffID === 'ADMIN') return true; var m = nfStaff_()[u.StaffID]; return !!(m && m.active && m.role === 'พยาบาล'); }
 // กันข้อความกลายเป็นสูตร และกันเลข 0 หน้า HN/เบอร์หาย

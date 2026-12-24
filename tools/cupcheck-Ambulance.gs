@@ -72,7 +72,7 @@ function ambList_(req){
   var ss = dvSS_(), now = ambNow_(), outs = ambOuts_(), T = ambTail_(ambSh_(AMB_TRIP), 300), trips = [], tel = {}, hist = {}, cut = ambMs_(now) - 2 * 864e5;
   T.v.forEach(function(r){ var o = ambObj_(T.h, r); if (!String(o['Trip_ID'] || '') || !String(o['ชื่อคนไข้'] || '').trim()) return; var t = ambTrip_(o, outs, now);
     [[t.s1, t.t1], [t.s2, t.t2]].forEach(function(x){ var n = x[0].trim(); if (n && !/^(-|0+|ไม่มี|ญาติ.*)$/.test(n)) tel[n] = /^0\d{8,9}$/.test(x[1]) ? x[1] : tel[n] || ''; });
-    var hk = dvNorm_(t.n); if (t.hosp) hist[hk] = t.hosp;
+    var hk = dvKey_(t.n); if (t.hosp) hist[hk] = t.hosp;
     if (t.st === 'plan' || ambMs_(t.at) >= cut || ((t.st === 'open' || t.st === 'admit') && ambMs_(t.at) >= cut - 60 * 864e5)) trips.push(t); });
   trips.sort(function(a, b){ return b.at.localeCompare(a.at); });
   // รถ + โรงพยาบาล (เปลี่ยนนานๆ ครั้ง) เก็บไว้ 1 ชม.
@@ -86,7 +86,7 @@ function ambList_(req){
   var today = now.slice(0, 10), tmr = dvAddDay_(today, 1), act = dvProfiles_().filter(function(p){ return p.active === 'Active'; }), appts = [];
   try{ appts = dvApptsAll_(!!req.fresh).filter(function(a){ return (a.date === today || a.date === tmr) && !a.back && act.some(function(p){ return dvSame_(p.name, a.name); }) && !trips.some(function(t){ return t.k !== 'rt' && t.at.slice(0, 10) === a.date && dvSame_(t.n, a.name); }) && !(a.date === today && outs.rows.some(function(x){ return x.at.slice(0, 10) === today && dvSame_(x.n, a.name); })); })
     .map(function(a){ return {id: a.id, n: a.name, d: a.date, t: a.time, x: a.detail.replace(/^🤖\s*/, '').replace(/\s+/g, ' ').slice(0, 200)}; }); }catch(e){}
-  var pf = {}; act.forEach(function(p){ pf[p.name] = [p.allergy || '', p.hosp || '', p.relative || '', ambTel_(p.phone), hist[dvNorm_(p.name)] || '', p.phone && String(p.phone).replace(/[^\d,\/ \-]/g, '').slice(0, 60) || '']; });
+  var pf = {}; act.forEach(function(p){ pf[p.name] = [p.allergy || '', p.hosp || '', p.relative || '', ambTel_(p.phone), hist[dvKey_(p.name)] || '', p.phone && String(p.phone).replace(/[^\d,\/ \-]/g, '').slice(0, 60) || '']; });
   return {ok: true, now: now, trips: trips.slice(0, 80), cars: S.cars, hosp: S.hosp, staff: Object.keys(tel).map(function(n){ return [n, tel[n]]; }).reverse().slice(0, 40), appts: appts, pf: pf, branchTh: BRANCHES[BRANCH].th};
 }
 

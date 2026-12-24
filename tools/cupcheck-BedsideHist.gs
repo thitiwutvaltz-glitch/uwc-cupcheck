@@ -123,7 +123,7 @@ function bhList_(me){
   if (!hit){
     var E = bhEvents_(ss, ln, wb), lastWeb = {}, out = [];
     E.ev.forEach(function(e){
-      var c = bhOnly_(bhDiff_(e.o, e.nw, e.n)), ov = 0, nk = dvNorm_(e.n);
+      var c = bhOnly_(bhDiff_(e.o, e.nw, e.n)), ov = 0, nk = dvKey_(e.n);
       if (e.w) lastWeb[nk] = {o:lastWeb[nk] ? lastWeb[nk].o : e.o, n:e.nw}; else if (lastWeb[nk]){ if (bhUndo_(lastWeb[nk], e.nw)) ov = 1; delete lastWeb[nk]; }
       if (!c.length){ var d = e.at.slice(0, 10); (E.same[d] = E.same[d] || {})[e.n] = 1; return; }
       out.push({at:e.at, n:e.n, by:e.by, w:e.w || 0, old:!e.w && e.ms < BH_CLEAN ? 1 : 0, ov:ov, c:c.slice(0, 40)});
@@ -146,7 +146,7 @@ function bhCell_(ss, name){
 function bhOne_(me, req){
   var name = String(req.name || '').trim(); if (!name) throw new Error('เลือกผู้รับบริการก่อน');
   var ss = dvSS_(), cell = null, err = ''; try{ cell = bhCell_(ss, name); }catch(e){ err = e.message; }
-  var nk = dvNorm_(name), E = bhEvents_(ss, bhLineSheet_(ss), ss.getSheetByName(BH_WEB)).ev.filter(function(e){ return dvNorm_(e.n) === nk; }), out = [];
+  var nk = dvKey_(name), E = bhEvents_(ss, bhLineSheet_(ss), ss.getSheetByName(BH_WEB)).ev.filter(function(e){ return dvKey_(e.n) === nk; }), out = [];
   E.forEach(function(e){ var d = bhDiff_(e.o, e.nw, name); if (bhOnly_(d).length) out.push({at:e.at, by:e.by, w:e.w || 0, old:!e.w && e.ms < BH_CLEAN ? 1 : 0, d:d}); });
   // แก้ตรงในแอป/ชีตหลังครั้งล่าสุด: ต้องเห็นด้วย ไม่งั้นรายการบนจอไม่ตรงกับของจริง
   var last = E[E.length - 1];

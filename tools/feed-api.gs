@@ -101,6 +101,8 @@ function readBranch_(b) {
   return out;
 }
 
+// 24/12/69 คนเดียวกันที่สะกดชื่อต่างกัน (รหัส UWC เดียวกัน · UwcId.gs): ชื่อตรงมาก่อน ไม่มีชื่อตรงจึงดูรหัส
+function feedIdKey_(branch, name) { const id = uwcId_(branch, name); return id ? branch + '#' + id : ''; }
 // เพิ่มคนไข้ใหม่ที่ยังไม่มีในแอป (ตามสาขา+ชื่อในชีตสาขา) · ไม่แก้ข้อมูลที่มีอยู่แล้ว
 function syncNew_() {
   const cache = CacheService.getScriptCache();
@@ -110,7 +112,10 @@ function syncNew_() {
   try {
     const have = {};
     const all = readAll_('Patients', P_COLS);
-    all.forEach(function (p) { have[p.branch + '|' + p.srcName] = 1; });
+    const haveId = {}, activeId = {};
+    all.forEach(function (p) { have[p.branch + '|' + p.srcName] = 1; if (p.status === 'current' || p.status === 'admit') haveId[feedIdKey_(p.branch, p.srcName)] = 1; });
+    delete haveId['']; // ไม่รู้รหัส ไม่ใช้
+    const isActive = function (p) { return !!(active[p.branch + '|' + p.srcName] || activeId[feedIdKey_(p.branch, p.srcName)]); };
     const rows = [], active = {}, readOk = {};
     BRANCHES.forEach(function (b) {
       const list = readBranch_(b);
@@ -118,6 +123,7 @@ function syncNew_() {
       list.forEach(function (p) {
         active[p.branch + '|' + p.srcName] = 1;
         if (have[p.branch + '|' + p.srcName]) return;
+        const k = feedIdKey_(p.branch, p.srcName); if (k && haveId[k]) { activeId[k] = 1; return; } // ชื่อในแอปสาขาเปลี่ยน แต่เป็นคนเดิม ไม่เพิ่มเป็นคนใหม่
         p.id = uid_(); p.status = 'current'; p.createdAt = now_(); p.updatedAt = now_();
         rows.push(toRow_(p, P_COLS));
       });
@@ -127,7 +133,7 @@ function syncNew_() {
     const psh = sheet_('Patients'), logs = [];
     all.forEach(function (p) {
       if (p.status !== 'current' || !readOk[p.branch] || /^\(เพิ่มในแอป\)/.test(String(p.srcName)) || isCenter_(p.srcName)) return;
-      if (active[p.branch + '|' + p.srcName]) return;
+      if (isActive(p)) return;
       psh.getRange(p._row, P_COLS.indexOf('status') + 1).setValue('home');
       psh.getRange(p._row, P_COLS.indexOf('updatedAt') + 1).setValue(now_());
       logs.push(toRow_({ id: uid_(), pid: p.id, date: today_(), type: 'status', detail: 'คนไข้ปัจจุบัน → กลับบ้าน/จำหน่าย · อัตโนมัติ (แอปสาขาเปลี่ยนเป็น Not Active)', hospital: '', at: now_() }, L_COLS));
@@ -139,10 +145,10 @@ function syncNew_() {
     all.forEach(function (p) {
       if (isCenter_(p.srcName)) return;
       const added = /^\(เพิ่มในแอป\)/.test(String(p.srcName));
-      if (!added && !active[p.branch + '|' + p.srcName]) return; // Not Active ในสาขา จัดการด้านบนแล้ว
+      if (!added && !isActive(p)) return; // Not Active ในสาขา จัดการด้านบนแล้ว
       if (!added && !readOk[p.branch]) return;
       const m = rep[p.branch] || {}, o = outM[p.branch] || {};
-      const away = m[nk_(p.name)] === 'away' || m[nk_(p.srcName)] === 'away' || !!o[nk_(p.name)] || !!o[nk_(p.srcName)];
+      const k1 = nkb_(p.branch, p.name), k2 = nkb_(p.branch, p.srcName), away = m[k1] === 'away' || m[k2] === 'away' || !!o[k1] || !!o[k2];
       let to = '', why = '';
       if (p.status === 'current' && away) { to = 'admit'; why = 'ไป รพ. (Patient_Out/รายงานประจำวัน)'; }
       else if ((p.status === 'home' || p.status === 'admit') && String(p.prevStatus) === 'auto-report' && !away && !added) { to = 'current'; why = 'ยัง Active ในแอปสาขา'; }
@@ -153,7 +159,7 @@ function syncNew_() {
       logs.push(toRow_({ id: uid_(), pid: p.id, date: today_(), type: 'status', detail: ST_[p.status] + ' → ' + ST_[to] + ' · อัตโนมัติ (' + why + ')', hospital: '', at: now_() }, L_COLS));
     });
     if (logs.length) { const lsh = sheet_('Logs'); lsh.getRange(lsh.getLastRow() + 1, 1, logs.length, L_COLS.length).setValues(logs); }
-    cache.remove('bags'); cache.remove('norep'); bagMap_(); // คำนวณถุงฟีดใหม่ตอนซิงก์ หน้าเว็บจะได้ไม่ต้องรอ (Note 12/12)
+    cache.remove('bags'); cache.remove('norep'); cache.remove('norep2'); bagMap_(); // คำนวณถุงฟีดใหม่ตอนซิงก์ หน้าเว็บจะได้ไม่ต้องรอ (Note 12/12)
     cache.put('synced', '1', 600);
     return rows.length + logs.length;
   } finally { lock.releaseLock(); }
@@ -175,6 +181,7 @@ function nk_(n) {
   return String(n || '').replace(/[\s\u200b]+/g, '').replace(/^(คุุณ|คุณ|นางสาว|นาง|นาย|Mrs\.?|Mr\.?|Ms\.?|พ\.ต\.อ\.)/i, '')
     .replace(/[\u0E31\u0E34-\u0E3A\u0E47-\u0E4E]/g, '').toLowerCase();
 }
+function nkb_(branch, n) { return uwcId_(branch, n) || nk_(n); } // คีย์รายคน: รหัส UWC ถ้ารู้ (24/12/69)
 // รายชื่อในรายงานประจำวัน { สาขา: { nameKey: 'in' | 'away' } } · อ่านไม่ได้/รายชื่อน้อยกว่า 20 = ข้ามสาขานั้น
 function reportMap_() {
   const out = {};
@@ -186,7 +193,7 @@ function reportMap_() {
       const m = {}; let n = 0;
       for (let i = 1; i < v.length; i++) {
         const nm = String(v[i][iN] || '').trim(); if (!nm) continue;
-        n++; m[nk_(nm)] = /ไม่อยู่/.test(String(iS >= 0 ? v[i][iS] : '')) ? 'away' : 'in';
+        n++; m[nkb_(b, nm)] = /ไม่อยู่/.test(String(iS >= 0 ? v[i][iS] : '')) ? 'away' : 'in';
       }
       if (n >= 20) out[b] = m;
     } catch (err) {}
@@ -205,7 +212,7 @@ function outMap_() {
       const m = {};
       for (let i = 1; i < v.length; i++) {
         if (!String(v[i][iN] || '').trim() || String(v[i][iB] || '').trim()) continue;
-        if (/รพ|แอดมิท/.test(String(v[i][iT]))) m[nk_(v[i][iN])] = 1;
+        if (/รพ|แอดมิท/.test(String(v[i][iT]))) m[nkb_(b.name, v[i][iN])] = 1;
       }
       out[b.name] = m;
     } catch (err) {}
@@ -215,10 +222,10 @@ function outMap_() {
 // ชื่อคนไข้ปัจจุบันที่ไม่มีในรายงานประจำวัน (ไว้ติดป้ายเตือน) · แคช 10 นาที
 function noRepSet_() {
   const cache = CacheService.getScriptCache();
-  const hit = cache.get('norep'); if (hit) return JSON.parse(hit);
+  const hit = cache.get('norep2'); if (hit) return JSON.parse(hit);
   const rep = reportMap_(), s = {};
   Object.keys(rep).forEach(function (b) { s[b] = rep[b]; });
-  cache.put('norep', JSON.stringify(s), 600);
+  cache.put('norep2', JSON.stringify(s), 600);
   return s;
 }
 
@@ -234,7 +241,7 @@ function bagMap_() {
       if (iN < 0 || iB < 0) return;
       for (let i = 1; i < v.length; i++) {
         const n = String(v[i][iN] || '').trim(), bg = String(v[i][iB] || '').trim();
-        if (n && bg) m[b.name + '|' + n] = bg === 'ญาตินำมา' ? 'relative' : 'center';
+        if (n && bg) { m[b.name + '|' + n] = bg === 'ญาตินำมา' ? 'relative' : 'center'; const k = feedIdKey_(b.name, n); if (k && !(k in m)) m[k] = m[b.name + '|' + n]; }
       }
     } catch (err) {}
   });
@@ -251,10 +258,10 @@ function getAll(key) {
   const pats = readAll_('Patients', P_COLS).filter(function (p) { return !isCenter_(p.srcName); }).map(function (p) {
     delete p._row; try { p.plans = JSON.parse(p.plans || '[]'); } catch (err) { p.plans = []; }
     if (p.route === 'tube' && !p.plans.length) p.plans = [{ formula: '', ml: 0, meals: 4, times: '', bag: 'center' }];
-    const sb = p.plans.length === 1 ? bags[p.branch + '|' + p.srcName] : '';
+    const sb = p.plans.length === 1 ? bags[p.branch + '|' + p.srcName] || bags[feedIdKey_(p.branch, p.srcName)] : '';
     p.plans.forEach(function (x) { if (sb) x.bag = sb; if (!x.bag) x.bag = 'center'; if (p.route === 'tube' && !(+x.meals)) x.meals = 4; }); // ไม่ระบุ = ถุงศูนย์, ทางสายยืนพื้น 4 มื้อ/วัน (Note 30/11)
     p.admitDate = isoDate_(p.admitDate); if (String(p.age) === '0') p.age = '';
-    const rm = rep[p.branch]; p.noRep = !!(rm && p.status === 'current' && !rm[nk_(p.name)] && !rm[nk_(p.srcName)] && !fresh_(p)); // ไม่มีชื่อในรายงานวันนี้ (v24)
+    const rm = rep[p.branch]; p.noRep = !!(rm && p.status === 'current' && !rm[nkb_(p.branch, p.name)] && !rm[nkb_(p.branch, p.srcName)] && !fresh_(p)); // ไม่มีชื่อในรายงานวันนี้ (v24)
     return p;
   });
   const logs = readAll_('Logs', L_COLS).map(function (l) { delete l._row; return l; });
@@ -499,8 +506,9 @@ function wbPlan_(p, cache, opt) {
   const sh = cache[b.name].sh, v = cache[b.name].v, h = v[0];
   const I = {}; for (const k in WB_) I[k] = h.indexOf(WB_[k]);
   if (['name', 'act', 'food', 'f', 'bag', 'ml', 'n', 't'].some(function (k) { return I[k] < 0; })) return { skip: 'หาหัวคอลัมน์ไม่ครบในสาขา' };
-  const rows = [];
-  for (let i = 1; i < v.length; i++) if (String(v[i][I.name]).trim() === String(p.srcName).trim() && String(v[i][I.act]).trim() === 'Active') rows.push(i);
+  const rows = [], act = function (ok) { for (let i = 1; i < v.length; i++) if (String(v[i][I.act]).trim() === 'Active' && ok(String(v[i][I.name]).trim())) rows.push(i); };
+  act(function (n) { return n === String(p.srcName).trim(); });
+  if (!rows.length) act(function (n) { return uidSame_(p.branch, n, p.srcName) === true; }); // ชื่อในสาขาเปลี่ยน แต่รหัสเดียวกัน
   if (rows.length !== 1) return { skip: rows.length ? 'ชื่อซ้ำในสาขา ' + rows.length + ' แถว' : 'ไม่พบชื่อที่ Active ในสาขา' };
   const r = v[rows[0]];
   if (String(r[I.food]).trim() !== 'อาหารทางสายยาง') return { skip: 'สาขาตั้งประเภทอาหารเป็น ' + (r[I.food] || '(ว่าง)') };

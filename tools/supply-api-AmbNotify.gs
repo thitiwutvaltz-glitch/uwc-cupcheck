@@ -51,7 +51,7 @@ function ambnCid_(br, id) { return Utilities.computeDigest(Utilities.DigestAlgor
 function ambnPt_(store, name) {   // ชื่อในทะเบียนกลาง ถ้าเขียนต่างกันแค่คำนำหน้า/ช่องว่าง · ออกจากศูนย์ไปแล้ว = ใช้ชื่อตามเที่ยวรถ
   var k = function (s) { return String(s || '').replace(/^\s*(คุณ|นางสาว|นาง|นาย)\s*/, '').replace(/\s+/g, ''); }, L = patients_(store), i;
   for (i = 0; i < L.length; i++) if (L[i].name === name) return name;
-  var m = L.filter(function (p) { return k(p.name) === k(name); }); return m.length === 1 ? m[0].name : name;
+  var m = L.filter(function (p) { return k(p.name) === k(name); }); return m.length === 1 ? m[0].name : cn_(store, name);
 }
 function ambFare_(b, who, B, id) {
   var u = userOf_(who.sub); if (!u || u.status !== 'approved') return { ok: false, error: 'ใส่ค่ารถได้เฉพาะ CS และแอดมิน', code: 'denied' };

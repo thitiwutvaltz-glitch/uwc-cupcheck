@@ -75,9 +75,9 @@ function naSaveBs_(me, req){
    ช่องยาที่แพ้ทุกแถวของชื่อนั้นในแอปสาขา + ใบแรกรับในระบบยา (Intake) + ข้อความแรกรับ
    ผล {ชื่อ: {r:'ข้อความแพ้ (แดง)', c:1 ถ้าขัดกัน} | {d:'ที่มา'} ปฏิเสธแพ้ยา} · ไม่มีข้อมูล = ไม่มีคีย์ */
 function naBsAlgAll_(names){
-  var k = 'nabsa2:' + BRANCH, hit = dvCGet_(k); if (hit) return hit;
+  var k = 'nabsa3:' + BRANCH, hit = dvCGet_(k); if (hit) return hit;
   var profs = dvProfiles_(), byN = {};
-  profs.forEach(function(p){ var nk = dvNorm_(p.name); (byN[nk] = byN[nk] || []).push(p); });
+  profs.forEach(function(p){ var nk = dvKey_(p.name); (byN[nk] = byN[nk] || []).push(p); });
   var resv = [], ins = {};
   try{
     if (!TC_TTL.Intake) TC_TTL.Intake = 300;
@@ -90,8 +90,8 @@ function naBsAlgAll_(names){
       for (var q = 1; q < dv.length; q++) dr[String(dv[q][cI])] = {al:String(dv[q][cA] || ''), what:String(dv[q][cW] || '')}; } }catch(e){}
   var out = {};
   names.forEach(function(name){
-    var nk = dvNorm_(name), same = byN[nk] || [], res = null;
-    for (var i = 0; i < resv.length && !res; i++) if (dvNorm_(resv[i].Name) === nk) res = resv[i];
+    var nk = dvKey_(name), same = byN[nk] || [], res = uidRow_(BRANCH, resv, name);
+    for (var i = 0; i < resv.length && !res; i++) if (dvKey_(resv[i].Name) === nk) res = resv[i];
     for (var j = 0; j < resv.length && !res; j++) if (dvSame_(resv[j].Name, name)) res = resv[j];
     var it = res ? ins[res.ResidentID] : null, intake = null, itxt = null;
     if (it){ itxt = dvAlgText_([it['อาการแรกรับ'], it['แผนการดูแล']].join('\n'));

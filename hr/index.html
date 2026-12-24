@@ -201,23 +201,27 @@ html.prem .tabbar button.on b,html.prem .bottom button.on b{box-shadow:inset 0 0
   var BRC = {'victory':'VIC','vic':'VIC','อนุสาวรีย์':'VIC','srinakarin':'SRI','sri':'SRI','ศรีนครินทร์':'SRI','rama3':'RM3','rama 3':'RM3','rm3':'RM3','พระราม 3':'RM3','พระราม3':'RM3'};
   window.uwcBr = function(b){ return BRC[String(b || '').trim().toLowerCase()] || ''; };
   window.uwcNm = function(n){ return String(n || '').replace(/[\u200b-\u200d\u2060\ufeff]/g, '').replace(/\s+/g, '').toLowerCase(); };
+  /* 24/12/69 ใช้รหัสคนไข้เดียวกันทุกระบบ: aka = ชื่อแบบอื่นที่เคยเขียนของคนนี้ (ทะเบียนกลาง แท็บ ชื่อกับรหัส) เทียบแบบไม่สนคำนำหน้า */
+  function uwcNk(n){ return uwcNm(n).replace(/^(คุุณ|คุณ|นางสาว|นาง|นาย|น\.ส\.)/, ''); }
+  function who(x, b, name){ var p = x.act[b + '|' + uwcNm(name)] || x.aka[b + '|' + uwcNk(name)]; return p && p.id ? p : null; }
   function idx(){
     if (IDX) return IDX; var c = window.UWC_CORE; if (!c) return null;
-    IDX = {act:{}, left:{}};
-    (c.patients || []).forEach(function(p){ IDX.act[p.br + '|' + uwcNm(p.app)] = p; IDX.act[p.br + '|' + uwcNm(p.name)] = p; });
+    IDX = {act:{}, left:{}, aka:{}};
+    (c.patients || []).forEach(function(p){ IDX.act[p.br + '|' + uwcNm(p.app)] = p; IDX.act[p.br + '|' + uwcNm(p.name)] = p;
+      (p.aka || []).concat([uwcNk(p.app), uwcNk(p.name)]).forEach(function(n){ var k = p.br + '|' + n; IDX.aka[k] = IDX.aka[k] && IDX.aka[k].id !== p.id ? {} : p; }); });   // ชื่อเดียวตรงกับ 2 คน = ไม่เดา
     (c.left || []).forEach(function(p){ IDX.left[p.br + '|' + uwcNm(p.app)] = p; });
     return IDX;
   }
   /* true = แสดงชื่อนี้: ซ่อนเฉพาะชื่อที่ทะเบียนกลางบอกว่า "ออกแล้ว" ในสาขานั้น (และไม่ Active อยู่) ชื่อที่ทะเบียนไม่รู้จักยังแสดงเหมือนเดิม */
   window.uwcKeep = function(branch, name){
     var x = idx(), b = uwcBr(branch); if (!x || !b) return true;
-    var k = b + '|' + uwcNm(name); return !!x.act[k] || !x.left[k];
+    return !!who(x, b, name) || !x.left[b + '|' + uwcNm(name)];
   };
   /* คนไข้ Active ในทะเบียนกลางของสาขานี้ที่ยังไม่มีในรายชื่อ names */
   window.uwcMissing = function(branch, names){
     var c = window.UWC_CORE, b = uwcBr(branch); if (!c || !b) return [];
-    var have = {}; (names || []).forEach(function(n){ have[uwcNm(n)] = 1; });
-    return (c.patients || []).filter(function(p){ return p.br === b && !have[uwcNm(p.app)] && !have[uwcNm(p.name)]; });
+    var x = idx(), have = {}, ids = {}; (names || []).forEach(function(n){ have[uwcNm(n)] = 1; var p = who(x, b, n); if (p) ids[p.id] = 1; });
+    return (c.patients || []).filter(function(p){ return p.br === b && !ids[p.id] && !have[uwcNm(p.app)] && !have[uwcNm(p.name)]; });
   };
   function saveCore(j){
     var o = {sub: sub(), t: Date.now(), at: j.at || '', patients: j.patients, left: j.left || []};
