@@ -1,7 +1,15 @@
 <!DOCTYPE html>
 <html lang="th"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>U Well Care · หน้าแรก</title>
+<title>U Well Care</title>
+<!-- ไอคอนตอนเพิ่มลงหน้าจอมือถือ: รูปอยู่ใน app/icons (ล็อกที่ commit เพราะ worker ไม่มีทางส่งไฟล์รูป) -->
+<meta name="apple-mobile-web-app-title" content="U Well Care">
+<meta name="application-name" content="U Well Care">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<script>document.write('<link rel="manifest" href="https://raw.githubusercontent.com/thitiwutvaltz-glitch/uwc-cupcheck/2d953045ea96995e168843819c0f5f464d3840f1/app/icons/manifest' + (location.hostname === 'uwellcareplus.com' ? '' : '-test') + '.json">');</script>
+<link rel="apple-touch-icon" sizes="180x180" href="https://raw.githubusercontent.com/thitiwutvaltz-glitch/uwc-cupcheck/d25dc8b08cecf15e3fafd7a6726832f28c823705/app/icons/icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="https://raw.githubusercontent.com/thitiwutvaltz-glitch/uwc-cupcheck/d25dc8b08cecf15e3fafd7a6726832f28c823705/app/icons/icon-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="https://raw.githubusercontent.com/thitiwutvaltz-glitch/uwc-cupcheck/d25dc8b08cecf15e3fafd7a6726832f28c823705/app/icons/icon-512.png">
 <style>
 :root{--pri:#2f5480;--pri-2:#e9eef6;--ink:#1c2230;--mut:#667085;--line:#e3e7ee;--bg:#f3f5f8;--bad:#c0362c;--bad-bg:#fdecea;--warn:#a15c00;--warn-bg:#fff4e0;--info:#2457c5;--info-bg:#e3edff}
 *{box-sizing:border-box}
@@ -4947,7 +4955,16 @@ var ldt = setInterval(function(){
   var d = $('ldt'); if (!d){ d = document.createElement('p'); d.id = 'ldt'; d.style.cssText = 'font-size:13px;color:#94A3B8'; $('box').appendChild(d); }
   d.textContent = sec + ' วิ · กำลังรอ ' + STAGE;
 }, 1000);
-LIFFP.then(function(){ STAGE = 'ระบบ LINE เริ่มทำงาน (liff.init)'; return liff.init({liffId: C.LIFF_ID}); }).then(function(){
+/* เปิดจากไอคอนบนหน้าจอมือถือ: เด้งเข้าแอป LINE เอง ไม่ต้องรอ LIFF ถ้าเครื่องไม่ยอมให้เด้ง ยังมีปุ่มเขียวให้กด */
+var FROM_ICON = phoneOutside() && !ST && (navigator.standalone === true || matchMedia('(display-mode: standalone)').matches || /[?&]icon=1(&|$)/.test(location.search));
+if (FROM_ICON) {
+  var icAt = 0, icGo = function(){ if (Date.now() - icAt < 3000) return; icAt = Date.now(); location.href = lineUrl(); };
+  lineCard();
+  $('root').querySelector('h1').textContent = 'กำลังเปิดใน LINE…';
+  $('root').querySelector('p').textContent = 'ถ้าไม่เปิดเอง กดปุ่มเขียวด้านล่าง';
+  document.addEventListener('visibilitychange', function(){ if (document.visibilityState === 'visible') icGo(); });
+  icGo();
+} else LIFFP.then(function(){ STAGE = 'ระบบ LINE เริ่มทำงาน (liff.init)'; return liff.init({liffId: C.LIFF_ID}); }).then(function(){
   STAGE = 'ตรวจสิทธิ์';
   if (ST) { setTimeout(goState, 1500); return; }
   if (!liff.isLoggedIn()) { if (!liff.isInClient() && phoneOutside()) return lineCard(); say('กำลังพาไปหน้าเข้าสู่ระบบ LINE…'); return liff.login({redirectUri: location.origin + '/app/'}); }
