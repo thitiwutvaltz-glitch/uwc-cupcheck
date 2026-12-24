@@ -850,13 +850,15 @@ function renderRecord(){
   </main>`;
   window.scrollTo(0,0);
 }
+/* 24/12/69 Note: แตะรูปที่เลือกไว้ = ดูรูปใหญ่ก่อนเซฟ (ลบด้วย ✕ เหมือนเดิม) */
+function pvU(i){ const x = F && F.photos[i]; if (!x) return; if (!x.url && x.path) return viewImg(x.path); if (!x.url) return; const v = document.createElement('div'); v.className = 'viewer'; v.onclick = () => v.remove(); v.innerHTML = `<img src="${x.url}" alt="">`; document.body.appendChild(v); }
 function slotHtml(t, i, x){
   const vid = t==='v';
   if (!x) return `<div class="slot ${vid?'vid':''}" onclick="addMedia('${t}',${i})"><span class="ic">${vid?'🎬':'📷'}</span>${vid?'วิดีโอ':'รูป'} ${i+1}</div>`;
   const bg = !vid && (x.url || IMGC[x.path]) ? `style="background-image:url(${x.url||IMGC[x.path]})"` : '';
   const label = vid ? `<span class="ic">🎬</span><span class="vt">${vidText(x)}</span>` : (bg ? '' : '<span class="ic">🖼</span>มีรูป');
   const st = !vid && x.st ? `<span class="st">${x.st === 'ok' ? '✓' : x.st === 'err' ? 'ยังไม่ขึ้น' : '⏳'}</span>` : '';
-  return `<div class="slot has ${vid?'vid':''}" ${bg} ${vid?`data-v="${i}"`:`data-u="${i}"`}>${label}${st}<button class="x" onclick="event.stopPropagation();delMedia('${t}',${i})">✕</button></div>`;
+  return `<div class="slot has ${vid?'vid':''}" ${bg} ${vid?`data-v="${i}"`:`data-u="${i}" onclick="pvU(${i})"`}>${label}${st}<button class="x" onclick="event.stopPropagation();delMedia('${t}',${i})">✕</button></div>`;
 }
 let SLOT = null;
 /* ---- กล้องในหน้าเว็บสำหรับ Android (20/12/2569) เหมือนหน้า /med/ ----
