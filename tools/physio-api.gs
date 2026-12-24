@@ -463,6 +463,7 @@ function upPhoto_(b, u) {
   DriveApp.getFolderById(f.id).createFile(Utilities.newBlob(bytes, 'image/jpeg', name));
   return { path: f.prefix + name };
 }
+var VID_ORIGINS = ['https://uwellcareplus.com', 'https://www.uwellcareplus.com', 'https://test.uwellcareplus.com'];
 function vidStart_(b, u) {
   var id = checkId_(b.id), f = folderFor_(b.kind, true), label = slotLabel_(true, b.slot);
   var size = Number(b.size);
@@ -470,16 +471,20 @@ function vidStart_(b, u) {
   var ext = (String(b.ext || 'mp4').toLowerCase().match(/^(mp4|mov|m4v|3gp|webm)$/) || ['mp4'])[0];
   var mime = ext === 'mov' ? 'video/quicktime' : ext === 'webm' ? 'video/webm' : ext === '3gp' ? 'video/3gpp' : 'video/mp4';
   var name = id + '.' + label + '.' + Utilities.formatDate(new Date(), TZ, 'HHmmss') + '.' + ext;
+  // หน้าเว็บส่งไฟล์เข้า Drive ตรงได้ (24/12/69): เปิดงานอัปโหลดในนามเว็บเรา แล้วส่งลิงก์ของงานนี้กลับไป (ใช้ได้กับไฟล์นี้ไฟล์เดียว)
+  var direct = VID_ORIGINS.indexOf(String(b.origin || '')) >= 0;
+  var head = { Authorization: 'Bearer ' + ScriptApp.getOAuthToken(), 'X-Upload-Content-Type': mime, 'X-Upload-Content-Length': String(size) };
+  if (direct) head.Origin = b.origin;
   var res = UrlFetchApp.fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable', {
     method: 'post', contentType: 'application/json; charset=UTF-8',
-    headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken(), 'X-Upload-Content-Type': mime, 'X-Upload-Content-Length': String(size) },
+    headers: head,
     payload: JSON.stringify({ name: name, parents: [f.id], mimeType: mime }), muteHttpExceptions: true
   });
   if (res.getResponseCode() !== 200) throw new Error('เริ่มอัปโหลดวิดีโอไม่ได้ (' + res.getResponseCode() + ')');
   var loc = res.getHeaders()['Location'] || res.getHeaders()['location'];
   var token = Utilities.getUuid();
   CacheService.getScriptCache().put('vid:' + token, JSON.stringify({ loc: loc, size: size, mime: mime, path: f.prefix + name, sub: u.sub }), 21600);
-  return { token: token, path: f.prefix + name };
+  return direct ? { token: token, path: f.prefix + name, url: loc } : { token: token, path: f.prefix + name };
 }
 function vidChunk_(b, u) {
   var c = CacheService.getScriptCache(), s = c.get('vid:' + String(b.token || ''));
