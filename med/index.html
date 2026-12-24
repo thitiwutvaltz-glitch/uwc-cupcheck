@@ -992,12 +992,14 @@ function nmFtDefault(f){ const o = nmFtOpts(f); return o ? (o.some(x=>x[0]===wor
 function nmPick(i){ const d = nmHits()[i]; if (!d) return; const w = work; w.drug = d; w.name = d.n; const ss = nmStrengths(d); w.strength = ss.length===1 ? ss[0] : ''; w.unit = d.u || w.unit; renderNm(); }
 function nmTyped(){ const w = work; w.drug = null; w.name = w.q.trim(); w.strength = ''; renderNm(); }
 function nmClear(){ const w = work; w.drug = null; w.name = ''; w.strength = ''; w.q = ''; renderNm(); setTimeout(()=>{ const e = $('nmq'); if (e) e.focus(); }, 30); }
-function nmHits(){ const q = work.q.trim().toLowerCase(); if (q.length < 2) return []; return CAT.filter(d=>(d.n+' '+d.t+' '+d.c).toLowerCase().includes(q)).slice(0,8); }
+function nmHits(){ const q = work.q.trim().toLowerCase(); if (q.length < 2) return []; const f = d => (d.n+' '+d.t+' '+d.c+' '+(d.o||'')).toLowerCase(); return CAT.filter(d=>f(d).includes(q)).sort((a,b)=>(f(b).startsWith(q)?1:0)-(f(a).startsWith(q)?1:0)).slice(0,20); }
 const nmStrengths = d => String(d && d.s || '').split(',').map(s=>s.trim()).filter(Boolean);
 function nmQ(v){ work.q = v; const el = $('nmhits'); if (el) el.innerHTML = nmHitsHtml(); }
 function nmHitsHtml(){ const w = work, h = nmHits(), q = w.q.trim();
-  return h.map((d,i)=>`<div class="drug nmhit" onclick="nmPick(${i})"><b>${esc(d.n)}</b>${d.t?` <span class="meta">${esc(d.t)}</span>`:''}<div class="meta">${esc(d.s||'')}${d.u?' · '+esc(d.u):''}</div></div>`).join('') +
-    (q.length>=2 ? `<div class="drug nmhit" onclick="nmTyped()">✏️ ไม่มีในรายการ ใช้ชื่อที่พิมพ์: <b>${esc(q)}</b></div>` : '<p class="meta">พิมพ์ชื่อยาอย่างน้อย 2 ตัวอักษร (ไทยหรืออังกฤษ)</p>'); }
+  if (q.length < 2) return '<p class="meta">พิมพ์ชื่อยาอย่างน้อย 2 ตัวอักษร ไทยหรืออังกฤษ · ไม่มีในรายการก็เพิ่มใหม่ได้</p>';
+  /* 24/12/69 เดิมปุ่มใช้ชื่อที่พิมพ์เป็นแถวเล็กต่อท้ายผลค้นหา พยาบาลหาไม่เจอ → เป็นปุ่มใหญ่ อยู่บนสุดติดช่องค้นหาเสมอ */
+  return `<button class="btn ${h.length?'sec2':'main'}" style="margin:4px 0 8px;font-size:16px;overflow-wrap:anywhere" onclick="nmTyped()">➕ เพิ่มยาใหม่ชื่อ “${esc(q)}”</button><p class="meta" style="margin:0 0 6px">${h.length?`ถ้าเป็นยาในรายการนี้ ให้แตะเลือก (${h.length}${h.length===20?'+':''})`:'ไม่พบชื่อนี้ในรายการยา กดปุ่มด้านบนเพื่อเพิ่มและทำต่อได้เลย'}</p>` +
+    h.map((d,i)=>`<div class="drug nmhit" onclick="nmPick(${i})"><b>${esc(d.n)}</b>${d.t?` <span class="meta">${esc(d.t)}</span>`:''}<div class="meta">${esc(d.s||'')}${d.u?' · '+esc(d.u):''}${d.o?`<br>ชื่ออื่น: ${esc(d.o)}`:''}</div></div>`).join(''); }
 function nmFreqs(){ const w = work; return w.type==='PRN' ? w.fi.prn : w.fi.freq; }
 const nmShort = f => String(f).split(' — ')[1] || f;
 /* 13/12/2569 ยาตัวเดียวกันหลายเวลา/หลายขนาด (เช่น Lasix 40 mg: 1 เม็ด ac เช้า · ½ เม็ด ac เที่ยง · ½ เม็ด PRN หอบเหนื่อย)
@@ -1015,7 +1017,7 @@ function nmSameBox(full){ const same = nmSame(); if (!same.length) return '';
 function nmStep1(){ const w = work;
   if (!w.name) return `<div class="sec"><h2 style="margin:0 0 8px">1 · ค้นหายา</h2><input id="nmq" class="rxn" placeholder="เช่น amlo, พารา, metformin" value="${esc(w.q)}" oninput="nmQ(this.value)" autocomplete="off"><div id="nmhits" style="margin-top:6px">${nmHitsHtml()}</div></div>`;
   const ss = nmStrengths(w.drug), units = w.fi.units.slice(); if (w.unit && !units.includes(w.unit)) units.unshift(w.unit);
-  return `<div class="sec"><div style="display:flex;align-items:center;gap:8px"><div style="flex:1"><div class="meta">ยาที่เลือก</div><b style="font-size:18px">${esc(w.name)}</b>${w.drug?'':' <span class="pill">พิมพ์เอง</span>'}</div><button class="btn ghost" style="width:auto;font-size:14px;padding:8px 10px" onclick="nmClear()">เปลี่ยนยา</button></div></div>
+  return `<div class="sec"><div style="display:flex;align-items:center;gap:8px"><div style="flex:1"><div class="meta">ยาที่เลือก</div><b style="font-size:18px">${esc(w.name)}</b>${w.drug?'':' <span class="pill">ยาใหม่</span>'}</div><button class="btn ghost" style="width:auto;font-size:14px;padding:8px 10px" onclick="nmClear()">เปลี่ยนยา</button></div></div>
     <div class="sec"><h2 style="margin:0 0 8px">ความแรง</h2>${ss.length?`<div class="chips">${ss.map(s=>nmChip(w.strength===s, esc(s), `nmSet('strength',${esc(JSON.stringify(s))})`)).join('')}</div>`:''}
       <input class="rxn" style="margin-top:8px" placeholder="หรือพิมพ์ เช่น 5 mg" value="${esc(w.strength)}" onchange="work.strength=this.value.trim();renderNm()"></div>
     <div class="sec"><h2 style="margin:0 0 8px">หน่วย</h2><div class="chips">${units.map(u=>nmChip(w.unit===u, esc(u), `nmSet('unit',${esc(JSON.stringify(u))})`)).join('')}</div></div>
