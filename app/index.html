@@ -3546,7 +3546,8 @@ function naDrawHygForm(h, m){
     var dps = ps.filter(function(p){ return dn.who[p.n]; });
     if (dps.length) h += '<div class="lb" style="color:#15803d;font-weight:700;margin-top:10px">✓ ' + esc(L4('hygDone')) + ' ' + dps.length + '</div><div class="chips nhgr nhdn">' + dps.map(function(p){ var r = dn.who[p.n]; return '<button disabled><span>' + naN(p.n) + '<small>' + esc((r && r[0] ? r[0].slice(11, 16) : '') + ' ' + (r && r[5] || '')) + '</small></span></button>'; }).join('') + '</div>'; }
   if ((f.ht || []).length && f.ht.every(function(x){ return /^💧/.test(x); })) h += '<p class="pm" style="margin:8px 0 0;font-size:12px;color:#15803d">' + esc(L4('wNoPh')) + '</p>';
-  h += '<div class="naph">' + naCam('รูป', L4('hygPh') + ' 1', 'Zone_Round') + (NA.ph['รูป'] ? naCam('รูป2', L4('hygPh') + ' 2', 'Zone_Round') : '') + (NA.ph['รูป2'] ? naCam('รูป3', L4('hygPh') + ' 3', 'Zone_Round') : '') + '</div>';
+  /* 24/12/69 Note: ถ่ายได้หลายรูป → ช่องถัดไปโผล่เมื่อถ่ายช่องก่อนแล้ว สูงสุด 20 (รูป, รูป2..รูป20 ของ Zone_Round) */
+  var zc = '<div class="naph">' + naCam('รูป', L4('hygPh') + ' 1', 'Zone_Round'); for (var zi = 2; zi <= 20 && NA.ph[zi === 2 ? 'รูป' : 'รูป' + (zi - 1)]; zi++) zc += naCam('รูป' + zi, L4('hygPh') + ' ' + zi, 'Zone_Round'); h += zc + '</div>';
   h += naNoteIn('note') + '</div></div></div>' + (t.k ? naZHForTask(t, m) : '') + '</div><div class="nhsv" style="margin:14px 10px 0">' + naSaveBtn('naHygSave()', common ? null : (f.hn || []).length) + ' ' + naBtnS(L4('back2'), 'NA.hygF=null;NA.msg=\'\';naDraw()') + '</div>';
   $('root').innerHTML = h + naMsgHtml() + '</div>';
 }
@@ -3558,7 +3559,7 @@ function naHygSave(){ var t = NA.hygF, f = NA.form, common = t.sc === 'ส่ว
   /* 24/12/69 Note: ให้น้ำระหว่างมื้อไม่ต้องถ่ายรูป */
   var wOnly = f.ht.every(function(x){ return /^💧/.test(x); });
   if (!NA.ph['รูป'] && !wOnly) { NA.msg = L4('hygPh') + '?'; NA.bad = true; return naDraw(); }
-  var ph = {}; ['รูป', 'รูป2', 'รูป3'].forEach(function(k){ if (NA.ph[k]) ph[k] = NA.ph[k]; });
+  var ph = {}; for (var zi = 1; zi <= 20; zi++) { var zk = zi === 1 ? 'รูป' : 'รูป' + zi; if (NA.ph[zk]) ph[zk] = NA.ph[zk]; }
   naSend({sub: 'zround', zone: f.hz, names: common ? [] : f.hn, tasks: f.ht, photos: ph, note: f.note || ''}, function(){ NA.hygF = null; naMoreLoad(1); }); }
 
 /* C · ชั่งน้ำหนักไล่ทีละคน (Zone_Round งาน ⚖️ + น้ำหนัก เหมือนปุ่ม ⚖️ กรอกน้ำหนักของแอป) */
