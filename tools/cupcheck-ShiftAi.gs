@@ -11,9 +11,11 @@ var SA_TTL = 300, SA_AI_TTL = 21600, SA_MAX = 15, SA_MODEL = 'claude-opus-5-6';
 function shiftAi_(u, req){
   if (!pfCan_(u)) return {ok:false, error:'ดูได้เฉพาะพยาบาลและแอดมิน'};
   // get = รายชื่อกับเหตุ ตอบก่อนเพราะเร็ว · ai = อ่านบันทึกทั้งเวร (ช้ากว่า 4-5 วิ) แล้วส่งที่มาและข้อความ AI ตามไป
-  var full = String(req.sub || 'get') === 'ai', kF = 'sai1:' + BRANCH, kQ = 'saq1:' + BRANCH, res = req.fresh ? null : dvCGet_(kF);
-  if (!res && !full && !req.fresh) res = dvCGet_(kQ);
-  if (!res){ res = saBuild_(!full); dvCPutT_(full ? kF : kQ, res, SA_TTL); }
+  // เก็บสำเนาไว้ 6 ชม. แต่ถือว่าใหม่แค่ 5 นาที · เกินนั้นถ้ายังเป็นเวรเดิม get ส่งสำเนาไปแสดงก่อน (old:1) หน้าเว็บจะขอชุดใหม่ต่อเอง
+  var full = String(req.sub || 'get') === 'ai', kF = 'sai2:' + BRANCH, kQ = 'saq2:' + BRANCH, now = Date.now(), from = saShift_(now).from, res = null, old = null;
+  if (!req.fresh) (full ? [kF] : [kF, kQ]).forEach(function(k){ var c = dvCGet_(k); if (!c || c.from !== from) return; if (now - c.t0 < SA_TTL * 1000) { if (!res) res = c; } else if (!old || c.t0 > old.t0) old = c; });
+  if (!res && old && !full){ var o = saOut_(old); o.old = 1; return o; }
+  if (!res){ res = saBuild_(!full); res.t0 = now; dvCPutT_(full ? kF : kQ, res, 21600); }
   if (!full) return saOut_(res);
   var a = saAi_(res); a.at = res.at; a.err = res.err; a.src = {}; res.watch.forEach(function(w){ a.src[w.n] = w.src; }); return a;
 }
