@@ -453,6 +453,9 @@ let PCACHE = {}, CURP = '';
 const money = () => ME && (ME.role === 'CS' || ME.role === 'แอดมิน');
 const isAdmin = () => ME && ME.role === 'แอดมิน';
 const isCS = () => ME && ME.role === 'CS';
+/* 24/12/69 (Note) CS ที่แก้/ลบรายการที่พยาบาลลงผิดได้ โดยยังเป็น CS เหมือนเดิม · ชื่อตามช่อง "ชื่อ" ในหน้าผู้ใช้ (แอดมินเป็นคนตั้ง) */
+const CS_FIX = ['ดวงกมล'];
+const csFix = () => isCS() && CS_FIX.includes(ME.name);
 
 /* หน้าแรกวาดจากข้อมูลที่เก็บไว้ได้ก่อน LINE พร้อม แต่การเรียกระบบทุกครั้งรอให้ LINE เข้าสู่ระบบเสร็จก่อน */
 let READY; const READYP = new Promise(r => READY = r);
@@ -1108,7 +1111,7 @@ function logItem(x, key){
   return `<div class="it"><div class="hd"><span><b>${esc(x.item)}</b>${x.qty>1?' ×'+x.qty:''}</span>${money()?`<span class="money">${baht(x.fee)}</span>`:''}</div>
     <div class="meta">${esc(x.time.slice(0,5))} · ${esc(x.nurse)}${x.rel&&x.rel!=='ไม่ได้นำมา'?' · ญาติ'+esc(x.rel):''}${!x.charge?' · ไม่คิดค่าบริการ':''}</div>
     ${x.note?`<div class="tx">${esc(x.note)}</div>`:''}${thumbsHtml(x.photos)}
-    ${mine && !isCS() ? `<button class="chip pri" style="margin-top:6px" onclick="editLog('${attr(x.id)}','${attr(key)}')">แก้ไข</button>` : ''}</div>`;
+    ${mine && (!isCS() || csFix()) ? `<button class="chip pri" style="margin-top:6px" onclick="editLog('${attr(x.id)}','${attr(key)}')">แก้ไข</button>` : ''}${csFix() ? ` <button class="chip bad" style="margin-top:6px" onclick="editLog('${attr(x.id)}','${attr(key)}');askDelEdit()">🗑 ลบ</button>` : ''}</div>`;
 }
 function editLog(id, key){
   const x = ((PCACHE[key]||{}).items||[]).find(y=>y.id===id); if (!x) return;
@@ -1130,7 +1133,7 @@ function drawEdit(){
 async function editPhoto(s){ s = Math.min(s, F.photos.length); try{ const p = await uploadPhoto('log', F.id, s+1); if (p){ F.photos[s] = p; saveDraft(); drawEdit(); } }catch(e){ toast(e.message); } }
 async function saveEdit(){
   const b = $('fsave'); b.disabled = true; b.textContent = 'กำลังบันทึก…';
-  try{ obAdd({action:'editItem', label:'แก้ไขหัตถการ ' + nameOf(F.patient), data:{id:F.id, patient:F.patient, qty:F.qty, rel:F.rel, charge:F.charge, note:F.note, photos:F.photos}}); const k = F.patient; clearDraft(); F = null; delete PCACHE[k]; dropView('p_' + k); DATA && (DATA.at = 0); dropBoot(); toast('แก้ไขแล้ว'); openPatient(k); }
+  try{ obAdd({action:'editItem', label:'แก้ไขหัตถการ ' + nameOf(F.patient), data:{id:F.id, patient:F.patient, qty:F.qty, rel:F.rel, charge:F.charge, note:F.note, photos:F.photos}}); const k = F.patient; clearDraft(); F = null; delete PCACHE[k]; dropView('p_' + k); DATA && (DATA.at = 0); dropBoot(); BILLR = null; toast('แก้ไขแล้ว'); openPatient(k); }
   catch(e){ $('ferr').innerHTML = errHtml(e); b.disabled = false; b.textContent = 'บันทึกการแก้ไข'; }
 }
 
@@ -1144,6 +1147,7 @@ async function delEdit(){
     const k = F.patient, id = F.id; clearDraft(); F = null;
     const pc = PCACHE[k]; if (pc && pc.items) pc.items = pc.items.filter(y=>y.id!==id);
     delete PCACHE[k]; dropView('p_' + k); DATA && (DATA.at = 0); dropBoot(); if (BRANCH) dropView('d_' + BRANCH + '_' + todayBkk());
+    BILLR = null;   // หน้าคิดเงินต้องโหลดยอดใหม่หลังลบ
     toast('ลบแล้ว'); openPatient(k); }
   catch(e){ $('ferr').innerHTML = errHtml(e); b.disabled = false; s.disabled = false; b.textContent = '🗑 ลบรายการนี้'; }
 }
