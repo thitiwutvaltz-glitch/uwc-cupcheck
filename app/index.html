@@ -625,7 +625,15 @@ function brPats(){
   if (!c || !c.patients) return [];
   var code = BRS[BR].core; return c.patients.filter(function(p){ return CORE_BR[String(p.br || '').toLowerCase()] === code || p.br === code; });
 }
-function samePerson(a, b){ a = nn(a); b = nn(b); if (!a || !b) return false; if (a === b) return true; var s = a.length < b.length ? a : b, l = a.length < b.length ? b : a; return s.length >= 4 && l.slice(-s.length) === s; }
+/* 24/12/69 เทียบคนด้วยรหัสคนไข้ (UWC) ก่อน: ชื่อทุกแบบที่เคยเขียนของคนเดียวกันได้รหัสเดียวกัน (ทะเบียนกลาง) · ไม่รู้รหัส = เทียบชื่อแบบเดิม */
+var PID = {};
+function pidNk(n){ return String(n == null ? '' : n).replace(/[\s\u200b-\u200d\u2060\ufeff]+/g, '').replace(/^(คุุณ|คุณ|นางสาว|นาง|นาย|น\.ส\.)/, '').toLowerCase(); }
+function pidOf(n){
+  if (PID.br !== BR || Date.now() - PID.t > 2000) {   // เรียกถี่มากตอนวาดหน้า อ่านรายชื่อซ้ำไม่เกินทุก 2 วินาที
+    PID = {br: BR, t: Date.now(), m: {}}; brPats().forEach(function(p){ if (p.id) (p.aka || []).concat([pidNk(p.app), pidNk(p.name)]).forEach(function(k){ if (k) PID.m[k] = k in PID.m && PID.m[k] !== p.id ? '' : p.id; }); }); }
+  return PID.m[pidNk(n)] || '';
+}
+function samePerson(a, b){ var ia = pidOf(a), ib = ia && pidOf(b); if (ia && ib) return ia === ib; a = nn(a); b = nn(b); if (!a || !b) return false; if (a === b) return true; var s = a.length < b.length ? a : b, l = a.length < b.length ? b : a; return s.length >= 4 && l.slice(-s.length) === s; }
 function personOf(label){
   var n = String(label || '').split(' · ')[0].split(' (')[0].trim(); if (!n) return null;
   var ps = brPats(); for (var i = 0; i < ps.length; i++) if (samePerson(ps[i].app, n) || samePerson(ps[i].name, n)) return ps[i];
