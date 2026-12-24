@@ -1023,13 +1023,22 @@ function ptFamDays_(b) {
   if (b.mo) { var ym = rosYm_(b.mo), nd = new Date(Date.UTC(+ym.slice(0, 4), +ym.slice(5), 0)).getUTCDate(), o = []; for (var i = 1; i <= nd; i++) o.push(ym + '-' + ('0' + i).slice(-2)); return o; }
   var mon = ptMonday_(b.wk), w = []; for (var j = 0; j < 7; j++) w.push(ptIsoU_(new Date(mon.getTime() + j * 864e5))); return w;
 }
+/* ชื่อในตารางกายภาพมักมีแต่ชื่อต้น แต่ญาติลงทะเบียน LINE ด้วยชื่อเต็ม → หาชื่อเต็มจากทะเบียนกลางก่อน (รหัส UWC แล้วค่อยเทียบชื่อ)
+   ต้องเจอคนเดียวเท่านั้น ชื่อซ้ำหรือไม่แน่ใจ = ไม่ส่ง กันข้อมูลไปถึงญาติผิดบ้าน */
+function ptFamTo_(br, n) {
+  var P = patients_(storeOf_(br)), id = uwcId_(br, n), t = ptNm2_(n);
+  var L = id ? P.filter(function (p) { return p.uwc === id || uwcId_(br, p.name) === id; }) : [];
+  if (!L.length) L = P.filter(function (p) { var q = ptNm2_(p.name); return q.f === t.f && (!t.l || q.l.indexOf(t.l) === 0); });
+  return L.length === 1 ? { name: L[0].name } : { error: L.length ? 'ชื่อนี้มีมากกว่า 1 คนในทะเบียน จึงไม่ส่งให้ ใช้ปุ่มคัดลอกหรือบันทึกรูปแทน' : 'ไม่พบชื่อนี้ในทะเบียนผู้พักปัจจุบัน ใช้ปุ่มคัดลอกหรือบันทึกรูปแทน' };
+}
 function ptFamItems_(br, n, days, td) {
+  var OC = {}; ptVals_(PT_STAFF, ptStaffTab_).slice(1).forEach(function (r) { if (r[1] === br && /กิจกรรมบำบัด/.test(r[4] || '')) OC[String(r[0]).trim()] = 1; }); // นักกิจกรรมบำบัด
   var k = ptNk_(n), rows = ptRows_().rows, a = days[0], z = days[days.length - 1];
   var L = rows.map(function (x) { return x.r; }).filter(function (r) { var s = r[8] || 'คิว'; return r[2] === br && r[1] >= a && r[1] <= z && ptNk_(r[5]) === k && (s === 'คิว' || s === 'สำรอง') && r[9] !== 'งด'; });
   var ld = L.some(function (r) { return !r[9] && r[1] <= td; }) ? ptLogDone_(br, a, z, rows) : {};
   var items = L.map(function (r) {
-    var o = ptObj_(r), dn = o.x === 'ทำแล้ว' || (!o.x && !!ld[o.id]), ex = o.e ? ' Extra ' + o.m + ' นาที' : '';
-    return { d: o.d, t: o.t, s: o.s, dn: dn, c: o.k === 'OT' ? 'o' : o.e ? 'e' : 's', lb: o.k === 'OT' ? 'กิจกรรมบำบัด' + ex : ex ? 'กายภาพ' + ex : 'กายภาพ Standard' };
+    var o = ptObj_(r), oc = o.k === 'OT' || !!OC[String(o.p).trim()], dn = o.x === 'ทำแล้ว' || (!o.x && !!ld[o.id]), ex = o.e ? ' Extra ' + o.m + ' นาที' : '';
+    return { d: o.d, t: o.t, s: o.s, dn: dn, c: oc ? 'o' : o.e ? 'e' : 's', lb: oc ? 'กิจกรรมบำบัด' + ex : ex ? 'กายภาพ' + ex : 'กายภาพ Standard' };
   }).filter(function (x) { return x.dn || (x.s === 'คิว' && x.d >= td); }).sort(function (p, q) { return (p.d + p.t).localeCompare(q.d + q.t); });
   return { days: days, items: items, done: items.filter(function (x) { return x.dn; }).length };
 }
@@ -1077,12 +1086,13 @@ function ptFamFlex_(n, W, mo, label, td) {
     body: { type: 'box', layout: 'vertical', spacing: 'md', paddingAll: '12px', contents: body } };
 }
 function ptFamSend_(b, who, br, n) {
-  var td = Utilities.formatDate(new Date(), 'Asia/Bangkok', 'yyyy-MM-dd'), days = ptFamDays_(b), W = ptFamItems_(br, n, days, td), r;
-  if (b.dry) { r = ptRelayCall_(br, { patient: n, dry: true }); r.items = W.items.length; return r; }
+  var to = ptFamTo_(br, n), r; if (to.error) return { ok: false, error: to.error };
+  if (b.dry) { r = ptRelayCall_(br, { patient: to.name, dry: true }); r.to = to.name; return r; }
   if (b.test) return { ok: false, error: 'เว็บทดสอบ: ไม่ส่งเข้า LINE จริง' };
+  var td = Utilities.formatDate(new Date(), 'Asia/Bangkok', 'yyyy-MM-dd'), days = ptFamDays_(b), W = ptFamItems_(br, n, days, td);
   if (!W.items.length) return { ok: true, n: 0, sent: 0, items: 0, skipped: 'ไม่มีคิว' };
   var label = String(b.label || (b.mo ? 'เดือนนี้' : 'สัปดาห์นี้')).slice(0, 40);
-  r = ptRelayCall_(br, { patient: n, alt: 'ตารางกายภาพ' + label + ' ' + n + ' (' + W.items.length + ' ครั้ง)', flex: ptFamFlex_(n, W, !!b.mo, label, td), by: who.name || '' }); r.items = W.items.length;
+  r = ptRelayCall_(br, { patient: to.name, alt: 'ตารางกายภาพ' + label + ' ' + n + ' (' + W.items.length + ' ครั้ง)', flex: ptFamFlex_(n, W, !!b.mo, label, td), by: who.name || '' }); r.items = W.items.length;
   rosLog_(who, 'ส่งตารางกายภาพให้ญาติ', br + ' ' + n + ' ' + (b.mo ? 'เดือน ' + b.mo : days[0]) + ' → ' + (r.sent || 0) + '/' + (r.n || 0) + (r.error ? ' ' + r.error : ''));
   return r;
 }

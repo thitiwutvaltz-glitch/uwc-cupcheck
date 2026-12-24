@@ -1767,10 +1767,12 @@ const PTFC={s:["#dcf5e7","#0c6b45"],e:["#fdeec4","#8a5a00"],o:["#e3dcfb","#4b339
 function ptMonDays(){const ym=ptDate.slice(0,7),[y,m]=ym.split("-").map(Number),nd=new Date(Date.UTC(y,m,0)).getUTCDate();return Array.from({length:nd},(_,i)=>ym+"-"+String(i+1).padStart(2,"0"))}
 function ptFamOf(n,mode){const key=uwcNm(n),td=ptToday(),o={n,mode,miss:0,adm:0,tot:0,done:0},all=ptAll().filter(x=>uwcNm(x.n)===key&&!x.draft&&(x.s==="คิว"||x.s==="สำรอง")&&x.x!=="งด");
   o.days=(mode==="m"?ptMonDays():ptWeek(ptDate)).map(d=>({d,items:all.filter(x=>{if(x.d!==d)return false;if(x.x==="ทำแล้ว")return true;if(x.s==="สำรอง")return false;if(d<td){o.miss++;return false}if(ptAdX(x))o.adm++;return true})
-    .sort((a,b)=>a.t.localeCompare(b.t)).map(x=>({t:x.t,dn:x.x==="ทำแล้ว",c:x.k==="OT"?"o":ptX(x)?"e":"s",lb:ptFam(x)}))}));
+    .sort((a,b)=>a.t.localeCompare(b.t)).map(x=>({t:x.t,dn:x.x==="ทำแล้ว",c:ptOcc(x)?"o":ptX(x)?"e":"s",lb:ptFam(x)}))}));
   o.days.forEach(w=>w.items.forEach(x=>{o.tot++;if(x.dn)o.done++}));return o}
 /* คิวปกติไม่บอกนาที · Extra บอกนาที (Note 19/12/2569) · กิจกรรมบำบัด (OT) แยกจากกายภาพ (24/12/2569) */
-function ptFam(x){const ex=ptX(x)?" Extra "+x.m+" นาที":"";return x.k==="OT"?"กิจกรรมบำบัด"+ex:ex?"กายภาพ"+ex:"กายภาพ Standard"}
+/* กิจกรรมบำบัด = คิวชนิด OT หรือคนทำมีตำแหน่งนักกิจกรรมบำบัดในรายชื่อ */
+function ptOcc(x){return x.k==="OT"||(PTI[ptBr]||[]).some(s=>s.ot&&s.p===x.p)}
+function ptFam(x){const ex=ptX(x)?" Extra "+x.m+" นาที":"";return ptOcc(x)?"กิจกรรมบำบัด"+ex:ex?"กายภาพ"+ex:"กายภาพ Standard"}
 /* ข้อความ * ท้ายการ์ด: Note 24/12/2569 */
 const PTF_NOTE="* ตารางกายภาพ Standard อาจมีการเปลี่ยนแปลงได้โดยไม่ได้แจ้งให้ทราบล่วงหน้า";
 function ptFamSum(o){return "รวม "+o.tot+" ครั้ง"+(o.done?" · ทำแล้ว "+o.done+(o.tot>o.done?" · เหลือ "+(o.tot-o.done):""):"")}
@@ -1813,16 +1815,19 @@ function ptSendArg(mode){return Object.assign({br:ptBr},mode==="m"?{mo:ptDate.sl
 function ptSendBox(n,M){if(!(ME.ptEdit||ME.ptRo))return "";
   return '<div class="ptsend"><button class="pri" data-a="send" id="ptSendB" disabled>📨 ส่งเข้า LINE ญาติ · กำลังเช็กผู้รับ…</button><div class="s" id="ptSendS">'+(PT_TEST?'เว็บทดสอบ: ปุ่มนี้ไม่ส่งเข้า LINE จริง':'ญาติจะได้การ์ดแบบด้านบนในแชท LINE OA สาขา')+'</div>'+
     (M?'':'<label><input type="checkbox" data-a="auto"'+(ptAutoOn(n)?' checked':'')+'><span>🔁 ส่งอัตโนมัติทุกวันอาทิตย์ 18:00 <small style="color:#5f716d">(ตารางสัปดาห์ถัดไป · ข้ามสัปดาห์ที่ไม่มีคิว)</small></span></label>')+'</div>'}
+/* จำผู้รับที่เช็กแล้ว 5 นาที สลับสัปดาห์/เดือนไม่ต้องรอใหม่ */
+const PT_RCPT={};
 async function ptSendCheck(n,mode){const B=$("ptSendB"),S=$("ptSendS");if(!B)return;const live=()=>$("ptSendB")===B; /* สลับสัปดาห์/เดือนระหว่างรอ = คำตอบเก่า ไม่ใช้ */
-  try{const j=await api("rosterPtSend",Object.assign(ptSendArg(mode),{n,dry:1}));if(!live())return;
+  const key=ptBr+"|"+uwcNm(n),kept=PT_RCPT[key],tot=ptFamOf(n,mode).tot;
+  try{const j=kept&&Date.now()-kept.at<3e5?kept.j:await api("rosterPtSend",Object.assign(ptSendArg(mode),{n,dry:1}));if(j.ok)PT_RCPT[key]=kept&&kept.j===j?kept:{at:Date.now(),j};if(!live())return;
     if(!j.ok){B.textContent="📨 ส่งเข้า LINE ญาติ";S.textContent="⚠️ "+(j.error||"ยังส่งไม่ได้");return}
-    B.dataset.n=j.n;if(!j.n){B.textContent="📨 ยังไม่มีญาติลงทะเบียน LINE";S.textContent="ให้ญาติพิมพ์ \"ลงทะเบียน "+n+"\" ในแชท LINE OA สาขา แล้วรอเจ้าหน้าที่ยืนยัน · ระหว่างนี้ใช้ปุ่มคัดลอก/รูปด้านล่างแทน";return}
-    if(!j.items){B.textContent="📨 ยังไม่มีคิวให้ส่ง";S.textContent="ญาติที่ลงทะเบียนแล้ว "+j.n+" คน";return}
-    B.disabled=false;B.textContent="📨 ส่งเข้า LINE ญาติเลย ("+j.n+" คน)"}
+    B.dataset.n=j.n;B.dataset.to=j.to||n;if(!j.n){B.textContent="📨 ยังไม่มีญาติลงทะเบียน LINE";S.textContent="ให้ญาติพิมพ์ \"ลงทะเบียน "+n+"\" ในแชท LINE OA สาขา แล้วรอเจ้าหน้าที่ยืนยัน · ระหว่างนี้ใช้ปุ่มคัดลอก/รูปด้านล่างแทน";return}
+    if(!tot){B.textContent="📨 ยังไม่มีคิวให้ส่ง";S.textContent="ญาติที่ลงทะเบียนแล้ว "+j.n+" คน";return}
+    B.disabled=false;B.textContent="📨 ส่งเข้า LINE ญาติเลย ("+j.n+" คน)";S.textContent=(PT_TEST?"เว็บทดสอบ: ปุ่มนี้ไม่ส่งเข้า LINE จริง · ":"")+"ถึงญาติของ "+(j.to||n)}
   catch(e){if(live()){B.textContent="📨 ส่งเข้า LINE ญาติ";S.textContent="⚠️ "+(e.message||e)}}}
 async function ptSendGo(n,mode){const B=$("ptSendB"),S=$("ptSendS");if(!B||B.disabled)return;
   if(PT_TEST){toast("เว็บทดสอบ: ไม่ส่งเข้า LINE จริง");return}
-  if(!confirm("ส่งตารางกายภาพ"+(mode==="m"?ptMoLabel():ptWkLabel())+" ของคุณ"+n+" เข้า LINE ญาติ "+B.dataset.n+" คน?"))return;
+  if(!confirm("ส่งตารางกายภาพ"+(mode==="m"?ptMoLabel():ptWkLabel())+" เข้า LINE ญาติของ "+B.dataset.to+" "+B.dataset.n+" คน?"))return;
   B.disabled=true;B.textContent="กำลังส่ง…";
   try{const j=await api("rosterPtSend",Object.assign(ptSendArg(mode),{n}));
     if(j.ok&&j.sent){B.textContent="✅ ส่งแล้ว "+j.sent+"/"+j.n+" คน";toast("ส่งเข้า LINE ญาติแล้ว")}else{B.disabled=false;B.textContent="📨 ลองส่งอีกครั้ง";S.textContent="⚠️ "+(j.error||j.skipped||"ส่งไม่สำเร็จ")}}
