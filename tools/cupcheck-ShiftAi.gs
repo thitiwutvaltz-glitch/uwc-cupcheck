@@ -10,25 +10,28 @@
 var SA_TTL = 300, SA_AI_TTL = 21600, SA_MAX = 15, SA_MODEL = 'claude-opus-5-6';
 function shiftAi_(u, req){
   if (!pfCan_(u)) return {ok:false, error:'ดูได้เฉพาะพยาบาลและแอดมิน'};
-  var k = 'sai1:' + BRANCH, res = req.fresh ? null : dvCGet_(k);
-  if (!res){ res = saBuild_(); dvCPutT_(k, res, SA_TTL); }
-  return String(req.sub || 'get') === 'ai' ? saAi_(res) : saOut_(res);
+  // get = รายชื่อกับเหตุ ตอบก่อนเพราะเร็ว · ai = อ่านบันทึกทั้งเวร (ช้ากว่า 4-5 วิ) แล้วส่งที่มาและข้อความ AI ตามไป
+  var full = String(req.sub || 'get') === 'ai', kF = 'sai1:' + BRANCH, kQ = 'saq1:' + BRANCH, res = req.fresh ? null : dvCGet_(kF);
+  if (!res && !full && !req.fresh) res = dvCGet_(kQ);
+  if (!res){ res = saBuild_(!full); dvCPutT_(full ? kF : kQ, res, SA_TTL); }
+  if (!full) return saOut_(res);
+  var a = saAi_(res); a.at = res.at; a.err = res.err; a.src = {}; res.watch.forEach(function(w){ a.src[w.n] = w.src; }); return a;
 }
 function saAiOn_(){ var p = PropertiesService.getScriptProperties(); return p.getProperty('SHIFTAI_OFF') !== 'TRUE' && !!p.getProperty('ANTHROPIC_API_KEY'); }
 function saHash_(s){ return 'sat1:' + Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, s, Utilities.Charset.UTF_8)); }
-/* ส่งให้หน้าเว็บ: ไม่ส่งข้อความชุดที่เตรียมให้ AI · ai = ข้อความที่เคยเรียบเรียงแล้วจากบันทึกชุดเดียวกัน */
+/* ส่งให้หน้าเว็บ: ไม่ส่งข้อความชุดที่เตรียมให้ AI · ai = ข้อความที่เคยเรียบเรียงแล้วจากบันทึกชุดเดียวกัน · part = ยังไม่ได้อ่านบันทึกทั้งเวร หน้าเว็บต้องเรียก sub ai ต่อ */
 function saOut_(res){
-  var on = saAiOn_(), keys = res.watch.map(function(w){ return saHash_(w.x); }), got = {};
+  var on = saAiOn_() && !res.part, keys = res.watch.map(function(w){ return saHash_(w.x); }), got = {};
   if (on && keys.length) try{ got = CacheService.getScriptCache().getAll(keys); }catch(e){}
   var wait = 0, W = res.watch.map(function(w, i){ var o = {}; Object.keys(w).forEach(function(c){ if (c !== 'x') o[c] = w[c]; }); var t = got[keys[i]]; if (t && t !== '-') o.ai = t; if (on && !t && i < SA_MAX) wait++; return o; });
-  var out = {}; Object.keys(res).forEach(function(c){ out[c] = res[c]; }); out.watch = W; out.aiOn = on; out.wait = wait; return out;
+  var out = {}; Object.keys(res).forEach(function(c){ out[c] = res[c]; }); out.watch = W; out.aiOn = saAiOn_(); out.wait = wait; return out;
 }
 /* เวรที่กำลังส่ง: ช่วง 2 ชม. แรกหลังเปลี่ยนเวร (07–09, 19–21 น.) ยังแสดงเวรที่เพิ่งจบ เพราะเป็นช่วงรับส่งเวร */
 function saShift_(ms){
   var s = Utilities.formatDate(new Date(ms - 2 * 3600e3), TZ, 'yyyy-MM-dd HH'), d = s.slice(0, 10), h = Number(s.slice(11, 13));
   return h >= 7 && h < 19 ? {t:'เช้า', next:'ดึก', from:d + ' 07:00'} : {t:'ดึก', next:'เช้า', from:(h < 7 ? dvAddDay_(d, -1) : d) + ' 19:00'};
 }
-function saBuild_(){
+function saBuild_(quick){
   var T0 = Date.now(), ms = {}, now = Date.now(), nowS = Utilities.formatDate(new Date(now), TZ, 'yyyy-MM-dd HH:mm'), sh = saShift_(now), err = [];
   var C = dcCare_({}); ms.care = Date.now() - T0;
   var D = {items:[]}; try{ D = dc2Get_({}); }catch(e){ err.push('แนวโน้ม'); } ms.dec = Date.now() - T0;
@@ -63,6 +66,7 @@ function saBuild_(){
 
   // 2) บันทึกในเวรนี้ = ที่มาของสรุป
   var watch = P.filter(function(p){ return !p.off && p.s >= 2; }), isW = {}; watch.forEach(function(p){ isW[p.n] = 1; });
+  if (!quick){
   var lastV = {}; dvVitalsAll_().rows.forEach(function(a){ if (a[0] > nowS) return; var p = who(a[1]); if (!p || !isW[p.n]) return; if (a[0] < sh.from){ if (a[0] >= d24) lastV[p.n] = a; return; } delete lastV[p.n]; p.src.push(saVit_(a)); });
   Object.keys(lastV).forEach(function(n){ who(n).src.push(saVit_(lastV[n])); });
   try{ rowsOf('Meal_Log', {at:'เวลาบันทึก', n:'ชื่อคนไข้', m:'มื้อ', v:'ทานได้', f:'ฟีดได้', q:'ปริมาณฟีด (ml)'}).forEach(function(o){ var p = who(o.n), v = o.v || o.f; if (o.at < sh.from || !p || !isW[p.n] || !v) return;
@@ -72,6 +76,7 @@ function saBuild_(){
   dcLogAll_(false).rows.forEach(function(o){ var p = who(o.n); if (o.d < y1 || !p || !isW[p.n]) return; var none = /^(ไม่มี|-|ปกติ)?$/;
     var t = [none.test(o.imp) ? '' : 'เหตุการณ์สำคัญ: ' + o.imp, none.test(o.ev) ? '' : 'บันทึก: ' + o.ev, o.food ? 'อาหาร: ' + o.food : '', o.sleep ? 'การนอน: ' + o.sleep : '', o.mood ? 'อารมณ์: ' + o.mood : '', o.bowel ? 'ถ่ายล่าสุด: ' + o.bowel : ''].filter(String).join(' · ');
     if (t) p.src.push([o.d, t, 'รายงาน NA ' + (o.rp === 'N' ? 'กลางคืน' : 'กลางวัน')]); });
+  }
   ms.src = Date.now() - T0;
 
   // 3) ยังไม่ลงบันทึก (เลยเวลาแล้วเท่านั้น · รอบของวันนี้)
@@ -93,7 +98,7 @@ function saBuild_(){
   var out = P.filter(function(p){ return p.off; }).map(function(p){ var o = lite(p), x = p.iss.filter(function(i){ return i.s === 'out'; })[0]; o.s = x ? x.t : 'ไม่อยู่ศูนย์'; return o; });
   var ok = P.filter(function(p){ return !p.off && !isW[p.n] && !inMiss[p.n]; }).map(lite);
   ms.all = Date.now() - T0;
-  return {ok:true, branch:BRANCH, at:nowS, data:C.at, shift:sh.t, next:sh.next, from:sh.from, total:P.length, watch:W, miss:miss, chg:chg, out:out, fine:ok, err:err, ms:ms};
+  return {ok:true, branch:BRANCH, at:nowS, data:C.at, shift:sh.t, next:sh.next, from:sh.from, total:P.length, watch:W, miss:miss, chg:chg, out:out, fine:ok, err:err, ms:ms, part:quick ? 1 : 0};
 }
 function saVit_(a){ var t = [a[2] != null || a[3] != null ? 'ความดัน ' + (a[2] == null ? '-' : a[2]) + '/' + (a[3] == null ? '-' : a[3]) : '', a[4] != null ? 'ชีพจร ' + a[4] : '', a[5] != null ? 'หายใจ ' + a[5] : '', a[6] != null ? 'ออกซิเจน ' + a[6] + '%' : '', a[7] != null ? 'อุณหภูมิ ' + a[7] : '', a[8] != null ? 'DTX ' + a[8] : '', a[9] != null ? 'น้ำเข้า ' + a[9] + ' ml' : '', a[10] != null ? 'น้ำออก ' + a[10] + ' ml' : '', a[12] ? 'หมายเหตุ: ' + a[12] : ''];
   return [a[0], t.filter(String).join(' · '), 'สัญญาณชีพ']; }
@@ -151,4 +156,4 @@ function saCall_(items){
 }
 /* รันใน editor: จำนวนและเวลา 3 สาขา (ไม่มีชื่อ ไม่เรียก AI ไม่เขียนอะไร) */
 function saTest(){ console.log('มีคีย์ AI: ' + saAiOn_());
-  ['Victory', 'Srinakarin', 'Rama3'].forEach(function(b){ BRANCH = b; DVTZ = TZ; var r = saBuild_(); console.log(b + ' ' + JSON.stringify({ms:r.ms, shift:r.shift, total:r.total, watch:r.watch.length, score:r.watch.map(function(w){ return w.s; }).join(','), len:r.watch.map(function(w){ return w.x.length; }).join(','), miss:r.miss.map(function(m){ return m.t + ' ' + m.p.length; }), chg:r.chg.length, out:r.out.length, fine:r.fine.length, err:r.err})); }); }
+  ['Victory', 'Srinakarin', 'Rama3'].forEach(function(b){ BRANCH = b; DVTZ = TZ; var q = saBuild_(true).ms.all, r = saBuild_(); r.ms.quick = q; console.log(b + ' ' + JSON.stringify({ms:r.ms, shift:r.shift, total:r.total, watch:r.watch.length, score:r.watch.map(function(w){ return w.s; }).join(','), len:r.watch.map(function(w){ return w.x.length; }).join(','), miss:r.miss.map(function(m){ return m.t + ' ' + m.p.length; }), chg:r.chg.length, out:r.out.length, fine:r.fine.length, err:r.err})); }); }
