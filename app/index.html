@@ -1464,21 +1464,23 @@ function saiKey(){ return 'uwc_sai_' + BR; }
 function saiKept(){ SAI = null; SAIP = null; SAIT = 0; SAIW = 0; SAIE = 0; try{ var c = JSON.parse(ls(saiKey()) || 'null'); if (c && c.ok && c.branch === BRS[BR].med && Date.now() - c.got < 12 * 3600e3) SAI = c; }catch(e){} }
 function saiOk(){ return !!(SAI && SAI.watch); }
 function saiDraw(br){ if (br === BR && /^(hand|sai)/.test(CAREV)) draw(); }
+/* บางครั้งคำตอบหายกลางทาง ไม่มาเลย (เจอบนเว็บจริง 24/12/69): รอเท่าที่กำหนดแล้วถือว่าไม่สำเร็จ จะได้ถามใหม่เอง */
+function saiAsk(br, sub, fresh, sec){ return Promise.race([post(MED, {action:'doctor', op:'shiftai', sub: sub, branch: BRS[br].med, fresh: fresh}), new Promise(function(ok, no){ setTimeout(function(){ var e = new Error('รอนานเกินไป'); e.late = 1; no(e); }, sec * 1000); })]); }
 function saiLoad(force){
   if (!careOn() || SAIP || !/^(hand|sai)/.test(CAREV) || (force !== 'btn' && Date.now() - SAIT < 60000)) return;
   var br = BR, fresh = force === 'btn' ? 1 : 0; SAIT = Date.now();
-  var me = SAIP = post(MED, {action:'doctor', op:'shiftai', sub:'get', branch: BRS[BR].med, fresh: fresh}).then(function(j){ if (br !== BR || SAIP !== me) return; j.got = Date.now(); SAI = j; SAIE = 0; saiSave(); if (!j.old) return j;
-    saiDraw(br); return post(MED, {action:'doctor', op:'shiftai', sub:'get', branch: BRS[br].med, fresh: 1}).then(function(n){ if (br !== BR || SAIP !== me) return; n.got = Date.now(); SAI = n; saiSave(); return n; }); })
+  var me = SAIP = saiAsk(br, 'get', fresh, 30).then(function(j){ if (br !== BR || SAIP !== me) return; j.got = Date.now(); SAI = j; SAIE = 0; saiSave(); if (!j.old) return j;
+    saiDraw(br); return saiAsk(br, 'get', 1, 30).then(function(n){ if (br !== BR || SAIP !== me) return; n.got = Date.now(); SAI = n; saiSave(); return n; }); })
     .then(function(j){ return j && (j.part || j.wait) ? saiText(br, fresh, 0) : 0; })
     .catch(function(e){ if (br !== BR) return; SAIT = 0; if (SAI) SAI.err2 = (e && e.message) || 'ลองใหม่'; if (++SAIE === 1) setTimeout(function(){ if (br === BR) { saiLoad(); saiDraw(br); } }, 4000); }).then(function(){ if (SAIP === me) SAIP = null; saiDraw(br); });
 }
 function saiSave(){ try{ ls(saiKey(), JSON.stringify(SAI)); }catch(e){} }
 function saiText(br, fresh, n){
   SAIW = 1; saiDraw(br);
-  return post(MED, {action:'doctor', op:'shiftai', sub:'ai', branch: BRS[br].med, fresh: fresh}).then(function(a){ if (br !== BR || !saiOk()) return;
+  return saiAsk(br, 'ai', fresh, 40).then(function(a){ if (br !== BR || !saiOk()) return;
     SAI.watch.forEach(function(w){ if (a.src && a.src[w.n]) w.src = a.src[w.n]; if (a.ai && a.ai[w.n]) w.ai = a.ai[w.n]; }); SAI.part = 0; SAI.wait = a.wait || 0; SAI.aiOn = a.aiOn; SAI.aiErr = a.aiErr || ''; saiSave();
     if (a.wait && n < 3) return new Promise(function(ok){ setTimeout(ok, 8000); }).then(function(){ if (br === BR) return saiText(br, 0, n + 1); }); },
-    function(e){ if (br === BR && SAI) SAI.aiErr = (e && e.message) || 'ลองใหม่'; }).then(function(){ if (br === BR) SAIW = 0; });
+    function(e){ if (br === BR && e && e.late && n < 2) return saiText(br, 0, n + 1); if (br === BR && SAI) SAI.aiErr = (e && e.message) || 'ลองใหม่'; }).then(function(){ if (br === BR) SAIW = 0; });
 }
 function saiWho(x){ return decWho(x); }
 function saiIn(a){ return CAREZ ? a.filter(function(x){ return x.z === CAREZ; }) : a; }
