@@ -1,0 +1,53 @@
+--- a/Code.gs
++++ b/Code.gs
+@@ -600,7 +600,7 @@
+   var res = tableC_('Residents').rows.filter(function(r){ return r.ResidentID===req.residentId; })[0];
+   if (!res || res.Branch!==BRANCH) throw new Error('ไม่พบคนไข้ในสาขานี้');
+   var feed = rxIsFeed_(res);
+-  return {ok:true, feed:feed, freq:feed ? RX_FREQ.feed : RX_FREQ.norm, prn:RX_FREQ.prn, units:RX_UNITS, ext:1, ft24:1, ct:1, sm:1};
++  return {ok:true, feed:feed, freq:feed ? RX_FREQ.feed : RX_FREQ.norm, prn:RX_FREQ.prn, units:RX_UNITS, ext:1, ft24:1, ct:1, sm:1, dm:1};
+ }
+ function rxAddMed_(u, req){
+   var name = String(req.drugName||'').trim().slice(0,120), strength = String(req.strength||'').trim().slice(0,60), unit = String(req.unit||'').trim().slice(0,20);
+@@ -685,7 +685,16 @@
+    req ที่ไม่มีช่องเหล่านี้ (หน้าเว็บรุ่นเก่า) → ใช้ค่าเดิมของยา (เปลี่ยนวิธีกิน) หรือว่าง (เพิ่มยา) เหมือนก่อนหน้านี้ */
+ var RX_DAYS = ['จันทร์','อังคาร','พุธ','พฤหัสบดี','ศุกร์','เสาร์','อาทิตย์','วันที่คี่','วันที่คู่'];
+ function rxDaysList_(v){ var a = (Array.isArray(v) ? v : String(v||'').split(',')).map(function(x){ return String(x).trim(); }).filter(Boolean);
+-  return RX_DAYS.filter(function(d){ return a.indexOf(d) >= 0; }); }
++  var x = {}; a.forEach(function(d){ var n = rxDom_(d); if (n) x[n] = 1; });
++  return RX_DAYS.filter(function(d){ return a.indexOf(d) >= 0; }).concat(Object.keys(x).map(Number).sort(function(p,q){ return p-q; }).map(function(n){ return 'วันที่ ' + n; }), a.filter(rxBi_).slice(0,1)); }
++/* 25/12/69 วันที่ของเดือน ("วันที่ 16" เลือกได้หลายวัน) และทุก 2 สัปดาห์ ("ทุก 2 สัปดาห์ 2026-12-28" = วันแรก นับทีละ 14 วัน) — ตัวสร้างถ้วย/ตัดยอดของระบบยาอ่านใน onDay_ */
++function rxDom_(d){ var m = /^วันที่ (\d{1,2})$/.exec(String(d)), n = m ? Number(m[1]) : 0; return n >= 1 && n <= 31 ? n : 0; }
++function rxBi_(d){ var m = /^ทุก 2 สัปดาห์ (\d{4})-(\d{2})-(\d{2})$/.exec(String(d)); if (!m) return '';
++  var t = new Date(Date.UTC(Number(m[1]), Number(m[2])-1, Number(m[3]))); return t.getUTCMonth()===Number(m[2])-1 && t.getUTCDate()===Number(m[3]) ? d.slice(-10) : ''; }
++function rxDaysTxt_(d){ if (!d.length) return '';
++  if (rxDom_(d[0])) return 'ให้วันที่ ' + d.map(rxDom_).join(', ') + ' ของทุกเดือน';
++  var b = rxBi_(d[0]); if (b) return 'ให้วัน' + RX_DAYS[(new Date(b + 'T00:00:00Z').getUTCDay()+6)%7] + ' ทุก 2 สัปดาห์';
++  return 'ให้วัน' + d.map(function(x){ return x.replace(/^วัน/, ''); }).join(', '); }
+ function rxSched_(req, type, freq, old){
+   var weekly = /อาทิตย์ละครั้ง/.test(freq), out = {days:'', mi:'', mx:''};
+   if (type==='PRN'){
+@@ -697,8 +706,12 @@
+   }
+   if (req.daysOfWeek === undefined){ out.days = old ? rxDaysList_(old.DaysOfWeek).join(' , ') : ''; return out; }
+   var raw = (Array.isArray(req.daysOfWeek) ? req.daysOfWeek : String(req.daysOfWeek||'').split(',')).map(function(x){ return String(x).trim(); }).filter(Boolean);
+-  raw.forEach(function(d){ if (RX_DAYS.indexOf(d) < 0) throw new Error('วันที่ให้ยาไม่ถูกต้อง: ' + d); });
+-  var days = rxDaysList_(raw), oddEven = days.filter(function(d){ return /^วันที่/.test(d); });
++  raw.forEach(function(d){ if (RX_DAYS.indexOf(d) < 0 && !rxDom_(d) && !rxBi_(d)) throw new Error('วันที่ให้ยาไม่ถูกต้อง: ' + d); });
++  var days = rxDaysList_(raw), oddEven = days.filter(function(d){ return /^วันที่ค/.test(d); }), dom = days.filter(rxDom_), bi = days.filter(rxBi_);
++  if ((dom.length && dom.length < days.length) || raw.filter(rxBi_).length > 1 || (bi.length && days.length > 1)) throw new Error('เลือกวันที่ให้ยาได้แบบเดียว');
++  if (weekly && (dom.length || bi.length)) throw new Error('ยาอาทิตย์ละครั้ง กรุณาเลือกวันในสัปดาห์');
++  if (bi.length && Math.abs(new Date(rxBi_(bi[0]) + 'T00:00:00Z') - Date.now()) > 400*86400000) throw new Error('วันเริ่มของทุก 2 สัปดาห์ไม่ถูกต้อง');
++  if (dom.length === 31) days = [];
+   if (oddEven.length && days.length > 1) throw new Error('เลือกวันที่คี่/คู่ อย่างเดียว หรือเลือกวันในสัปดาห์');
+   if (weekly && (!days.length || oddEven.length)) throw new Error('ยาอาทิตย์ละครั้ง กรุณาเลือกวันที่ให้ยา');
+   if (days.length === 7) days = [];
+@@ -708,7 +721,7 @@
+ function rxSchedTxt_(m){
+   if (String(m.Type||'')==='PRN'){ var mi = Number(m.MinIntervalHours)||0, mx = Number(m.MaxPerDay)||0;
+     return (mi ? ' · เว้น ≥' + mi + ' ชม.' : '') + (mx ? ' · ไม่เกิน ' + mx + ' ครั้ง/วัน' : ''); }
+-  var d = rxDaysList_(m.DaysOfWeek); return d.length ? ' · ให้วัน' + d.map(function(x){ return x.replace(/^วัน/, ''); }).join(', ') : '';
++  var d = rxDaysList_(m.DaysOfWeek); return d.length ? ' · ' + rxDaysTxt_(d) : '';
+ }
+ function rxYmd_(v){ if (v==='' || v==null) return ''; var d = v instanceof Date ? v : new Date(v); return isNaN(d) ? '' : Utilities.formatDate(d, TZ, 'yyyy-MM-dd'); }
+ function rxStopMed_(u, req){
