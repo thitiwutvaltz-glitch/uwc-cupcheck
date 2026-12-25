@@ -319,6 +319,7 @@ body{background:radial-gradient(120% 50% at 0% 0%,rgba(138,98,150,.16),transpare
 .amb .b2{display:block;width:100%;border:0;text-align:center;text-decoration:none;border-radius:15px;color:#fff;font:inherit;font-weight:700;font-size:17px;padding:12px 6px;line-height:1.3;cursor:pointer;margin:0 0 9px}.amb .b2 small{display:block;font-weight:400;font-size:13px}.amb .b2:active{filter:brightness(.92)}.amb .b2[disabled]{opacity:.55}
 .b2.red{background:#b3323a}.b2.pu{background:linear-gradient(135deg,#7c5cc4,#5b47a8)}.b2.wh{background:#fff;color:#4b3f7a}.ampl.cal{color:#4b3f7a;background:#f1eefa}.amr.off{opacity:.5;pointer-events:none}
 .amb .two{display:flex;gap:9px}.amb .two>*{flex:1;min-width:0}.amst{display:flex;justify-content:space-between;margin:12px 6px 7px;font-size:14px;font-weight:700;color:#4b3f7a}.amst span{font-weight:400;color:#5b5780}
+.cbr{display:inline-block;margin:5px 2px 0 0;padding:7px 14px;border-radius:99px;background:#fff;border:1.5px solid #cfc6ea;color:#4b3f7a;font-weight:700;font-size:15px;text-decoration:none}
 .saib{padding:14px 16px;font-size:16px;line-height:1.65;color:#1f2a44}.saib small{display:block;font-size:13px;color:#5f6680;line-height:1.5;margin-top:4px}.dcr .saif{color:#92400e;font-weight:700}
 .saih{padding:11px 16px;border-top:1px solid #eeeaf7;font-size:15px;color:#1f2a44}.saih:first-child,.sait:first-child{border-top:0}.sait{display:flex;gap:12px;padding:11px 16px;border-top:1px solid #eeeaf7;font-size:15px;color:#1f2a44}.sait>b{flex:0 0 52px;color:#5b47a8}.sait div{flex:1;min-width:0;overflow-wrap:anywhere}.sait small{display:block;font-weight:400;font-size:12.5px;color:#5f6680}
 .sais{padding:2px 16px 10px;background:#faf9fe}.sais div{padding:8px 0;border-top:1px dashed #e3ddf3;font-size:14.5px;color:#1f2a44;cursor:pointer}.sais div:first-child{border-top:0}.sais small{display:block;font-size:12.5px;color:#5f6680}
@@ -1417,8 +1418,10 @@ function careCard(){
 function careTabs(cur){
   return '<div class="chips ctab"><button class="' + (cur === 'hand' ? 'on' : '') + '" onclick="openCare(\'hand\', 0, 1)">🔁 ส่งเวร</button><button class="' + (cur === 'ok' ? 'on' : '') + '" onclick="openCare(\'ok\', 0, 1)">📋 ความครบท้ายเวร</button></div>';
 }
+/* 25/12/69 Note "เปลี่ยนสาขาไม่ได้": ชื่อสาขาเป็นปุ่ม เฉพาะหน้ารวม · บัญชีที่ล็อกสาขาเดียวเห็นเป็นข้อความเหมือนเดิม */
+function careBr(){ return brKeys().length > 1 && /^(hand|ok|shift|inc|dec|bow|saim)$/.test(CAREV) ? '<a class="cbr" href="#" onclick="pickBr();return false">📍 ' + esc(BRS[BR].th) + ' ▾</a>' : esc(BRS[BR].th); }
 function careHead(title, sub){
-  return '<div class="wrap psub"><header class="ph">' + HOMEP + '<div style="flex:1;min-width:0"><h1>' + title + '</h1><div class="sub">' + esc(BRS[BR].th) + (sub ? ' · ' + sub : '') + '</div></div>'
+  return '<div class="wrap psub"><header class="ph">' + HOMEP + '<div style="flex:1;min-width:0"><h1>' + title + '</h1><div class="sub">' + careBr() + (sub ? ' · ' + sub : '') + '</div></div>'
     + '<a class="me2" href="#" onclick="careLoad(\'btn\');return false">↻</a></header>';
 }
 function drawCare(){
