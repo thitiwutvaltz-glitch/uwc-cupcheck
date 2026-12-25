@@ -305,9 +305,22 @@ function yes(v){ v = String(v||''); return /^ผ่านแล้ว|^มีแ
 function shortPos(p){ p = String(p||''); return p.replace('ผู้ช่วยพยาบาล / ผู้ดูแลผู้สูงอายุ (NA/CG)','NA/CG').replace('พยาบาล (RN/PN)','พยาบาล RN/PN'); }
 function shift(s){ return String(s||'').replace(/เวรกลางวัน \(Day\)/,'Day').replace(/เวรกลางคืน \(Night\)/,'Night').replace(/, /g,'+'); }
 
+/* 25/12/2569 ล็อกอิน LINE หมดอายุ: ล้าง token เก่าก่อน แล้วโหลดหน้าใหม่ให้ start() เข้าสู่ระบบเอง (แบบเดียวกับหน้ายา/กายภาพ)
+   เดิมเรียก liff.login ทันทีโดยไม่ล้าง และหลายคำขอเรียกซ้อนกันได้ · ทำครั้งเดียวต่อ 1 นาที กันวนไม่จบ */
+var RELOGIN = null;
+function relogin(){
+  if (RELOGIN) return RELOGIN;
+  var k = 'uwc_hr_relogin', at = 0; try{ at = +(localStorage.getItem(k) || 0); }catch(e){}
+  if (Date.now() - at < 60000) return Promise.reject(new Error('เข้าสู่ระบบ LINE ใหม่ไม่สำเร็จ กรุณาปิดหน้านี้แล้วเปิดลิงก์ใหม่ในแอป LINE'));
+  try{ localStorage.setItem(k, String(Date.now())); }catch(e){}
+  RELOGIN = new Promise(function(){});
+  try{ liff.logout(); }catch(e){}
+  location.reload();
+  return RELOGIN;
+}
 async function api(action, data){
   var exp = 0; try{ exp = (liff.getDecodedIDToken()||{}).exp || 0; }catch(e){}
-  if (exp && exp*1000 < Date.now() + 60000){ liff.login({redirectUri: location.origin + location.pathname}); throw new Error('กำลังเข้าสู่ระบบใหม่…'); }
+  if (exp && exp*1000 < Date.now() + 60000) await relogin();
   var body = JSON.stringify(Object.assign({action: action, idToken: liff.getIDToken()}, data||{})), j = null;
   for (var n = 1; n <= 2; n++){
     try{ var r = await fetch(C.API_URL, {method:'POST', body: body}); j = await r.json(); break; }
