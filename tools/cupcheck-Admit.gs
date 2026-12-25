@@ -8,7 +8,7 @@
  *   - แจ้งออก: เอาออกจากทุกระบบ บอกของที่ต้องคืนญาติ เก็บค่าเดิมไว้ยกเลิกได้ 7 วัน (แท็บ Web_แจ้งออก ในทะเบียนกลาง) · ไม่ลบประวัติ ไม่แตะบิล
  *   - ทุกช่องที่แก้ลง NA_EditLog (ค่าเดิม ค่าใหม่ ใคร เมื่อไร)
  * ติดตั้ง: เพิ่มไฟล์นี้ใน "UWC CupCheck API" แล้วเพิ่มบรรทัดนี้ใน na_() (NaWork.gs) ถัดจากบรรทัด amb
- *   if (sub === 'admit') return admit_(me, req, who);   // req.op = list | get | save | edit | out | undo | gone | ret | medon | status | aptset | photo
+ *   if (sub === 'admit') return admit_(me, req, who);   // req.op = list | get | save | edit | out | undo | gone | ret | medon | status | aptset | photo | en
  */
 var AD_REG = '1yZJqZWSzkHc9Fnn9eml-nsBcY-IsgGe0g8Owx3TflBU', AD_ROSTER = '19qxDa2K8VCp163fwa2BljBX2Y5RYvGFAir5vT5CJzZY';
 var AD_CODE = {Rama3: 'RM3', Srinakarin: 'SRI', Victory: 'VIC'}, AD_CP = 'Customer_Profile';
@@ -32,6 +32,7 @@ function admit_(me, req, who){
   if (op === 'ret') return adRet_(me, req);
   if (op === 'aptset') return adAptSet_(me, req);
   if (op === 'get') return adGet_(req);
+  if (op === 'en') return Object.assign({ok: true}, adEn_(req.name));
   if (op === 'save') return adSave_(me, req);
   if (op === 'edit') return adEdit_(me, req);
   if (op === 'out') return adOut_(me, req);
@@ -175,13 +176,43 @@ function adReview_(type, id, name, code, by){
   sh.appendRow([type, id, name, code, 'รับใหม่จากเว็บ ผู้รับยืนยันแล้วว่าไม่ใช่คนเดียวกับ ' + id, 'ไม่ต้องทำอะไร', txt]);
 }
 
+/* ---------- ชื่ออังกฤษ (ชื่อต้นอย่างเดียว ให้น้อง NA ที่อ่านไทยไม่ออก · คุณ Note 25/12/2569: คนไข้ใหม่ชื่อไทยต้องมีทุกคน) ----------
+   1) ชื่อต้นเดียวกันที่เคยสะกดไว้ใน 3 สาขา ใช้ตัวสะกดนั้น  2) ไม่เคยมี ให้ AI สะกด ส่งไปแค่ชื่อต้น ไม่ส่งนามสกุลหรือข้อมูลอื่น
+   ไม่ต่อลงในช่องชื่อคนไข้ เพราะหลายระบบจับคู่ด้วยชื่อ · ปิด AI: Script Property ENNAME_OFF = TRUE · ถ้าหาไม่ได้คืนค่าว่าง ไม่ทำให้บันทึกไม่ผ่าน */
+function adFirstName_(n){
+  var s = String(n || '').replace(/[\u200b\u200c\u200d\ufeff]/g, '').replace(/คุุณ/g, 'คุณ').trim(), was;
+  do { was = s; s = s.replace(/^(คุณ|นางสาว|นาง|นาย|เด็กชาย|เด็กหญิง)(?![\u0e30-\u0e3a\u0e47-\u0e4e])\s*/, '').replace(/^(พระ|แม่ชี|คุณแม่|แม่|พ่อ)\s+/, '').replace(/^(?:[ก-ฮ]{1,3}\.\s*)+/, ''); } while (s !== was && s);
+  return s.split(/\s+/)[0] || '';
+}
+function adEnMap_(){
+  var c = CacheService.getScriptCache(), hit = c.get('admen1'); if (hit) return JSON.parse(hit);
+  var keep = BRANCH, m = {}, bad = 0;
+  try{ Object.keys(AD_CODE).forEach(function(b){ BRANCH = b; try{ adCP_().rows.forEach(function(o){ var e = String(o['ชื่อภาษาอังกฤษ'] || '').trim(), f = adFirstName_(o._n); if (e && f && !/[A-Za-z]/.test(f) && !m[f]) m[f] = e; }); }catch(e){ bad = 1; } }); } finally { BRANCH = keep; }
+  if (!bad) try{ c.put('admen1', JSON.stringify(m), 21600); }catch(e){} return m;
+}
+function adEn_(name){
+  var f = adFirstName_(name); if (f.length < 2 || !/^[\u0e00-\u0e7f]+$/.test(f)) return {f: f, en: '', by: ''};
+  var m = adEnMap_()[f]; if (m) return {f: f, en: m, by: 'same'};
+  var c = CacheService.getScriptCache(), k = 'admen:' + f, hit = c.get(k); if (hit) return {f: f, en: hit, by: 'ai'};
+  var P = PropertiesService.getScriptProperties(), key = P.getProperty('ANTHROPIC_API_KEY'); if (!key || P.getProperty('ENNAME_OFF') === 'TRUE') return {f: f, en: '', by: ''};
+  try{
+    var r = UrlFetchApp.fetch('https://api.anthropic.com/v1/messages', {method: 'post', contentType: 'application/json', muteHttpExceptions: true, headers: {'x-api-key': key, 'anthropic-version': '2023-06-01'},
+      payload: JSON.stringify({model: SA_MODEL, max_tokens: 2000, system: 'Spell a Thai given name in Latin letters the way Thai people usually write it, by sound. Never translate its meaning. Capitalise only the first letter. One word, no title, no surname, no tone marks. Examples: สมชาย = Somchai, สมหญิง = Somying.',
+        output_config: {effort: 'low', format: {type: 'json_schema', schema: {type: 'object', additionalProperties: false, required: ['en'], properties: {en: {type: 'string'}}}}}, messages: [{role: 'user', content: f}]})});
+    if (r.getResponseCode() !== 200){ console.error('adEn_ ' + r.getResponseCode()); return {f: f, en: '', by: ''}; }
+    var b = JSON.parse(r.getContentText()), t = (b.content || []).filter(function(x){ return x.type === 'text'; })[0], en = b.stop_reason === 'end_turn' && t ? String(JSON.parse(t.text).en || '').trim() : '';
+    if (!/^[A-Z][A-Za-z'-]{1,29}$/.test(en)) return {f: f, en: '', by: ''}; c.put(k, en, 21600); return {f: f, en: en, by: 'ai'};
+  }catch(e){ console.error('adEn_ ' + e); return {f: f, en: '', by: ''}; }
+}
+
 /* ---------- รับเข้า: new = คนใหม่ · back = คนเดิมกลับมาสาขานี้ · move = ย้ายจากสาขาอื่น ---------- */
 function adSave_(me, req){
   var p = req.p || {}, mode = String(req.mode || 'new'), id = naId_(req), by = naWho_(me), code = AD_CODE[BRANCH], today = adToday_(), ck = 'adm:' + BRANCH + ':' + id, cache = CacheService.getScriptCache();
   var n = String(p.n || '').replace(/[\u200b\u200c\u200d\ufeff]/g, '').replace(/\s+/g, ' ').trim().slice(0, 120).replace(/^(คุณ|นางสาว|นาง|นาย)\s+/, '$1');
   if (/^[=+\-@']/.test(n) || dvNorm_(n).length < 4) throw new Error('ใส่ชื่อและนามสกุลให้ครบ'); if (/[·|\/]/.test(n) || adSkip_(n, '')) throw new Error('ชื่อมีเครื่องหมายที่ใช้ไม่ได้');
-  p.d = String(p.d || ''); p.z = String(p.z || ''); p.food = String(p.food || ''); var cells = adCells_(p, true), out = [];
+  p.d = String(p.d || ''); p.z = String(p.z || ''); p.food = String(p.food || ''); var cells = adCells_(p, true), out = [], enAuto = '';
   if (!ambTel_(p.t1) && !req.noTel) throw new Error('ใส่เบอร์ญาติ หรือกดว่ายังไม่มีเบอร์');
+  if (!adStr_(p.en, 80) && !cache.get(ck)) try{ enAuto = adEn_(n).en; }catch(e){}   // เว้นว่างมา ระบบเติมให้ · ก่อนล็อก จะได้ไม่กันคนอื่นบันทึก
   var res = ambLock_(function(){
     var hit = cache.get(ck); if (hit) return JSON.parse(hit);   // กดซ้ำ/ส่งซ้ำ ไม่ลงซ้ำ
     var C = adCP_(), G = adReg_(), same = C.rows.filter(function(o){ return dvNorm_(o._n) === dvNorm_(n); }), act = same.filter(function(o){ return o['Active/Not'] === 'Active'; })[0], base = {}, R = null, old = null;
@@ -201,6 +232,7 @@ function adSave_(me, req){
           if (fo['Active/Not'] === 'Active') out = adClose_(F, fo, me, id, p.d, 'ย้ายไปสาขา' + BRANCHES[keep].th).steps; adBust_(fo._n); }
       } finally { BRANCH = keep; }
     }
+    if (!adStr_(p.en, 80)) cells['ชื่อภาษาอังกฤษ'] = String((old && old['ชื่อภาษาอังกฤษ']) || base['ชื่อภาษาอังกฤษ'] || '').trim() || enAuto;   // มีตัวสะกดเดิมอยู่แล้ว ไม่ทับ
     var first = adFirst_(old ? old['อาการคนไข้แรกรับ'] || base['อาการคนไข้แรกรับ'] : base['อาการคนไข้แรกรับ'], p);
     var set = Object.assign(base, cells, {'ชื่อคนไข้': n, 'Active/Not': 'Active'}); if (first) set['อาการคนไข้แรกรับ'] = adTxt_(first);
     if (old){ delete set['ชื่อคนไข้']; ['ญาติผู้ติดต่อ', 'Phone', 'Phone2', 'ชื่อภาษาอังกฤษ', 'ข้อควรระวัง'].forEach(function(k){ if (set[k] === '') delete set[k]; }); }   // คนเดิม: ช่องที่เว้นว่างคงค่าเก่าไว้
