@@ -1,0 +1,267 @@
+--- a/Code.gs
++++ b/Code.gs
+@@ -177,7 +177,7 @@
+ function list_(){
+   var today = today_();
+   var names = {}; tableC_('Residents').rows.forEach(function(r){ names[r.ResidentID] = {name:r.Name, room:r.Room}; });
+-  var cd = cupsToday_(), items = {}; cd.items.rows.forEach(function(r){ (items[r.CupID] = items[r.CupID]||[]).push(r); });
++  var ctL = ctCupLabel_(), cd = cupsToday_(), items = {}; cd.items.rows.forEach(function(r){ (items[r.CupID] = items[r.CupID]||[]).push(r); });
+   var out = [];
+   cd.cups.rows.forEach(function(c){
+     if (c.Branch!==BRANCH || dayOf_(c.CupDate)!==today) return;
+@@ -186,7 +186,7 @@
+     out.push({id:c.CupID, name:nm.name, room:nm.room, round:c.Round, timing:c.MealTiming, status:c.Status,
+       prepBy:c.PrepBy, prepAt:hm_(c.PrepAt), checkBy:c.CheckBy, note:c.MismatchNote,
+       // ไม่ส่งจำนวนที่จัด (PrepQty) ให้หน้าตรวจ เพื่อให้นับเองจริง
+-      drugs:(items[c.CupID]||[]).map(function(i){ return {id:i.ItemID, n:i.DrugName}; })});
++      drugs:(items[c.CupID]||[]).map(function(i){ return {id:i.ItemID, n:i.DrugName + ctL(i.MedID, c.Round)}; })});
+   });
+   var order = {'เช้า':0,'กลางวัน':1,'เย็น':2,'ก่อนนอน':3};
+   out.sort(function(a,b){ return (order[a.round]-order[b.round]) || String(a.name).localeCompare(String(b.name)); });
+@@ -260,7 +260,7 @@
+   try{ if (cupPrune_(cd) > 0) cd = cupsToday_(); }catch(e){ console.log('cupPrune_ ' + e); } tm.prune = Date.now() - T0;
+   var today = today_();
+   var names = {}; tableC_('Residents').rows.forEach(function(r){ names[r.ResidentID] = {name:r.Name, room:r.Room}; }); tm.res = Date.now() - T0;
+-  var items = {}; cd.items.rows.forEach(function(r){ (items[r.CupID] = items[r.CupID]||[]).push(r); });
++  var ctL = ctCupLabel_(), items = {}; cd.items.rows.forEach(function(r){ (items[r.CupID] = items[r.CupID]||[]).push(r); });
+   var out = [];
+   cd.cups.rows.forEach(function(c){
+     if (c.Branch!==BRANCH || dayOf_(c.CupDate)!==today) return;
+@@ -268,7 +268,7 @@
+     var nm = names[c.ResidentID] || {name:c.ResidentID, room:''};
+     out.push({id:c.CupID, name:nm.name, room:nm.room, round:c.Round, timing:c.MealTiming, status:c.Status,
+       prepBy:c.PrepBy, prepAt:hm_(c.PrepAt), checkBy:c.CheckBy, note:c.MismatchNote,
+-      drugs:(items[c.CupID]||[]).map(function(i){ return {id:i.ItemID, n:String(i.DrugName||'').replace(/\s+null$/i,''), q:Number(i.PrepQty),
++      drugs:(items[c.CupID]||[]).map(function(i){ return {id:i.ItemID, n:String(i.DrugName||'').replace(/\s+null$/i,'') + ctL(i.MedID, c.Round), q:Number(i.PrepQty),
+         c:(c.Status==='ไม่ตรง' && i.CheckQty!=='' && i.CheckQty!==null) ? Number(i.CheckQty) : null, bad: c.Status==='ไม่ตรง' && i.Match==='ไม่ตรง'}; })});
+   });
+   var order = {'เช้า':0,'กลางวัน':1,'เย็น':2,'ก่อนนอน':3};
+@@ -330,7 +330,7 @@
+ function listReceive_(){
+   var today = today_();
+   var names = {}; tableC_('Residents').rows.forEach(function(r){ names[r.ResidentID] = {name:r.Name, room:r.Room}; });
+-  var cd = cupsToday_(), items = {}; cd.items.rows.forEach(function(r){ (items[r.CupID] = items[r.CupID]||[]).push(r); });
++  var ctL = ctCupLabel_(), cd = cupsToday_(), items = {}; cd.items.rows.forEach(function(r){ (items[r.CupID] = items[r.CupID]||[]).push(r); });
+   var out = [];
+   cd.cups.rows.forEach(function(c){
+     if (c.Branch!==BRANCH || dayOf_(c.CupDate)!==today) return;
+@@ -338,7 +338,7 @@
+     var nm = names[c.ResidentID] || {name:c.ResidentID, room:''};
+     out.push({id:c.CupID, name:nm.name, room:nm.room, round:c.Round, timing:c.MealTiming, status:c.Status,
+       checkBy:c.CheckBy, solo:String(c.MismatchNote).indexOf('ตรวจคนเดียว')>=0, receiveBy:c.ReceiveBy, receiveAt:hm_(c.ReceiveAt),
+-      drugs:(items[c.CupID]||[]).map(function(i){ return {id:i.ItemID, n:String(i.DrugName||'').replace(/\s+null$/i,''), q:Number(i.PrepQty)}; })});
++      drugs:(items[c.CupID]||[]).map(function(i){ return {id:i.ItemID, n:String(i.DrugName||'').replace(/\s+null$/i,'') + ctL(i.MedID, c.Round), q:Number(i.PrepQty)}; })});
+   });
+   var order = {'เช้า':0,'กลางวัน':1,'เย็น':2,'ก่อนนอน':3};
+   out.sort(function(a,b){ return (order[a.round]-order[b.round]) || String(a.name).localeCompare(String(b.name)); });
+@@ -408,11 +408,13 @@
+   var res = tableC_('Residents').rows.filter(function(r){ return r.ResidentID===req.residentId; })[0];
+   if (!res || res.Branch!==BRANCH) throw new Error('ไม่พบคนไข้ในสาขานี้');
+   var stock = rxStock_(), R = [['Morning','เช้า'],['Noon','กลางวัน'],['Evening','เย็น'],['Bedtime','ก่อนนอน']], todayY = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
+-  var act = tableC_('Medications').rows.filter(function(m){ return m.ResidentID===req.residentId && String(m.Active).toUpperCase()==='TRUE'; }), pend = rxPending_(req.residentId, act, stock);
++  var act = tableC_('Medications').rows.filter(function(m){ return m.ResidentID===req.residentId && String(m.Active).toUpperCase()==='TRUE'; }), pend = rxPending_(req.residentId, act, stock), ctm = ctMap_(act);
+   var meds = act.map(function(m){
+     var st = stock[m.MedID] || {}, pa = pend.add[m.MedID] || 0;
+     var dose = R.filter(function(x){ return Number(m[x[0]])>0; }).map(function(x){ return x[1]+' '+Number(m[x[0]]); }).join(' · ');
+-    return {id:m.MedID, raw:{n:String(m.DrugName||''), s:String(m.Strength||''), f:String(m.Frequency||''), q:Number(m.DoseQty)||0, ft:String(m.FreqTime||''), ins:String(m.Instruction||''), code:String(m.DrugCode||''), dw:rxDaysList_(m.DaysOfWeek), mi:Number(m.MinIntervalHours)||0, mx:Number(m.MaxPerDay)||0}, name:String(m.DrugName||'')+(m.Strength?' '+m.Strength:''), unit:m.Unit||'เม็ด', type:m.Type||'', storage:m.Storage||'',
++    var ct = ctIs_(m) ? ctm[m.MedID] || [] : null;
++    if (ct && ct.length) dose = ctTxt_(ct, String(m.Unit||'เม็ด'), String(m.MealTiming||''));
++    return {id:m.MedID, raw:{ct:ct ? ctGroupTimes_(act, m, ctm) : null, set:ctSet_(m), meal:String(m.MealTiming||''), n:String(m.DrugName||''), s:String(m.Strength||''), f:String(m.Frequency||''), q:Number(m.DoseQty)||0, ft:String(m.FreqTime||''), ins:String(m.Instruction||''), code:String(m.DrugCode||''), dw:rxDaysList_(m.DaysOfWeek), mi:Number(m.MinIntervalHours)||0, mx:Number(m.MaxPerDay)||0}, name:String(m.DrugName||'')+(m.Strength?' '+m.Strength:''), unit:m.Unit||'เม็ด', type:m.Type||'', storage:m.Storage||'',
+       dose: (dose || (m.Frequency ? (Number(m.DoseQty)||1)+' '+String(m.Unit||'')+' · '+String(m.Frequency) : '') || (m.Type==='PRN' ? 'PRN (เมื่อมีอาการ)' : String(m.Instruction||''))) + rxSchedTxt_(m), bal: st.Balance===''||st.Balance===undefined ? (pa ? pa : null) : Number(st.Balance) + pa,
+       daily: Number(st.DailyDose)||0, days: st.DaysLeft===''||st.DaysLeft===undefined ? null : Number(st.DaysLeft), low: !!rxLow_(st), status: st.Status||'', start: (function(y){ return y > todayY ? y : ''; })(rxYmd_(m.StartDate)),
+       pend: pa, last: pend.last[m.MedID] || null};
+@@ -598,7 +600,7 @@
+   var res = tableC_('Residents').rows.filter(function(r){ return r.ResidentID===req.residentId; })[0];
+   if (!res || res.Branch!==BRANCH) throw new Error('ไม่พบคนไข้ในสาขานี้');
+   var feed = rxIsFeed_(res);
+-  return {ok:true, feed:feed, freq:feed ? RX_FREQ.feed : RX_FREQ.norm, prn:RX_FREQ.prn, units:RX_UNITS, ext:1, ft24:1};
++  return {ok:true, feed:feed, freq:feed ? RX_FREQ.feed : RX_FREQ.norm, prn:RX_FREQ.prn, units:RX_UNITS, ext:1, ft24:1, ct:1, sm:1};
+ }
+ function rxAddMed_(u, req){
+   var name = String(req.drugName||'').trim().slice(0,120), strength = String(req.strength||'').trim().slice(0,60), unit = String(req.unit||'').trim().slice(0,20);
+@@ -606,6 +608,10 @@
+   var storage = req.storage==='หัวเตียง' ? 'หัวเตียง' : 'ตลับจัดยา';
+   if (!name) throw new Error('กรุณาใส่ชื่อยา');
+   if (!unit) throw new Error('กรุณาเลือกหน่วย');
++  var ct = ctReq_(req, type), recount = req.stockMode==='recount', cnt = Number(req.countQty);
++  if (ct){ freq = ''; dose = ct[0].q; }
++  if (req.stockMode==='keep' || recount) qty = 0;
++  if (recount && (req.countQty==='' || req.countQty==null || !(cnt >= 0 && cnt <= 5000))) throw new Error('ใส่จำนวนที่นับได้ก่อน');
+   if (!(dose > 0 && dose <= 100)) throw new Error('จำนวนต่อครั้งไม่ถูกต้อง');
+   if (qty < 0 || qty > 5000) throw new Error('จำนวนที่รับไม่ถูกต้อง');
+   var photos = (req.photos||[]).filter(function(f){ return /^Receive(Batch|Photo)_Images\/[\w.]+\.jpg$/.test(f); });
+@@ -618,18 +624,23 @@
+     var res = table_('Residents').rows.filter(function(r){ return r.ResidentID===req.residentId; })[0];
+     if (!res || res.Branch!==BRANCH) throw new Error('ไม่พบคนไข้ในสาขานี้');
+     var allowed = type==='PRN' ? RX_FREQ.prn : (rxIsFeed_(res) ? RX_FREQ.feed : RX_FREQ.norm);
+-    if (allowed.indexOf(freq) < 0) throw new Error('วิธีให้ยาไม่อยู่ในรายการ กรุณาเลือกใหม่');
++    if (!ct && allowed.indexOf(freq) < 0) throw new Error('วิธีให้ยาไม่อยู่ในรายการ กรุณาเลือกใหม่');
+     var dup = table_('Medications').rows.filter(function(m){ return m.ResidentID===res.ResidentID && String(m.Active).toUpperCase()==='TRUE' && String(m.DrugName).trim().toLowerCase()===name.toLowerCase() && String(m.Strength||'').trim()===strength; })[0];
+     if (dup && !req.allowDup) throw new Error('DUP: คนไข้มียานี้อยู่แล้ว (' + name + (strength?' '+strength:'') + ') ถ้าญาตินำยาเดิมมาเพิ่ม ให้ใส่จำนวนที่รายการยาเดิมแทน');
+     var who = u.StaffID || u.StaffName, now = now_(), today = Utilities.formatDate(new Date(), TZ, 'MM/dd/yyyy');
+     var medId = 'M' + rxId_().slice(0,7), batch = rxId_(), cat = req.drugCode ? {code:String(req.drugCode)} : rxCatAdd_(u, name, strength, unit);
+     var batchPhoto = photos.filter(function(f){ return f.indexOf('ReceiveBatch_Images/')===0; })[0] || photos[0] || '';
+     var extra = photos.filter(function(f){ return f !== batchPhoto; });
+-    rxAppend_('Medications', [{MedID:medId, ResidentID:res.ResidentID, DrugName:name, Strength:strength, Unit:unit, Morning:0, Noon:0, Evening:0, Bedtime:0,
++    if (recount && storage==='หัวเตียง') throw new Error('ยาหัวเตียงไม่ต้องนับ');
++    var pool = recount ? ctPool_(table_('Medications').rows, {ResidentID:res.ResidentID, DrugName:name, Strength:strength}) : [], was = recount ? ctBal_(pool, res.ResidentID) : null;
++    var base = {MedID:medId, ResidentID:res.ResidentID, DrugName:name, Strength:strength, Unit:unit, Morning:0, Noon:0, Evening:0, Bedtime:0,
+       Type:type, ScheduleType:'มาตรฐาน', StartDate:sd ? sd.mdy : today, StopDate:stop, Source:req.source==='ศูนย์จัดหา' ? 'ศูนย์จัดหา' : 'ญาตินำมา', DrugCode:cat.code.slice(0,40) || name, AlertDays:7, MinQty:type==='PRN' && minQ ? minQ : '',
+       Note:'เพิ่มผ่าน LINE โดย ' + who + (medNote ? ' · ' + medNote : ''), Active:true, Storage:storage, Instruction:String(req.instruction||'').trim().slice(0,200), LowFlag:false,
+       InitQty:qty || '', InitExpiry:req.expiry||'', BatchID:batch, MealTiming:'', Frequency:freq, DoseQty:dose, FreqTime:/^(06|10|18|20|22):00$/.test(String(req.freqTime||'')) ? String(req.freqTime) : '', InitPhoto:batchPhoto,
+-      DaysOfWeek:sched.days, MinIntervalHours:sched.mi, MaxPerDay:sched.mx}]);
++      DaysOfWeek:sched.days, MinIntervalHours:sched.mi, MaxPerDay:sched.mx}, set = ct ? ctRows_(base, ct, ctMeal_(req)) : {meds:[base], sch:[]};
++    if (set.sch.length) rxAppend_('DoseSchedule', set.sch);   // เวลาลงก่อนแถวยา กันถ้วยสร้างตอนยังไม่มีเวลา
++    rxAppend_('Medications', set.meds);
++    if (recount) rxAppend_('Transactions', ctCount_(medId, res.ResidentID, who, now, cnt, was, 'นับใหม่ทั้งหมดตอนเพิ่มยาใหม่ (เว็บ)'));
+     rxAppend_('ReceiveBatch', [{BatchID:batch, DateTime:now, ResidentID:res.ResidentID, Branch:BRANCH, StaffName:who, Note:'เพิ่มยาใหม่ผ่าน LINE' + (req.note ? ' · ' + String(req.note).slice(0,150) : ''), Photo:batchPhoto}]);
+     if (qty > 0) rxAppend_('Transactions', [{TxnID:rxId_(), DateTime:now, MedID:medId, ResidentID:res.ResidentID, Branch:BRANCH, Type:'รับเข้า', Qty:qty, ExpectedQty:0, Diff:0, RecountStatus:'',
+       UnitPrice:0, Amount:0, ExpiryDate:req.expiry||'', Photo:'', DoseChanged:false, StaffName:who, CentralTxnID:'', Note:'รับตอนเพิ่มยาใหม่ (LINE)', BatchID:batch}]);
+@@ -713,13 +724,14 @@
+     var sd = m.StartDate instanceof Date ? m.StartDate : new Date(m.StartDate);
+     if (isNaN(sd) || Date.now()-sd.getTime() > RX_CANCEL_DAYS*86400000) throw new Error('หยุดยาจากหน้านี้ได้เฉพาะยาที่เพิ่มไม่เกิน ' + RX_CANCEL_DAYS + ' วัน ยาเก่าให้หยุดในแอประบบยา');
+     var who = u.StaffID || u.StaffName, stamp = who + ' ' + now_() + ': ' + reason;
+-    writeCells_(tm, m._row, {Active:false, StopDate:Utilities.formatDate(new Date(), TZ, 'MM/dd/yyyy'), Note:(m.Note ? m.Note + ' · ' : '') + 'หยุด (เพิ่มผิด) โดย ' + stamp});
++    var grp = ctGroup_(tm.rows, m), gid = {}; grp.forEach(function(x){ gid[x.MedID] = 1; });
++    grp.forEach(function(x){ writeCells_(tm, x._row, {Active:false, StopDate:Utilities.formatDate(new Date(), TZ, 'MM/dd/yyyy'), Note:(x.Note ? x.Note + ' · ' : '') + 'หยุด (เพิ่มผิด) โดย ' + stamp}); });
+     var tt = table_('Transactions'), nc = 0;
+-    tt.rows.forEach(function(t){ if (t.MedID===m.MedID && ((t.Type==='รับเข้า' && String(t.Note).indexOf('เพิ่มยาใหม่')>=0) || (t.Type==='ปรับยอด' && String(t.Note).indexOf('ย้ายยอดจากยาเดิม')>=0))){ writeCells_(tt, t._row, {Type:RX_CANCEL_TYPE, Note:(t.Note ? t.Note + ' · ' : '') + 'ยกเลิก (ยาเพิ่มผิด) โดย ' + stamp}); nc++; } });
++    tt.rows.forEach(function(t){ if (gid[t.MedID] && ((t.Type==='นับยืนยัน' && String(t.Note).indexOf('ตอนเพิ่มยาใหม่')>=0) || (t.Type==='รับเข้า' && String(t.Note).indexOf('เพิ่มยาใหม่')>=0) || (t.Type==='ปรับยอด' && String(t.Note).indexOf('ย้ายยอดจากยาเดิม')>=0))){ writeCells_(tt, t._row, {Type:RX_CANCEL_TYPE, Note:(t.Note ? t.Note + ' · ' : '') + 'ยกเลิก (ยาเพิ่มผิด) โดย ' + stamp}); nc++; } });
+     var back = (String(m.Note).match(/เปลี่ยนจาก ([A-Za-z0-9]+)/)||[])[1], restored = '';
+     if (back){ var om = tm.rows.filter(function(r){ return r.MedID===back; })[0];
+-      if (om && String(om.Active).toUpperCase()!=='TRUE'){ writeCells_(tm, om._row, {Active:true, StopDate:'', Note:(om.Note ? om.Note + ' · ' : '') + 'กลับมาใช้ (ยกเลิกการเปลี่ยนวิธีกิน) โดย ' + stamp}); restored = back; } }
+-    var cupsN = rxCupRemove_(m.MedID);
++      if (om && String(om.Active).toUpperCase()!=='TRUE'){ ctGroup_(tm.rows, om).forEach(function(x){ writeCells_(tm, x._row, {Active:true, StopDate:'', Note:(x.Note ? x.Note + ' · ' : '') + 'กลับมาใช้ (ยกเลิกการเปลี่ยนวิธีกิน) โดย ' + stamp}); }); restored = back; } }
++    var cupsN = 0; grp.forEach(function(x){ cupsN += rxCupRemove_(x.MedID); });
+     SpreadsheetApp.flush();
+     var out0 = {ok:true, cancelledReceipts:nc, cupsUpdated:cupsN, restored:restored};
+   } finally { lock.releaseLock(); }
+@@ -740,20 +752,23 @@
+     if (!res || res.Branch!==BRANCH) throw new Error('ยานี้ไม่ใช่ของสาขานี้');
+     if (String(m.Active).toUpperCase()!=='TRUE') throw new Error('ยานี้หยุดไปแล้ว');
+     var who = u.StaffID || u.StaffName;
+-    writeCells_(tm, m._row, {Active:false, StopDate:Utilities.formatDate(new Date(), TZ, 'MM/dd/yyyy'), Note:(m.Note ? m.Note + ' · ' : '') + RX_DOCSTOP + ' โดย ' + who + ' ' + now_() + ': ' + reason});
+-    var cups = rxCupRemove_(m.MedID);
++    var cups = 0; ctGroup_(tm.rows, m).forEach(function(x){
++      writeCells_(tm, x._row, {Active:false, StopDate:Utilities.formatDate(new Date(), TZ, 'MM/dd/yyyy'), Note:(x.Note ? x.Note + ' · ' : '') + RX_DOCSTOP + ' โดย ' + who + ' ' + now_() + ': ' + reason});
++      cups += rxCupRemove_(x.MedID); });
+     SpreadsheetApp.flush();
+     return {ok:true, medId:m.MedID, name:String(m.DrugName||'')+(m.Strength?' '+m.Strength:''), cupsRemoved:cups};
+   } finally { lock.releaseLock(); }
+ }
+ function rxDocStopped_(residentId){
+-  var since = Date.now() - RX_CANCEL_DAYS*86400000;
+-  return tableC_('Medications').rows.filter(function(m){
++  var since = Date.now() - RX_CANCEL_DAYS*86400000, all = tableC_('Medications').rows, ctm = null;
++  return all.filter(function(m){
++    if (ctSet_(m) && ctSet_(m)!==m.MedID) return false;   // แถวเสริมของชุดเวลาเดียวกัน แสดงที่แถวแรกแถวเดียว
+     if (m.ResidentID!==residentId || String(m.Active).toUpperCase()==='TRUE' || String(m.Note).indexOf(RX_DOCSTOP)<0) return false;
+     var n0 = String(m.Note); if (n0.slice(n0.lastIndexOf(RX_DOCSTOP)).indexOf('ใช้ยาต่อ (ยกเลิกการหยุด)')>=0) return false;
+     var d = m.StopDate instanceof Date ? m.StopDate : new Date(m.StopDate); return !isNaN(d) && d.getTime() >= since - 86400000;
+   }).map(function(m){ var n = String(m.Note), i = n.lastIndexOf(RX_DOCSTOP);
+-    return {medId:m.MedID, name:String(m.DrugName||'')+(m.Strength?' '+m.Strength:''), freq:String(m.Frequency||''), dose:Number(m.DoseQty)||0, unit:String(m.Unit||''), why:n.slice(i + RX_DOCSTOP.length).replace(/^\s*โดย\s*/,'').slice(0,160), stop:rxYmd_(m.StopDate)}; });
++    if (ctIs_(m)) ctm = ctm || ctAll_();
++    return {medId:m.MedID, name:String(m.DrugName||'')+(m.Strength?' '+m.Strength:''), ct:ctIs_(m) ? ctTxt_(ctGroupTimes_(all, m, ctm), String(m.Unit||'เม็ด'), String(m.MealTiming||'')) : '', freq:String(m.Frequency||''), dose:Number(m.DoseQty)||0, unit:String(m.Unit||''), why:n.slice(i + RX_DOCSTOP.length).replace(/^\s*โดย\s*/,'').slice(0,160), stop:rxYmd_(m.StopDate)}; });
+ }
+ function rxUnstop_(u, req){
+   var reason = String(req.reason||'').trim().slice(0,150); if (!reason) throw new Error('กรุณาใส่เหตุผล');
+@@ -766,7 +781,7 @@
+     if (String(m.Active).toUpperCase()==='TRUE') throw new Error('ยานี้ใช้อยู่แล้ว');
+     if (!rxDocStopped_(m.ResidentID).some(function(x){ return x.medId===m.MedID; })) throw new Error('ยกเลิกได้เฉพาะยาที่หยุดผ่าน LINE ไม่เกิน ' + RX_CANCEL_DAYS + ' วัน');
+     var who = u.StaffID || u.StaffName;
+-    writeCells_(tm, m._row, {Active:true, StopDate:'', Note:String(m.Note||'') + ' · ใช้ยาต่อ (ยกเลิกการหยุด) โดย ' + who + ' ' + now_() + ': ' + reason});
++    ctGroup_(tm.rows, m).forEach(function(x){ writeCells_(tm, x._row, {Active:true, StopDate:'', Note:String(x.Note||'') + ' · ใช้ยาต่อ (ยกเลิกการหยุด) โดย ' + who + ' ' + now_() + ': ' + reason}); });
+     SpreadsheetApp.flush(); tcBust_('Medications');
+     out = {ok:true, medId:m.MedID, prn:String(m.Type)==='PRN'};
+   } finally { lock.releaseLock(); }
+@@ -774,11 +789,12 @@
+   return out;
+ }
+ function rxNewMeds_(residentId){
+-  var since = Date.now() - RX_CANCEL_DAYS*86400000;
+-  return tableC_('Medications').rows.filter(function(m){
++  var since = Date.now() - RX_CANCEL_DAYS*86400000, all = tableC_('Medications').rows, ctm = null;
++  return all.filter(function(m){
++    if (ctSet_(m) && ctSet_(m)!==m.MedID) return false;
+     if (m.ResidentID!==residentId || String(m.Active).toUpperCase()!=='TRUE' || !/(เพิ่ม|เปลี่ยนวิธีกิน)ผ่าน LINE/.test(String(m.Note))) return false;
+     var d = m.StartDate instanceof Date ? m.StartDate : new Date(m.StartDate); return !isNaN(d) && d.getTime() >= since - 86400000;
+-  }).map(function(m){ return {medId:m.MedID, name:String(m.DrugName||'')+(m.Strength?' '+m.Strength:''), freq:String(m.Frequency||''), dose:Number(m.DoseQty)||0, unit:String(m.Unit||''), by:String(m.Note).replace(/^.*ผ่าน LINE โดย\s*/,'').split(' · ')[0], change:(String(m.Note).match(/เปลี่ยนจาก ([A-Za-z0-9]+)/)||[])[1]||'', start:(function(y){ return y > Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd') ? y : ''; })(rxYmd_(m.StartDate))}; });
++  }).map(function(m){ if (ctIs_(m)) ctm = ctm || ctAll_(); return {medId:m.MedID, name:String(m.DrugName||'')+(m.Strength?' '+m.Strength:''), ct:ctIs_(m) ? ctTxt_(ctGroupTimes_(all, m, ctm), String(m.Unit||'เม็ด'), String(m.MealTiming||'')) : '', freq:String(m.Frequency||''), dose:Number(m.DoseQty)||0, unit:String(m.Unit||''), by:String(m.Note).replace(/^.*ผ่าน LINE โดย\s*/,'').split(' · ')[0], change:(String(m.Note).match(/เปลี่ยนจาก ([A-Za-z0-9]+)/)||[])[1]||'', start:(function(y){ return y > Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd') ? y : ''; })(rxYmd_(m.StartDate))}; });
+ }
+ 
+ /* ---------- หมอเปลี่ยนวิธีกิน/ขนาด: หยุดยาเดิม + สร้างยาใหม่ + ย้ายยอดคงเหลือ (ปรับยอด) + อัปเดตถ้วยวันนี้ ---------- */
+@@ -811,6 +827,7 @@
+ function rxChangeMed_(u, req){
+   var type = req.type==='PRN' ? 'PRN' : 'ประจำ', freq = String(req.frequency||''), dose = Number(req.doseQty);
+   var storage = req.storage==='หัวเตียง' ? 'หัวเตียง' : 'ตลับจัดยา', ftime = /^(06|10|18|20|22):00$/.test(String(req.freqTime||'')) ? String(req.freqTime) : '';
++  var ct = ctReq_(req, type); if (ct){ freq = ''; dose = ct[0].q; ftime = ''; }
+   if (!(dose > 0 && dose <= 100)) throw new Error('จำนวนต่อครั้งไม่ถูกต้อง');
+   var out, lock = LockService.getScriptLock(); lock.waitLock(20000);
+   try{
+@@ -819,11 +836,14 @@
+     var res = table_('Residents').rows.filter(function(r){ return r.ResidentID===m.ResidentID; })[0];
+     if (!res || res.Branch!==BRANCH) throw new Error('ยานี้ไม่ใช่ของสาขานี้');
+     var allowed = type==='PRN' ? RX_FREQ.prn : (rxIsFeed_(res) ? RX_FREQ.feed : RX_FREQ.norm);
+-    if (allowed.indexOf(freq) < 0) throw new Error('วิธีให้ยาไม่อยู่ในรายการ กรุณาเลือกใหม่');
+-    var sched = rxSched_(req, type, freq, m);
+-    if (freq===String(m.Frequency||'') && dose===Number(m.DoseQty) && type===String(m.Type||'') && storage===String(m.Storage||'ตลับจัดยา') && ftime===String(m.FreqTime||'')
++    if (!ct && allowed.indexOf(freq) < 0) throw new Error('วิธีให้ยาไม่อยู่ในรายการ กรุณาเลือกใหม่');
++    var sched = rxSched_(req, type, freq, m), grp = ctGroup_(tm.rows, m), gid = {}; grp.forEach(function(x){ gid[x.MedID] = 1; });
++    var sameT = ct ? ctIs_(m) && ctMeal_(req)===String(m.MealTiming||'') && JSON.stringify(ctGroupTimes_(tm.rows, m, ctAll_()))===JSON.stringify(ct) : !ctIs_(m) && dose===Number(m.DoseQty);
++    if (sameT && freq===String(m.Frequency||'') && type===String(m.Type||'') && storage===String(m.Storage||'ตลับจัดยา') && ftime===String(m.FreqTime||'')
+       && sched.days===rxDaysList_(m.DaysOfWeek).join(' , ') && Number(sched.mi||0)===(Number(m.MinIntervalHours)||0) && Number(sched.mx||0)===(Number(m.MaxPerDay)||0)) throw new Error('วิธีกิน/ขนาดเหมือนเดิม ไม่มีอะไรเปลี่ยน');
+-    var st = rxStock_()[m.MedID] || {}, bal = Number(st.Balance), carry = isFinite(bal) && bal > 0 ? Math.round(bal*4)/4 : 0; // ปัดทีละ ¼ เม็ด (26/11/2569)
++    // 25/12/69 ยาที่รวมยอดกับรายการอื่น: เดิมย้ายยอดรวมทั้งกลุ่มมาบวกเพิ่ม ยอดจึงเบิ้ล → ถ้ายังมีรายการอื่นใช้อยู่ ตั้งยอดรวมเดิมเป็นยอดตั้งต้นของกลุ่มแทน · รวมยาที่เพิ่งรับซึ่งยังไม่เข้ารอบคำนวณ
++    var pool = m.Storage==='หัวเตียง' ? [m] : ctPool_(tm.rows, m), rest = pool.filter(function(x){ return !gid[x.MedID]; });
++    var bal = ctBal_(pool, m.ResidentID), carry = bal > 0 ? Math.round(bal*4)/4 : 0; // ปัดทีละ ¼ เม็ด (26/11/2569)
+     var who = u.StaffID || u.StaffName, now = now_(), today = Utilities.formatDate(new Date(), TZ, 'MM/dd/yyyy'), newId = 'M' + rxId_().slice(0,7);
+     var why = String(req.note||'').trim().slice(0,150);
+     var nm = {}; tm.h.forEach(function(k){ nm[k] = m[k]; });
+@@ -831,11 +851,14 @@
+       Instruction:String(req.instruction!==undefined ? req.instruction : (m.Instruction||'')).trim().slice(0,200), LowFlag:false, LowFlagAt:'', LowFlagBy:'', InitQty:'', InitExpiry:'', BatchID:'', InitPhoto:'',
+       MealTiming:'', Frequency:freq, DoseQty:dose, FreqTime:ftime, DaysOfWeek:sched.days, MinIntervalHours:sched.mi, MaxPerDay:sched.mx, Note:'เปลี่ยนวิธีกินผ่าน LINE โดย ' + who + ' · เปลี่ยนจาก ' + m.MedID + (why ? ' · ' + why : '')});
+     delete nm._row;
+-    writeCells_(tm, m._row, {Active:false, StopDate:today, Note:(m.Note ? m.Note + ' · ' : '') + 'หยุด (หมอเปลี่ยนวิธีกิน/ขนาด → ' + newId + ') โดย ' + who + ' ' + now + (why ? ': ' + why : '')});
+-    rxAppend_('Medications', [nm]);
+-    if (carry > 0) rxAppend_('Transactions', [{TxnID:rxId_(), DateTime:now, MedID:newId, ResidentID:m.ResidentID, Branch:BRANCH, Type:'ปรับยอด', Qty:carry, ExpectedQty:0, Diff:0, RecountStatus:'',
++    var set = ct ? ctRows_(nm, ct, ctMeal_(req)) : {meds:[nm], sch:[]};
++    if (set.sch.length) rxAppend_('DoseSchedule', set.sch);
++    grp.forEach(function(x){ writeCells_(tm, x._row, {Active:false, StopDate:today, Note:(x.Note ? x.Note + ' · ' : '') + 'หยุด (หมอเปลี่ยนวิธีกิน/ขนาด → ' + newId + ') โดย ' + who + ' ' + now + (why ? ': ' + why : '')}); });
++    rxAppend_('Medications', set.meds);
++    if (rest.length) rxAppend_('Transactions', ctCount_(rest[0].MedID, m.ResidentID, who, now, carry, bal===null ? null : carry, 'ยอดรวมเดิม ตอนหมอเปลี่ยนวิธีกิน/ขนาด ' + m.MedID + ' (เว็บ)'));
++    else if (carry > 0) rxAppend_('Transactions', [{TxnID:rxId_(), DateTime:now, MedID:newId, ResidentID:m.ResidentID, Branch:BRANCH, Type:'ปรับยอด', Qty:carry, ExpectedQty:0, Diff:0, RecountStatus:'',
+       UnitPrice:0, Amount:0, ExpiryDate:'', Photo:'', DoseChanged:true, StaffName:who, CentralTxnID:'', Note:'ย้ายยอดจากยาเดิม ' + m.MedID + ' (หมอเปลี่ยนวิธีกิน/ขนาด · LINE)', BatchID:''}]);
+-    var cups = rxCupRemove_(m.MedID);
++    var cups = 0; grp.forEach(function(x){ cups += rxCupRemove_(x.MedID); });
+     SpreadsheetApp.flush();
+     out = {ok:true, medId:newId, oldId:m.MedID, carry:carry, cupsRemoved:cups};
+   } finally { lock.releaseLock(); }
+@@ -846,7 +869,7 @@
+ 
+ 
+ /* ---------- เร่งความเร็ว: แคชตารางที่อ่านอย่างเดียว (ล้างเมื่อเขียนผ่าน API นี้) + อ่านเฉพาะแถวของวันนี้ ---------- */
+-var TC_TTL = {Residents:300, Medications:60, calc_Stock:300, Transactions:60, ReceiveBatch:60, ReceivePhoto:60};
++var TC_TTL = {Residents:300, Medications:60, calc_Stock:300, Transactions:60, ReceiveBatch:60, ReceivePhoto:60, DoseSchedule:60};
+ function tcBust_(name){ try{ CacheService.getScriptCache().remove('tc:' + name); }catch(e){} }
+ function tableC_(name){
+   var ttl = TC_TTL[name]; if (!ttl) return table_(name);
+--- a/MedSheet.gs
++++ b/MedSheet.gs
+@@ -23,6 +23,7 @@
+   var times = msTimes_(meds.filter(function(m){ return String(m.Type || '') !== 'PRN'; }).map(function(m){ return m.MedID; }), msAddDay_(today, 1))   /* PRN ไม่มีเวลาบนใบ ไม่ต้องหา */;
+ 
+   var R = [['Morning','เช้า'],['Noon','กลางวัน'],['Evening','เย็น'],['Bedtime','ก่อนนอน']];
++  var ctm = ctMap_(meds);
+   var out = meds.map(function(m){
+     var prn = String(m.Type || '') === 'PRN', unit = String(m.Unit || 'เม็ด'), freq = String(m.Frequency || '');
+     var t = times[m.MedID] ? Object.keys(times[m.MedID]).filter(String).sort() : [];
+@@ -36,6 +37,9 @@
+       var code = freq.split('—')[0].trim(), th = (freq.split('—')[1] || '').replace(/\(.*?\)/g, '').trim();
+       how = msQ_(Number(m.DoseQty) || 1) + ' ' + unit + ' ' + code + (th ? ' (' + th + ')' : '');
+       if (!t.length){ var mm = freq.match(/\(([\d\s\-–,.:]+)\s*น\.?\)/); if (mm) t = mm[1].split(/[-–,]/).map(function(s){ return s.trim(); }).filter(String); }
++    } else if (ctIs_(m) && ctm[m.MedID]){   // 25/12/69 กำหนดเวลาเอง: เวลาตามที่ตั้ง ไม่ดูจาก MAR ของวันก่อน
++      var cq = ctm[m.MedID], one = cq.every(function(x){ return x.q === cq[0].q; }); t = cq.map(function(x){ return x.t; });
++      how = one ? msQ_(cq[0].q) + ' ' + unit : cq.map(function(x){ return x.t + ' น. ' + msQ_(x.q); }).join(', ') + ' ' + unit;
+     } else how = prn ? 'เมื่อมีอาการ' : '';
+     if (m.MealTiming && how.indexOf(String(m.MealTiming)) < 0) how += ' · ' + m.MealTiming;
+     how += rxSchedTxt_(m).replace(/^ · /, how ? ' · ' : '');   // 15/12/69 วันที่ให้ยา / PRN เว้นห่าง-สูงสุดต่อวัน
