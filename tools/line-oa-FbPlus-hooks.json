@@ -92,8 +92,8 @@
   "PtRelay",
   [
    [
-    "if (b.mode === 'fbswitch') return fbSwitch_(b);",
-    "if (b.mode === 'fbswitch') return fbSwitch_(b);\n  if (b.mode === 'fbweb') return fbWeb_(b); // 25/12/2569 เมนูในหน้า AI Bot (FbPlus.gs)"
+    "b.mode === 'fbswitch') return fbSwitch_(b);   // 25/12/69",
+    "b.mode === 'fbweb') return fbWeb_(b);   // 25/12/69 เมนูในหน้า AI Bot (FbPlus.gs)\n  if (b.mode === 'fbswitch') return fbSwitch_(b);   // 25/12/69"
    ]
   ]
  ],
