@@ -1,0 +1,118 @@
+[
+ [
+  "FamilyBot",
+  [
+   [
+    "  if (!fbGate_(text)) return;\n  var c = CacheService.getScriptCache();",
+    "  if (fbPaused_(id)) return; // หยุดบอตเฉพาะแชต (หน้า AI Bot)\n  if (!fbGate_(text) && !fbTalk_(id, text)) return;\n  var c = CacheService.getScriptCache();"
+   ],
+   [
+    "  return FB_ASK_RE.test(t) || FB_URGENT_RE.test(t);",
+    "  return FB_ASK_RE.test(t) || FB_URGENT_RE.test(t) || FB_REQ_RE.test(t);"
+   ],
+   [
+    "function fbDecide_(id, src, text) {\n  var c = CacheService.getScriptCache();\n  var who = fbPatient_(id);",
+    "// o = {name} ทดลองถามจากหน้า AI Bot ในฐานะญาติของผู้พักคนนี้\nfunction fbDecide_(id, src, text, o) {\n  var c = CacheService.getScriptCache();\n  var who = o ? { name: o.name, known: true } : fbPatient_(id);"
+   ],
+   [
+    "fbTopics_(text, fbContext_(src, text));",
+    "fbTopics_(text, o ? [] : fbContext_(src, text));"
+   ],
+   [
+    "  var parts = [], names = [], miss = has('other'), lastQ = '';",
+    "  var parts = [], names = [], miss = has('other'), lastQ = '', pics = [], flex = null, tell = has('tell');"
+   ],
+   [
+    "/ถ่าย|ท้องผูก|ท้องเสีย|อึ/.test(text));",
+    "/ถ่าย(?!รูป|ภาพ|คลิป|วิดีโอ)|ท้องผูก|ท้องเสีย|อึ/.test(text));"
+   ],
+   [
+    "  if (!parts.length) return null;\n",
+    "  if (topics.some(function (k) { return /^photo/.test(k); })) { var ph = fbPhotos_(topics, who.name); parts.push(ph.text); pics = ph.urls; names.push('ขอรูป'); lastQ = lastQ || text.slice(0, 200); }\n  if (has('io')) { var io = fbIo_(who.name, text); parts.push(io.text); flex = io.flex || null; names.push('ใบน้ำเข้าออก'); lastQ = lastQ || text.slice(0, 200); }\n  if (tell) { parts.push('ได้รับข้อความที่ฝากถึง' + who.name + 'แล้วค่ะ 💛\\nเจ้าหน้าที่จะเห็นข้อความนี้ในแชตนะคะ'); names.push('ฝากข้อความ'); }\n  if (!parts.length && has('thanks') && !miss) {\n    var g = 'fb_tk_n_' + id, used = Number(c.get(g) || 0);\n    if (used >= (id.charAt(0) === 'C' ? 1 : 3)) return { topic: 'คุยหลังส่งรูป', patient: who.name, full: true, silent: true, reply: '' };\n    if (!o) c.put(g, String(used + 1), 21600);\n    return { topic: 'คุยหลังส่งรูป', patient: who.name, full: true, reply: fbChat_(text) };\n  }\n  if (!parts.length) {\n    var tq = fbTaught_(text);\n    if (!tq && has('doctor') && !has('other')) return Object.assign(fbNurse_('ถามนัดหมอ (ในระบบไม่มีนัดข้างหน้า)', who.name, false), { // ไม่มีข้อมูล = ให้คนเช็ค ไม่เงียบ\n      reply: 'ในระบบยังไม่มีวันนัดหมอครั้งถัดไปค่ะ 🙏\\nส่งให้พยาบาลสาขาช่วยเช็คแล้ว จะแจ้งคำตอบในแชทนี้นะคะ' + fbLate_() });\n    return tq ? { topic: 'คำตอบที่สอนไว้', patient: who.name, full: true, quick: true, lq: text.slice(0, 200), reply: tq.a } : null;\n  }\n"
+   ],
+   [
+    "  return { topic: names.join(' + '), patient: who.name, full: !miss, quick: true, lq: lastQ,",
+    "  return { topic: names.join(' + '), patient: who.name, full: !miss, quick: !(tell && parts.length === 1), lq: lastQ, pics: pics, flex: flex, cs: tell ? 'ฝากข้อความ' : '',"
+   ],
+   [
+    "  var text = r.reply, pushed = true;",
+    "  if (r.silent) { fbCover_(job.id, job.text); fbLog_(job, r, 'ไม่ต้องตอบ'); return; }\n  var text = r.reply, pushed = true;"
+   ],
+   [
+    "  var code = fbReply_(job.tok, text, r.quick);\n",
+    "  var extra = (r.flex ? [r.flex] : []).concat((r.pics || []).map(function (u) { return { type: 'image', originalContentUrl: u, previewImageUrl: u }; })), code = fbReply_(job.tok, text, r.quick, extra);\n  if (code === 200 && (r.cs || r.mute)) try { fbCsPut_(job.id, r.patient, r.cs || r.topic, job.text); } catch (e) { console.error('fbCs ' + e); }\n"
+   ],
+   [
+    "function fbReply_(tok, text, quick) {\n  var ms = [{ type: 'text', text: text }];\n  if (quick) ms.push(fbStaffButton_());",
+    "function fbReply_(tok, text, quick, extra) {\n  var ms = [{ type: 'text', text: text }].concat(extra || []).slice(0, 5);\n  if (quick && ms.length < 5) ms.push(fbStaffButton_());"
+   ],
+   [
+    "  if (bowel && bm) t += (t ? '\\n\\n' : '') + 'ขับถ่ายล่าสุดที่บันทึกไว้ ' + fbDay_(bm);",
+    "  if (bowel) { var bt = fbBowel_(name) || (bm ? 'ขับถ่ายล่าสุดที่บันทึกไว้ ' + fbDay_(bm) : ''); if (bt) t += (t ? '\\n\\n' : '') + bt; }"
+   ],
+   [
+    "    '\"urgent\" = แจ้งว่า",
+    "    '\"photo_food\" \"photo_med\" \"photo_wound\" \"photo_activity\" \"photo_physio\" = ขอดูรูปอาหาร / รูปให้ยา / รูปทำแผล / รูปกิจกรรม / รูปกายภาพ ของผู้พัก ใส่ทุกชนิดที่ขอ\\n' +\n    '\"photo\" = ขอรูปผู้พักโดยไม่บอกชนิด · ถ้าบอกว่าไม่เอารูป ถามว่าทำไมไม่ส่งรูป หรือขอรูปเอกสาร บิล ให้ตอบ \"other\" แทน\\n' +\n    '\"io\" = ขอใบหรือสรุปน้ำเข้าน้ำออก (I/O) ปริมาณปัสสาวะ หรือปริมาณน้ำที่ได้รับ\\n' +\n    '\"thanks\" = ขอบคุณ ชม หรือพูดถึงรูปที่ได้รับ เช่น น่ารักจัง ดูสดใสขึ้นนะคะ โดยไม่มีคำถามและไม่มีเรื่องให้ทำ\\n' +\n    '\"tell\" = ฝากข้อความหรือความรู้สึกถึงผู้พัก เช่น ฝากบอกแม่ว่าคิดถึง ไม่ใช่ฝากของ และไม่ใช่สั่งเรื่องการดูแลหรือยา\\n' +\n    '\"urgent\" = แจ้งว่า"
+   ],
+   [
+    "ถามเรื่องการนอน อารมณ์ กิจกรรม ขอรูป บิล",
+    "ถามเรื่องการนอน อารมณ์ กิจกรรม บิล"
+   ],
+   [
+    "enum: ['status', 'symptom', 'doctor', 'physio', 'nurse', 'urgent', 'other']",
+    "enum: ['status', 'symptom', 'doctor', 'physio', 'nurse', 'urgent', 'photo', 'photo_food', 'photo_med', 'photo_wound', 'photo_activity', 'photo_physio', 'io', 'thanks', 'tell', 'other']"
+   ],
+   [
+    "  if (x.ok || (x.r || 0) >= 2) return 0;",
+    "  if (x.ok || (x.r || 0) >= (x.cs ? 1 : 2)) return 0;"
+   ],
+   [
+    "  return base + FB_REMIND_MS[x.r || x.by ? 1 : 0];",
+    "  if (x.cs) return base + FB_CS_MS;\n  return base + FB_REMIND_MS[x.r || x.by ? 1 : 0];"
+   ],
+   [
+    "      var last = !!(x.r || x.by); x.r = last ? 2 : 1;",
+    "      if (x.cs) { x.r = 1; x.ok = 1; due.push([k, Object.assign({}, x), '', true]); return; } // เรื่องของ CS เตือนครั้งเดียว\n      var last = !!(x.r || x.by); x.r = last ? 2 : 1;"
+   ],
+   [
+    "last ? 'ใกล้ครบ 30 นาทีแล้ว ญาติยังรอคำตอบ' : 'ญาติยังไม่ได้คำตอบ 15 นาทีแล้ว']);",
+    "last ? 'ใกล้ครบ 30 นาทีแล้ว ญาติยังรอคำตอบ' : 'ญาติยังไม่ได้คำตอบ 15 นาทีแล้ว', last]);"
+   ],
+   [
+    "    var x = d[1];\n    fbSendCard_(",
+    "    var x = d[1];\n    if (d[3]) try { csPush_(fbCsText_(x)); } catch (e) { console.error('fbCs push ' + e); } // SLA 30 นาที: พยาบาลไม่ตอบ CS เข้าไปตอบแทน\n    if (x.cs) return;\n    fbSendCard_("
+   ],
+   [
+    "    if (o[y].id !== id) return false;",
+    "    if (o[y].id !== id || o[y].cs) return false;"
+   ]
+  ]
+ ],
+ [
+  "PtRelay",
+  [
+   [
+    "b.mode === 'fbswitch') return fbSwitch_(b);   // 25/12/69",
+    "b.mode === 'fbweb') return fbWeb_(b);   // 25/12/69 เมนูในหน้า AI Bot (FbPlus.gs)\n  if (b.mode === 'fbswitch') return fbSwitch_(b);   // 25/12/69"
+   ]
+  ]
+ ],
+ [
+  "Code",
+  [
+   [
+    "        good ? ok++ : (fail++, allOk = false);",
+    "        good ? ok++ : (fail++, allOk = false);\n        if (good) fbSent_(uid, msgs); // 25/12/2569 บอตคุยต่อหลังส่งรูป (FbPlus.gs)"
+   ]
+  ]
+ ],
+ [
+  "MealPhoto",
+  [
+   [
+    "    payload: JSON.stringify({ to: uid, messages: messages })\n  });\n  return res.getResponseCode();",
+    "    payload: JSON.stringify({ to: uid, messages: messages })\n  });\n  if (res.getResponseCode() === 200) fbSent_(uid, messages); // 25/12/2569 บอตคุยต่อหลังส่งรูป (FbPlus.gs)\n  return res.getResponseCode();"
+   ]
+  ]
+ ]
+]
