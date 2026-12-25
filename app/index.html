@@ -187,7 +187,7 @@ body{background:radial-gradient(120% 50% at 0% 0%,rgba(138,98,150,.16),transpare
 .prem .ft .fti .ic svg{width:23px;height:23px;stroke-width:1.6}
 .prem .ft .fti.more .ic{background:linear-gradient(145deg,rgba(255,255,255,.85),rgba(232,200,97,.18));border:1.5px solid rgba(214,174,64,.6);box-shadow:0 6px 16px rgba(214,174,64,.25)}
 .prem .ft .fti.more .ic svg{stroke:#b8902a}.prem .ft .fti.more{color:#8a6a1c;font-weight:600}
-.prem .ft .fti.aib .ic{background:#4b3a8c;border-color:#4b3a8c}.prem .ft .fti.aib .ic svg{stroke:#fff}.prem .ft .fti.aib{color:#3b2a6b;font-weight:700}
+.prem .ft .fti.aib .ic{background:linear-gradient(#fff,#fff) padding-box,conic-gradient(#7a4fc4,#2f8fe0,#1fa98f,#f2b632,#ee6a4d,#d6478f,#7a4fc4) border-box;border:3.5px solid transparent;box-shadow:0 6px 16px rgba(122,79,196,.35)}.prem .ft .fti.aib .ic svg{width:33px;height:33px;stroke:none}.prem .ft .fti.aib{font-weight:700;font-size:13px}.fti.aib .rb{background:linear-gradient(90deg,#6a3fb8,#1f74c9 45%,#c93f7f);-webkit-background-clip:text;background-clip:text;color:transparent}
 .prem .ft .fti.alt{border:0}.prem .ft .fti.alt .ic{outline:1.5px dashed #d8b75a;outline-offset:3px}
 .prem .ft .fti .bg{font-size:0;width:11px;height:11px;min-width:0;padding:0;top:1px;right:calc(50% - 27px);border:2px solid #fff}
 .prem .brbar{margin:0 14px 12px;background:none;border:0;padding:4px 6px;align-items:center}.prem .brbar span{font-size:12.5px;border:1px solid rgba(47,84,128,.25);border-radius:20px;padding:3px 12px;background:rgba(255,255,255,.6)}
@@ -518,7 +518,7 @@ var FI = {
   hist:'<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/>',
   gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"/>',
   grid:'<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>',
-  bot:'<rect x="4" y="8" width="16" height="11" rx="3"/><path d="M12 8V4M9 13v1M15 13v1M2 12v3M22 12v3"/>',
+  bot:'<path d="M12 7V4" stroke="#f2a51e" stroke-width="1.8"/><circle cx="12" cy="3" r="1.9" fill="#f2b632"/><rect x="1.2" y="11" width="3.6" height="5.5" rx="1.8" fill="#ee6a4d"/><rect x="19.2" y="11" width="3.6" height="5.5" rx="1.8" fill="#1fa98f"/><rect x="3.6" y="6.6" width="16.8" height="14" rx="4.6" fill="#6a45c0"/><rect x="6" y="9.4" width="12" height="8.4" rx="3.2" fill="#fff"/><circle cx="9.4" cy="12.7" r="1.5" fill="#2f8fe0"/><circle cx="14.6" cy="12.7" r="1.5" fill="#2f8fe0"/><path d="M10 15.500a3 3 0 0 0 4 0" stroke="#d6478f" stroke-width="1.3"/>',
   send:'<path d="M21 4 3 11l7 3 3 7z"/><path d="M21 4 10 14"/>',
   amb:'<path d="M2 7h11v10H2zM13 10h5l4 4v3h-9z"/><circle cx="6.5" cy="18" r="2"/><circle cx="17.5" cy="18" r="2"/><path d="M7.5 9.5v4M5.5 11.5h4"/>',
   addp:'<circle cx="10" cy="8" r="4"/><path d="M2.5 21a7.5 7.5 0 0 1 13-5M18 14v7M14.5 17.5h7"/>',
@@ -574,7 +574,7 @@ function featHtml(t, W){
   if (boss && t.med) mgr.push(['ประวัติ<br>การแก้ไข', 'hist', "fGo('med','/app/med/?go=log')", 0]);
   if (t.fin) mgr.push(['เงินเดือน', 'pay', 'fPay()', 0, 1]);
   if (boss) mgr.push(['ตั้งค่า', 'gear', 'openSet()', 0]);
-  var bot = botMine(); if (bot) mgr.push(['AI Bot', 'bot', 'openBot()', 0, 0, 'aib']); else if (W.admin) botWarm();   // 25/12/69 Note: ปุ่มแยก หาง่าย เห็นเฉพาะเจ้าของระบบ
+  var bot = botMine(); if (bot) mgr.push(['<span class="rb">AI Bot</span>', 'bot', 'openBot()', 0, 0, 'aib']); else if (W.admin) botWarm();   // 25/12/69 Note: ปุ่มแยก หาง่าย เห็นเฉพาะเจ้าของระบบ
   /* นักกายภาพ (มีแค่ระบบกายภาพ/ตารางเวร): แตกเป็นเมนูย่อยของกายภาพ · หัวหน้า = Supply API ส่งแถวบันทึกไม่ตรงตาราง (ptmiss) ให้เฉพาะหัวหน้า/แอดมิน */
   if (t.physio && !t.med && !t.proc && !t.supply && !t.fin && !t.hr && !t.bill) {
     var hd = !!ROWS.ptmiss, P = "fGo('physio','/app/physio/", R = "fGo('roster','/app/roster/?pt=1&ptv=";
@@ -595,7 +595,7 @@ function featHtml(t, W){
   FPRI.splice(boss ? 7 : 2, 0, 'รับคนไข้ใหม่', 'แฟ้มคนไข้', 'ส่งรายงานญาติ', 'เรียกรถพยาบาล');   // พยาบาล/CS เห็นในช่องใช้บ่อยเสมอ
   if (chgCs) FPRI.unshift('ค่าใช้จ่ายคนไข้');
   if (bot) { FPRI.splice(FPRI.indexOf('ขับถ่าย'), 1); FPRI.splice(FPRI.indexOf('การเงินทุกสาขา') + 1, 0, 'ขับถ่าย'); FPRI.unshift('AI Bot'); }   // ช่องแรกสุด หาง่าย
-  var all = care.concat(mgr), lbl = function(x){ return x[0].replace(/<br>/g, ''); };
+  var all = care.concat(mgr), lbl = function(x){ return x[0].replace(/<[^>]+>/g, ''); };
   if (n > 12 && ls('uwc_feat_all') !== '1') {
     var top = [];
     FPRI.forEach(function(k){ all.forEach(function(x){ if (top.length < 7 && lbl(x) === k && top.indexOf(x) < 0) top.push(x); }); });
@@ -606,7 +606,7 @@ function featHtml(t, W){
       + top.concat([['ดูทั้งหมด<br>(' + n + ')', 'grid', 'fAll(1)', hn, 0, 'more']]).map(tile).join('') + '</div></div>';
   }
   var less = n > 12 ? [['ย่อ', 'grid', 'fAll(0)', 0, 0, 'more']] : [];
-  function tile(x){ var c = FC[FCL[x[0].replace(/<br>/g, '')] || FCK[x[1]] || 'nv'];
+  function tile(x){ var c = FC[FCL[x[0].replace(/<[^>]+>/g, '')] || FCK[x[1]] || 'nv'];
     return '<a class="fti' + (x[4] ? ' alt' : '') + (x[5] ? ' ' + x[5] : '') + '" href="#" style="--tb:' + c[0] + ';--tl:' + c[1] + ';--ti:' + c[2] + '" onclick="' + x[2] + ';return false">' + (x[3] ? '<span class="bg">' + x[3] + '</span>' : '') + '<span class="ic"><svg viewBox="0 0 24 24">' + FI[x[1]] + '</svg></span>' + x[0] + '</a>'; }
   function grp(title, a){ return a.length ? '<div class="fts">' + title + '</div><div class="ftg">' + a.map(tile).join('') + '</div>' : ''; }
   return '<div class="card ft"><div class="fth"><b>ฟีเจอร์หลัก</b><span>ใช้ได้ <em>' + n + '</em> ระบบ</span></div>'
