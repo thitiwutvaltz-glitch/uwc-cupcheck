@@ -171,7 +171,7 @@ function fbBowel_(name) {
 
 // ---------- 4) คุยต่อหลังส่งรูป ----------
 // ส่งรูปสำเร็จ → จำไว้ 6 ชม. ว่าแชตนี้เพิ่งได้รูป (เรียกจาก mealPush_ และรอบส่งกายภาพ)
-function fbSent_(to, messages) { try { if ((messages || []).some(function (m) { return m && m.type === 'image'; })) CacheService.getScriptCache().put('fb_ph_' + to, '1', 21600); } catch (e) { } }
+function fbSent_(to, messages) { try { if ((messages || []).some(function (m) { return m && (m.type === 'image' || m.type === 'template'); })) CacheService.getScriptCache().put('fb_ph_' + to, '1', 21600); } catch (e) { } }
 function fbTalk_(id, text) { // ข้อความที่ไม่ใช่คำถาม บอตอ่านเฉพาะแชตที่เพิ่งได้รูป
   var t = String(text || '').trim();
   return t.length >= 2 && t.length <= 300 && t.indexOf('ลงทะเบียน') !== 0 && /[\u0E00-\u0E7F]/.test(t) && !!CacheService.getScriptCache().get('fb_ph_' + id);
