@@ -3296,7 +3296,7 @@ function naSaveTurn(){
   if (NA.busy) return; if (NA.upl > 0) { NA.msg = '⏳ รูปยังส่งไม่เสร็จ รอสักครู่แล้วกดบันทึกอีกครั้ง'; NA.bad = true; return naDraw(); } 
   var picked = Object.keys(NA.turn).filter(function(n){ return NA.turn[n].pose; });
   if (!picked.length) { NA.msg = L('turnPick'); NA.bad = true; return naDraw(); }
-  if (picked.some(function(n){ return !NA.ph['T:' + n]; })) { NA.msg = L('turnNoPhoto'); NA.bad = true; return naDraw(); }
+  /* Note 25/12/69: ปฏิเสธ / ไม่อยู่ในห้อง ไม่ต้องมีรูป */ if (picked.some(function(n){ return !NA.ph['T:' + n] && !/ปฏิเสธ|ไม่อยู่|Refused|Not here|ငြင်းဆို|မရှိ/.test(NA.turn[n].pose); })) { NA.msg = L('turnNoPhoto'); NA.bad = true; return naDraw(); }
   if (naBur(NA.form.note)) { NA.msg = L('burmese'); NA.bad = true; return naDraw(); }
   NA.busy = true; NA.msg = ''; naDraw();
   naPost({sub: 'saveturn', zone: NA.zone, id: NA.rid || Math.random().toString(16).slice(2, 10), note: NA.form.note || '', items: picked.map(function(n){ return {name: n, pose: NA.turn[n].pose, photo: NA.ph['T:' + n]}; })}).then(function(){
