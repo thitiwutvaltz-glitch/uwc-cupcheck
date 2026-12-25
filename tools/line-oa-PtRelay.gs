@@ -8,6 +8,7 @@
  */
 function ptRelay_(b) {
   if (!b || typeof PT_RELAY_SECRET === 'undefined' || b.secret !== PT_RELAY_SECRET) return { ok: false, error: 'auth' };
+  if (b.mode === 'fbswitch') return fbSwitch_(b);   // 25/12/69 ปุ่มเปิด/ปิดบอตบนเว็บ (FbSwitch.gs)
   if (PropertiesService.getScriptProperties().getProperty('PT_RELAY_OFF') === 'true') return { ok: false, error: 'off' };
   if (b.mode === 'actmonth') return actRelay_(b);
   const patient = String(b.patient || '').trim();
