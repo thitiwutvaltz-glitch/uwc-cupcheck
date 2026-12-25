@@ -775,9 +775,16 @@ function naDtxSet_(me, req){
   } finally { lock.releaseLock(); }
 }
 /* B/C · Zone_Round 1 แถว (เหมือนฟอร์ม Zone_Round_Form ของแอป): งานสุขลักษณะ/งานส่วนกลาง/งานอื่น/ชั่งน้ำหนัก */
+/* 25/12/69: งานในตาราง Hygiene_Schedule ของแต่ละสาขามีชื่อที่ไม่อยู่ใน NA_ZTASK → รับทุกค่างานที่อยู่ในตารางของสาขานั้น */
+function naHygVals_(){
+  var hs = dvSS_().getSheetByName('Hygiene_Schedule'); if (!hs || hs.getLastRow() < 2) return [];
+  var v = hs.getDataRange().getValues(), c = v[0].map(String).indexOf('ค่างาน'); if (c < 0) return [];
+  return v.slice(1).map(function(r){ return String(r[c] || '').trim(); }).filter(String);
+}
 function naZRound_(me, req){
   var tasks = (req.tasks || []).map(String).map(function(x){ return x.trim(); }).filter(String).slice(0, 5); if (!tasks.length) throw new Error('เลือกงาน');
-  tasks.forEach(function(x){ if (NA_ZTASK.indexOf(x) < 0) throw new Error('งานไม่ถูกต้อง: ' + x); });
+  var okT = tasks.every(function(x){ return NA_ZTASK.indexOf(x) >= 0; }) ? NA_ZTASK : NA_ZTASK.concat(naHygVals_());
+  tasks.forEach(function(x){ if (okT.indexOf(x) < 0) throw new Error('งานไม่ถูกต้อง: ' + x); });
   var names = (req.names || []).map(function(x){ return String(x).trim(); }).filter(String).slice(0, 40), zone = String(req.zone || '').trim().slice(0, 60);
   var w = req.weight === '' || req.weight == null ? '' : naNum_(req.weight, 15, 250), wtOnly = tasks.length === 1 && tasks[0] === NA_WT;
   if (wtOnly && (w === '' || names.length !== 1)) throw new Error('กรอกน้ำหนักทีละคน');
