@@ -226,7 +226,8 @@ body.ptmode #seg,body.ptmode #view,body.ptmode #brush,body.ptmode #grid,body.ptm
 .ptvw button.on{background:#fff;color:var(--brand);box-shadow:0 1px 3px #0002}
 .ptnav{display:flex;align-items:center;gap:6px;padding:8px 10px 4px}.ptnav b{flex:1;text-align:center;font-size:15px}
 .ptnav button{border:1px solid var(--line);background:#fff;border-radius:10px;padding:5px 12px;font-size:16px;color:var(--brand)}
-.ptw{overflow:auto;margin:4px 6px 0;background:#fff;border-radius:12px;border:1px solid #e5ebe9;max-height:calc(100vh - 210px);-webkit-overflow-scrolling:touch}
+.ptzw{overflow:hidden;margin:4px 6px 0;background:#fff;border-radius:12px;border:1px solid #e5ebe9}
+.ptw{overflow:auto;width:calc(100%/var(--ptz,1));max-height:calc((100vh - 210px)/var(--ptz,1));transform:scale(var(--ptz,1));transform-origin:0 0;-webkit-overflow-scrolling:touch}
 .ptw table{border-collapse:separate;border-spacing:0;font-size:12.5px;white-space:nowrap}
 .ptw th,.ptw td{border-right:1px solid #e9eeed;border-bottom:1px solid #e9eeed;padding:3px 4px;text-align:center}
 .ptw thead th{position:sticky;top:0;z-index:2;background:#0e6b62;color:#fff;font-weight:600}
@@ -244,7 +245,7 @@ body.ptmode #seg,body.ptmode #view,body.ptmode #brush,body.ptmode #grid,body.ptm
 .wcont{display:block;color:#94a3b8;font-size:11px;font-style:italic;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ptw td.wc.we:empty:after{content:"+";color:#d4dcda}
 .ptw td.ed{outline:2px solid #2563eb;outline-offset:-2px;background:#eff6ff;overflow:visible}
-.ptw td.ed input{width:100%;min-width:90px;font:inherit;font-size:16px;border:0;background:transparent;outline:0;padding:2px}
+.ptw td.ed input{width:100%;min-width:90px;font:inherit;font-size:calc(16px / min(1, var(--ptz, 1)));border:0;background:transparent;outline:0;padding:2px}
 .ptw tr.lun td{background:#f4f6f6;height:10px;padding:0}.ptw tr.sbr td{background:#fffbf5}
 .ptm td.wc{min-width:44px;max-width:56px;padding:1px}.ptm td.wc span{padding:1px;font-size:11px;line-height:1.15}
 .ptm td.wc span em{display:block;font-style:normal;font-size:9.5px;font-weight:700;border-radius:3px;color:#fff;padding:0 2px}
@@ -259,6 +260,9 @@ body.ptmode #seg,body.ptmode #view,body.ptmode #brush,body.ptmode #grid,body.ptm
 .ptm .ptadn{display:block;color:#be185d;font-weight:700;font-size:10.5px;white-space:nowrap}.ptm td.wc.adm{background:#fce7f3}.ptm td.wc.adf{background:#fdf2f8}.ptm td.adm .adi{display:block;font-size:13px;line-height:1.2}.ptm td.adm span:not(.wy){opacity:.5}
 .ptplt{margin:6px 12px;padding:8px 12px;border-radius:12px;background:#f5f3ff;color:#4c1d95;font-size:13.5px}
 .ptm tr.pzr td{background:#eef2ff;color:#3730a3;font-size:11.5px;font-weight:700;height:20px;padding:1px 4px;text-align:left}.ptm thead th.we{background:#13867c}.ptm tr.lvr td{background:#fdf2f2;color:#b91c1c;font-size:10.5px}.ptm tr.dty td{background:#f0fdf4;vertical-align:top;padding:2px 1px}.ptm tr.dty td.nm{color:#166534;vertical-align:middle;padding:2px 4px}.ptm tr.dty em{display:block;font-style:normal;font-size:9.5px;font-weight:700;line-height:1.35;border-radius:3px;color:#fff;padding:0 2px;margin:1px;white-space:nowrap}
+/* 25/12/69 ซูมตารางเดือน/สัปดาห์ (ptZm*) */
+.ptzm{display:flex;align-items:center;justify-content:flex-end;gap:6px;padding:6px 10px 2px}.ptzm small{flex:1;font-size:12px;color:var(--muted)}
+.ptzm button{border:1px solid var(--line);background:#fff;border-radius:10px;height:36px;min-width:40px;padding:0 10px;font-size:14px;font-weight:600;color:var(--brand);touch-action:manipulation}.ptzm button:disabled{opacity:.4}
 .ptwh{font-size:12px;color:var(--muted);padding:6px 12px;text-align:center}
 .ptpick{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:30;display:flex;align-items:flex-end;justify-content:center}
 .ptpick>div{background:#fff;width:100%;max-width:640px;max-height:82vh;border-radius:16px 16px 0 0;display:flex;flex-direction:column;padding:10px 10px 14px}
@@ -272,7 +276,7 @@ body.ptmode #seg,body.ptmode #view,body.ptmode #brush,body.ptmode #grid,body.ptm
 .ptpl button small{display:block;color:var(--muted);font-size:11px}.ptpl button.hot{background:#ecfdf5;border-color:#99d5c9}.ptpl button.new{grid-column:1/-1;background:#fff7ed;border-color:#fdba74;text-align:center}
 .ptpl .emp{grid-column:1/-1;color:var(--muted);text-align:center;padding:16px}
 .ptbar{display:flex;gap:6px;align-items:center;padding:8px 10px 0}
-.ptbar select,.ptbar input{font:inherit;font-size:15px;border:1px solid var(--line);border-radius:10px;padding:7px 10px;background:#fff;min-width:0}
+.ptbar select,.ptbar input{font:inherit;font-size:16px;border:1px solid var(--line);border-radius:10px;padding:7px 10px;background:#fff;min-width:0}
 .ptbar input{flex:1}
 .ptbar button{border:1px solid var(--line);background:#fff;border-radius:10px;padding:7px 10px;font-size:14px;font-weight:600;white-space:nowrap}
 .ptbar button.pri{background:var(--brand);color:#fff;border-color:var(--brand)}
@@ -1365,7 +1369,7 @@ function ptWeekView(all){const wk=ptWeek(ptDate),td=ptToday(),ed=ME.ptEdit,W=all
   if(ed)h+='<div class="ptbar"><button style="flex:1" id="ptCopyB">📋 คัดลอกสัปดาห์ก่อน</button><button style="flex:1" id="ptImpB">📥 นำเข้าจาก Google Sheet</button><button style="flex:1" id="ptPlanB">🪄 จัดเดือนหน้า</button></div>';
   {const ow=ed?ptOffWeekWarn(wk):[];if(ow.length)h+='<div class="ptalert" style="background:#fef9c3;color:#854d0e;border-color:#fde68a">⚠️ วันหยุดไม่ตรงที่ตั้งไว้: '+ow.map(esc).join(" · ")+'</div>'}
   if(wk[6]>=td)h+=ptAdStrip();
-  h+='<div class="ptw"><table><thead><tr><th class="tm" rowspan="2">เวลา</th>'+cols.map(c=>{const x=ptD(c.d);return '<th colspan="'+c.ps.length+'" class="'+(c.d===td?"tdy":"")+'">'+DOW[x.getUTCDay()]+' '+x.getUTCDate()+'</th>'}).join("")+'</tr><tr>'+
+  h+=PTZ_BAR+'<div class="ptzw"><div class="ptw"><table><thead><tr><th class="tm" rowspan="2">เวลา</th>'+cols.map(c=>{const x=ptD(c.d);return '<th colspan="'+c.ps.length+'" class="'+(c.d===td?"tdy":"")+'">'+DOW[x.getUTCDay()]+' '+x.getUTCDate()+'</th>'}).join("")+'</tr><tr>'+
     cols.map(c=>c.ps.map(p=>'<th class="'+(c.lv[p]?(/OT/.test(c.lv[p])?"lv ot":/หยุด/.test(c.lv[p])?"lv off":"lv"):"")+'"'+(ed&&p!=="-"?' data-hp="'+c.d+'|'+esc(p)+'"':'')+'>'+esc(p)+(c.lv[p]?'<small>'+esc(c.lv[p])+'</small>':'')+'</th>').join("")).join("")+'</tr></thead><tbody>';
   times.forEach(t=>{if(t==="12.00"&&!W.some(x=>x.t==="12.00")){h+='<tr class="lun"><td class="tm" style="font-size:10px;font-weight:400">พัก</td>'+cols.map(c=>c.ps.map(()=>'<td></td>').join("")).join("")+'</tr>';return}
     h+='<tr><td class="tm">'+esc(t)+'</td>'+cols.map(c=>c.ps.map(p=>{const L=W.filter(x=>x.d===c.d&&x.p===p&&x.t===t&&(x.s==="คิว"||x.s==="กลุ่ม")),C=ptCont(W,c.d,p,t);
@@ -1373,7 +1377,7 @@ function ptWeekView(all){const wk=ptWeek(ptDate),td=ptToday(),ed=ME.ptEdit,W=all
   const sbn=Math.max(0,...cols.map(c=>Math.max(0,...c.ps.map(p=>W.filter(x=>x.d===c.d&&x.p===p&&x.s==="สำรอง").length))));
   for(let i=0;i<sbn+(ed?1:0);i++)h+='<tr class="sbr"><td class="tm">'+(i?'':'สำรอง')+'</td>'+cols.map(c=>c.ps.map(p=>{const x=W.filter(y=>y.d===c.d&&y.p===p&&y.s==="สำรอง")[i];
     return '<td class="wc'+(x?'':' we')+'" data-wc="'+c.d+'|'+esc(p)+'|"'+'>'+(x?ptSp(x):'')+'</td>'}).join("")).join("")+'</tr>';
-  return h+'</tbody></table></div><div class="ptwh">'+(ed?'แตะชื่อนักกายภาพที่หัวคอลัมน์ = ลง 🛌 วันหยุด / วันลา · แตะช่องว่างแล้วพิมพ์ชื่อ · Enter = บันทึกแล้วลงช่องล่าง · Tab = ไปขวา · Esc = ยกเลิก · แตะชื่อเพื่อแก้/ติ๊ก':'แตะชื่อเมื่อทำเสร็จ')+'</div>'}
+  return h+'</tbody></table></div></div><div class="ptwh">'+(ed?'แตะชื่อนักกายภาพที่หัวคอลัมน์ = ลง 🛌 วันหยุด / วันลา · แตะช่องว่างแล้วพิมพ์ชื่อ · Enter = บันทึกแล้วลงช่องล่าง · Tab = ไปขวา · Esc = ยกเลิก · แตะชื่อเพื่อแก้/ติ๊ก':'แตะชื่อเมื่อทำเสร็จ')+'</div>'}
 /* 22/12/2569 Note: ชื่อสำรองโผล่ในตารางเดือนแล้วงง → สำรองที่ยังไม่ได้ทำ = ชื่อเผื่อเรียก ไม่ใช่นัด
    ไม่แสดงในตารางรายเดือน / สรุปรายคนไข้ (หน้ารายวันและสัปดาห์ยังมีแถว 🔄 สำรอง ไว้เรียกแทน) · ทำแล้ว = แสดงเป็น "ชดเชย" */
 /* 🏥 แอดมิท รพ. (22/12/2569 Note: ขึ้นเป็นสัญลักษณ์ในตารางรายเดือน จะได้ไม่ต้องทำ) · แสดงอย่างเดียว ไม่ลบหรือย้ายคิว
@@ -1435,7 +1439,7 @@ function ptMonthView(all){const ym=ptDate.slice(0,7),[y,mo]=ym.split("-").map(Nu
   const pm=ym===ptNextYm(ptNextYm(td))?ym:ptNextYm(td);if(ed&&(ym===pm||ym===td.slice(0,7)))h+='<div class="ptbar"><button class="pri" style="flex:1" id="ptPlanB" data-ym="'+pm+'">🪄 จัดตาราง '+ptYmTh(pm)+' อัตโนมัติ (ดูร่างก่อน ยังไม่บันทึก)</button></div>';
   {const T=ptPlanCnt(M);if(T.s+T.e)h+='<div class="ptplt">📋 วางไว้เดือนนี้: Std <b>'+T.s+'</b> ครั้ง · Extra <b>'+T.e+'</b> ครั้ง'+(T.m?' ('+ptHM(T.m)+')':'')+' · ทำแล้ว Std <b>'+T.ds+'</b> · Extra <b>'+T.de+'</b></div>'}
   if(nd&&ds[nd-1]>=td)h+=ptAdStrip();
-  h+='<div class="ptw ptm"><table><thead><tr><th class="nm">คนไข้</th><th class="sm pl">วางไว้<br>เดือนนี้</th><th class="sm pcy">Std ยกมา<br>ในรอบบิล</th><th class="sm">ทำแล้ว<br>Std /12</th><th class="sm">Extra<br>เหลือ</th>'+ds.map(d=>{const x=ptD(d),w=x.getUTCDay();return '<th class="'+(d===td?"tdy":w===0||w===6?"we":"")+'">'+DOW[w]+'<br>'+x.getUTCDate()+'</th>'}).join("")+'</tr></thead><tbody>';
+  h+=PTZ_BAR+'<div class="ptzw"><div class="ptw ptm"><table><thead><tr><th class="nm">คนไข้</th><th class="sm pl">วางไว้<br>เดือนนี้</th><th class="sm pcy">Std ยกมา<br>ในรอบบิล</th><th class="sm">ทำแล้ว<br>Std /12</th><th class="sm">Extra<br>เหลือ</th>'+ds.map(d=>{const x=ptD(d),w=x.getUTCDay();return '<th class="'+(d===td?"tdy":w===0||w===6?"we":"")+'">'+DOW[w]+'<br>'+x.getUTCDate()+'</th>'}).join("")+'</tr></thead><tbody>';
   /* วันหยุดที่มาขึ้น OT: แสดงที่แถวขึ้นเวร (ป้าย OT) ไม่แสดงซ้ำในแถวลา */
   const lv=M.filter(x=>x.s==="ลา"&&x.n!==PT_OTH&&!(x.n===PT_OFF&&ptDuty(M,x.d).indexOf(x.p)>=0));
   h+='<tr class="lvr"><td class="nm" style="background:#fdf2f2">🏖 ลา</td><td class="sm pl"></td><td class="sm pcy"></td><td class="sm"></td><td class="sm"></td>'+ds.map(d=>'<td>'+lv.filter(x=>x.d===d).map(x=>'<div data-wi="'+x.id+'">'+esc(x.p)+'</div>').join("")+'</td>').join("")+'</tr>';
@@ -1448,11 +1452,35 @@ function ptMonthView(all){const ym=ptDate.slice(0,7),[y,mo]=ym.split("-").map(Nu
     h+='<tr'+(carry[k]?' class="pcar"':'')+'><td class="nm" data-pq="'+esc(n)+'"'+(carry[k]?' title="มีคิวเดือนก่อน"':'')+'>'+esc(n)+(an?' <small class="ptadn">🏥 แอดมิท '+ptAdD(an[1])+'</small>':'')+(rd&&rd.day?' <small class="ptcut">(ตัดรอบ '+rd.day+')</small>':'')+(carry[k]?' <small style="color:#94a3b8;font-weight:400">เดือนก่อน</small>':'')+'</td>'+ptPlanTd(ptPlanCnt(L))+ptCarryTd(ptCarry(BY[k]||[],n,ds[0]),cok)+'<td class="sm">'+(sc>=12?'<b class="pt12">'+sc+'/12</b>':sc)+'</td><td class="sm">'+(c?(c.left<=PT_LOW?'⚠️ ':'')+ptHM(c.left):'')+'</td>'+
     ds.map(d=>{const D=L.filter(x=>x.d===d&&!ptSpare(x)).sort((a,b)=>(a.t||"99").localeCompare(b.t||"99"));const ad=AD.length?ptAdOn(AD,d,td):0,op=D.some(x=>x.x!=="ทำแล้ว"),on=ad===1||(ad===2&&op);const cut=d===cutD;return '<td class="wc'+(D.length?'':' we')+(cut?' cut':'')+(cutD>ds[0]&&d>=cutD?' nr':'')+(on?' adm'+(ad===2?' adf':''):'')+'"'+(on?' title="🏥 แอดมิท รพ."':'')+' data-mc="'+d+'|'+esc(n)+'">'+(cut?'<b class="cutf">รอบใหม่</b>':'')+(on?'<b class="adi">🏥</b>':'')+D.map(x=>ptSp(on&&x.x!=="ทำแล้ว"?Object.assign({},x,{ln:0,adm:1}):x,1)).join("")+'</td>'}).join("")+'</tr>'});
   if(!pats.length)h+='<tr><td class="nm">-</td><td colspan="'+(nd+4)+'" style="color:var(--muted)">ยังไม่มีคิวเดือนนี้'+(ed?' · กด ＋ ด้านบนเพื่อเพิ่ม':'')+'</td></tr>';
-  h+='</tbody></table></div><div class="ptleg" style="padding:6px 12px;font-size:12px;display:flex;gap:10px;flex-wrap:wrap">'+ptPhyAll().map(p=>'<span><em style="display:inline-block;width:11px;height:11px;border-radius:3px;background:'+ptPC(p)+';vertical-align:-1px"></em> '+esc(p)+'</span>').join("")+
+  h+='</tbody></table></div></div><div class="ptleg" style="padding:6px 12px;font-size:12px;display:flex;gap:10px;flex-wrap:wrap">'+ptPhyAll().map(p=>'<span><em style="display:inline-block;width:11px;height:11px;border-radius:3px;background:'+ptPC(p)+';vertical-align:-1px"></em> '+esc(p)+'</span>').join("")+
     '<span style="background:#dcfce7;padding:0 4px;border-radius:4px">ทำแล้ว</span><span style="background:#ffedd5;padding:0 4px;border-radius:4px">Extra</span><span style="background:#fce7f3;color:#9d174d;padding:0 4px;border-radius:4px">🏥 แอดมิท รพ. ยังไม่ต้องทำ</span><span style="background:#e8eafc;border-left:4px solid #1e1b4b;padding:0 6px">รอบบิลใหม่ของคนไข้</span></div>';
   return h+'<div class="ptwh">'+(ed?'แตะช่องว่างเพื่อใส่ (เลือก 🔁 ซ้ำทุกสัปดาห์ได้) · แตะเวลาเพื่อแก้ · แตะชื่อคนไข้เพื่อดูทั้งเดือน · คนสำรองไว้เรียกแทน ดูที่หน้ารายวันหรือสัปดาห์':'แตะชื่อเพื่อดูรายละเอียด · ทำเสร็จแล้วกด ✓ ทำแล้ว')+'</div>'}
+/* 25/12/2569 พนักงาน (iPhone/iPad): ซูมเข้าได้แต่ออกไม่ได้ · ซูมของเครื่องย่อต่ำกว่าขนาดปกติไม่ได้ จึงซูมที่ตัวตารางเอง
+   ย่อทั้งกรอบที่เลื่อนได้ (กรอบใหญ่ขึ้น 1/z เท่า แล้ว scale ลง) หัวตารางกับช่องชื่อ (sticky) จึงยังตรึงอยู่
+   ไม่ใช้ CSS zoom เพราะ Safari ไม่ยอมให้ตัวอักษรเล็กกว่า 9px ตารางจะเพี้ยนตอนย่อ · จำค่าไว้จนปิดหน้า เปิดใหม่ = ขนาดปกติ */
+const PTZ_MAX=2,PTZ_BAR='<div class="ptzm"><small>สองนิ้วย่อ-ขยายได้</small><button id="ptZmA">ทั้งตาราง</button><button id="ptZmO" aria-label="ย่อ">−</button><button id="ptZmR" aria-label="กลับขนาดปกติ">100%</button><button id="ptZmI" aria-label="ขยาย">＋</button></div>';
+let ptZm=1;
+function ptZmBind(sc){const box=sc.parentElement,w1=sc.querySelector("table").offsetWidth;let z=1,pin=null,raf=0;
+  const min=()=>Math.min(1,Math.max(.2,box.clientWidth/w1)),fit=()=>{box.style.height=Math.ceil(sc.offsetHeight*z)+2+"px"};
+  const set=n=>{const x=sc.scrollLeft,y=sc.scrollTop;z=ptZm=Math.min(PTZ_MAX,Math.max(min(),n));sc.style.setProperty("--ptz",z);fit();sc.scrollLeft=x;sc.scrollTop=y;
+    $("ptZmR").textContent=Math.round(z*100)+"%";$("ptZmO").disabled=z<=min()+.001;$("ptZmI").disabled=z>=PTZ_MAX};
+  set(ptZm);if(window.ResizeObserver)new ResizeObserver(fit).observe(sc);
+  $("ptZmO").onclick=()=>set(z/1.25);$("ptZmI").onclick=()=>set(z*1.25);$("ptZmA").onclick=()=>set(0);
+  $("ptZmR").onclick=()=>{const all=z<1&&z<=min()+.001;set(1);if(all&&sc._home)sc.scrollLeft=sc._home};
+  /* ถ้าทั้งหน้าถูกซูมค้างอยู่ ปล่อยให้เครื่องซูมออกเองก่อน */
+  const page=()=>!!window.visualViewport&&visualViewport.scale>1.02;
+  const mid=e=>{const a=e.touches[0],b=e.touches[1],r=box.getBoundingClientRect();
+    return {d:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)||1,x:(a.clientX+b.clientX)/2-r.left,y:(a.clientY+b.clientY)/2-r.top}};
+  const stop=e=>{if(e.cancelable)e.preventDefault()};
+  sc.addEventListener("touchstart",e=>{if(e.touches.length!==2||page()){pin=null;return}stop(e);const m=mid(e);pin={d:m.d,z,cx:sc.scrollLeft+m.x/z,cy:sc.scrollTop+m.y/z}},{passive:false});
+  sc.addEventListener("touchmove",e=>{if(!pin||e.touches.length!==2)return;stop(e);const m=mid(e);pin.m=m;
+    if(!raf)raf=requestAnimationFrame(()=>{raf=0;if(!pin)return;const q=pin.m;set(pin.z*q.d/pin.d);sc.scrollLeft=pin.cx-q.x/z;sc.scrollTop=pin.cy-q.y/z})},{passive:false});
+  ["touchend","touchcancel"].forEach(t=>sc.addEventListener(t,()=>{pin=null}));
+  /* iOS: กันซูมทั้งหน้าซ้อนกับซูมตาราง */
+  ["gesturestart","gesturechange"].forEach(t=>sc.addEventListener(t,e=>{if(!page())e.preventDefault()}))}
 function ptBindW(){const v=$("ptv");v.querySelectorAll("[data-hp]").forEach(t=>t.onclick=e=>{e.stopPropagation();const i=t.dataset.hp.indexOf("|");ptHeadMenu(t.dataset.hp.slice(0,i),t.dataset.hp.slice(i+1))});
-  const sc=v.querySelector(".ptw"),th=sc&&sc.querySelector("thead th.tdy");if(sc&&th&&!sc._s){sc._s=1;const tm=sc.querySelector("thead .tm,thead .nm"),pw=[...sc.querySelectorAll("thead .pl,thead .pcy")].reduce((a,c)=>a+(getComputedStyle(c).left!=="auto"?c.offsetWidth:0),0);sc.scrollLeft=Math.max(0,th.offsetLeft-(tm?tm.offsetWidth:0)-pw-4)}
+  const sc=v.querySelector(".ptw"),th=sc&&sc.querySelector("thead th.tdy");if(sc&&th&&!sc._s){sc._s=1;ptZmBind(sc);const tm=sc.querySelector("thead .tm,thead .nm"),pw=[...sc.querySelectorAll("thead .pl,thead .pcy")].reduce((a,c)=>a+(getComputedStyle(c).left!=="auto"?c.offsetWidth:0),0);sc.scrollLeft=sc._home=Math.max(0,th.offsetLeft-(tm?tm.offsetWidth:0)-pw-4)}
+  else if(sc)ptZmBind(sc);
   const nav=(id,f)=>{if($(id))$(id).onclick=f};
   nav("ptWP",()=>{ptDate=ptAdd(ptDate,-7);ptLoad()});nav("ptWN",()=>{ptDate=ptAdd(ptDate,7);ptLoad()});
   const mm=k=>{const y=+ptDate.slice(0,4),m=+ptDate.slice(5,7)+k,d=new Date(Date.UTC(y,m-1,1));ptDate=ptIso(d);ptLoad()};nav("ptMP",()=>mm(-1));nav("ptMN",()=>mm(1));
