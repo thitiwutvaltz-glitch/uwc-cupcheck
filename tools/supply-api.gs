@@ -84,7 +84,7 @@ function doPost(e) {
 
 var ACTIONS = {
   boot: boot_, slips: slips_, slipSet: slipSet_, slipBulk: slipBulk_,
-  withdraw: withdraw_, withdrawals: withdrawals_, multi: multi_,
+  withdraw: withdraw_, withdrawals: withdrawals_, multi: multi_, wdInfo: function (b, u) { return wdInfo_(b, u); }, wdEdit: function (b, u) { return wdEdit_(b, u); },
   receive: receive_, receipts: receipts_,
   stock: stock_, stockAll: stockAll_, count: count_, adjust: adjust_, hist: hist_,
   transfers: transfers_, trNew: trNew_, trPay: trPay_, trPhoto: trPhoto_, trRecv: trRecv_,
@@ -514,7 +514,7 @@ function withdraw_(b, u) {
 }
 function withdrawals_(b, u) {
   var store = String(b.store || ''); needStore_(u, store);
-  var from = addDays_(today_(), -(Math.min(num_(b.days) || 2, 62))), im = itemMap_(), head = {}, out = [];
+  var from = addDays_(today_(), -(Math.min(num_(b.days) || 2, 120))), im = itemMap_(), head = {}, out = [];
   ctable_(T.wd).rows.forEach(function (r) {
     if (String(r['คลัง']).trim() !== store) return;
     var at = stamp_(r['วันเวลาเบิก']); if (at.slice(0, 10) < from) return;
@@ -524,12 +524,12 @@ function withdrawals_(b, u) {
   });
   ctable_(T.wdl).rows.forEach(function (r) {
     var h = head[String(r.Withdraw_ID).trim()]; if (!h) return;
-    var it = im[String(r.Item_ID).trim()] || {}, l = { item: String(r.Item_ID), name: it.name || String(r.Item_ID), unit: it.unit || '', qty: num_(r['จำนวน']), sub: num_(r['จำนวนหน่วยย่อย']), subUnit: it.sub || '' };
+    var it = im[String(r.Item_ID).trim()] || {}, l = { item: String(r.Item_ID), name: it.name || String(r.Item_ID), unit: it.unit || '', qty: num_(r['จำนวน']), sub: num_(r['จำนวนหน่วยย่อย']), subUnit: it.sub || '', subN: it.subN || 0 };
     if (u.price) l.price = num_(r['ราคาต่อหน่วย']);
     h.lines.push(l);
   });
   out.sort(function (a, c) { return a.at < c.at ? 1 : -1; });
-  return { list: out };
+  return { list: wdMark_(out, im, u) };   // 25/12/69 ป้าย แก้แล้ว/ยกเลิกแล้ว (WdEdit.gs)
 }
 // เบิกของชิ้นเดียวให้หลายคน: เขียนแถวเดียวในแท็บ เบิกหลายคน แล้วสคริปต์ mwRun สร้างใบเบิกให้
 function multi_(b, u) {
@@ -1031,7 +1031,7 @@ function report_(b, u) {
   });
   var items = {}, people = {}, pts = {};
   ctable_(T.wdl).rows.forEach(function (r) {
-    var h = heads[String(r.Withdraw_ID).trim()]; if (!h) return;
+    var h = heads[String(r.Withdraw_ID).trim()]; if (!h || !(num_(r['จำนวน']) || num_(r['จำนวนหน่วยย่อย']))) return;   // 0 = ยกเลิก/เอาออก
     var it = im[String(r.Item_ID).trim()] || { name: String(r.Item_ID), unit: '', subN: 0 };
     var q = num_(r['จำนวน']) + (it.subN > 0 ? num_(r['จำนวนหน่วยย่อย']) / it.subN : 0), v = q * num_(r['ราคาต่อหน่วย']);
     var x = items[r.Item_ID] = items[r.Item_ID] || { name: it.name, unit: it.unit, qty: 0, value: 0 }; x.qty += q; x.value += v;
