@@ -292,3 +292,14 @@ function fbPlusCheck() {
   fbTail_('Meal_Log', 300, ['ID', 'รูป']).forEach(function (r) { if (r['รูป']) own[fbOwn_(r.ID, [r['รูป']]).length ? 'ok' : 'bad']++; });
   console.log(names.length + ' คน · ' + JSON.stringify(n) + ' · ชื่อไฟล์ตรงแถว ' + JSON.stringify(own) + ' · ' + Math.round((Date.now() - t0) / 1000) + ' วิ');
 }
+// ลองถามจริงกับ AI และข้อมูลจริง: พิมพ์แค่หัวข้อ จำนวน และเวลา · ไม่ส่ง LINE ไม่เขียนชีต
+function fbTryCheck() {
+  FB_DRY_ = true;
+  var who = fbActive_().filter(function (p) { return fbIo_(p, '').flex; })[0] || fbActive_()[0];
+  var out = ['ขอรูปอาหารวันนี้หน่อยค่ะ', 'ขอดูรูปตอนให้ยาได้ไหมคะ', 'มีรูปทำแผลไหมคะ', 'ขอรูปกิจกรรมหน่อยค่ะ', 'ขอรูปกายภาพหน่อยครับ', 'ขอใบสรุปน้ำเข้าออกหน่อยค่ะ', 'ขับถ่ายดีไหมคะ', 'ความดันวันนี้เท่าไหร่คะ', 'มีไข้ไหมคะ', 'นัดหมอเมื่อไหร่คะ', 'ขอบคุณค่ะ'].map(function (q) {
+    var t = Date.now(), r = null, e = ''; try { r = fbDecide_('TRY' + Utilities.getUuid(), {}, q, { name: who }); } catch (x) { e = String(x).slice(0, 120); }
+    var f = ''; if (r && r.flex) f = ' flex ' + rnpApi_('post', 'message/validate/push', { messages: [r.flex] }).code;
+    return q + ' → ' + (e || (r ? r.topic + ' ' + String(r.reply || '').length + ' ตัว รูป ' + (r.pics ? r.pics.length : 0) + (r.nurse ? ' ถามพยาบาล' : '') + f : 'เงียบ')) + ' ' + Math.round((Date.now() - t) / 100) / 10 + ' วิ';
+  });
+  console.log(out.join('\n'));
+}
