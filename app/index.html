@@ -574,7 +574,7 @@ function featHtml(t, W){
   if (boss && t.med) mgr.push(['ประวัติ<br>การแก้ไข', 'hist', "fGo('med','/app/med/?go=log')", 0]);
   if (t.fin) mgr.push(['เงินเดือน', 'pay', 'fPay()', 0, 1]);
   if (boss) mgr.push(['ตั้งค่า', 'gear', 'openSet()', 0]);
-  var bot = botMine(); if (bot) mgr.push(['<span class="rb">AI Bot</span>', 'bot', 'openBot()', 0, 0, 'aib']); else if (W.admin) botWarm();   // 25/12/69 Note: ปุ่มแยก หาง่าย เห็นเฉพาะเจ้าของระบบ
+  var bot = botMine(); if (bot) care.unshift(['<span class="rb">AI Bot</span>', 'bot', 'openBot()', 0, 0, 'aib']); else if (W.admin) botWarm();   // 25/12/69 Note: ปุ่มแยก หาง่าย เห็นเฉพาะเจ้าของระบบ
   /* นักกายภาพ (มีแค่ระบบกายภาพ/ตารางเวร): แตกเป็นเมนูย่อยของกายภาพ · หัวหน้า = Supply API ส่งแถวบันทึกไม่ตรงตาราง (ptmiss) ให้เฉพาะหัวหน้า/แอดมิน */
   if (t.physio && !t.med && !t.proc && !t.supply && !t.fin && !t.hr && !t.bill) {
     var hd = !!ROWS.ptmiss, P = "fGo('physio','/app/physio/", R = "fGo('roster','/app/roster/?pt=1&ptv=";
