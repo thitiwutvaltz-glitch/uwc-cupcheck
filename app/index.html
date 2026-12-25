@@ -5008,7 +5008,7 @@ function openAdm(v, n, back){
   if (!back) try{ history.pushState({adm: v, n: AD.n, br: BR}, '', '?adm=' + v + (n ? '&n=' + encodeURIComponent(n) : '')); }catch(e){}
   if (v === 'home' || !adD()) adLoad(); if (/^(edit|out)$/.test(v)) adGet(AD.n); if (v === 'gone') adGoneLoad(); window.scrollTo(0, 0); adDraw();
 }
-function adNew(){ AD.f = {n: '', d: ambNow().slice(0, 10), z: '', r: '', bt: '', age: '', w: '', food: '', cau: [], al: '', alw: '', fa: '', faw: '', rn: '', rr: '', t1: '', t2: '', en: '', memo: '', noTel: 0}; AD.mode = 'new'; AD.ref = ''; AD.q = ''; AD.sure = 0; AD.id = adId(); AD.ph = ''; AD.old = null; }
+function adNew(){ AD.f = {n: '', d: ambNow().slice(0, 10), z: '', r: '', bt: '', age: '', w: '', food: '', cau: [], al: '', alw: '', fa: '', faw: '', rn: '', rr: '', t1: '', t2: '', en: '', memo: '', noTel: 0}; AD.mode = 'new'; AD.ref = ''; AD.q = ''; AD.sure = 0; AD.id = adId(); AD.ph = ''; AD.old = null; AD.enA = AD.enK = ''; AD.enB = 0; }
 function adId(){ return 'a' + (crypto.getRandomValues(new Uint32Array(1))[0].toString(16) + '0000000').slice(0, 7); }
 function adBack(){ if (history.state && history.state.adm && history.length > 1) history.back(); else openAdm('home'); }
 function adHead(t, s){ var hm = AD.v === 'home' || AD.v === 'done'; return '<div class="wrap psub amb"><header class="ph"><div class="hrow"><a class="hmp" href="#" onclick="' + (hm ? 'adExit()' : 'adBack()') + ';return false"><i>‹</i>' + (hm ? 'แฟ้มคนไข้' : 'กลับ') + '</a></div><div style="flex:1;min-width:0"><h1>' + t + '</h1><div class="sub">' + s + '</div></div></header><div class="amp">' + (AD.msg ? '<div class="amm' + (AD.bad ? ' bad' : '') + '">' + esc(AD.msg) + '</div>' : ''); }
@@ -5059,21 +5059,31 @@ function adWhoL(){
   return '<div class="amst">ชื่อที่ตรงหรือคล้ายกัน<span>' + H.length + ' คน</span></div><div class="amc">' + H.map(function(x, i){ return '<div class="amr"' + (x.k === 'in' ? ' onclick="openAdm(\'edit\',AD.hits[' + i + '].n)"' : ' onclick="adPickOld(' + i + ')"') + '><div class="tx">' + esc(x.n) + '<small>' + esc(x.s) + '</small></div><span class="ampl ' + (x.k === 'in' ? 'ok">ดู / แก้ข้อมูล ›' : 'in">' + (x.k === 'back' ? 'รับกลับเข้าพัก ›' : x.live ? 'ย้ายมาสาขานี้ ›' : 'มาพักสาขานี้ ›')) + '</span></div>'; }).join('') + '</div>';
 }
 function adWho(){
-  return adHead('รับคนไข้ใหม่', '1 จาก 3 · ชื่อ') + '<div class="amc"><div class="amq"><label>ชื่อ - นามสกุล</label><input id="adn" value="' + esc(AD.f.n) + '" placeholder="เช่น คุณสมใจ ใจดี" oninput="AD.f.n=this.value;$(\'adwl\').innerHTML=adWhoL();$(\'adgo\').innerHTML=adGoT()" autocomplete="off"><small style="display:block;margin-top:6px;color:#5f6680">สะกดให้ตรงกับ apartmentery และเป็นชื่อที่ญาติจะพิมพ์ลงทะเบียนใน LINE</small></div></div><div id="adwl">' + adWhoL() + '</div>'
+  return adHead('รับคนไข้ใหม่', '1 จาก 3 · ชื่อ') + '<div class="amc"><div class="amq"><label>ชื่อ - นามสกุล</label><input id="adn" value="' + esc(AD.f.n) + '" placeholder="เช่น คุณสมใจ ใจดี" oninput="AD.f.n=this.value;adEnAsk();$(\'adwl\').innerHTML=adWhoL();$(\'adgo\').innerHTML=adGoT()" autocomplete="off"><small style="display:block;margin-top:6px;color:#5f6680">สะกดให้ตรงกับ apartmentery และเป็นชื่อที่ญาติจะพิมพ์ลงทะเบียนใน LINE</small></div>' + adEnQ() + '</div><div id="adwl">' + adWhoL() + '</div>'
     + adEnd('<button class="b2 pu" id="adgo" style="font-size:18px" onclick="adWhoGo()">' + adGoT() + '</button>');
 }
+/* ชื่ออังกฤษใต้ชื่อไทย: หยุดพิมพ์แล้วระบบเติมชื่อต้นให้ · ถ้าคนพิมพ์แก้เองแล้วไม่ทับ · เว้นว่างไว้ หลังบ้านเติมให้ตอนบันทึก (Note 25/12/69) */
+function adEnF(){ var s = AD.f.n.replace(/\s+/g, ' ').trim().replace(/^(คุณ|นางสาว|นาง|นาย)(?![\u0e30-\u0e3a\u0e47-\u0e4e])\s*/, ''), a = s.split(' '); return a.length > 1 && a[0].length > 1 && /^[\u0e00-\u0e7f.]+$/.test(a[0]) ? s : ''; }
+function adEnT(){ var f = AD.f; return AD.enB ? '<span class="sk"></span> กำลังเติมให้…' : f.en && f.en === AD.enA ? '✓ ระบบเติมให้แล้ว แก้ได้ถ้าสะกดไม่ตรง' : f.en ? '' : AD.enK && AD.enK === adEnF().split(' ')[0] ? 'เว้นว่างไว้ ระบบจะเติมให้ตอนบันทึก หรือพิมพ์เองได้เลย' : 'พิมพ์ชื่อและนามสกุลไทยแล้ว ระบบเติมให้เอง'; }
+function adEnQ(){ return adQ('ชื่อภาษาอังกฤษ', 'ให้น้อง NA อ่าน', adIn('en', 'เช่น Somjai') + '<small id="adent" style="display:block;margin-top:6px;color:#5f6680">' + adEnT() + '</small>'); }
+function adEnS(){ var e = $('adent'), i = $('ad_en'); if (e) e.innerHTML = adEnT(); if (i && i.value !== AD.f.en) i.value = AD.f.en || ''; }
+function adEnAsk(now){
+  clearTimeout(AD.enT); var f = AD.f, s = adEnF(), k = s.split(' ')[0]; if (!k || k === AD.enK || (f.en && f.en !== AD.enA)) return;
+  AD.enT = setTimeout(function(){ if (AD.f !== f) return; AD.enK = k; AD.enB = 1; if (f.en === AD.enA) f.en = ''; AD.enA = ''; adEnS();
+    adPost('en', {name: s}).then(function(j){ return j.en || ''; }, function(){ return ''; }).then(function(v){ if (AD.f !== f || AD.enK !== k) return; AD.enB = 0; if (!f.en) { f.en = v; AD.enA = v; } adEnS(); }); }, now ? 0 : 700);
+}
 function adGoT(){ return (adD() ? adHits() : []).length ? 'เป็นคนใหม่ คนละคนกับด้านบน<small>ไปต่อ</small>' : 'ไปต่อ'; }
-function adApt(i){ var x = AD.apt[i]; if (!x) return; AD.f.n = x[0].replace(/\s+/g, ' ').trim(); AD.f.d = x[1]; adDraw(); }
+function adApt(i){ var x = AD.apt[i]; if (!x) return; AD.f.n = x[0].replace(/\s+/g, ' ').trim(); AD.f.d = x[1]; adDraw(); adEnAsk(1); }
 function adWhoGo(){
   var f = AD.f, n = f.n.replace(/\s+/g, ' ').trim(); if (nn(n).length < 4 || !/\S\s\S/.test(n.replace(/^(คุณ|นางสาว|นาง|นาย)\s*/, ''))) return adErr('ใส่ทั้งชื่อและนามสกุล'); if (!adD()) return adErr('รอเช็กชื่อซ้ำสักครู่');
-  var H = adHits(), d0 = AD.f.d; if (H.some(function(x){ return x.k !== 'move' && x.n.replace(/\s+/g, ' ') === n; })) return adErr('แอปสาขามีชื่อนี้อยู่แล้ว ถ้าเป็นคนเดิมให้แตะชื่อด้านล่าง ถ้าคนละคนให้เติมต่อท้ายชื่อ เช่น (2)');
-  AD.sure = H.length ? 1 : 0; if (AD.mode !== 'new') { adNew(); AD.sure = H.length ? 1 : 0; } AD.f.n = n; AD.f.d = d0 || AD.f.d; AD.mode = 'new'; openAdm('room');
+  var H = adHits(), d0 = AD.f.d, e0 = AD.f.en, a0 = AD.enA; if (H.some(function(x){ return x.k !== 'move' && x.n.replace(/\s+/g, ' ') === n; })) return adErr('แอปสาขามีชื่อนี้อยู่แล้ว ถ้าเป็นคนเดิมให้แตะชื่อด้านล่าง ถ้าคนละคนให้เติมต่อท้ายชื่อ เช่น (2)');
+  AD.sure = H.length ? 1 : 0; if (AD.mode !== 'new') { adNew(); AD.sure = H.length ? 1 : 0; AD.f.en = e0; AD.enA = a0; } AD.f.n = n; AD.f.d = d0 || AD.f.d; AD.mode = 'new'; openAdm('room');
 }
 function adPickOld(i){
   var x = AD.hits[i], q = AD.f.n; if (!x || AD.busy) return; AD.busy = 'get'; AD.msg = 'กำลังดึงข้อมูลเดิมของ ' + x.n + '…'; AD.bad = 0; adDraw(); var br = BR;
   adPost('get', {name: x.n, from: x.k === 'move' ? x.code || '' : ''}).then(function(j){ return j.p; }, function(e){ if (/ไม่พบชื่อ/.test(e && e.message)) return null; throw e; }).then(function(p){
     AD.busy = ''; if (br !== BR || AD.v !== 'who') return; adNew(); var f = AD.f; AD.mode = x.k; AD.ref = x.ref; AD.sure = 1; f.n = x.n; AD.old = {live: x.live, code: x.code};
-    if (p) { ['w', 'food', 'cau', 'al', 'alw', 'fa', 'faw', 'rn', 'rr', 't1', 't2', 'en', 'fFood', 'fMeal', 'fMed', 'fDtx'].forEach(function(k){ f[k] = p[k]; }); f.bt = adBt(p.birth); f.age = p.birth ? '' : p.age; f.alo = p.al === 'yes' ? p.alw : p.al === 'no' ? 'ไม่แพ้ยา' : ''; f.fao = p.fa === 'yes' ? p.faw : p.fa === 'no' ? 'ไม่แพ้อาหาร' : ''; f.al = f.fa = ''; }   // คนเดิม: ถามแพ้ยา แพ้อาหาร ห้อง ใหม่ทุกครั้ง
+    if (p) { ['w', 'food', 'cau', 'al', 'alw', 'fa', 'faw', 'rn', 'rr', 't1', 't2', 'en', 'fFood', 'fMeal', 'fMed', 'fDtx'].forEach(function(k){ f[k] = p[k]; }); f.bt = adBt(p.birth); f.age = p.birth ? '' : p.age; f.alo = p.al === 'yes' ? p.alw : p.al === 'no' ? 'ไม่แพ้ยา' : ''; f.fao = p.fa === 'yes' ? p.faw : p.fa === 'no' ? 'ไม่แพ้อาหาร' : ''; f.al = f.fa = ''; AD.enA = f.en || ''; }   // คนเดิม: ถามแพ้ยา แพ้อาหาร ห้อง ใหม่ทุกครั้ง
     openAdm('room');
   }).catch(function(e){ AD.busy = ''; AD.f.n = q; adErr((e && e.message) || 'ดึงข้อมูลเดิมไม่ได้ ลองใหม่'); });
 }
@@ -5125,7 +5135,7 @@ function adSecRel(isNew){
   return adQ('ญาติผู้ติดต่อ', '', adIn('rn', 'ชื่อญาติ') + '<div class="amh" style="margin-top:8px">' + R.map(function(x, i){ return ambBtn(f.rr === x, esc(x), 'adSet(\'rr\',adD().opt.rel[' + i + '])'); }).join('') + '</div>' + (isNew && f.noTel ? '' : adIn('t1', 'เบอร์โทร', 'tel') + adIn('t2', 'เบอร์สำรอง (ไม่ใส่ก็ได้)', 'tel')) + (isNew ? '<div class="amh" style="margin-top:8px">' + ambBtn(f.noTel, 'ยังไม่มีเบอร์', "adSet('noTel'," + (f.noTel ? 0 : 1) + ')') + '</div>' : ''));
 }
 function adSecFlag(){ var f = AD.f; return adQ('ญาติขอรับรูป', 'ถามญาติก่อน แตะเฉพาะที่ขอ', '<div class="amh">' + [['fFood', 'รูปอาหาร'], ['fMeal', 'ก่อน-หลังทาน'], ['fMed', 'รูปให้ยา'], ['fDtx', 'รูปเจาะน้ำตาล']].map(function(x){ return ambBtn(f[x[0]], x[1], "adSet('" + x[0] + "'," + (f[x[0]] ? 0 : 1) + ')'); }).join('') + '</div><small style="display:block;margin-top:6px;color:#5f6680">แตะแล้ว ระบบจะส่งรูปชนิดนั้นให้ญาติทาง LINE</small>'); }
-function adSecMore(memo){ return adQ('ชื่อภาษาอังกฤษ', 'ให้น้อง NA อ่าน', adIn('en', 'เช่น Somjai')) + adQ(memo, 'ไม่ใส่ก็ได้', '<textarea id="ad_memo" rows="3" placeholder="อาการแรกรับ โรคประจำตัว สิ่งที่ญาติฝากไว้" oninput="AD.f.memo=this.value">' + esc(AD.f.memo || '') + '</textarea>'); }
+function adSecMore(memo, noEn){ return (noEn ? '' : adQ('ชื่อภาษาอังกฤษ', 'ให้น้อง NA อ่าน', adIn('en', 'เช่น Somjai'))) + adQ(memo, 'ไม่ใส่ก็ได้', '<textarea id="ad_memo" rows="3" placeholder="อาการแรกรับ โรคประจำตัว สิ่งที่ญาติฝากไว้" oninput="AD.f.memo=this.value">' + esc(AD.f.memo || '') + '</textarea>'); }
 function adPhB(js){ return adQ('รูปคนไข้', 'ถ่ายทีหลังได้', '<label class="b2 wh" style="display:block;box-shadow:inset 0 0 0 1px #cfc8e6;margin:0">' + (AD.ph ? '✓ เลือกรูปแล้ว แตะเพื่อเปลี่ยน' : '📷 ถ่ายหรือเลือกรูป') + '<input type="file" accept="image/*" style="display:none" onchange="adPh(this,' + js + ')"></label>' + (AD.ph ? '<img src="' + AD.ph + '" alt="" style="display:block;width:110px;height:110px;object-fit:cover;border-radius:14px;margin-top:8px">' : '')); }
 function adPh(el, now){
   var fl = el.files && el.files[0]; if (!fl) return; var im = new Image(), u = URL.createObjectURL(fl);
@@ -5143,7 +5153,7 @@ function adRoom(){
 function adBad(){ var f = AD.f, a = String(f.age || '').trim(); return !f.d ? 'เลือกวันที่เข้าพัก' : !f.z ? 'เลือกโซนก่อน' : !f.food ? 'เลือกประเภทอาหารก่อน' : String(f.bt || '').trim() && !adBirth(f.bt) ? 'วันเกิดไม่ถูกต้อง พิมพ์แบบ 5/8/2490' : a && !(+a > 0 && +a < 121) ? 'อายุไม่ถูกต้อง' : String(f.w || '').trim() && !(+f.w >= 10 && +f.w <= 250) ? 'น้ำหนักไม่ถูกต้อง' : ''; }
 function adRoomGo(){ var e = adBad() || (AD.mode === 'move' && AD.f.d > ambNow().slice(0, 10) ? 'ย้ายสาขาให้กดในวันที่ย้ายจริง' : ''); if (e) return adErr(e); openAdm('fam'); }
 function adFam(){
-  return adHead(esc(AD.f.n), '3 จาก 3 · แพ้ยา แพ้อาหาร ญาติ · ' + adTag()) + '<div class="amc">' + adSecAl() + '</div><div class="amc">' + adSecRel(1) + adSecFlag() + '</div><div class="amc">' + adPhB(0) + adSecMore('บันทึกแรกรับ') + '</div>'
+  return adHead(esc(AD.f.n), '3 จาก 3 · แพ้ยา แพ้อาหาร ญาติ · ' + adTag()) + '<div class="amc">' + adSecAl() + '</div><div class="amc">' + adSecRel(1) + adSecFlag() + '</div><div class="amc">' + adPhB(0) + adSecMore('บันทึกแรกรับ', AD.mode === 'new') + '</div>'
     + adEnd('<button class="b2 pu" style="font-size:18px" onclick="adSave()"' + (AD.busy ? ' disabled' : '') + '>' + (AD.busy ? 'กำลังบันทึก…' : AD.f.d > ambNow().slice(0, 10) ? 'บันทึกการจอง' : 'บันทึกรับเข้า') + '<small>' + esc([adDay(AD.f.d), AD.f.z, AD.f.r ? 'ห้อง ' + AD.f.r : 'ยังไม่ระบุห้อง'].join(' · ')) + '</small></button>');
 }
 function adAlBad(f){ return !f.al ? 'ตอบเรื่องแพ้ยาก่อน' : f.al === 'yes' && !String(f.alw || '').trim() ? 'ใส่ชื่อยาที่แพ้' : !f.fa ? 'ตอบเรื่องแพ้อาหารก่อน' : f.fa === 'yes' && !String(f.faw || '').trim() ? 'ใส่อาหารที่แพ้' : ''; }
