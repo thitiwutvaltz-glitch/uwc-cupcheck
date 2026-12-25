@@ -116,6 +116,7 @@ function rosName_(s) { s = String(s || '').replace(/\s+/g, ' ').trim(); if (!s) 
 function roster_(b, who) {
   if (/^rosterPt/.test(String(b.action))) return pt_(b, who);
   if (/^rosterAct/.test(String(b.action))) return act_(b, who);   // 24/12/69 ตารางกิจกรรมสันทนาการ (Activity.gs)
+  if (b.action === 'rosterGuide') return guide_(who);   // 25/12/69 คู่มือตามสิทธิ์ (Guide.gs)
   var edit = rosCanEdit_(who.sub);
   if (b.action === 'roster') {
     var s = rosSee_(who.sub), role = s.pt ? ptRole_(who.sub) : '';

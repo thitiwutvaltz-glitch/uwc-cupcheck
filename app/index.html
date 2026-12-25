@@ -341,6 +341,9 @@ body{background:radial-gradient(120% 50% at 0% 0%,rgba(138,98,150,.16),transpare
 .ambpg.bw,.ambpg.bw *{color:#000!important}.ambpg.bw .h3{border-bottom:2px solid #000}.ambpg.bw .rb{background:#fff;border:2.5px solid #000;border-radius:0}.ambpg.bw td,.ambpg.bw th{border-color:#000}.ambpg.bw th{background:#fff;font-weight:700}.ambpg.bw .f{text-decoration:underline;text-underline-offset:3px}.ambpg.bw .ln{border-bottom:1px solid #000}.ambpg .kb{display:none}.ambpg.bw .kb{display:inline}.ambpg.bw .kc{display:none}
 .ambpg.bw svg text{fill:#000}.ambpg.bw svg line{stroke:#aaa}.ambpg.bw svg circle{display:none}.ambpg.bw svg path{stroke:#000}.ambpg.bw svg .sys{stroke-width:3}.ambpg.bw svg .dia{stroke-width:2.2;stroke-dasharray:9 5}.ambpg.bw svg .pr{stroke-width:3;stroke-linecap:round;stroke-dasharray:.1 6}
 @media print{@page{size:A4;margin:0}body.ambp>*:not(#ambdoc){display:none!important}body.ambp #ambdoc{position:static;background:#fff;overflow:visible}body.ambp #ambdoc .bar,body.ambp #ambdoc .dlg{display:none}body.ambp .ambsh{width:auto!important;height:auto!important;margin:0;box-shadow:none;break-after:page}body.ambp .ambsh:last-child{break-after:auto}body.ambp .ambpg{transform:none!important;width:210mm;height:296mm}.ambpg{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+.gpill{position:absolute;right:16px;top:18px;background:#fff;border:1px solid #d9d0ee;color:#4a3f86;border-radius:999px;padding:9px 16px;font-weight:700;font-size:14.5px;line-height:1.3;text-decoration:none;box-shadow:0 3px 10px rgba(74,63,134,.12)}.prem header.hm{position:relative}.gdot{position:absolute;top:-2px;right:3px;width:11px;height:11px;border-radius:50%;background:#d23b3b;border:2px solid #fff}.gdot[hidden]{display:none}.nach a{position:relative}
+.gdw{padding:12px 14px 24px}.gdq{width:100%;box-sizing:border-box;border:1px solid #ddd6ee;border-radius:15px;padding:13px 14px;font:inherit;font-size:16px;background:#fff;margin:0 0 12px}.gdt{display:flex;justify-content:space-between;align-items:baseline;margin:14px 6px 7px;color:#4a3f86;font-size:16px}.gdt span,.gdt a{font-size:13.5px;color:#5f6680}.gdt a{color:#4a3f86;padding:4px}.gdn{flex:none;width:30px;height:30px;border-radius:50%;background:#f1edfa;color:#4a3f86;display:grid;place-items:center;font-weight:700;font-size:13.5px}.gdnw{flex:none;background:#fdf0d8;color:#8a5d0c;border-radius:99px;padding:2px 10px;font-size:12.5px;font-weight:700}.gdm{text-align:center;font-size:13px;color:#5f6680;margin:7px 0 0}
+.gdc{padding:6px 16px 16px;font-size:16px;line-height:1.7;color:#26233a;overflow-wrap:anywhere}.gdc h3{font-size:17px;color:#4a3f86;margin:16px 0 4px}.gdc p{margin:8px 0}.gdc ol,.gdc ul{padding-left:24px;margin:6px 0 10px}.gdc li{margin:0 0 5px}.gdc ul.chk{padding-left:0;list-style:none}.gdc .chk li{padding-left:26px;position:relative}.gdc .chk li:before{content:"☐";position:absolute;left:2px;color:#4a3f86}.gdc .k{background:#f5f3fb;border:1px solid #dcd8ec;border-radius:7px;padding:0 7px;font-weight:600}.gdc .tip,.gdc .warn{background:#f5f3fb;border-left:4px solid #4a3f86;padding:9px 13px;border-radius:6px;margin:11px 0}.gdc .warn{background:#fdf8ec;border-color:#c9962e}.gdc table{width:100%;border-collapse:collapse;font-size:14.5px;line-height:1.5;margin:8px 0 12px}.gdc td,.gdc th{border:1px solid #dcd8ec;padding:7px 8px;text-align:left;vertical-align:top}.gdc th{background:#f5f3fb}.gdc .shot{width:76%;max-width:300px;margin:14px auto;text-align:center}.gdc .shot img{display:block;width:100%;height:auto;border:1px solid #dcd8ec;border-radius:14px;background:#f1edfa;cursor:zoom-in}.gdc .cap{font-size:13px;color:#5f6680;margin-top:4px}.gdnv{display:flex;justify-content:space-between;gap:10px;margin-top:12px}.gdv{border:1px solid #cfc8e6;background:#fff;color:#4a3f86;border-radius:13px;padding:12px 16px;font:inherit;font-weight:700;font-size:15px;cursor:pointer}
 </style>
 <script>window.LIFFP = new Promise(function(ok, no){ window.__lok = ok; window.__lno = no; });</script>
 <script src="https://static.line-scdn.net/liff/edge/2/sdk.js" async onload="__lok()" onerror="__lno(new Error('โหลดระบบ LINE ไม่สำเร็จ'))"></script>
@@ -605,6 +608,7 @@ function featHtml(t, W){
     + (care.length && mgr.length ? grp('ดูแลผู้สูงอายุ', care) + grp('บริหารศูนย์', mgr.concat(less)) : '<div class="ftg">' + all.concat(less).map(tile).join('') + '</div>') + '</div>';
 }
 function draw(){
+  if (/^gd/.test(CAREV)) return drawGd();   // คู่มือ: มาก่อนงาน NA เหมือนตารางกิจกรรม
   if (/^act/.test(CAREV)) return drawAct();   // มาก่อนงาน NA: NA เปิดดูได้โดยกลับไปหน้างาน NA เดิม
   if (AMB.v) return ambDraw();
   if (AD.v) return adDraw();
@@ -622,7 +626,7 @@ function draw(){
   var go = SYS.filter(function(x){ return t[x[0]]; });
   var onlyBill = !SYS.some(function(x){ return x[0] !== 'bill' && x[0] !== 'fin' && t[x[0]]; });
   /* 19/12/69 (Note เลือกแบบ B): หน้าแรกไม่มีแถบระบบด้านบนแล้ว ใช้ช่องฟีเจอร์หลักใต้ชื่อแทน (หน้าอื่นยังมีแถบไว้สลับระบบ) */
-  var h = '<div class="wrap prem"><header class="hm"><div class="lg"><span class="lgi">' + LOGO + '</span><div><small class="brand">U well care</small><h1>' + (name ? 'สวัสดี <b>' + esc(name) + '</b>' : 'หน้าแรก') + '</h1></div></div><div class="sub">' + thDate(new Date()) + (onlyBill ? '' : ' · ' + esc(BRS[BR].th)) + '</div><div class="gd"></div></header>' + famHome() + decHome() + nvHome() + misHome() + featHtml(t, W)
+  var h = '<div class="wrap prem"><header class="hm"><div class="lg"><span class="lgi">' + LOGO + '</span><div><small class="brand">U well care</small><h1>' + (name ? 'สวัสดี <b>' + esc(name) + '</b>' : 'หน้าแรก') + '</h1></div></div>' + (SUP ? '<a class="gpill" href="#" onclick="openGd();return false">คู่มือ' + gdBtn() + '</a>' : '') + '<div class="sub">' + thDate(new Date()) + (onlyBill ? '' : ' · ' + esc(BRS[BR].th)) + '</div><div class="gd"></div></header>' + famHome() + decHome() + nvHome() + misHome() + featHtml(t, W)
     + (W.admin ? '<div class="vsw">' + [['all','ทั้งหมด'],['rn','มุมพยาบาล'],['cs','มุม CS']].map(function(x){ return '<button class="' + (VIEW === x[0] ? 'on' : '') + '" onclick="setView(\'' + x[0] + '\')">' + x[1] + '</button>'; }).join('') + '</div>' : '')
     + (onlyBill ? '' : '<div class="brbar" onclick="pickBr()"><b>📍 ' + esc(BRS[BR].th) + '</b><span>เปลี่ยนสาขา ▾</span></div>'
     + (W.rn && t.med ? '<div class="srch"><input id="q" type="search" placeholder="🔎 ค้นชื่อหรือเลขห้อง เพื่อเปิดแฟ้มรายคน" oninput="qFind(this.value)" autocomplete="off"><div id="qr"></div></div><div class="allb" onclick="openAll()">👤<div>ดูรายชื่อทุกคน<small>' + (np === '' ? '' : np + ' คน · ') + 'แยกตามชั้น/โซน</small></div><span>›</span></div>' : '')
@@ -1630,6 +1634,109 @@ function drawDec(){
   h += '</div><p class="foot">เทียบกับปกติของคนไข้คนนั้นเอง จึงอาจขึ้นก่อนค่าจะเกินเกณฑ์ (แดง) · คนที่ไม่อยู่ในรายชื่อไม่ได้แปลว่าปกติ ยังต้องสังเกตอาการตามเดิม · เกณฑ์เป็นร่าง รอหัวหน้าพยาบาลตรวจ</p>';
   $('root').innerHTML = h + '</div>';
 }
+/* ---------- 📖 คู่มือใช้งานเว็บ ตามสิทธิ์ (25/12/2569 Note: ปุ่มให้พนักงานอ่านบนเว็บหรือโหลด PDF · เว็บเปลี่ยนเมื่อไรคู่มืออัปเดตตาม) ----------
+   ไฟล์คู่มืออยู่ branch guide-content (เข้ารหัสทุกไฟล์ AES-GCM) เปลี่ยนเนื้อหาได้โดยไม่ต้องขึ้นหน้าเว็บใหม่ · กุญแจของแต่ละเล่มอยู่หลังบ้านเท่านั้น
+   Supply API action rosterGuide (Guide.gs) ตรวจตำแหน่งจาก LINE แล้วส่งกุญแจเฉพาะเล่มที่คนนี้มีสิทธิ์ · index.json มีแค่เลขรุ่น ไม่มีเนื้อหา */
+var GDU = 'https://raw.githubusercontent.com/thitiwutvaltz-glitch/uwc-cupcheck/guide-content/';
+var GDN = {na: 'NA', rn: 'พยาบาล RN', pt: 'นักกายภาพ', pth: 'หัวหน้ากายภาพ', cs: 'CS', food: 'นักโภชนาการและแม่ครัว', admin: 'ผู้ดูแลระบบและผู้บริหาร'};
+var GD = {me: null, ix: null, b: {}, im: {}, q: '', err: '', p: null, ixp: null, at: 0};
+function gdMe(){ if (!GD.me) { try{ GD.me = JSON.parse(ls('uwc_gd_' + sub()) || 'null'); }catch(e){} } return GD.me; }
+function gdSeen(){ try{ return JSON.parse(ls('uwc_gd_seen') || '{}') || {}; }catch(e){ return {}; } }
+function gdBin(s){ return Uint8Array.from(atob(s), function(c){ return c.charCodeAt(0); }); }
+function gdGet(path, key){   // โหลดแล้วถอดรหัส: 12 ไบต์แรก = iv
+  return fetch(GDU + path).then(function(r){ if (!r.ok) throw new Error('โหลดคู่มือไม่ได้'); return r.arrayBuffer(); }).then(function(b){
+    return crypto.subtle.importKey('raw', gdBin(key), 'AES-GCM', false, ['decrypt']).then(function(k){ return crypto.subtle.decrypt({name: 'AES-GCM', iv: new Uint8Array(b, 0, 12)}, k, new Uint8Array(b, 12)); }); });
+}
+function gdIx(){ if (GD.ix && Date.now() - GD.at < 300e3) return Promise.resolve(GD.ix); if (!GD.ixp) GD.ixp = fetch(GDU + 'index.json').then(function(r){ if (!r.ok) throw new Error('โหลดคู่มือไม่ได้'); return r.json(); }).then(function(j){ GD.ix = j; GD.at = Date.now(); GD.ixp = null; return j; }, function(e){ GD.ixp = null; throw e; }); return GD.ixp; }
+function gdNew(id){ var x = GD.ix && GD.ix[id], s = gdSeen()[id]; return !!(x && x.n && !(s >= x.n)); }
+/* จุดแดงบนหน้าแรก: มีเรื่องใหม่ที่ยังไม่ได้เปิดดู · ถามแค่เลขรุ่น หลังหน้าแรกโหลดเสร็จแล้ว */
+function gdDot(){ var m = gdMe(); if (!GD.ix || !SUP) return false; return m ? m.some(function(b){ return gdNew(b.id); }) : !gdSeen().open; }
+function gdBtn(){ if (!SUP) return ''; if (!GD.warm) { GD.warm = 1; setTimeout(function(){ gdIx().then(function(){ document.querySelectorAll('.gdot').forEach(function(e){ e.hidden = !gdDot(); }); }, function(){}); }, 4000); } return '<i class="gdot"' + (gdDot() ? '' : ' hidden') + '></i>'; }
+function gdLoad(force){
+  if (GD.p) return GD.p; if (!force && GD.got && Date.now() - GD.got < 300e3) return Promise.resolve();
+  gdMe(); GD.err = '';
+  GD.p = post(SUP, {action: 'rosterGuide'}).then(function(j){ GD.me = j.books || []; GD.got = Date.now(); ls('uwc_gd_' + sub(), JSON.stringify(GD.me)); })
+    .catch(function(e){ GD.err = (e && e.message) || 'ลองใหม่'; }).then(function(){ GD.p = null; return gdBooks(); });
+  gdBooks(); return GD.p;
+}
+/* โหลดเนื้อหาเล่มที่มีสิทธิ์ (เล่มละประมาณ 50 KB รูปโหลดตอนเปิดบท) */
+function gdBooks(){
+  var m = gdMe(); if (!m || !m.length) { gdRe(); return Promise.resolve(); }
+  return gdIx().then(function(ix){ return Promise.all(m.map(function(b){ var x = ix[b.id], c = GD.b[b.id]; if (!x || c && c.v === x.v) return;
+    return gdGet('b/' + b.id + '.' + x.v + '.bin', b.k).then(function(a){ var d = JSON.parse(new TextDecoder().decode(a)); d.v = x.v; d.k = b.k; GD.b[b.id] = d; }); })); })
+    .then(function(){ GD.err = GD.me ? '' : GD.err; }, function(){ GD.err = GD.err || 'โหลดคู่มือไม่ได้ ลองใหม่'; }).then(gdRe);
+}
+function gdRe(){ if (/^gd/.test(CAREV)) { if (document.activeElement && document.activeElement.id === 'gdq') return gdFind(GD.q); draw(); } }
+function openGd(v){ CAREV = v || 'gd'; if (!v) { GD.q = ''; var s = gdSeen(); s.open = 1; ls('uwc_gd_seen', JSON.stringify(s)); } try{ history.pushState({care: CAREV, br: BR, gp: 1}, '', '?care=gd'); }catch(e){} window.scrollTo(0, 0); draw(); gdLoad(); }
+function gdBack(){ var st = history.state; if (st && st.gp) return history.back(); if (CAREV === 'gd') return goHome(); CAREV = 'gd'; window.scrollTo(0, 0); draw(); }
+function gdHead(t, s, bk){ return '<div class="wrap psub"><header class="ph"><div class="hrow"><a class="hmp" href="#" onclick="gdBack();return false"><i>\u2039</i>' + (bk || 'หน้าแรก') + '</a></div><div style="flex:1;min-width:0"><h1>' + t + '</h1><div class="sub">' + s + '</div></div></header><div class="gdw">'; }
+function gdD(d){ var p = String(d).split('-'); return +p[2] + ' ' + THM[+p[1] - 1]; }
+function gdRow(n, t, s, go, nw){ return '<div class="amr" onclick="openGd(\'' + go + '\')"><span class="gdn">' + n + '</span><div class="tx">' + esc(t) + (s ? '<small>' + esc(s) + '</small>' : '') + '</div>' + (nw ? '<span class="gdnw">ใหม่</span>' : '') + '<span class="chev">›</span></div>'; }
+function gdNews(bs, max){   // มีอะไรใหม่: รวมทุกเล่มที่มีสิทธิ์ เรียงใหม่ไปเก่า
+  var L = [], lim = new Date(Date.now() - 14 * 864e5).toISOString().slice(0, 10);
+  bs.forEach(function(b){ b.news.forEach(function(n){ var o = L.filter(function(x){ return x[1].t === n.t && x[1].d === n.d; })[0]; if (o) o[2]++; else L.push([b, n, 1]); }); }); L.sort(function(a, b){ return a[1].d < b[1].d ? 1 : a[1].d > b[1].d ? -1 : 0; });
+  var more = max && L.length > max; if (max) L = L.slice(0, max); if (!L.length) return '';
+  return '<div class="gdt"><b>มีอะไรใหม่</b>' + (more ? '<a href="#" onclick="openGd(\'gd|' + (bs.length > 1 ? '' : bs[0].id) + '|new\');return false">ดูทั้งหมด</a>' : '') + '</div><div class="amc">' + L.map(function(x){ var b = x[0], n = x[1]; return gdRow('★', n.t, gdD(n.d) + (x[2] > 1 ? ' · อยู่ใน ' + x[2] + ' เล่ม' : (bs.length > 1 ? ' · ' + GDN[b.id] : '') + ' · บทที่ ' + n.c), 'gd|' + b.id + '|' + n.c, n.d >= lim); }).join('') + '</div>';
+}
+function gdTxt(h){ return h.replace(/<[^>]+>/g, ' ').replace(/&[a-z]+;/g, ' ').replace(/\s+/g, ' '); }
+function gdFind(v){
+  GD.q = v; var box = $('gdr'), rest = $('gdb'), q = String(v || '').trim().toLowerCase(); if (!box) return; rest.hidden = !!q; if (!q) { box.innerHTML = ''; return; }
+  var ws = q.split(/\s+/), hit = function(s){ s = s.toLowerCase(); return ws.every(function(w){ return s.indexOf(w) >= 0; }); }, A = [], C = [], m = CAREV.split('|')[1];
+  (gdMe() || []).forEach(function(k){ var b = GD.b[k.id]; if (!b || m && m !== k.id) return; var tag = GD.me.length > 1 ? GDN[k.id] + ' · ' : '';
+    b.ix.forEach(function(r){ if (r.length === 3 && hit(r[0] + ' ' + r[1])) A.push(gdRow(r[2], r[0], tag + r[1], 'gd|' + k.id + '|' + r[2])); });
+    b.ch.forEach(function(c, i){ if (hit(c.t + ' ' + (c.x || (c.x = gdTxt(c.h))))) C.push(gdRow(i + 1, c.t, tag + 'ทั้งบท', 'gd|' + k.id + '|' + (i + 1))); }); });
+  box.innerHTML = A.length + C.length ? '<div class="amc">' + A.slice(0, 12).concat(C.slice(0, 12)).join('') + '</div>' : '<div class="amc"><p class="pm">ไม่พบ "' + esc(v) + '" ลองคำสั้นลง</p></div>';
+}
+function drawGd(){
+  var a = CAREV.split('|'), m = gdMe(), id = a[1] || (m && m.length === 1 ? m[0].id : ''), b = GD.b[id];
+  if (!m || (id ? !b : m.length && !m.some(function(x){ return GD.b[x.id]; }))) {
+    if (!GD.p && !GD.err && !GD.got) setTimeout(gdLoad, 0);
+    return $('root').innerHTML = gdHead('คู่มือ', '', '') + '<div class="amc"><p class="pm">' + (GD.err ? esc(GD.err) + ' <a href="#" onclick="gdLoad(1);draw();return false">ลองใหม่</a>' : '<span class="sk"></span> กำลังโหลด…') + '</p></div></div></div>';
+  }
+  if (!m.length) return $('root').innerHTML = gdHead('คู่มือ', '', '') + '<div class="amc"><p class="pm">ยังไม่มีคู่มือสำหรับบัญชีนี้ ถ้าเพิ่งได้รับอนุมัติ รอประมาณ 15 นาทีแล้วเปิดใหม่</p></div></div></div>';
+  var n = a[2];
+  if (n === 'new') { var bs = m.filter(function(x){ return GD.b[x.id] && (!id || x.id === id); }).map(function(x){ return GD.b[x.id]; }); return $('root').innerHTML = gdHead('มีอะไรใหม่', id ? 'คู่มือ ' + esc(GDN[id]) : 'ทุกเล่มที่คุณเห็น', 'คู่มือ') + gdNews(bs) + '</div></div>'; }
+  if (id && n) return gdDrawC(b, +n);
+  var one = m.length === 1, S = '<input id="gdq" class="gdq" type="search" autocomplete="off" placeholder="🔎 อยากทำอะไร เช่น ' + ({na: 'พลิกตัว', cs: 'แจ้งออก', pt: 'ลงบันทึก', pth: 'วันหยุด', food: 'ป้ายติดถุง', admin: 'สลิป'}[id] || 'หมอเปลี่ยนยา') + '" value="' + esc(GD.q) + '" oninput="gdFind(this.value)"><div id="gdr"></div><div id="gdb">', h;
+  if (id) {
+    var sn = gdSeen(), x = GD.ix && GD.ix[id]; if (x && x.n && sn[id] !== x.n) { sn[id] = x.n; ls('uwc_gd_seen', JSON.stringify(sn)); }
+    h = gdHead('คู่มือ ' + esc(GDN[id]), 'อัปเดตล่าสุด ' + gdD(b.upd) + ' ' + (+b.upd.slice(0, 4) + 543), one ? '' : 'คู่มือ') + S + gdNews([b], 3)
+      + '<button class="dcb" id="gdp" onclick="gdPdf(\'' + id + '\')">ดาวน์โหลด PDF</button><p class="gdm">' + b.pages + ' หน้า · ' + b.mb + ' MB</p>'
+      + '<div class="gdt"><b>บททั้งหมด</b><span>' + b.ch.length + ' บท</span></div><div class="amc">' + b.ch.map(function(c, i){ return gdRow(i + 1, c.t, '', 'gd|' + id + '|' + (i + 1)); }).join('') + '</div>';
+  } else {
+    var all = m.map(function(k){ return GD.b[k.id]; }).filter(Boolean);
+    h = gdHead('คู่มือ', 'คุณเห็น ' + m.length + ' เล่มตามสิทธิ์') + S + '<div class="gdt"><b>เลือกเล่ม</b></div><div class="amc">' + all.map(function(k, i){ return gdRow(i + 1, GDN[k.id], k.ch.length + ' บท · อัปเดต ' + gdD(k.upd), 'gd|' + k.id, gdNew(k.id)); }).join('') + '</div>' + gdNews(all, 5);
+  }
+  $('root').innerHTML = h + '</div><p class="foot">ชื่อและตัวเลขในภาพเป็นข้อมูลสมมติ</p></div></div>'; if (GD.q) gdFind(GD.q);
+}
+function gdDrawC(b, n){
+  var c = b.ch[n - 1]; if (!c) { CAREV = 'gd|' + b.id; return drawGd(); }
+  var nav = function(i, t){ return b.ch[i - 1] ? '<button class="gdv" onclick="gdGo(\'' + b.id + '\',' + i + ')">' + t + '</button>' : '<span></span>'; };
+  $('root').innerHTML = gdHead(n + '. ' + esc(c.t), 'คู่มือ ' + esc(GDN[b.id]) + ' · อัปเดต ' + gdD(b.upd), 'คู่มือ')
+    + (c.go ? '<button class="dcb" style="margin:0 0 12px" onclick="gdOpen(' + "'" + c.go[1] + "'" + ')">' + esc(c.go[0]) + '</button>' : '') + '<div class="amc gdc">' + c.h + '</div><div class="gdnv">' + nav(n - 1, '‹ บทก่อน') + nav(n + 1, 'บทถัดไป ›') + '</div></div></div>';
+  var q = [].slice.call(document.querySelectorAll('.gdc img[data-g]')), put = function(e, u){ e.src = u; e.onclick = function(){ gdZoom(u); }; };
+  var next = function(){ var e = q.shift(); if (!e) return; var k = e.getAttribute('data-g'); if (GD.im[k]) { put(e, GD.im[k]); return next(); }
+    gdGet('i/' + b.id + '/' + k + '.bin', b.k).then(function(a){ put(e, GD.im[k] = URL.createObjectURL(new Blob([a], {type: 'image/jpeg'}))); }, function(){ e.alt = 'โหลดภาพไม่ได้'; }).then(function(){ if (document.contains(e)) next(); }); };
+  next(); next(); next();
+}
+function gdGo(id, n){ CAREV = 'gd|' + id + '|' + n; try{ history.replaceState(Object.assign({}, history.state, {care: CAREV}), '', '?care=gd'); }catch(e){} window.scrollTo(0, 0); draw(); }
+function gdOpen(u){ if (u === '/app/') return goHome(); location.href = u; }
+function gdZoom(u){ var d = document.createElement('div'); d.className = 'acov'; d.innerHTML = '<img src="' + u + '" alt=""><p>แตะเพื่อปิด</p>'; d.onclick = function(){ d.remove(); }; document.body.appendChild(d); }
+/* โหลด PDF: ใน LINE บันทึกไฟล์ไม่ได้ → เปิด Safari/Chrome ที่หน้า ?gdl= · กุญแจของ PDF รุ่นนั้นอยู่หลัง # (ไม่ถูกส่งไปที่เซิร์ฟเวอร์) */
+function gdPdf(id){
+  var b = GD.b[id], u = location.origin + '/app/?gdl=' + id + '.' + b.pv + '#' + encodeURIComponent(b.pk);
+  if (liff.isInClient && liff.isInClient()) return liff.openWindow({url: u, external: true});
+  var e = $('gdp'); e.disabled = true; e.textContent = 'กำลังโหลด…';
+  gdFile(id, b.pv, b.pk).then(function(f){ var l = document.createElement('a'); l.href = f.u; l.download = f.n; document.body.appendChild(l); l.click(); l.remove(); e.textContent = 'ดาวน์โหลดแล้ว'; }, function(){ e.textContent = 'โหลดไม่ได้ แตะเพื่อลองใหม่'; }).then(function(){ e.disabled = false; });
+}
+function gdFile(id, v, k){ return gdGet('p/' + id + '.' + v + '.bin', k).then(function(a){ return {n: 'คู่มือ ' + GDN[id] + '.pdf', u: URL.createObjectURL(new Blob([a], {type: 'application/pdf'}))}; }); }
+var GDL = (new URLSearchParams(location.search).get('gdl') || '').match(/^(\w+)\.(\w+)$/);
+function gdlPage(){
+  var t = function(h, p){ $('root').innerHTML = '<div class="center"><div class="box"><h1>' + h + '</h1>' + p + '</div></div>'; }, k = ''; try{ k = decodeURIComponent(location.hash.slice(1)); }catch(e){}
+  if (!GDN[GDL[1]] || !k) return t('ลิงก์ไม่ครบ', '<p>กลับไปกดดาวน์โหลดจากหน้าคู่มือใน LINE อีกครั้ง</p>');
+  t('กำลังเตรียม PDF…', '<p>คู่มือ ' + GDN[GDL[1]] + '</p>');
+  gdFile(GDL[1], GDL[2], k).then(function(f){ t('PDF พร้อมแล้ว', '<p>คู่มือ ' + GDN[GDL[1]] + '</p><a class="b" href="' + f.u + '" download="' + f.n + '">บันทึก PDF</a>'); }, function(){ t('เปิดไฟล์ไม่ได้', '<p>คู่มืออาจมีฉบับใหม่แล้ว กลับไปกดดาวน์โหลดจากหน้าคู่มือใน LINE อีกครั้ง</p>'); });
+}
 /* ---------- ตารางกิจกรรมสันทนาการ (24/12/2569 Note: จ-ศ 10:30-11:30 แผนทั้งปี 2570 และส่งให้ญาติเหมือนตารางกายภาพ) ----------
    Supply API action rosterAct / rosterActSave / rosterActSend (Activity.gs) · แผนและรายชื่อกิจกรรมมาจากหลังบ้านที่เดียว
    หน้านี้เป็นแผนอย่างเดียว ไม่มีปุ่มบันทึก · บันทึกผู้เข้าร่วม รูป และส่งญาติ 17:00 อยู่ที่ กายภาพ > กิจกรรมกลุ่ม ที่เดียว */
@@ -2401,7 +2508,7 @@ function start(tabs){
   if (NA.only) return naDraw();
   if (!start.na && SYS.filter(function(x){ return tabs[x[0]]; }).every(function(x){ return x[0] === 'roster'; })) { start.na = 1; return naEntry(function(){ start(tabs); }); }   // 24/12/69 NA ได้สิทธิ์ดูตารางเวรแล้ว จึงไม่ใช่ "ไม่มีสิทธิ์" อีก: ถาม NA ก่อน
   loadKept(); careKept(); if (FIN.on || BILL.on) return;
-  var qc = new URLSearchParams(location.search).get('care'); if (qc && !start.opened && /^(shift|hand|inc|ok|dec|bow|nvd|nv|act)$/.test(qc)) { start.opened = 1; CAREV = qc; if (qc === 'act') setTimeout(function(){ actLoad(); }, 0); try{ history.replaceState({care: qc, br: BR}, '', location.search); }catch(e){} }
+  var qc = new URLSearchParams(location.search).get('care'); if (qc && !start.opened && /^(shift|hand|inc|ok|dec|bow|nvd|nv|act|gd)$/.test(qc)) { start.opened = 1; CAREV = qc; if (qc === 'act') setTimeout(function(){ actLoad(); }, 0); try{ history.replaceState({care: qc, br: BR}, '', location.search); }catch(e){} }
   var qp = new URLSearchParams(location.search).get('p'), qb = new URLSearchParams(location.search).get('b'); if (qb && brOk(qb) && !start.opened) BR = qb;   // ลิงก์จากหน้าอาหารบอกสาขามาด้วย
   if (!qp && !PCUR && !start.opened && new URLSearchParams(location.search).get('all')) { start.opened = 1; PALL = true; try{ history.replaceState({all: 1, br: BR}, '', location.search); }catch(e){} }
   if (qp && !PCUR && !start.opened) { start.opened = 1; try{ history.replaceState({p: qp, br: BR}, '', location.search); }catch(e){} PCUR = {app: qp, name: qp}; }
@@ -3014,7 +3121,7 @@ function naEntry(fallback){
   if (k && k.canWork) { NA.me = k; naStart(); }
   naMe().then(function(j){ if (j.canWork) { if (!NA.only) naStart(); } else if (j.st === 'pending') { NA.only = true; NA.v = 'wait'; naDraw(); } else fallback(j); }, function(){ if (!NA.only) fallback(null); });
 }
-function naStart(){ NA.only = true; var b = NA.me && NA.me.br; if (b && BRS[b] && b !== BR) { BR = b; ls('uwc_branch', b); } var q = new URLSearchParams(location.search).get('na'); NA.v = /^(vs|turn|shift|meal|med|hyg|hand|sup|bed|tgrid|wt|alert|out|more|rep|chk|leave)$/.test(q || '') ? q : 'home'; naDraw(); naZone(); naHistFor(NA.v); }
+function naStart(){ NA.only = true; var b = NA.me && NA.me.br; if (b && BRS[b] && b !== BR) { BR = b; ls('uwc_branch', b); } var q = new URLSearchParams(location.search).get('na'); NA.v = /^(vs|turn|shift|meal|med|hyg|hand|sup|bed|tgrid|wt|alert|out|more|rep|chk|leave)$/.test(q || '') ? q : 'home'; naDraw(); naZone(); naHistFor(NA.v); if (new URLSearchParams(location.search).get('care') === 'gd') setTimeout(openGd, 0); }
 /* 23/12/69 Note "เพิ่มสัญลักษณ์ไปจะได้ไม่งง": คนที่จองไว้ (bk = วันเข้าพักที่ยังไม่ถึง) ขึ้นป้าย 📅 จอง · เข้า … และไม่นับเป็นงานที่ต้องทำ (ใช้ทางเดียวกับคนไม่อยู่ศูนย์) · ถึงวันเข้าแล้วป้ายหายเอง */
 function bkTd(){ return new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10); }
 function bkFix(j){ if (j && j.people) { var t = bkTd(); j.people.forEach(function(p){ if (!p.bk) return; if (p.bk > t) p.away = 1; else { delete p.bk; p.away = 0; } }); } return j; }
@@ -3078,7 +3185,7 @@ function naZoneBar(sel, fn){ fn = fn || 'naPick'; sel = sel || NA.zone; var z = 
     + '<div class="chips nazc">' + Z.map(function(q){ return '<button class="' + (q === cur ? 'on' : '') + '" style="--c:' + q.c + ';opacity:' + (1 - q.d) + '" onclick="' + fn + '(\'' + esc(q.x) + '\')">' + esc(naZL(q.x)) + '<b>' + q.n + '</b></button>'; }).join('') + '</div></div>'; }
 function naDm(at){ var m = String(at || '').match(/^\d{4}-(\d\d)-(\d\d)(.*)$/); return m ? (+m[2]) + '/' + (+m[1]) + m[3] : at; }
 function naAgo(at){ if (!at) return ''; var d = new Date(at.replace(' ', 'T') + ':00+07:00'), m = Math.round((Date.now() - d) / 60000); return m < 60 ? m + ' นาที' : Math.floor(m / 60) + ' ชม. ' + (m % 60) + ' นาที'; }
-function naDraw(){ if (/^act/.test(CAREV)) return; NA.pvo = [];
+function naDraw(){ if (/^(act|gd)/.test(CAREV)) return; NA.pvo = [];
   if (!NA.v) return;
   if (NA.v === 'req' || NA.v === 'wait') return naDrawReq();
   if (NA.v === 'users') return naDrawUsers();
@@ -3117,7 +3224,7 @@ function naDraw(){ if (/^act/.test(CAREV)) return; NA.pvo = [];
     var row = function(x){ if (!x) return ''; var go = /^(vs|dtx|io)$/.test(x[0]) ? 'NA.tab=\'all\';NA.open=\'\';openNa(\'vs\')' : 'NA.form={};NA.open=\'\';openNa(\'' + x[0] + '\')', num = /^\d+$/.test(x[1]), done = num && x[4] === 'ok' && x[3];
       return '<a href="#" class="nar' + (done ? ' ok' : '') + '" onclick="' + go + ';return false"><span class="' + (num ? 'nn' : 'ni') + '">' + (done ? '✓' : x[1]) + '</span><span class="tx">' + esc(x[2]) + '<small>' + esc(x[6] || '') + '</small></span>' + (x[3] ? '<i class="' + x[4] + '">' + esc(x[3]) + '</i>' : '') + '<b class="chv">›</b></a>'; };
     /* 24/12/69 Note: "ตอนเปิดมาให้เค้าเลือกได้ สามปุ่ม" = งานในเวร NA · ตารางเวร · ประวัติ Bedside (ดูอย่างเดียว) */
-    h += '<div class="nach"><a class="on" href="#" onclick="window.scrollTo(0,0);return false"><b>📝</b>งานในเวร NA</a><a href="/app/roster/"><b>📅</b>ตารางเวร</a><a href="#" onclick="NA.open=\'\';openNa(\'bh\');return false"><b>📋</b>ประวัติ Bedside</a>' + (SUP ? '<a href="#" onclick="openAct();return false"><b>🎨</b>กิจกรรม</a>' : '') + '</div>';
+    h += '<div class="nach"><a class="on" href="#" onclick="window.scrollTo(0,0);return false"><b>📝</b>งานในเวร NA</a><a href="/app/roster/"><b>📅</b>ตารางเวร</a><a href="#" onclick="NA.open=\'\';openNa(\'bh\');return false"><b>📋</b>ประวัติ Bedside</a>' + (SUP ? '<a href="#" onclick="openAct();return false"><b>🎨</b>กิจกรรม</a><a href="#" onclick="openGd();return false"><b>📖</b>' + (NAL === 'my' ? 'လမ်းညွှန်' : NAL === 'en' ? 'Guide' : 'คู่มือ') + gdBtn() + '</a>' : '') + '</div>';
     h += '<div class="nahm"><div class="nasc"><div class="nst">' + esc(SEC[0]) + ' <span>' + esc(SEC[1]) + '</span></div><div class="nacd">' + ['shift', 'vs', 'turn', 'meal', 'med', 'hyg', 'hand'].map(function(k){ return row(byK[k]); }).join('') + '</div></div>'
       + '<div class="nasc"><div class="nst">' + esc(L6('sec')) + ' <span>' + esc(L6('secS')) + '</span></div><div class="nacd">' + naRpHome(ps).map(row).join('') + '</div></div>'
       + '<div class="nasc"><div class="nst">' + esc(SEC[2]) + '</div><div class="nacd naal">' + row(byK.alert) + '</div></div>'
@@ -5550,7 +5657,7 @@ var ldt = setInterval(function(){
 }, 1000);
 /* เปิดจากไอคอนบนหน้าจอมือถือ: เด้งเข้าแอป LINE เอง ไม่ต้องรอ LIFF ถ้าเครื่องไม่ยอมให้เด้ง ยังมีปุ่มเขียวให้กด */
 var FROM_ICON = phoneOutside() && !ST && (navigator.standalone === true || matchMedia('(display-mode: standalone)').matches || /[?&]icon=1(&|$)/.test(location.search));
-if (FROM_ICON) {
+if (GDL) gdlPage(); else if (FROM_ICON) {
   var icAt = 0, icGo = function(){ if (Date.now() - icAt < 3000) return; icAt = Date.now(); location.href = lineUrl(); };
   lineCard();
   $('root').querySelector('h1').textContent = 'กำลังเปิดใน LINE…';
