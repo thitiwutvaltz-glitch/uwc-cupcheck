@@ -724,10 +724,10 @@ function rxKept(br){ try{ const v = JSON.parse(lsGet('uwc$R:' + br) || 'null'); 
 function rxGet(br){ if (rxGet.p && rxGet.br===br && Date.now() - rxGet.at < 6000) return rxGet.p; rxGet.br = br; rxGet.at = Date.now(); const p = rxGet.p = apiRace('rxResidents', {branch:br}, 4000, 25000).then(r=>{ cSet('R:'+br, r.residents); return r.residents; }).finally(()=>{ if (rxGet.p===p) rxGet.p = null; }); return p; }
 /* เครื่องที่เคยอนุมัติแล้ว + มีสำเนา → วาดรายชื่อทันที ไม่รอ LINE */
 function rxEarly(){ try{ if (!RX || WEB || !BRANCH || !Object.keys(localStorage).some(k=>k.indexOf('uwc_me_')===0 && /"approved"/.test(lsGet(k)||''))) return false; const c = rxKept(BRANCH); if (!c) return false; RXR = c; renderRxList(); upd(true); return true; }catch(e){ console.warn('rxEarly', e); return false; } }
-async function rxLoad(){ const br = BRANCH, c = rxKept(br), ng = NAVGEN;
+async function rxLoad(){ const br = BRANCH, c = rxKept(br), ng = NAVGEN; rxOpn = 0;
   if (c){ RXR = c; lastErr=''; renderRxList(); upd(true); } else loading();
   try{ const l = await rxGet(br); if (br!==BRANCH) return; RXR = l; lastErr=''; }catch(e){ if (br!==BRANCH) return; lastErr = e.message==='TIMEOUT' ? 'ระบบยาตอบช้าเกินไป กด ↻ โหลดใหม่' : e.message; }
-  upd(false); if (RX && !work && ng===NAVGEN) renderRxList(); }
+  upd(false); if (RX && !work && !rxOpn && ng===NAVGEN) renderRxList(); }
 let rxF = 'all';
 function rxRowHtml(r){ return `<div class="rxr" onclick="openRx('${esc(r.id)}')"><div class="rm"><small>ห้อง</small>${esc(r.room||'-')}</div><div style="flex:1;min-width:0"><div class="nm">${esc(r.name)}</div><div class="mt">ยา ${r.n} ตัว</div></div>${r.low?`<span class="lowb">⚠️ ใกล้หมด ${r.low}</span>`:''}<span class="chev">›</span></div>`; }
 const uwcK = r => !window.uwcActive || uwcActive(BRANCH, r.name); // ซ่อนคนไข้ที่ทะเบียนกลางบอกว่าออกแล้ว (รายชื่อชุดเดียวกันทุกระบบ)
@@ -746,15 +746,23 @@ function renderRxList(){
 window.addEventListener('uwc-core', ()=>{ try{ if ($('rxrows')) rxRows(); if ($('nfrows')) nfRows(); }catch(e){} });
 function rxRows(){ const el = $('rxrows'); if (!el) return; const v = uwcZ.view('rx', BRANCH, rxFilter(), {q:rxQ, redraw:rxRows});   // 23/12/69 วงกลมเลือกชั้น/โซน (tools/zone-pick.js)
   el.innerHTML = zBar(v) + (v.empty || v.list.map((r, i)=>zHead(v, i) + rxRowHtml(r)).join('')) || '<p class="meta" style="text-align:center;padding:20px">ไม่พบคนไข้</p>'; }
-async function openRx(id, view){ const key = 'M:' + BRANCH + ':' + id, c = cGet(key);
+/* 25/12/69 กดชื่อแล้วหมุนไม่จบ: คนที่เพิ่งบันทึกยาไม่มีสำเนาในเครื่อง ต้องรอระบบ และเดิมรอไม่มีกำหนด
+   → เกิน 4 วิ ขอซ้ำ · นับวินาที · เกิน 25 วิ (รวมเวลารอ LINE) ขึ้นปุ่มลองใหม่ · รายชื่อที่โหลดเสร็จทีหลังไม่วาดทับ (rxOpn) */
+let rxOpn = 0, rxOpnN = 0;
+const RX_WAIT = 25000;
+function rxMedsGet(id){ let tm; return Promise.race([apiRace('rxMeds', {residentId:id, withRecent:true}, 4000, RX_WAIT), new Promise((ok, bad)=>{ tm = setTimeout(()=>bad(new Error('TIMEOUT')), RX_WAIT); })]).finally(()=>clearTimeout(tm)); }
+function rxOpenFail(id, view, m){ const net = m==='TIMEOUT' || /Failed to fetch|Load failed|NetworkError/i.test(m);
+  $('app').innerHTML = head('💊 ยาจากญาติ', BTH()) + `<div class="err">⚠️ ${net ? 'เปิดข้อมูลคนไข้ไม่สำเร็จ ระบบยาตอบช้าหรือเน็ตหลุด' : esc(m)}</div><div class="sec"><p class="meta" style="margin:0 0 10px">ถ้าเพิ่งบันทึกยา ข้อมูลอาจเข้าระบบแล้ว ให้ดูรายการยาก่อน อย่าเพิ่งบันทึกซ้ำ</p><button class="btn main" onclick="openRx('${esc(id)}','${esc(view||'menu')}')">↻ ลองใหม่</button><button class="btn sec2" style="margin-top:10px" onclick="goList()">กลับรายชื่อ</button></div>` + (NAVT ? navMark(NAVT) : ''); window.scrollTo(0,0); }
+async function openRx(id, view){ const key = 'M:' + BRANCH + ':' + id, c = cGet(key), ng = NAVGEN, me = ++rxOpnN, here = () => ng===NAVGEN && me===rxOpnN;
   const mk = d => ({rx:true, view:view||'menu', res:d.resident, meds:rxObAdj(d.meds, id), qty:{}, exp:{}, dose:{}, photos:[], up:0, note:'', recent:d.recent||null, newMeds:d.newMeds||[], stopped:d.stopped||[]});
-  if (c){ work = mk(c); lastErr=''; renderRx(); window.scrollTo(0,0); upd(true); } else loading();
-  try{ const r = await api('rxMeds',{residentId:id, withRecent:true}); cSet(key, {resident:r.resident, meds:r.meds, recent:r.recent, newMeds:r.newMeds, stopped:r.stopped});
-    if (!c){ work = mk(r); lastErr=''; renderRx(); window.scrollTo(0,0); }
+  if (c){ work = mk(c); lastErr=''; rxOpn = 0; renderRx(); window.scrollTo(0,0); upd(true); } else { rxOpn = me; loading('กำลังเปิดข้อมูลคนไข้…'); lTick(ng); }
+  try{ const r = await rxMedsGet(id); cSet(key, {resident:r.resident, meds:r.meds, recent:r.recent, newMeds:r.newMeds, stopped:r.stopped});
+    if (!here()) return;
+    if (!c){ rxOpn = 0; work = mk(r); lastErr=''; renderRx(); window.scrollTo(0,0); }
     if (r.recent===undefined && work && work.res.id===id) rxLoadRecent();
     else if (work && work.rx && work.res.id===id){ work.meds = rxObAdj(r.meds, id); work.recent = r.recent||[]; work.newMeds = r.newMeds||[]; work.stopped = r.stopped||[]; if (!busy && (work.view!=='recv' || !Object.keys(work.qty).length)) renderRx(); }
-  }catch(e){ if (!c){ lastErr = e.message; renderRxList(); } }
-  upd(false); }
+  }catch(e){ if (!c && here()){ rxOpn = 0; lastErr = ''; rxOpenFail(id, view, e.message); } }
+  finally{ if (rxOpn===me) rxOpn = 0; if (here()) upd(false); } }
 function rxSet(id, v){ v = Math.max(0, Math.min(5000, Math.round(Number(v)||0))); if (v) work.qty[id] = v; else delete work.qty[id]; renderRx(); }
 function rxAdd(id, d){ rxSet(id, (work.qty[id]||0) + d); }
 function rxCount(){ return Object.keys(work.qty).length; }
