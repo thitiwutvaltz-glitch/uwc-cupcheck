@@ -49,7 +49,15 @@ function ctCupLabel_(){ var map = null, on = {}; try{ tableC_('Medications').row
     var t = (map[medId]||[]).filter(function(x){ return ctRound_(x.t) === round; }).map(function(x){ return x.t; }); return t.length ? ' 🕐 ' + t.join(', ') + ' น.' : ''; }; }
 /* ยาตัวเดียวกัน (ชื่อ+ความแรง) ที่ใช้อยู่และรวมยอดกัน */
 function ctPool_(rows, m){ var k = ncKey_(m); return rows.filter(function(x){ return x.ResidentID === m.ResidentID && String(x.Active).toUpperCase() === 'TRUE' && x.Storage !== 'หัวเตียง' && ncKey_(x) === k; }); }
-function ctBal_(g, rid){ var b = g.length ? ncBal_(g, ncStock_(table_('calc_Stock')), table_('Transactions').rows.filter(function(r){ return r.ResidentID === rid; })) : null; return b ? b.bal : null; }
+/* ยอดรวมของกลุ่มตอนนี้ · ยาที่เพิ่งเพิ่มยังไม่เข้ารอบคำนวณ (~15 นาที) → คิดจากรายการนับ/รับ/ออกเอง · null = ไม่เคยมียอดเลย */
+function ctBal_(g, rid){
+  if (!g.length) return null;
+  var tx = table_('Transactions').rows.filter(function(r){ return r.ResidentID === rid; }), b = ncBal_(g, ncStock_(table_('calc_Stock')), tx); if (b) return b.bal;
+  var ids = {}, last = 0, x = 0, any = false; g.forEach(function(m){ ids[m.MedID] = 1; });
+  var T = tx.filter(function(r){ return ids[r.MedID]; }).map(function(r){ return {t:rxTs_(r.DateTime) || 0, y:r.Type, q:Number(r.Qty) || 0}; });
+  T.forEach(function(r){ if (r.y === 'นับยืนยัน' && r.t >= last){ last = r.t; x = r.q; any = true; } });
+  T.forEach(function(r){ if (r.t <= last) return; if (NF_IN.indexOf(r.y) >= 0){ x += r.q; any = true; } else if (NF_OUT.indexOf(r.y) >= 0){ x -= r.q; any = true; } });
+  return any ? ncR_(x) : null; }
 /* นับยืนยัน = ยอดตั้งต้นใหม่ของทั้งกลุ่ม · แถวปรับยอด 0 นำหน้า เพราะระบบยาเริ่มตัดยอดเมื่อเคยมีรายการรับเข้า/ปรับยอดแล้วเท่านั้น */
 function ctCount_(medId, rid, who, now, q, was, note){
   var r = function(type, qty, exp, diff){ return {TxnID:rxId_(), DateTime:now, MedID:medId, ResidentID:rid, Branch:BRANCH, Type:type, Qty:qty, ExpectedQty:exp, Diff:diff, RecountStatus:diff ? NC_DONE : '',
