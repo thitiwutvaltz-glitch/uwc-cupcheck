@@ -216,3 +216,22 @@ function bs2Check() {
     console.log('── ' + r[0] + '\n' + bs2Apply_(String(r[8]), { dry: true }).map(function (x) { return x.tag + ' → ' + (x.name || '-') + ' · ' + x.status; }).join('\n'));
   });
 }
+
+/* ข้อความที่ไม่มีคำว่า bedside (พยาบาลส่งแยกทีละคน เช่น "5.คุณ..."): นับเป็นโพสต์ Bedside เฉพาะเมื่อ
+   ขึ้นต้นด้วยเลขข้อ + ชื่อที่มีคนเดียวในทะเบียน และรายการเดิมยังอยู่อย่างน้อยครึ่งหนึ่ง (Note 25/12/2569) */
+function bs2NoWord_(text, pats) {
+  try {
+  if (PropertiesService.getScriptProperties().getProperty('BS2_OFF') === 'TRUE') return false;
+  var t = bs2Clean_(text).replace(/^\s*@[^\n]*\n/, '');
+  if (t.length < 20 || !/^\s*\d{1,2}\s*[.)]/.test(t) || t.indexOf('\n') < 0) return false;
+  pats = pats || bs2Patients_().list;
+  var P = bs2Parse_(t, pats);
+  return P.blocks.length > 0 && P.blocks.every(function (b) {
+    var M = bs2Match_(b, P.header, pats);
+    if (!b.numbered || !M.p || (!b.rest && bs2Named_(b.key, pats).length > 1)) return false;
+    var n = bs2Lines_(bs2Body_(b, M.p, M.al)), o = bs2Lines_(M.p.old).filter(function (x) { return x.length > 5; });
+    var same = o.filter(function (x) { return n.indexOf(x) >= 0; }).length;
+    return same > 0 && same >= o.length / 2;
+  });
+  } catch (e) { console.log('bs2NoWord_: ' + e); return false; }
+}
