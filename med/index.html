@@ -753,15 +753,18 @@ const RX_WAIT = 25000;
 function rxMedsGet(id){ let tm; return Promise.race([apiRace('rxMeds', {residentId:id, withRecent:true}, 4000, RX_WAIT), new Promise((ok, bad)=>{ tm = setTimeout(()=>bad(new Error('TIMEOUT')), RX_WAIT); })]).finally(()=>clearTimeout(tm)); }
 function rxOpenFail(id, view, m){ const net = m==='TIMEOUT' || /Failed to fetch|Load failed|NetworkError/i.test(m);
   $('app').innerHTML = head('💊 ยาจากญาติ', BTH()) + `<div class="err">⚠️ ${net ? 'เปิดข้อมูลคนไข้ไม่สำเร็จ ระบบยาตอบช้าหรือเน็ตหลุด' : esc(m)}</div><div class="sec"><p class="meta" style="margin:0 0 10px">ถ้าเพิ่งบันทึกยา ข้อมูลอาจเข้าระบบแล้ว ให้ดูรายการยาก่อน อย่าเพิ่งบันทึกซ้ำ</p><button class="btn main" onclick="openRx('${esc(id)}','${esc(view||'menu')}')">↻ ลองใหม่</button><button class="btn sec2" style="margin-top:10px" onclick="goList()">กลับรายชื่อ</button></div>` + (NAVT ? navMark(NAVT) : ''); window.scrollTo(0,0); }
-async function openRx(id, view){ const key = 'M:' + BRANCH + ':' + id, c = cGet(key), ng = NAVGEN, me = ++rxOpnN, here = () => ng===NAVGEN && me===rxOpnN;
+/* กดชื่อคนเดียวไม่ติดทั้งวัน: สำเนาของคนนั้นในเครื่องเสีย วาดไม่ได้แล้วโค้ดหยุดเงียบๆ → สำเนาวาดไม่ได้ให้ทิ้งแล้วโหลดใหม่ และเก็บเฉพาะคำตอบที่ครบ */
+const rxOkData = d => !!(d && d.resident && d.resident.id && Array.isArray(d.meds));
+async function openRx(id, view){ const key = 'M:' + BRANCH + ':' + id; let c = cGet(key); const ng = NAVGEN, me = ++rxOpnN, here = () => ng===NAVGEN && me===rxOpnN;
   const mk = d => ({rx:true, view:view||'menu', res:d.resident, meds:rxObAdj(d.meds, id), qty:{}, exp:{}, dose:{}, photos:[], up:0, note:'', recent:d.recent||null, newMeds:d.newMeds||[], stopped:d.stopped||[]});
-  if (c){ work = mk(c); lastErr=''; rxOpn = 0; renderRx(); window.scrollTo(0,0); upd(true); } else { rxOpn = me; loading('กำลังเปิดข้อมูลคนไข้…'); lTick(ng); }
-  try{ const r = await rxMedsGet(id); cSet(key, {resident:r.resident, meds:r.meds, recent:r.recent, newMeds:r.newMeds, stopped:r.stopped});
+  if (c){ try{ if (!rxOkData(c)) throw new Error('สำเนาไม่ครบ'); work = mk(c); lastErr=''; rxOpn = 0; renderRx(); window.scrollTo(0,0); upd(true); }catch(e){ console.warn('openRx kept copy', e); cDelRes(id); work = null; c = null; } }
+  if (!c){ rxOpn = me; loading('กำลังเปิดข้อมูลคนไข้…'); lTick(ng); }
+  try{ const r = await rxMedsGet(id); if (!rxOkData(r)) throw new Error('ระบบยาตอบข้อมูลคนไข้ไม่ครบ'); cSet(key, {resident:r.resident, meds:r.meds, recent:r.recent, newMeds:r.newMeds, stopped:r.stopped});
     if (!here()) return;
     if (!c){ rxOpn = 0; work = mk(r); lastErr=''; renderRx(); window.scrollTo(0,0); }
     if (r.recent===undefined && work && work.res.id===id) rxLoadRecent();
     else if (work && work.rx && work.res.id===id){ work.meds = rxObAdj(r.meds, id); work.recent = r.recent||[]; work.newMeds = r.newMeds||[]; work.stopped = r.stopped||[]; if (!busy && (work.view!=='recv' || !Object.keys(work.qty).length)) renderRx(); }
-  }catch(e){ if (!c && here()){ rxOpn = 0; lastErr = ''; rxOpenFail(id, view, e.message); } }
+  }catch(e){ if (!c && here()){ rxOpn = 0; work = null; cDelRes(id); lastErr = ''; rxOpenFail(id, view, e.message); } }
   finally{ if (rxOpn===me) rxOpn = 0; if (here()) upd(false); } }
 function rxSet(id, v){ v = Math.max(0, Math.min(5000, Math.round(Number(v)||0))); if (v) work.qty[id] = v; else delete work.qty[id]; renderRx(); }
 function rxAdd(id, d){ rxSet(id, (work.qty[id]||0) + d); }
