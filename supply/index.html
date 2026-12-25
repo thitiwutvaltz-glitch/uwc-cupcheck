@@ -943,7 +943,7 @@ function drawWd(){
     <div><label class="f">ผู้รับของ</label><input type="text" value="${esc(f.receiver)}" oninput="F.receiver=this.value;saveDraft()" placeholder="ชื่อคนรับ"></div></div>
     <div><label class="f">หมายเหตุ</label><input type="text" value="${esc(f.note)}" oninput="F.note=this.value;saveDraft()" placeholder="เช่น เบิกแรกรับ / จ่ายแล้ว"></div>
     <button class="btn" id="wdSave" onclick="saveWd(this)">บันทึกใบเบิก</button>
-    <button class="btn ghost" onclick="openWdList()">🕘 ใบเบิกล่าสุด</button>
+    <button class="btn ghost" onclick="openWdList()">🕘 ใบเบิกล่าสุด · แก้ไข / ยกเลิก</button>
   </main>`;
 }
 function oftenChips(){
@@ -997,21 +997,158 @@ async function saveWd(btn){
       await api('withdraw', {cid: f.cid, store: STORE, to, patient: f.patient, staff: f.to === 'zone' ? f.zone.trim() : f.staff.trim(), dept: f.dept, lines, picker: f.picker, receiver: f.receiver, note: f.note});
       toast('บันทึกใบเบิกแล้ว');
     }
-    clearDraft(); STASH.wd = null; lsSet(viewKey('wd_' + STORE), null); F = newWd(); drawWd();
+    clearDraft(); STASH.wd = null; lsSet(viewKey('wdl' + WL_DAYS + '_' + STORE), null); F = newWd(); drawWd();
   }catch(e){ busy(btn, false); toast(e.message); }
 }
-function openWdList(){
-  if (F && F.kind === 'wd') STASH.wd = F; F = null; TAB = 'wd'; SUB = 'wdl';
-  const st = STORE;
+/* ใบเบิกล่าสุด + แก้ไข / ยกเลิก / นำกลับ (Note 25/12/69) · หลังบ้าน WdEdit.gs */
+const WL_DAYS = 31, WL_OLD = 120;
+let WL = {d:[], q:'', n:40, days:WL_DAYS}, WV = null, WE = null;
+const wlAlive = () => SUB === 'wdl' && !F;
+function openWdList(days){
+  if (F && F.kind === 'wd') STASH.wd = F; F = null; TAB = 'wd'; SUB = 'wdl'; WV = WE = null;
+  const st = STORE; if (WL.st !== st) WL.q = ''; WL.st = st; WL.days = days || WL_DAYS; WL.n = 40; const dd = WL.days;
   loading('กำลังโหลดใบเบิก…');
-  swr('wd_' + st, () => api('withdrawals', {store: st, days: 2}).then(r => r.list), drawWdList, () => SUB === 'wdl' && !F && STORE === st, failBox('ใบเบิกล่าสุด', 'openWdList()'));
+  return swr('wdl' + dd + '_' + st, () => api('withdrawals', {store: st, days: dd}).then(r => r.list), d => { WL.d = d; drawWdList(); }, () => wlAlive() && STORE === st && WL.days === dd, failBox('ใบเบิกล่าสุด', 'openWdList()'));
 }
-function drawWdList(d){
-  $('app').innerHTML = head('ใบเบิก 3 วันล่าสุด', '', "go('wd')") + `<main>${brBar()}
-    ${d.length ? `<div class="list">${d.map(w => `<div class="row" style="cursor:default"><div style="min-width:0"><div class="nm">${esc(w.patient || w.staff || w.dept || w.to)}</div>
+const wName = w => w.patient || w.staff || w.dept || w.to;
+const wQty = l => (l.qty || !l.sub ? fmtN(l.qty) + ' ' + (l.unit || '') : '') + (l.sub ? (l.qty ? ' + ' : '') + fmtN(l.sub) + ' ' + l.subUnit : '');
+const wLn = l => { const s = l.sub ? ` ${l.qty ? '+' : '×'}${fmtN(l.sub)} ${l.subUnit}` : ''; return l.name + (l.qty ? ' ×' + fmtN(l.qty) : '') + s; };
+const wVal = ls => ls.reduce((s, l) => s + ((l.qty||0) + (l.subN > 0 ? (l.sub||0) / l.subN : 0)) * (l.price||0), 0);
+function drawWdList(){
+  $('app').innerHTML = head('ใบเบิกล่าสุด', `ย้อนหลัง ${WL.days} วัน`, "go('wd')") + `<main>${brBar()}
+    <input class="search" type="search" placeholder="🔍 ค้นชื่อคนไข้ คนหยิบ หรือชื่อของ" value="${esc(WL.q)}" oninput="WL.q=this.value;WL.n=40;wlRows()">
+    <div class="meta">ลงผิด แตะใบนั้นเพื่อแก้ไขหรือยกเลิก</div>
+    <div id="wlr" style="display:flex;flex-direction:column;gap:12px"></div></main>`;
+  wlRows();
+}
+function wlRows(){
+  const el = $('wlr'); if (!el) return;
+  const q = WL.q.trim().toLowerCase(), all = WL.d.filter(w => !q || [wName(w), w.picker, w.receiver, w.note].concat(w.lines.map(l => l.name)).join(' ').toLowerCase().includes(q)), list = all.slice(0, WL.n);
+  el.innerHTML = (list.length ? `<div class="list">${list.map(w => { const x = w.st === 'cancel', s = x ? 'text-decoration:line-through;color:var(--muted)' : '';
+      return `<div class="row" onclick="openWd('${esc(w.id)}')"><div style="min-width:0"><div class="nm" style="${s}">${esc(wName(w))}</div>
       <div class="mt">${esc(w.to)} · ${thStamp(w.at)} · หยิบ ${esc(w.picker)}${w.receiver?' · รับ '+esc(w.receiver):''}</div>
-      <div class="mt" style="color:var(--ink)">${esc(w.lines.map(l => l.name + ' ×' + fmtN(l.qty) + (l.sub?` +${fmtN(l.sub)} ${l.subUnit}`:'')).join(' · '))}</div>${w.note?`<div class="mt">${esc(w.note)}</div>`:''}</div>
-      ${price()?`<span class="money">${baht(w.lines.reduce((s,l)=>s+(l.qty||0)*(l.price||0),0))}</span>`:''}</div>`).join('')}</div>` : '<div class="card meta">ยังไม่มีใบเบิก</div>'}</main>`;
+      <div class="mt" style="${s || 'color:var(--ink)'}">${esc(w.lines.map(wLn).join(' · '))}</div>${w.note?`<div class="mt">${esc(w.note)}</div>`:''}</div>
+      <div class="slr">${x ? '<span class="chip">ยกเลิกแล้ว</span>' : w.st === 'edit' ? '<span class="chip warn">แก้แล้ว</span>' : ''}${price() && !x ? `<span class="money">${baht(wVal(w.lines))}</span>` : ''}${!x && !w.st && !price() ? '<b>›</b>' : ''}</div></div>`; }).join('')}</div>` : `<div class="card meta">${q ? 'ไม่พบใบเบิกที่ค้น' : 'ยังไม่มีใบเบิก'}</div>`)
+    + (all.length > list.length ? `<button class="btn ghost" onclick="WL.n+=60;wlRows()">ดูเพิ่ม (อีก ${all.length - list.length} ใบ)</button>` : '')
+    + (isAdmin() && WL.days < WL_OLD ? `<button class="btn ghost" onclick="openWdList(${WL_OLD})">ดูใบเก่าย้อนหลัง ${WL_OLD} วัน</button>` : '');
+}
+const wdAlive = id => SUB === 'wdv' && !F && WV && WV.id === id;
+async function openWd(id){
+  const w = WL.d.find(x => x.id === id); if (!w) return;
+  F = null; SUB = 'wdv'; WE = null; WV = {id, w, i:null, err:''}; drawWd1(); window.scrollTo(0, 0);
+  if (!BOOT) ensureBoot().catch(() => {});
+  try{ const i = await api('wdInfo', {id}); if (!wdAlive(id)) return; WV.i = i; }
+  catch(e){ if (!wdAlive(id)) return; WV.err = e.message; }
+  if (!WE) drawWd1();
+}
+function wdBack(){ SUB = 'wdl'; WV = WE = null; drawWdList(); }
+const WD_BILL = {none:'ยังไม่เข้าบิล', old:'ก่อนมีระบบร่างบิล ให้เช็กบิลเอง', pending:'อยู่ในร่างบิลรอตรวจ', approved:'ร่างบิลอนุมัติแล้ว', issued:'ออกบิลแล้ว'};
+const WD_OPN = {edit:'แก้ไข', cancel:'ยกเลิก', restore:'นำกลับมา'};
+function drawWd1(){
+  const {w, i, err} = WV, L = i ? i.lines : w.lines, off = i ? i.cancelled : w.st === 'cancel', s = off ? 'text-decoration:line-through;color:var(--muted)' : '';
+  const kv = (a, b) => `<div class="row" style="cursor:default"><span>${a}</span><b style="text-align:right">${b}</b></div>`;
+  const who = i && w.patient ? i.patient : wName(w);
+  $('app').innerHTML = head('ใบเบิก', thStamp(w.at) + ' · ' + (BR_TH[STORE] || STORE), 'wdBack()') + `<main>
+    ${off ? `<div class="note">ใบนี้ยกเลิกแล้ว ไม่ตัดสต็อกและไม่คิดเงิน</div>` : ''}
+    <div class="list">${kv('เบิกให้', esc(who))}${L.map(l => `<div class="row" style="cursor:default"><span style="${s}">${esc(l.name)}</span><b style="white-space:nowrap;${s}">${esc(wQty(l))}</b></div>`).join('')}${price() ? kv('มูลค่า', '฿' + baht(wVal(L))) : ''}</div>
+    <div class="list">${kv('ผู้หยิบ', esc(w.picker))}${w.receiver ? kv('ผู้รับ', esc(w.receiver)) : ''}${kv('ผู้บันทึก', esc(w.by))}${w.note ? kv('หมายเหตุ', esc(w.note)) : ''}${w.patient ? kv('บิล', i ? WD_BILL[i.bill.state] + (i.bill.room ? ' · ' + esc(i.bill.room) : '') : err ? '-' : 'กำลังเช็ก…') : ''}</div>
+    ${err ? `<div class="err">${esc(err)}</div><button class="btn ghost" onclick="openWd('${esc(w.id)}')">ลองใหม่</button>` : ''}
+    ${!i ? (err ? '' : '<button class="btn" disabled>กำลังโหลด…</button>') : i.why ? `<div class="note">${esc(i.why)}</div>` : `${billNote(i)}${off
+      ? `<button class="btn" onclick="wdAsk('restore')">นำใบนี้กลับมา</button>`
+      : `<button class="btn" onclick="wdEditOpen()">แก้ไขใบนี้</button><button class="btn ghost" onclick="wdAsk('cancel')">ยกเลิกทั้งใบ</button>`}`}
+    ${i && i.hist.length ? `<div class="sec-h">ประวัติของใบนี้</div><div class="list">${i.hist.map(h => `<div class="row" style="cursor:default"><div><div class="nm">${WD_OPN[h.op]||''}โดย ${esc(h.by)}</div><div class="mt">${thStamp(h.at)} · ${esc(h.reason)}${h.note ? ' · ' + esc(h.note) : ''}</div>${h.op === 'edit' ? h.what.map(x => `<div class="mt" style="color:var(--ink)">${esc(x)}</div>`).join('') : ''}</div></div>`).join('')}
+      <div class="row" style="cursor:default"><div><div class="nm">บันทึกครั้งแรก</div><div class="mt">${thStamp(w.at)} · ${esc(w.by)}</div></div></div></div>` : ''}
+  </main>`;
+}
+function billNote(i){
+  const t = {pending:'ใบนี้อาจอยู่ในร่างบิลที่รอตรวจ แก้แล้วระบบจะขึ้นคำเตือนในร่างบิลให้คนตรวจแก้ยอด', approved:'ร่างบิลอนุมัติแล้ว ระบบจะไม่แก้บิลให้ ต้องไปปรับบิลเอง', issued:'ออกบิลไปแล้ว ระบบจะไม่แก้บิลให้ ต้องไปปรับบิลเอง', old:'ใบนี้เบิกก่อนมีระบบร่างบิล ถ้าออกบิลไปแล้วต้องไปปรับบิลเอง'}[WV.w.patient ? i.bill.state : ''];
+  return t ? `<div class="note">${t}</div>` : '';
+}
+/* ผลต่อสต็อกของการแก้: [{l, d}] d บวก = คืนเข้าคลัง */
+const wBase = (l, q, s) => (+q||0) + (l.subN > 0 ? (+s||0) / l.subN : 0);
+function wdDelta(op){
+  const m = {}, add = (l, k) => { const x = m[l.item] = m[l.item] || {l, d:0}; x.d += k; };
+  if (op === 'edit') WE.lines.forEach(l => add(l, (l.id ? wBase(l, l.q0, l.s0) : 0) - wBase(l, l.qty, l.sub)));
+  else WV.i.lines.forEach(l => add(l, (op === 'cancel' ? 1 : -1) * wBase(l, l.qty, l.sub)));
+  return Object.values(m).map(x => ({l:x.l, d:+x.d.toFixed(3)})).filter(x => x.d);
+}
+function wdCounted(op, reason){ const c = WV.i.counts || {}, ds = reason === 'ลงผิด' || op === 'restore' ? wdDelta(op) : []; return {same: ds.some(x => c[x.l.item] === 'same'), any: ds.some(x => c[x.l.item])}; }
+function sameHtml(op, reason, same, set){
+  const c = wdCounted(op, reason);
+  return (c.same ? `<label class="f">วันนั้นมีการนับสต็อกของนี้ด้วย นับตอนไหน</label><div class="chips">${[['before','นับก่อนรายการนี้'],['after','นับหลังรายการนี้']].map(x => `<button class="${same === x[0] ? 'on' : ''}" onclick="${set.replace('$', x[0])}">${x[1]}</button>`).join('')}</div>` : '')
+    + (c.any ? `<div class="meta" style="margin-top:6px">ของที่นับสต็อกไปแล้วหลังรายการนี้ จะคงยอดตามที่นับไว้ ไม่บวกซ้ำ</div>` : '');
+}
+function wdStockText(op, reason, same){
+  const c = WV.i.counts || {}, keep = x => (reason === 'ลงผิด' || op === 'restore') && (c[x.l.item] === 'after' || (c[x.l.item] === 'same' && same === 'after'));
+  return wdDelta(op).map(x => `${esc(x.l.name)}: ${keep(x) ? 'สต็อกคงยอดที่นับไว้' : (x.d > 0 ? 'คืนสต็อก ' : 'ตัดสต็อกเพิ่ม ') + fmtN(Math.abs(x.d)) + ' ' + esc(x.l.unit)}`).join('<br>');
+}
+/* ---- ยกเลิก / นำกลับ ---- */
+let WQ = null;
+function wdAsk(op){ WQ = {op, cid: hexId(), reason: op === 'restore' ? WV.i.cancelReason : 'ลงผิด', note:'', same:''}; wdAskDraw(); }
+function wdAskDraw(){
+  const q = WQ, x = q.op === 'cancel';
+  sheet(`<h3>${x ? 'ยกเลิกใบเบิกทั้งใบ?' : 'นำใบเบิกนี้กลับมา?'}<button class="chip" onclick="closeSheet()">ปิด</button></h3><div style="display:flex;flex-direction:column;gap:12px">
+    ${x ? `<div><label class="f">ยกเลิกเพราะอะไร</label>${reasonSeg(q.reason, "WQ.reason='$';wdAskDraw()")}</div><input type="text" placeholder="หมายเหตุเพิ่มเติม (ไม่ใส่ก็ได้)" value="${esc(q.note)}" oninput="WQ.note=this.value">` : ''}
+    <div>${sameHtml(q.op, q.reason, q.same, "WQ.same='$';wdAskDraw()")}</div>
+    <div class="card" style="background:var(--pri-2)"><b>ผลหลังบันทึก</b><div>${wdStockText(q.op, q.reason, q.same)}</div>${price() && WV.w.patient ? `<div>ค่าใช้จ่ายคนไข้: ${x ? `฿${baht(wVal(WV.i.lines))} เหลือ ฿0` : `กลับเป็น ฿${baht(wVal(WV.i.lines))}`}</div>` : ''}</div>
+    <button class="btn" onclick="wdSend(this,'${q.op}')">${x ? 'ยืนยันยกเลิกใบนี้' : 'ยืนยันนำกลับมา'}</button></div>`);
+}
+const reasonSeg = (v, set) => `<div class="seg">${[['ลงผิด','ลงผิด'],['คืนของ','คืนของเข้าคลัง']].map(x => `<button class="${v === x[0] ? 'on' : ''}" onclick="${set.replace('$', x[0])}">${x[1]}</button>`).join('')}</div>`;
+/* ---- แก้ไข ---- */
+function wdEditOpen(){
+  const i = WV.i; WE = {cid: hexId(), patient: i.patient, reason:'ลงผิด', note:'', same:'', lines: i.lines.map(l => Object.assign({}, l, {q0: l.qty, s0: l.sub}))};
+  drawWdEdit(); window.scrollTo(0, 0);
+}
+function wdEditBack(){ WE = null; drawWd1(); }
+function weRe(){ const y = window.scrollY; drawWdEdit(); window.scrollTo(0, y); }
+function weSet(k, v, el){ const l = WE.lines[k]; l.qty = Math.max(0, +(+v || 0).toFixed(2)); if (el) weSum(); else weRe(); }
+function weAdd(x){ const l = WE.lines.find(l => l.item === x.id); if (l) l.qty += 1; else WE.lines.push({id:'', item:x.id, name:x.name, unit:x.unit, qty:1, sub:0, q0:0, s0:0, subUnit:x.sub||'', subN:x.subN||0, price:x.price}); weRe(); }
+function weSum(){ const el = $('wesum'); if (el) el.innerHTML = weSumHtml(); const e2 = $('wesame'); if (e2) e2.innerHTML = sameHtml('edit', WE.reason, WE.same, "WE.same='$';weRe()"); }
+function weSumHtml(){
+  const ch = WE.lines.filter(l => l.qty !== l.q0 || l.sub !== l.s0), mv = WE.patient !== WV.i.patient, a = wVal(WV.i.lines), b = wVal(WE.lines);
+  if (!ch.length && !mv) return '<span class="meta">ยังไม่ได้แก้อะไร</span>';
+  return '<b>ผลหลังบันทึก</b><div>' + (mv ? `ย้ายจาก ${esc(WV.i.patient)} ไป ${esc(WE.patient)}<br>` : '') + wdStockText('edit', WE.reason, WE.same) + '</div>'
+    + (price() && WV.w.patient ? `<div>${mv ? `ค่าใช้จ่าย ${esc(WE.patient)}: ฿${baht(b)}` : `ค่าใช้จ่ายคนไข้: ฿${baht(a)} เป็น ฿${baht(b)}`}</div>` : '');
+}
+function drawWdEdit(){
+  const f = WE, w = WV.w;
+  $('app').innerHTML = head('แก้ไขใบเบิก', thStamp(w.at) + ' · ' + (BR_TH[STORE] || STORE), 'wdEditBack()') + `<main>
+    ${w.patient ? `<div><label class="f">คนไข้</label><button class="brbar" style="width:100%" onclick="pickPatient(p=>{WE.patient=p.name;weRe()})">👤 <b>${esc(f.patient)}</b><span>เปลี่ยน ▾</span></button></div>` : `<div class="meta">เบิกให้ ${esc(wName(w))}</div>`}
+    <div class="sec-h">รายการของ</div>
+    ${f.lines.map((l, k) => `<div class="icard" style="${l.qty || l.sub ? '' : 'opacity:.6'}"><div class="tt"><b>${esc(l.name)}</b><button class="chip" onclick="${l.id ? (l.qty || l.sub ? `WE.lines[${k}].qty=0;WE.lines[${k}].sub=0` : `WE.lines[${k}].qty=WE.lines[${k}].q0;WE.lines[${k}].sub=WE.lines[${k}].s0`) : `WE.lines.splice(${k},1)`};weRe()">${l.id && !(l.qty || l.sub) ? 'ใส่คืน' : 'เอาออก'}</button></div>
+      <div class="qty"><button onclick="weSet(${k},${(l.qty||0)-1})">−</button><input type="number" class="qn" inputmode="decimal" min="0" value="${l.qty}" onfocus="this.select()" oninput="weSet(${k},this.value,1)"><button onclick="weSet(${k},${(l.qty||0)+1})">＋</button><span class="meta" style="font-weight:400">${esc(l.unit)} · ${l.id ? 'เดิม ' + esc(wQty({qty:l.q0, sub:l.s0, unit:l.unit, subUnit:l.subUnit})) : 'เพิ่มใหม่'}</span></div>
+      ${l.subN > 0 ? `<div class="qty"><span class="meta" style="font-weight:400;min-width:auto">เพิ่มเป็น${esc(l.subUnit)}</span><input type="number" inputmode="decimal" min="0" value="${l.sub||''}" style="width:90px" oninput="WE.lines[${k}].sub=+this.value||0;weSum()"></div>` : ''}</div>`).join('')}
+    <button class="btn ghost" onclick="pickItem(weAdd)">＋ เพิ่มของ</button>
+    <div><label class="f">แก้เพราะอะไร</label>${reasonSeg(f.reason, "WE.reason='$';weRe()")}</div>
+    <input type="text" placeholder="หมายเหตุเพิ่มเติม (ไม่ใส่ก็ได้)" value="${esc(f.note)}" oninput="WE.note=this.value">
+    <div id="wesame">${sameHtml('edit', f.reason, f.same, "WE.same='$';weRe()")}</div>
+    <div class="card" id="wesum" style="background:var(--pri-2)">${weSumHtml()}</div>
+    ${billNote(WV.i)}
+    <button class="btn" onclick="wdSend(this,'edit')">บันทึกการแก้ไข</button>
+  </main>`;
+}
+async function wdSend(btn, op){
+  const f = op === 'edit' ? WE : WQ, id = WV.id, st = STORE;
+  try{
+    if (op === 'edit'){
+      const ch = f.lines.some(l => l.qty !== l.q0 || l.sub !== l.s0), mv = f.patient !== WV.i.patient;
+      if (!ch && !mv) throw new Error('ยังไม่ได้แก้อะไร');
+      if (!f.lines.some(l => l.qty || l.sub)) throw new Error('ไม่เหลือของในใบนี้ ให้กด "ยกเลิกทั้งใบ"');
+      if (f.reason === 'คืนของ' && (mv || wdDelta('edit').some(x => x.d < 0))) throw new Error('คืนของเข้าคลัง ใช้ลดจำนวนเท่านั้น ถ้าลงชื่อหรือของผิด เลือก "ลงผิด"');
+    }
+    if (wdCounted(op, f.reason).same && !f.same) throw new Error('เลือกว่านับสต็อกก่อนหรือหลังรายการนี้');
+    busy(btn, true);
+    const r = await api('wdEdit', {cid: f.cid, id, op, fp: WV.i.fp, reason: f.reason, note: f.note, same: f.same, patient: op === 'edit' ? f.patient : '', lines: op === 'edit' ? f.lines.map(l => ({id: l.id, item: l.item, qty: l.qty, sub: l.sub})) : []});
+    closeSheet(); toast({edit:'แก้ไขแล้ว', cancel:'ยกเลิกใบนี้แล้ว', restore:'นำใบนี้กลับมาแล้ว'}[op]);
+    [WL_DAYS, WL_OLD].forEach(d => lsSet(viewKey('wdl' + d + '_' + st), null)); lsSet(viewKey('stock_' + st), null); PU.d = null;
+    if (r.warn && r.warn.length) sheet(`<h3>บันทึกแล้ว แต่ต้องทำต่อ</h3>${r.warn.map(x => `<div class="note" style="margin-bottom:10px">${esc(x)}</div>`).join('')}<button class="btn" onclick="closeSheet()">รับทราบ</button>`);
+    if (!wdAlive(id)) return;
+    // แสดงผลใหม่ทันทีจากที่เพิ่งบันทึก แล้วโหลดรายการจริงตามหลัง (เดิมรอโหลดซ้อนกันราว 10 วิ)
+    const w = WL.d.find(x => x.id === id), days = WL.days;
+    if (w){ w.st = op === 'cancel' ? 'cancel' : 'edit'; if (op === 'edit'){ w.patient = f.patient || w.patient; w.lines = f.lines.filter(l => l.qty || l.sub); } }
+    WE = WQ = null; openWd(id);
+    api('withdrawals', {store: st, days}).then(l => { viewPut('wdl' + days + '_' + st, l.list); if (STORE === st && WL.days === days) WL.d = l.list; }).catch(() => {});
+  }catch(e){ busy(btn, false); toast(e.message); }
 }
 
 /* ---------------- สต็อก ---------------- */
@@ -1201,7 +1338,7 @@ SCREENS.more = function(){
       ${b('📉', 'ส่งไม่ครบ', 'ของที่ส่วนกลางจ่ายแต่สาขาได้รับไม่ครบ', 'openShort()')}
       ${b('🧮', 'ประวัตินับสต็อก / ปรับยอด', 'นับได้เท่าไร ต่างจากระบบเท่าไร · พบเพิ่ม เสีย หาย โอน/คืน', 'openHist()')}
       ${b('📦', 'รายการของ', 'เพิ่มของใหม่ แก้ชื่อ หน่วย ราคา รูป', 'openItems()')}
-      ${b('🕘', 'ใบเบิกล่าสุด', '', 'openWdList()')}
+      ${b('🕘', 'ใบเบิกล่าสุด', 'แก้ไข / ยกเลิก', 'openWdList()')}
       ${isAdmin() ? b('👥', 'ผู้ใช้', 'อนุมัติ CS และตั้งผู้ดูราคา', 'openUsers()') : ''}
       ${ME.stores.length > 1 ? b('📍', 'เปลี่ยนสาขา', BR_TH[STORE]||STORE, 'pickStore()') : ''}
     </div>
