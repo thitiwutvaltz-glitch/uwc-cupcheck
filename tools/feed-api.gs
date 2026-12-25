@@ -558,7 +558,7 @@ function diffBranches() {
 }
 
 // ผู้ดูแลรันใน editor หลังนักโภชนาการตรวจรายชื่อจาก diffBranches แล้ว · ส่งเฉพาะชื่อที่ยืนยันว่าสูตรในแอปถูก
-// ตัวอย่าง: applyBackfill(['ลัดดา จ้อยสาร', 'คุณเฉลิมเกีรยติ เฉลิมลาภสกุล'])
+// ตัวอย่าง: applyBackfill(['สมหญิง ตัวอย่าง', 'คุณสมชาย ทดสอบ'])
 function applyBackfill(names) {
   if (!names || !names.length) throw new Error('ใส่รายชื่อที่ตรวจแล้วก่อน');
   let n = 0;

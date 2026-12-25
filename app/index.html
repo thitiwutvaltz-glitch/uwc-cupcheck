@@ -3466,7 +3466,7 @@ function naBsLoad(force){
       NA.bs = {br: br, got: Date.now(), shift: j.shift, P: P, G: G, T: T, V: V, why: j.why || ['ยาหมด', 'คนไข้ปฏิเสธ', 'หลับอยู่', 'ไปโรงพยาบาล', 'อื่นๆ']}; NA.bserr = ''; },
     function(e){ NA.bserr = (e && e.message) || 'โหลดไม่สำเร็จ'; }).then(function(){ NA.bsBusy = 0; if (NA.v === 'med' || NA.v === 'meal') naDraw(); });
 }
-/* แยกข้อความเป็นบรรทัด: ขึ้นบรรทัดใหม่ / " -" / " •" / "2." · ชื่อคนถัดไป (เช่น "9.K.จิตสุภา", "7.Mr. ...") = ข้อความปนคนอื่น */
+/* แยกข้อความเป็นบรรทัด: ขึ้นบรรทัดใหม่ / " -" / " •" / "2." · ชื่อคนถัดไป (เช่น "9.K.สมหญิง", "7.Mr. ...") = ข้อความปนคนอื่น */
 function naBsItems(t, name){
   var out = [], bleed = 0, first = 1, nk = naK(name), MK = /^([-•●▪*]|\d{1,2}\s*[.)]\s*\D)/, lines = String(t || '').replace(/\r/g, '').split('\n'), marked = lines.some(function(l){ return MK.test(l.trim()); });
   lines.forEach(function(line){
