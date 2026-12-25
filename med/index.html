@@ -1983,7 +1983,7 @@ async function nfAdlSave(){ const w = nfw, f = w.adl; if (busy) return; let st; 
 let SR_NA = false;
 const srApi = (sub, data, ms) => SR_NA ? api('na', Object.assign({sub:'supreq', ssub:sub}, data||{}), ms) : api('doctor', Object.assign({op:'supreq', sub}, data||{}), ms);
 const SRC = {};   // ต่อสาขา: {defs, list, t}
-let SR = {tab:'new', from:'ห้องพยาบาล (RN)', sel:{}, size:'', batt:'', patient:'', pq:'', other:'', otherQty:1, note:'', q:'', step:1, seg:'c', rcv:null, up:0};
+let SR = {tab:'new', from:'ห้องพยาบาล (RN)', sel:{}, size:'', batt:'', patient:'', pq:'', other:'', otherQty:1, note:'', q:'', step:1, seg:'', rcv:null, up:0, fm:null, fz:'', undo:null};
 const SR_TONE = s => /^✅/.test(s) ? 'ok' : /^⚪/.test(s) ? '' : /^📤/.test(s) ? 'ok' : /^🟠/.test(s) ? 'warn' : 'warn';
 const srOpen = x => !/^(✅|⚪)/.test(x.st);
 const srC = () => SRC[BRANCH] || (SRC[BRANCH] = {});
@@ -2005,7 +2005,7 @@ async function srHome(tab, force){ WCUR = ''; if (tab) SR.tab = tab; const c = s
     if (ng!==NAVGEN) return; c.defs = d; c.fresh = 1; lsSet('uwc_srd_' + BRANCH, JSON.stringify({v:1, t:Date.now(), d})); if (c.list !== l){ c.list = l; c.t = Date.now(); } }
   catch(e){ if (ng!==NAVGEN) return; err = e.message === 'TIMEOUT' ? 'โหลดช้าเกินไป (เน็ตหรือระบบช้า) กด ↻ ลองใหม่' : e.message; }
   if (!document.getElementById('srMark') && !/กำลังโหลดรายการเบิกของ/.test($('app').textContent)) return;   // ไปหน้าอื่นแล้ว
-  if (showNow){ if (SR.rcv || SR.step === 2) return;
+  if (showNow){ if (SR.rcv || SR.fm || SR.step === 2) return;
     if (SR.tab === 'new'){ const el = document.querySelector('.rxf'); if (el) el.outerHTML = srTabs(); return; } }
   lastErr = err; srRender(); if (!showNow) window.scrollTo(0,0); }
 function srStaffDefault(){ const d = srC().defs; if (!d) return ''; const sv = lsGet('uwc_srby_' + BRANCH) || ''; if (sv && d.staff.some(s=>s.name===sv)) return sv;
@@ -2016,6 +2016,7 @@ function srTabs(){ const L = (srC().list||{}).items || [], nOpen = L.filter(srOp
 function srRender(){ const d = srC().defs;
   if (SR.tab === 'new' && SR.step === 2 && d) return srStep2();
   if (SR.rcv) return srRecvForm();
+  if (SR.fm) return srFamForm();
   let body = '';
   if (!d) body = lastErr ? `<div class="sec"><button class="btn main" style="width:100%" onclick="srHome(null,1)">↻ ลองใหม่</button></div>` : '';
   else if (SR.tab === 'new') body = srStep1();
@@ -2192,7 +2193,7 @@ async function srSend(){ if (busy) return; lastErr = '';
     nfDone('ส่งใบขอ ' + n + ' รายการแล้ว · CS เห็นในแอปสาขาทันที', () => srHome('open', 0)); }
   catch(e){ busy = false; lastErr = e.message === 'TIMEOUT' ? 'ระบบตอบช้า ตรวจที่ "ของค้าง" ก่อนส่งซ้ำ' : e.message; srRender(); window.scrollTo(0,0); } }
 /* ----- 📋 ของค้าง / 🕘 ประวัติ (จัดกลุ่มตามใบขอ) ----- */
-function srListView(hist){ const L = ((srC().list||{}).items || []).filter(x => hist ? !srOpen(x) : srOpen(x)), rel = SR.seg === 'r';
+function srListView(hist){ const L = ((srC().list||{}).items || []).filter(x => hist ? !srOpen(x) : srOpen(x)), rel = (SR.seg || (SR_NA ? 'r' : 'c')) === 'r';
   const S = hist ? L : L.filter(x => rel ? x.from==='ญาติ' : x.from!=='ญาติ'), nR = L.filter(x=>x.from==='ญาติ').length;
   const seg = hist ? '' : `<div class="rxf"><button class="${!rel?'on':''}" onclick="SR.seg='c';srRender()">📦 ส่วนกลาง ${L.length - nR}</button><button class="${rel?'on':''}" onclick="SR.seg='r';srRender()">👪 ญาติ ${nR}</button></div>`;
   const G = []; S.forEach(x => { const k = x.order || x.id; let g = G.find(y=>y.k===k); if (!g){ g = {k, at:x.at, by:x.by, from:x.from, name:x.name, xs:[]}; G.push(g); } g.xs.push(x); });
@@ -2203,8 +2204,50 @@ function srListView(hist){ const L = ((srC().list||{}).items || []).filter(x => 
       + (!done ? `<div style="display:flex;gap:6px;margin-top:6px"><button class="chip on" style="padding:6px 12px" onclick="srRcv([${i}])">✅ รับของ</button><button class="chip" style="padding:6px 12px" onclick="srCloseAsk(${i})">⚪ ไม่ต้องรอแล้ว</button></div>` : '') + `</div>`; };
   const grp = g => { const idx = g.xs.filter(srOpen).map(x=>srC().list.items.indexOf(x));
     return `<div class="sec"><h2 style="display:flex;gap:6px;color:var(--ink)"><span style="flex:1">${esc(vDay(g.at.slice(0,10)))} ${esc(g.at.slice(11))} · ${esc(g.by||'-')}</span><small class="meta">${esc(g.from==='ญาติ' ? '👪 ' + g.name : g.from)}</small></h2>${g.xs.map(it).join('')}${!hist && idx.length > 1 ? `<button class="btn ghost" style="width:100%;margin-top:8px;font-size:15px;padding:9px" onclick="srRcv([${idx.join(',')}])">📦 รับหลายรายการพร้อมกัน (${idx.length})</button>` : ''}</div>`; };
+  if (rel && !hist) return seg + srFamView(S);
   return seg + `<p class="meta" style="margin:8px 16px">${hist ? 'รับครบ/ปิดแล้ว 30 วันล่าสุด' : 'ยังไม่ได้รับ · 30 วันล่าสุด'} · <a href="#" onclick="srHome('',1);return false">↻ โหลดใหม่</a></p>`
     + (G.length ? G.slice(0, hist ? 60 : 200).map(grp).join('') : `<p class="meta" style="text-align:center;padding:24px">${hist ? 'ยังไม่มีประวัติ' : '✅ ไม่มีของค้าง'}</p>`); }
+/* ----- 👪 ของจากญาติ: NA เป็นคนรับ (Note 25/12/69) · รวมเป็นรายคน · รับครบกดครั้งเดียว · มาไม่ครบใส่เฉพาะที่มา ที่ขาดค้างต่อ · ใบฝั่ง CS ปิดเองเมื่อไม่มีของค้าง ----- */
+const srNeed = x => Math.max(0, x.qty - (x.got || 0)), srIt = x => esc(x.item.replace(/\s*\([^()]*\)\s*$/, ''));
+const srMe = () => { const d = srC().defs, m = ME && d && (d.staff.find(s=>s.name===ME) || d.staff.find(s=>s.name.indexOf(ME) >= 0 || ME.indexOf(s.name) >= 0)); return m ? m.name : (ME || srStaffDefault()); };
+function srFamGroups(L){ const P = ((srC().defs||{}).people || []), G = []; L.forEach(x => { let g = G.find(y=>y.name===x.name); if (!g){ const p = P.find(q=>q.name===x.name) || {}; g = {name:x.name, zone:p.zone || x.zone, room:p.room || '', xs:[], ords:[]}; G.push(g); } g.xs.push(x); if (x.order && g.ords.indexOf(x.order) < 0) g.ords.push(x.order); });
+  return G.sort((a,b)=>String(a.room).localeCompare(String(b.room),'th',{numeric:true}) || a.name.localeCompare(b.name,'th')); }
+const srDays = at => Math.round((Date.parse(new Date(Date.now() + 7*36e5).toISOString().slice(0,10)) - Date.parse(at.slice(0,10))) / 864e5);
+function srFamView(L){ const G = srFamGroups(L), Z = srZones(G), my = lsGet('uwc_na_zone_' + BRANCH), all = srC().list.items;
+  const zc = Z.length > 1 && G.length > 6 ? (Z.find(z=>z.z===SR.fz) || Z.find(z=>z.z===my) || Z[0]).z : '', V = SR.fv = G.filter(g => !zc || (g.zone||'ไม่ระบุ') === zc);
+  const u = SR.undo && Date.now() - SR.undo.t < 180000 && SR.undo.br === BRANCH ? `<div class="sec" style="display:flex;align-items:center;gap:10px"><b style="flex:1;color:var(--ok)">✓ ${esc(SR.undo.msg)}</b><button class="chip" onclick="srFamUndo()">ยกเลิก</button></div>` : '';
+  const card = (g, i) => { const old = g.xs.map(x=>x.at).sort()[0], d = srDays(old), part = g.xs.some(x=>x.got > 0) || all.some(x=>x.got > 0 && g.ords.indexOf(x.order) >= 0), told = g.xs.every(x=>x.packAt);
+    const bd = part ? '<span class="pill warn">ได้บางส่วน</span>' : d >= 3 ? `<span class="pill ${d >= 7 ? 'bad' : 'warn'}">ค้าง ${d} วัน</span>` : told ? '<span class="pill ok">CS แจ้งญาติแล้ว</span>' : '';
+    const done = all.filter(x => !srOpen(x) && x.got > 0 && g.ords.indexOf(x.order) >= 0), one = g.xs.length === 1 && srNeed(g.xs[0]) <= 1;
+    return `<div class="sec"><div style="display:flex;gap:8px;align-items:flex-start"><div style="flex:1;min-width:0"><b style="font-size:17px">${esc(g.name)}</b><div class="meta">${g.room ? 'ห้อง ' + esc(g.room) + ' · ' : ''}${esc(g.xs[0].by||'-')} ขอ ${esc(vDay(old.slice(0,10)))}</div></div>${bd}</div>`
+      + g.xs.map(x => `<div class="drug" style="display:flex;gap:8px;align-items:center"><div style="flex:1;min-width:0">${srIt(x)}${x.got > 0 ? `<div class="meta" style="color:var(--warn)">มาแล้ว ${x.got} · ขาดอีก ${srNeed(x)}</div>` : ''}</div><b>×${srNeed(x)}</b>${one ? '' : `<button class="lnk" style="font-size:13px" onclick="srCloseAsk(${all.indexOf(x)})">ไม่ต้องรอแล้ว</button>`}</div>`).join('')
+      + done.map(x => `<div class="drug meta">✓ ${srIt(x)} รับแล้ว ${x.got}</div>`).join('')
+      + `<div style="display:flex;gap:8px;margin-top:8px"><button class="btn main" style="flex:1;font-size:16px" onclick="srFamAll(${i},this)">✓ ${part ? 'รับที่เหลือครบ' : 'รับครบ'}</button>${one ? `<button class="btn ghost" style="flex:1;font-size:15px" onclick="srCloseAsk(${all.indexOf(g.xs[0])})">ไม่ต้องรอแล้ว</button>` : `<button class="btn ghost" style="flex:1;font-size:16px" onclick="srFamPart(${i})">มาไม่ครบ</button>`}</div></div>`; };
+  return u + `<p class="meta" style="margin:8px 16px">รอญาติเอามาให้ · 30 วันล่าสุด · <a href="#" onclick="srHome('',1);return false">↻ โหลดใหม่</a></p>` + (zc ? `<div class="sec">${srPie(Z, zc, 'SR.fz')}</div>` : '')
+    + (V.map(card).join('') || '<p class="meta" style="text-align:center;padding:24px">✅ ไม่มีของค้างจากญาติ</p>'); }
+/* q = {id: จำนวนรับรวมทั้งหมด} (ไม่ใช่ส่วนที่เพิ่ม) → กดซ้ำตอนเน็ตช้าก็ไม่บวกซ้ำ */
+async function srFamSend(xs, q, photo, msg, undo){ const br = BRANCH, by = srMe(), prev = xs.map(x=>[x, x.got]);
+  await srApi('recv', {ids:xs.map(x=>x.id), qtys:q, photo:photo||'', by, undo:undo?1:0}, 45000);
+  xs.forEach(x => { x.got = q[x.id] || null; x.gotBy = x.got ? by : ''; if (photo) x.photo = photo; x.st = x.got >= x.qty ? '✅ ครบแล้ว' : x.got > 0 ? '🟠 ได้บางส่วน' : '🟡 รอญาติส่ง'; });
+  SR.undo = undo ? null : {t:Date.now(), br, msg, prev}; }
+async function srFamAll(i, b){ const g = SR.fv[i]; if (!g || busy) return; busy = true; b.disabled = true; b.textContent = '⏳ กำลังบันทึก…'; lastErr = '';
+  const q = {}; g.xs.forEach(x => { q[x.id] = Math.max(x.qty, x.got || 0); });
+  try{ await srFamSend(g.xs, q, '', 'รับครบแล้ว ' + g.name); }catch(e){ lastErr = e.message === 'TIMEOUT' ? 'ระบบตอบช้า กด ↻ โหลดใหม่ เพื่อดูว่าบันทึกแล้วหรือยัง' : e.message; } busy = false; srRender(); if (lastErr || SR.undo) window.scrollTo(0,0); }
+async function srFamUndo(){ const u = SR.undo; if (!u || busy) return; busy = true; lastErr = ''; const q = {}; u.prev.forEach(([x, n]) => { q[x.id] = n || 0; });
+  try{ await srFamSend(u.prev.map(p=>p[0]), q, '', '', 1); }catch(e){ lastErr = e.message; } busy = false; srRender(); }
+function srFamPart(i){ const g = SR.fv[i]; if (!g || busy) return; SR.fm = {g, n:{}, photo:'', data:''}; lastErr = ''; srRender(); window.scrollTo(0,0); }
+function srFamN(i, d){ const f = SR.fm, x = f.g.xs[i], n = f.n[x.id] || 0; f.n[x.id] = d ? Math.min(999, Math.max(0, n + d)) : n ? 0 : srNeed(x); lastErr = ''; const y = window.scrollY; srRender(); window.scrollTo(0,y); }
+function srFamForm(){ const f = SR.fm, g = f.g;
+  $('app').innerHTML = vHead(esc(g.name), (g.room ? 'ห้อง ' + esc(g.room) + ' · ' : '') + 'วันนี้ญาติเอาอะไรมาบ้าง', 'SR.fm=null;srRender()') + errBox()
+    + `<div class="sec"><h2>แตะเฉพาะของที่มาจริง</h2>${g.xs.map((x, i) => { const n = f.n[x.id] || 0; return `<div class="drug" style="display:flex;gap:10px;align-items:center" onclick="srFamN(${i},0)"><span style="font-size:22px">${n ? '☑️' : '⬜'}</span><div style="flex:1;min-width:0${n ? ';font-weight:700' : ''}">${srIt(x)}<div class="meta" style="font-weight:400">${x.got > 0 ? 'มาแล้ว ' + x.got + ' · ขาดอีก ' : 'ขอ '}${srNeed(x)}</div></div>${n ? `<div class="rxq" style="margin:0" onclick="event.stopPropagation()"><button onclick="srFamN(${i},-1)">−</button><b style="min-width:30px;text-align:center;font-size:18px">${n}</b><button onclick="srFamN(${i},1)">+</button></div>` : ''}</div>`; }).join('')}</div>`
+    + `<div class="sec"><h2>📷 รูปของ (ไม่ถ่ายก็ได้)</h2>${f.data ? `<img class="photo" src="${f.data}">` : ''}${nfCam('srFamPhoto', !!f.photo, SR.up)}</div><p class="meta" style="text-align:center">ผู้รับ: ${esc(srMe())}</p>`
+    + `<div style="height:110px"></div><div class="bottom"><button class="btn main" id="srfm" onclick="srFamSave()"${SR.up ? ' disabled' : ''}>บันทึกของที่มา</button></div>`; }
+function srFamPhoto(inp){ nfImg(inp, async data => { const f = SR.fm; if (!f) return; f.data = data; SR.up = 1; srRender();
+  try{ f.photo = (await srApi('photo', {photo:data, id:f.g.xs[0].id}, 60000)).file; lastErr = ''; }catch(e){ f.photo = ''; lastErr = 'ส่งรูปไม่สำเร็จ: ' + e.message; } SR.up = 0; if (SR.fm) srRender(); }); }
+async function srFamSave(){ const f = SR.fm; if (!f || busy || SR.up) return; const xs = f.g.xs.filter(x => f.n[x.id] > 0); if (!xs.length){ lastErr = 'แตะของที่ญาติเอามาอย่างน้อย 1 อย่าง'; srRender(); window.scrollTo(0,0); return; }
+  busy = true; const b = $('srfm'); if (b){ b.disabled = true; b.textContent = '⏳ กำลังบันทึก…'; } const q = {}; xs.forEach(x => { q[x.id] = (x.got || 0) + f.n[x.id]; });
+  try{ await srFamSend(xs, q, f.photo, 'รับแล้ว ' + xs.length + ' อย่าง ' + f.g.name); busy = false; SR.fm = null; lastErr = ''; srRender(); }
+  catch(e){ busy = false; lastErr = e.message === 'TIMEOUT' ? 'ระบบตอบช้า กดบันทึกอีกครั้งได้ จำนวนไม่บวกซ้ำ' : e.message; srRender(); } window.scrollTo(0,0); }
 async function srCloseAsk(i){ const x = srC().list.items[i]; if (!x || busy) return;
   if (!confirm('ปิดรายการ "' + x.item + '" ไม่ต้องรอแล้ว?')) return;
   busy = true; try{ await srApi('close', {id:x.id}, 30000); busy = false; x.closed = true; x.st = '⚪ ปิด ไม่ต้องรอ'; lastErr = ''; }catch(e){ busy = false; lastErr = e.message; } srRender(); }

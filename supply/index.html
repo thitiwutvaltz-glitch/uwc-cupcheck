@@ -763,6 +763,17 @@ const slipCen = s => !slipRel(s) && (s.zone.trim() === 'ส่วนกลาง
 const slipInKind = (s, k) => k === 'cen' ? slipCen(s) : k === 'rel' ? slipRel(s) : true;
 const slipInSt = (s, f) => f === 'ปิดแล้ว' ? !SLIP_OPEN_ST.includes(s.status) : s.status === f;
 const stCls = s => s === 'รอเตรียม' ? 'warn' : s === 'รอส่วนกลาง' ? 'bad' : s === 'เตรียมแล้ว' ? 'pri' : s === 'รับของแล้ว' ? 'ok' : '';
+/* ใบญาติ: NA รับของแล้วใบปิดเอง (Note 25 ธ.ค.) · เตรียมแล้ว = แจ้งญาติแล้ว · ใบก่อน 18 ธ.ค. ยังปิดเองเมื่อกดแจ้งญาติแล้วเหมือนเดิม */
+const SLIP_NA_FROM = '2026-12-18';
+const slipPart = s => slipRel(s) && SLIP_OPEN_ST.includes(s.status) && !!s.recv;
+const stTxt = s => slipPart(s) ? 'ได้บางส่วน' : slipRel(s) ? ({'รอเตรียม':'รอแจ้งญาติ','เตรียมแล้ว':'แจ้งญาติแล้ว'}[s.status] || s.status) : s.status;
+const stClsS = s => slipPart(s) ? 'warn' : stCls(s.status);
+/* ที่ยังขาด = รายการขอ ลบ รายการที่รับ ("ของ xN / ของ (ไม่ต้องรอแล้ว)") */
+function slipMiss(s){
+  const got = {}, off = {}, key = t => t.replace(/\s+/g, ' ').trim();
+  String(s.recv||'').split(' / ').forEach(t => { const m = t.match(/^([\s\S]*\S)\s+x\s*(\d+(?:\.\d+)?)$/i); if (/\(ไม่ต้องรอแล้ว\)\s*$/.test(t)) off[key(t.replace(/\(ไม่ต้องรอแล้ว\)\s*$/, ''))] = 1; else if (m) got[key(m[1])] = (got[key(m[1])]||0) + +m[2]; });
+  return parseSlip(s.text).items.map(t => { const m = t.match(/^([\s\S]*\S)\s+x\s*(\d+(?:\.\d+)?)$/i); if (!m) return t; const k = key(m[1]); if (off[k]) return ''; const n = +m[2] - (got[k]||0); return n > 0 ? m[1] + ' x' + n : ''; }).filter(Boolean);
+}
 /* "ผู้ขอ: เปา (ญาติ) • 🧻 ทิชชู x2 • หมายเหตุ: ..." -> {by, items[], note} */
 function parseSlip(t){
   const parts = String(t||'').split(/\s*•\s*/), o = {by:'', items:[], note:''};
@@ -796,7 +807,7 @@ function drawSlips(){
 function drawSlipList(){
   const list = slipShown();
   $('slist').innerHTML = list.length ? `${SLIP_PREP_ST.includes(SL.f) ? `<button class="btn sec slsum" onclick="slipSum()">🧺 รวมของที่ต้องเตรียม (${list.length} ใบ)</button>` : ''}<div class="list">${list.slice(0, 150).map(s => { const p = parseSlip(s.text); const i = SL.list.indexOf(s);
-    return `<div class="row" onclick="openSlip(${i})"><div style="min-width:0"><div class="nm">${esc(s.patient)}</div><div class="mt">${esc(s.zone)} · ${esc(p.by)} · ${thStamp(s.at)}</div><div class="mt" style="color:var(--ink)">${esc(p.items.join(' · '))}</div></div><div class="slr"><span class="chip ${stCls(s.status)}">${esc(s.status)}</span>${slipAgeChip(s)}</div></div>`; }).join('')}</div>${list.length>150?'<div class="meta">แสดง 150 ใบแรก ค้นหาเพื่อดูใบอื่น</div>':''}` : `<div class="card meta">ไม่มีใบขอในกลุ่มนี้${SL.k!=='all'?` · <a href="#" onclick="event.preventDefault();SL.k='all';drawSlips()">ดูทั้งหมด</a>`:''}</div>`;
+    return `<div class="row" onclick="openSlip(${i})"><div style="min-width:0"><div class="nm">${esc(s.patient)}</div><div class="mt">${esc(s.zone)} · ${esc(p.by)} · ${thStamp(s.at)}</div><div class="mt" style="color:var(--ink)">${slipPart(s) ? '<b>ยังขาด</b> ' + esc(slipMiss(s).join(' · ')) : esc(p.items.join(' · '))}</div></div><div class="slr"><span class="chip ${stClsS(s)}">${esc(stTxt(s))}</span>${slipAgeChip(s)}</div></div>`; }).join('')}</div>${list.length>150?'<div class="meta">แสดง 150 ใบแรก ค้นหาเพื่อดูใบอื่น</div>':''}` : `<div class="card meta">ไม่มีใบขอในกลุ่มนี้${SL.k!=='all'?` · <a href="#" onclick="event.preventDefault();SL.k='all';drawSlips()">ดูทั้งหมด</a>`:''}</div>`;
 }
 const slipShown = () => { const q = SL.q.trim().toLowerCase(); return SL.list.filter(s => !q || (s.patient + ' ' + s.zone + ' ' + s.text).toLowerCase().includes(q)); };
 
@@ -826,15 +837,15 @@ function slipSum(){
 function openSlip(i){
   const s = SL.list[i], p = parseSlip(s.text), open = ['รอเตรียม','รอส่วนกลาง','เตรียมแล้ว'].includes(s.status), rel = /ญาติ/.test(p.by);
   sheet(`<h3>${esc(s.patient)}<button class="chip" onclick="closeSheet()">ปิด</button></h3>
-    <dl class="kv"><dt>สถานะ</dt><dd><span class="chip ${stCls(s.status)}">${esc(s.status)}</span></dd><dt>โซน</dt><dd>${esc(s.zone)}</dd><dt>ผู้ขอ</dt><dd>${esc(p.by)}</dd><dt>ขอเมื่อ</dt><dd>${thStamp(s.at)}</dd>
+    <dl class="kv"><dt>สถานะ</dt><dd><span class="chip ${stClsS(s)}">${esc(stTxt(s))}</span></dd><dt>โซน</dt><dd>${esc(s.zone)}</dd><dt>ผู้ขอ</dt><dd>${esc(p.by)}</dd><dt>ขอเมื่อ</dt><dd>${thStamp(s.at)}</dd>
     ${s.prep?`<dt>ผู้เตรียม</dt><dd>${esc(s.prep)} ${s.prepAt?thStamp(s.prepAt):''}</dd>`:''}${s.recvAt?`<dt>รับของ</dt><dd>${thStamp(s.recvAt)}</dd>`:''}${s.note?`<dt>หมายเหตุ</dt><dd>${esc(s.note)}</dd>`:''}</dl>
-    <div class="card" style="background:var(--bg);margin:10px 0"><b>รายการขอ</b>${p.items.map(x=>`<div style="padding:4px 0">${esc(x)}</div>`).join('')}${p.note?`<div class="meta">หมายเหตุ: ${esc(p.note)}</div>`:''}${s.recv?`<div class="meta" style="margin-top:6px">ที่รับจริง: ${esc(s.recv)}</div>`:''}</div>
+    <div class="card" style="background:var(--bg);margin:10px 0"><b>รายการขอ</b>${p.items.map(x=>`<div style="padding:4px 0">${esc(x)}</div>`).join('')}${p.note?`<div class="meta">หมายเหตุ: ${esc(p.note)}</div>`:''}${s.recv?`<div class="meta" style="margin-top:6px">ที่รับจริง: ${esc(s.recv)}</div>`:''}${slipPart(s)?`<div style="margin-top:6px;color:var(--warn)"><b>ยังขาด:</b> ${esc(slipMiss(s).join(' · '))}</div>`:''}</div>
     ${open ? `<div style="display:flex;flex-direction:column;gap:8px">
-      ${s.status!=='เตรียมแล้ว'?`<button class="btn" onclick="slipAct(${i},'prep',this)">✅ เตรียมแล้ว${rel?' (แจ้งญาติ)':''}</button>`:''}
+      ${s.status!=='เตรียมแล้ว'?`<button class="btn" onclick="slipAct(${i},'prep',this)">✅ ${rel?'แจ้งญาติแล้ว':'เตรียมแล้ว'}</button>`:''}
       ${s.status==='รอเตรียม'?`<button class="btn sec" onclick="slipAct(${i},'wait',this)">⏳ รอของจากส่วนกลาง</button>`:''}
-      ${s.status==='เตรียมแล้ว'?`<button class="btn sec" onclick="slipAct(${i},'close',this)">📦 ปิดใบ (ส่งของแล้ว)</button>`:''}
+      ${s.status==='เตรียมแล้ว'?`<button class="btn sec" onclick="slipAct(${i},'close',this)">📦 ${rel?'ปิดใบเลย (ไม่รอ NA รับของ)':'ปิดใบ (ส่งของแล้ว)'}</button>`:''}
       <button class="btn ghost" style="color:var(--bad)" onclick="slipCancel(${i})">ยกเลิกใบนี้</button>
-      <div class="meta">${rel?'ใบของญาติปิดเองเมื่อกดเตรียมแล้ว เหมือนแอปเดิม':'พอ NA กดรับของในแอปสาขา ใบจะเปลี่ยนเป็นรับของแล้วเอง เหมือนเดิม'}</div></div>`
+      <div class="meta">${rel?(s.at.slice(0,10) < SLIP_NA_FROM ? 'ใบเก่าก่อน 18 ธ.ค. ปิดเองเมื่อกดแจ้งญาติแล้ว' : 'ใบของญาติปิดเองเมื่อ NA กดรับของครบ'):'พอ NA กดรับของในแอปสาขา ใบจะเปลี่ยนเป็นรับของแล้วเอง เหมือนเดิม'}</div></div>`
       : s.status==='ยกเลิก' ? `<button class="btn ghost" onclick="slipAct(${i},'reopen',this)">เปิดใบนี้ใหม่</button>` : ''}`);
 }
 function slipCancel(i){
@@ -848,7 +859,7 @@ async function slipAct(i, act, btn, reason){
     const r = await api('slipSet', {id: s.id, act, reason});
     const k = SL.d.findIndex(x => x.id === s.id); if (k >= 0) SL.d[k] = r.slip;
     viewPut('slips_' + STORE, SL.d);
-    closeSheet(); toast({prep:'บันทึกเตรียมแล้ว', wait:'รอของจากส่วนกลาง', close:'ปิดใบแล้ว', cancel:'ยกเลิกแล้ว', reopen:'เปิดใบใหม่แล้ว'}[act]); drawSlips();
+    closeSheet(); toast({prep:slipRel(s) ? 'บันทึกว่าแจ้งญาติแล้ว' : 'บันทึกเตรียมแล้ว', wait:'รอของจากส่วนกลาง', close:'ปิดใบแล้ว', cancel:'ยกเลิกแล้ว', reopen:'เปิดใบใหม่แล้ว'}[act]); drawSlips();
   }catch(e){ busy(btn, false); toast(e.message); }
 }
 
