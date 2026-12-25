@@ -4157,6 +4157,8 @@ function naHygOpen(id){ var m = NA.mo, t = id === '__o' ? {id: id, nm: L4('hygOt
   NA.form = {hz: NA.zone, hn: [], ht: t.v ? [t.v] : []}; window.scrollTo(0, 0); naDraw(); }
 function naDrawHygForm(h, m){
   var t = NA.hygF, f = NA.form, common = t.sc === 'ส่วนกลาง', zs = NA.z.zones;
+  /* 25/12/69: เปิดฟอร์มค้าง ไปหน้าอื่นแล้วกลับมา NA.form ถูกล้าง → เติมงาน/โซนของฟอร์มคืน (เดิมกดบันทึกแล้วขึ้น "งาน?") */
+  if (!f.hz) f.hz = NA.zone; if (!f.hn) f.hn = []; if (t.v && !(f.ht || []).length) f.ht = [t.v];
   h += '<div style="padding:4px 18px 0"><div style="font-size:20px;font-weight:800;color:#1f2a44">' + esc(naE(t.nm)) + '</div><small style="color:#5f6680">' + esc([L4('hygT'), naScLbl(t)].filter(Boolean).join(' · ')) + '</small></div><div class="nahm"><div class="nasc"><div class="nacd"><div class="naf nhf" style="border:0">';
   if (!t.v) h += '<div class="lb">' + esc(L4('hygTask')) + '</div>' + naCh('ht', m.E.ztask.filter(function(x){ return x !== '⚖️ ชั่งน้ำหนัก (Weight)'; }), 1);
   if (!common) h += '<div class="lb">' + esc(L4('scZone')) + '</div>' + (zs.length > 1 ? '<div style="margin:0 -14px">' + naZoneBar(f.hz, 'naHygZ') + '</div>' : '<div class="chips" style="padding:4px 0 0"><button class="on">' + esc(zs[0] || '') + '</button></div>');
