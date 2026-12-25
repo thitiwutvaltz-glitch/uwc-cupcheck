@@ -18,11 +18,13 @@ function personUse_(b, u) {
   ctable_(T.wdl).rows.forEach(function (r) {
     var h = head[String(r.Withdraw_ID).trim()]; if (!h) return;
     var id = String(r.Item_ID).trim(), it = im[id] || {}, q = num_(r['จำนวน']), s = num_(r['จำนวนหน่วยย่อย']);
+    if (!q && !s) return;   // 25/12/69 ยกเลิก/เอาออกแล้ว (WdEdit.gs)
     var l = { id: id, name: it.name || id, unit: it.unit || '', qty: q };
     if (s) { l.sub = s; l.subUnit = it.sub || ''; }
     if (u.price) l.value = Math.round((q + (it.subN > 0 ? s / it.subN : 0)) * num_(r['ราคาต่อหน่วย']) * 100) / 100;
     h.lines.push(l);
   });
+  wd = wd.filter(function (o) { return o.lines.length; });
   var slips = [];
   ctable_(T.slips).rows.forEach(function (r) {
     var s = slipOut_(r); if (s.store !== store || !s.patient.trim() || /^Center\(/i.test(s.patient) || s.at.slice(0, 10) < from) return;
