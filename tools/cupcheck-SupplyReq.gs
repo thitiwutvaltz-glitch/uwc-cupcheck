@@ -340,6 +340,37 @@ function srWhDone_(sh, c, orders){
   } catch(e){ console.error('supreq wh done ' + ids.join(',') + ': ' + e); return 'err'; }   // รับของสำเร็จแล้ว ปิดใบไม่ได้ไม่ให้ล้มทั้งคำสั่ง
 }
 
+/* 25/12/69 Note: NA เป็นคนรับของจากญาติ ทั้ง 3 สาขา · ไม่เหลือของค้าง → ปิดใบในคลังกลางทันที · ได้บางส่วน → ใบยังเปิด เขียน "รายการที่รับ" ให้ CS เห็นว่าขาดอะไร
+   ปิดครบทุกชิ้นโดยไม่ได้รับเลย = ยกเลิก · ใบที่ปิด/ยกเลิกไปแล้วไม่แตะ ยกเว้นกดยกเลิกการรับ (undo) ของใบที่ปิดเพราะรับครบ
+   สคริปต์ supplySync (ศรีนครินทร์) ทำเหมือนกันทุก 5 นาที สำหรับการรับในแอปสาขา */
+var SR_FAM_NOTE = 'ใบญาติ: NA รับครบ (อัตโนมัติ)';
+function srFamSlip_(sh, c, orders, undo){
+  var ids = orders.filter(function(x, i){ return x && orders.indexOf(x) === i; }); if (!ids.length) return '';
+  try{
+    SpreadsheetApp.flush();
+    var rows = sh.getRange(2, 1, sh.getLastRow() - 1, sh.getLastColumn()).getValues(), g = function(r, n){ return c[n] >= 0 ? r[c[n]] : ''; };
+    var full = function(r){ var q = dvNum_(g(r, 'จำนวนรับ')); return q > 0 && q >= (dvNum_(g(r, 'จำนวนขอ')) || 0); }, some = function(r){ return dvNum_(g(r, 'จำนวนรับ')) > 0; }, off = function(r){ return srTrue_(g(r, 'ไม่ต้องรอแล้ว')); };
+    var wh = null, h;
+    return ids.map(function(oid){
+      var rs = rows.filter(function(r){ return String(g(r, 'ใบขอ')) === oid; });
+      if (!rs.length || rs.some(function(r){ return String(g(r, 'ขอจาก')) !== 'ญาติ'; })) return '';
+      if (!wh){ wh = SpreadsheetApp.openById(SR_WH_ID).getSheetByName(SR_WH_TAB); h = dvHead_(wh); }
+      var f = wh.getRange(2, h.indexOf('ID') + 1, Math.max(1, wh.getLastRow() - 1), 1).createTextFinder(oid).matchEntireCell(true).findNext(); if (!f) return 'fam-no-slip';
+      var row = f.getRow(), v = wh.getRange(row, 1, 1, h.length).getValues()[0], at = function(n){ return String(v[h.indexOf(n)] || '').trim(); }, st = at('สถานะ'), note = at('หมายเหตุ');
+      var set = function(n, x){ var i = h.indexOf(n); if (i >= 0) wh.getRange(row, i + 1).setValue(x); };
+      if (undo && st === 'รับของแล้ว' && note.indexOf(SR_FAM_NOTE) >= 0){ st = at('เวลาเตรียมเสร็จ') ? 'เตรียมแล้ว' : 'รอเตรียม'; set('สถานะ', st); set('เวลารับของ', ''); set('หมายเหตุ', note.replace(SR_FAM_NOTE, '').replace(/\s*\|\s*$/, '')); note = ''; }
+      if (st === 'รับของแล้ว' || st === 'ยกเลิก') return 'fam-already';
+      set('รายการที่รับ', rs.filter(function(r){ return some(r) || off(r); }).map(function(r){ return g(r, 'ของ') + (some(r) ? ' x' + g(r, 'จำนวนรับ') : '') + (off(r) && !full(r) ? (some(r) ? ' / ' + g(r, 'ของ') : '') + ' (ไม่ต้องรอแล้ว)' : ''); }).join(' / '));
+      if (!rs.every(function(r){ return full(r) || off(r); })) return 'fam-open';
+      var got = rs.some(some);
+      if (got) set('เวลารับของ', srNow_());
+      set('หมายเหตุ', (note ? note + ' | ' : '') + (got ? SR_FAM_NOTE : 'ใบญาติ: ไม่ต้องรอแล้วทุกรายการ (อัตโนมัติ)'));
+      set('สถานะ', got ? 'รับของแล้ว' : 'ยกเลิก');
+      return 'fam-closed';
+    }).join(',');
+  } catch(e){ console.error('supreq fam slip ' + ids.join(',') + ': ' + e); return 'fam-err'; }
+}
+
 /* ---------- รูปรับของ: เก็บในโฟลเดอร์ Supply_Request_Images ของแอปสาขา ---------- */
 function srImgFolder_(){
   var pk = 'srImg:' + BRANCH, props = PropertiesService.getScriptProperties(), fid = props.getProperty(pk);
@@ -372,13 +403,15 @@ function srRecv_(u, req){
     ids.forEach(function(id){
       var row = srFindRow_(sh, c, id); if (!row) throw new Error('ไม่พบรายการ ' + id + ' (อาจถูกลบ)');
       var r = sh.getRange(row, 1, 1, h.length).getValues()[0], o = srOut_(r, c);
-      var q = req.qty != null && ids.length === 1 ? Math.round(Number(req.qty)) : o.qty; if (!(q >= 0) || q > 9999) throw new Error('จำนวนรับไม่ถูกต้อง');
+      var q = req.qtys && req.qtys[id] != null ? Math.round(Number(req.qtys[id])) : req.qty != null && ids.length === 1 ? Math.round(Number(req.qty)) : o.qty; if (!(q >= 0) || q > 9999) throw new Error('จำนวนรับไม่ถูกต้อง');
       var put = function(n, v){ if (c[n] >= 0) r[c[n]] = v; };
       put('จำนวนรับ', q); put('เวลารับ', now); put('ผู้รับ', by); if (photo) put('รูปรับของ', photo);
-      o.got = q; put('สถานะ', srSt_(o));
+      o.got = q; o.closed = srTrue_(r[c['ไม่ต้องรอแล้ว']]);
+      if (req.undo && !q){ put('จำนวนรับ', ''); put('เวลารับ', ''); put('ผู้รับ', ''); o.got = null; }   // ยกเลิกการรับ (กดผิด)
+      put('สถานะ', srSt_(o));
       sh.getRange(row, 1, 1, h.length).setValues([r]); out.push(id); ords.push(o.order);
     });
-    var wh = srWhDone_(sh, c, ords);
+    var wh = srWhDone_(sh, c, ords) + srFamSlip_(sh, c, ords, !!req.undo);
     console.log('supreq recv ' + BRANCH + ' ' + out.join(',') + ' by ' + by + ' wh ' + wh);
     return {ok:true, ids:out, wh:wh};
   } finally { lock.releaseLock(); }
@@ -391,7 +424,7 @@ function srClose_(u, req){
     sh.getRange(row, c['ไม่ต้องรอแล้ว'] + 1).setValue(true);
     if (c['สถานะ'] >= 0) sh.getRange(row, c['สถานะ'] + 1).setValue('⚪ ปิด ไม่ต้องรอ');
     if (req.note && c['หมายเหตุ'] >= 0) sh.getRange(row, c['หมายเหตุ'] + 1).setValue(String(req.note).slice(0, 200));
-    var wh = srWhDone_(sh, c, [String(sh.getRange(row, c['ใบขอ'] + 1).getValue() || '')]);
+    var od = [String(sh.getRange(row, c['ใบขอ'] + 1).getValue() || '')], wh = srWhDone_(sh, c, od) + srFamSlip_(sh, c, od, false);
     return {ok:true, id:id, wh:wh};
   } finally { lock.releaseLock(); }
 }
