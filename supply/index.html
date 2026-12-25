@@ -1162,9 +1162,11 @@ async function wdSend(btn, op){
     [WL_DAYS, WL_OLD].forEach(d => lsSet(viewKey('wdl' + d + '_' + st), null)); lsSet(viewKey('stock_' + st), null); PU.d = null;
     if (r.warn && r.warn.length) sheet(`<h3>บันทึกแล้ว แต่ต้องทำต่อ</h3>${r.warn.map(x => `<div class="note" style="margin-bottom:10px">${esc(x)}</div>`).join('')}<button class="btn" onclick="closeSheet()">รับทราบ</button>`);
     if (!wdAlive(id)) return;
-    WE = WQ = null; loading('กำลังโหลดใบเบิก…'); const days = WL.days;
-    try{ const l = await api('withdrawals', {store: st, days}); if (!wdAlive(id)) return; WL.d = l.list; viewPut('wdl' + days + '_' + st, l.list); }catch(e){}
-    if (wdAlive(id)) openWd(id);
+    // แสดงผลใหม่ทันทีจากที่เพิ่งบันทึก แล้วโหลดรายการจริงตามหลัง (เดิมรอโหลดซ้อนกันราว 10 วิ)
+    const w = WL.d.find(x => x.id === id), days = WL.days;
+    if (w){ w.st = op === 'cancel' ? 'cancel' : 'edit'; if (op === 'edit'){ w.patient = f.patient || w.patient; w.lines = f.lines.filter(l => l.qty || l.sub); } }
+    WE = WQ = null; openWd(id);
+    api('withdrawals', {store: st, days}).then(l => { viewPut('wdl' + days + '_' + st, l.list); if (STORE === st && WL.days === days) WL.d = l.list; }).catch(() => {});
   }catch(e){ busy(btn, false); toast(e.message); }
 }
 
