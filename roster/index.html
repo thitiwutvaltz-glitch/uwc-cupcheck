@@ -249,10 +249,12 @@ body.ptmode #seg,body.ptmode #view,body.ptmode #brush,body.ptmode #grid,body.ptm
 .ptw tr.lun td{background:#f4f6f6;height:10px;padding:0}.ptw tr.sbr td{background:#fffbf5}
 .ptm td.wc{min-width:44px;max-width:56px;padding:1px}.ptm td.wc span{padding:1px;font-size:11px;line-height:1.15}
 .ptm td.wc span em{display:block;font-style:normal;font-size:9.5px;font-weight:700;border-radius:3px;color:#fff;padding:0 2px}
-.ptm .nm{position:sticky;left:0;z-index:1;background:#fff;text-align:left;font-weight:700;min-width:86px;max-width:120px;overflow:hidden;text-overflow:ellipsis}
+.ptm .nm{position:sticky;left:0;z-index:1;background:#fff;text-align:left;font-weight:700;overflow:hidden;text-overflow:ellipsis}
 .ptm .ptcut{display:block;color:#64748b;font-weight:600;font-size:10.5px;white-space:nowrap}.ptm thead .nm{z-index:3;background:#0e6b62}.ptm .sm{font-size:11px;color:#4b5b6b;background:#f7f9fb;min-width:38px}
-.ptm td.pl{background:#f5f3ff;text-align:left;min-width:62px;line-height:1.3;color:#4c1d95}.ptm td.pl .pe{color:#c2410c}.ptm td.pl small{font-size:9.5px;color:#64748b}.ptm td.pl .pd{display:block;color:#166534}.ptm thead th.pl{background:#6d28d9;color:#fff}/* จอกว้าง: ตรึงช่อง "วางไว้" ข้างชื่อ (เดือนปัจจุบันเลื่อนไปวันนี้เอง ช่องจะได้ไม่หาย) */
-@media(min-width:800px){.ptm .nm{box-sizing:border-box;width:128px;min-width:128px;max-width:128px}.ptm .pl{position:sticky;left:128px;z-index:1}.ptm thead th.pl{z-index:3}.ptm .pl{box-sizing:border-box;width:76px;min-width:76px;max-width:76px}.ptm .pcy{position:sticky;left:204px;z-index:1}.ptm thead th.pcy{z-index:3}}
+.ptm td.pl{background:#f5f3ff;text-align:left;min-width:62px;line-height:1.3;color:#4c1d95}.ptm td.pl .pe{color:#c2410c}.ptm td.pl small{font-size:9.5px;color:#64748b}.ptm td.pl .pd{display:block;color:#166534}.ptm thead th.pl{background:#6d28d9;color:#fff}/* ตรึงช่อง "วางไว้" ข้างชื่อทุกจอ (25/12/69 พนักงานขอบน iPhone/iPad ด้วย) · จอกว้างตรึง "ยกมา" เพิ่ม · ซูมใหญ่จนช่องตรึงกินที่ = ปล่อยเลื่อน (nopin จาก ptZmBind) */
+.ptm .nm{box-sizing:border-box;width:104px;min-width:104px;max-width:104px}.ptm .pl{box-sizing:border-box;width:66px;min-width:66px;max-width:66px;overflow:hidden;position:sticky;left:104px;z-index:1}.ptm thead th.pl{z-index:3}
+@media(min-width:800px){.ptm .nm{box-sizing:border-box;width:128px;min-width:128px;max-width:128px}.ptm .pl{left:128px;width:76px;min-width:76px;max-width:76px}.ptm .pcy{position:sticky;left:204px;z-index:1}.ptm thead th.pcy{z-index:3}}
+.ptm.nopin tbody .pl,.ptm.nopin tbody .pcy{position:static}.ptm.nopin thead .pl,.ptm.nopin thead .pcy{left:auto;z-index:2}
 .ptm .pcy{min-width:78px}.ptm td.pcy{background:#eef6ff;text-align:left;line-height:1.35;color:#1e3a5f;white-space:nowrap}.ptm td.pcy small{display:block;font-size:9.5px;color:#64748b}.ptm td.pcy span{display:block;font-weight:700}.ptm td.pcy .ok{color:#166534}.ptm td.pcy .lo{color:#b45309}.ptm td.pcy .hi{color:#b91c1c}.ptm thead th.pcy{background:#1d4ed8;color:#fff}
 .ptadm{margin:6px 12px;padding:8px 12px;border-radius:12px;background:#fce7f3;color:#9d174d;font-size:13.5px;line-height:1.6}.ptadm span{display:inline-block;background:#fff;border-radius:8px;padding:0 8px;margin:1px 2px;font-weight:700}.ptadm small{font-weight:400}
 .ptw td.wc span.wad,.ptg .c2.cad{background:#fce7f3;color:#9d174d;opacity:.75}.ptr.ptrad{background:#fdf2f8}.ptr.ptrad .nm{color:#9d174d}.ptr.ptrad .nm small{color:#be185d}
@@ -1460,9 +1462,9 @@ function ptMonthView(all){const ym=ptDate.slice(0,7),[y,mo]=ym.split("-").map(Nu
    ไม่ใช้ CSS zoom เพราะ Safari ไม่ยอมให้ตัวอักษรเล็กกว่า 9px ตารางจะเพี้ยนตอนย่อ · จำค่าไว้จนปิดหน้า เปิดใหม่ = ขนาดปกติ */
 const PTZ_MAX=2,PTZ_BAR='<div class="ptzm"><small>สองนิ้วย่อ-ขยายได้</small><button id="ptZmA">ทั้งตาราง</button><button id="ptZmO" aria-label="ย่อ">−</button><button id="ptZmR" aria-label="กลับขนาดปกติ">100%</button><button id="ptZmI" aria-label="ขยาย">＋</button></div>';
 let ptZm=1;
-function ptZmBind(sc){const box=sc.parentElement,w1=sc.querySelector("table").offsetWidth;let z=1,pin=null,raf=0;
+function ptZmBind(sc){const box=sc.parentElement,w1=sc.querySelector("table").offsetWidth;const pinW=[...sc.querySelectorAll("thead .nm,thead .pl,thead .pcy")].reduce((a,c)=>a+(getComputedStyle(c).left!=="auto"?c.offsetWidth:0),0);let z=1,pin=null,raf=0;
   const min=()=>Math.min(1,Math.max(.2,box.clientWidth/w1)),fit=()=>{box.style.height=Math.ceil(sc.offsetHeight*z)+2+"px"};
-  const set=n=>{const x=sc.scrollLeft,y=sc.scrollTop;z=ptZm=Math.min(PTZ_MAX,Math.max(min(),n));sc.style.setProperty("--ptz",z);fit();sc.scrollLeft=x;sc.scrollTop=y;
+  const set=n=>{const x=sc.scrollLeft,y=sc.scrollTop;z=ptZm=Math.min(PTZ_MAX,Math.max(min(),n));sc.style.setProperty("--ptz",z);sc.classList.toggle("nopin",pinW*z>box.clientWidth*.6);fit();sc.scrollLeft=x;sc.scrollTop=y;
     $("ptZmR").textContent=Math.round(z*100)+"%";$("ptZmO").disabled=z<=min()+.001;$("ptZmI").disabled=z>=PTZ_MAX};
   set(ptZm);if(window.ResizeObserver)new ResizeObserver(fit).observe(sc);
   $("ptZmO").onclick=()=>set(z/1.25);$("ptZmI").onclick=()=>set(z*1.25);$("ptZmA").onclick=()=>set(0);
