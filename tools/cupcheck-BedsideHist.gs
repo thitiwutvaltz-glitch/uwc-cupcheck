@@ -14,7 +14,7 @@ function bh_(sub, me, req){
   if (sub === 'editbs') return bhEdit_(me, req);
   return null;
 }
-var BH_EDIT_ON = false;   // 23/12/69 Note: "bedside ยังมาจากไลน์ ... ค่อยๆเปลี่ยน เดี๋ยวเค้างง" = ดูอย่างเดียวก่อน · เปิดแก้บนเว็บเมื่อ Note สั่ง
+var BH_EDIT_ON = true;   // 25/12/69 Note เปิดให้พยาบาล/แอดมินแก้บนเว็บ (23/12 เคยให้ดูอย่างเดียว) · ปิดกลับ = false
 function bhCanEdit_(me){ return !!(BH_EDIT_ON && me.ap && /^(พยาบาล|แอดมิน)$/.test(me.ap.kind)); }   // CS และ NA ดูได้อย่างเดียว
 
 /* ---------- เทียบข้อความ (ไม่แตะชีต ทดสอบแยกได้) ---------- */
@@ -160,7 +160,8 @@ function bhEdit_(me, req){
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
   try{
     var ss = dvSS_(), wb = ss.getSheetByName(BH_WEB);
-    if (!wb){ wb = ss.insertSheet(BH_WEB, ss.getNumSheets()); wb.appendRow(BH_HEAD); wb.setFrozenRows(1); }
+    if (!wb) wb = ss.insertSheet(BH_WEB, ss.getNumSheets());
+    if (!wb.getLastRow()){ wb.appendRow(BH_HEAD); wb.setFrozenRows(1); }   // 25/12/69 สร้างแท็บครั้งแรกเคยล้มกลางทาง เหลือแท็บว่างไม่มีหัวตาราง
     var last = wb.getLastRow(); if (last > 1 && wb.getRange(Math.max(2, last - 60), 1, Math.min(last - 1, 61), 1).getValues().some(function(r){ return String(r[0]) === id; })) return {ok:true, dup:1};
     var cell = bhCell_(ss, name), old = cell.t;
     if (String(req.base == null ? '' : req.base).replace(/\r/g, '').trim() !== old.replace(/\r/g, '').trim()) throw new Error('มีคนแก้รายการนี้ไปก่อนแล้ว เปิดใหม่แล้วแก้อีกครั้ง');
