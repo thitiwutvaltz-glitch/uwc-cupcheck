@@ -404,7 +404,7 @@ var DEFS = [
   ['appt','med','info','นัดพบแพทย์ วันนี้–พรุ่งนี้','/app/med/?go=appt'],
   ['low','med','warn','ยาใกล้หมด / หมดแล้ว','/app/med/'],
   ['recon','med','warn','กลับจาก รพ. รอตรวจยืนยันยา','/app/med/'],
-  ['mismatch','med','warn','ยอดนับยาไม่ตรง','/app/med/'],
+  ['mismatch','med','warn','ยอดนับยาไม่ตรง','/app/med/?go=mis'],
   ['watch','proc','warn','เฝ้าระวัง (บันทึกวันนี้)','/app/proc/'],
   ['due','proc','info','หัตถการถึงรอบ วันนี้–พรุ่งนี้','/app/proc/'],
   ['adl','med','pu','ถึงรอบประเมิน ADL','/app/med/'],
@@ -539,7 +539,7 @@ function csAdmWarm(){ var br = BR; if (CSAW[br]) return; CSAW[br] = 1;   // โ�
 function featHtml(t, W){
   var nr = (typeof NR_ON === 'undefined' || NR_ON) && NRDEFS.filter(shows).length > 0, care = [], mgr = [];
   /* [ชื่อ, ไอคอน, onclick, เลขแดง, กรอบส้ม] */
-  if (t.med) care.push(['ยา', 'med', "fGo('med','/app/med/')", fN(['low','recon','mismatch'])],
+  if (t.med) care.push(['ยา', 'med', "fGo('med','/app/med/')", fN(['low','recon'])],
                        ['นัดพบแพทย์', 'cal', "fGo('med','/app/med/?go=appt')", fN(['appt'])],
                        ['แบบประเมิน', 'clip', "fGo('med','/app/med/?go=assess')", fN(['assess','adl'])],
                        ['ค่าผิดปกติ', 'heart', "fGo('med','/app/med/?go=vit')", fN(['vit'])]);
@@ -620,7 +620,7 @@ function draw(){
   var go = SYS.filter(function(x){ return t[x[0]]; });
   var onlyBill = !SYS.some(function(x){ return x[0] !== 'bill' && x[0] !== 'fin' && t[x[0]]; });
   /* 19/12/69 (Note เลือกแบบ B): หน้าแรกไม่มีแถบระบบด้านบนแล้ว ใช้ช่องฟีเจอร์หลักใต้ชื่อแทน (หน้าอื่นยังมีแถบไว้สลับระบบ) */
-  var h = '<div class="wrap prem"><header class="hm"><div class="lg"><span class="lgi">' + LOGO + '</span><div><small class="brand">U well care</small><h1>' + (name ? 'สวัสดี <b>' + esc(name) + '</b>' : 'หน้าแรก') + '</h1></div></div><div class="sub">' + thDate(new Date()) + (onlyBill ? '' : ' · ' + esc(BRS[BR].th)) + '</div><div class="gd"></div></header>' + famHome() + decHome() + nvHome() + featHtml(t, W)
+  var h = '<div class="wrap prem"><header class="hm"><div class="lg"><span class="lgi">' + LOGO + '</span><div><small class="brand">U well care</small><h1>' + (name ? 'สวัสดี <b>' + esc(name) + '</b>' : 'หน้าแรก') + '</h1></div></div><div class="sub">' + thDate(new Date()) + (onlyBill ? '' : ' · ' + esc(BRS[BR].th)) + '</div><div class="gd"></div></header>' + famHome() + decHome() + nvHome() + misHome() + featHtml(t, W)
     + (W.admin ? '<div class="vsw">' + [['all','ทั้งหมด'],['rn','มุมพยาบาล'],['cs','มุม CS']].map(function(x){ return '<button class="' + (VIEW === x[0] ? 'on' : '') + '" onclick="setView(\'' + x[0] + '\')">' + x[1] + '</button>'; }).join('') + '</div>' : '')
     + (onlyBill ? '' : '<div class="brbar" onclick="pickBr()"><b>📍 ' + esc(BRS[BR].th) + '</b><span>เปลี่ยนสาขา ▾</span></div>'
     + (W.rn && t.med ? '<div class="srch"><input id="q" type="search" placeholder="🔎 ค้นชื่อหรือเลขห้อง เพื่อเปิดแฟ้มรายคน" oninput="qFind(this.value)" autocomplete="off"><div id="qr"></div></div><div class="allb" onclick="openAll()">👤<div>ดูรายชื่อทุกคน<small>' + (np === '' ? '' : np + ' คน · ') + 'แยกตามชั้น/โซน</small></div><span>›</span></div>' : '')
@@ -1562,6 +1562,12 @@ function decHome(){
   var it = decOpen(), top = it.filter(function(x){ return x.s >= 2; }), nm = function(a){ return a.slice(0, 2).map(function(x){ return decWho(x).name; }).join(', ') + (a.length > 2 ? ' +' + (a.length - 2) : ''); };
   var sub = !D || !D.items ? 'กำลังดูข้อมูล 2 สัปดาห์…' : top.length ? 'ควรดูก่อน: ' + nm(top) : it.length ? nm(it) : D.items.length ? 'ไปดูครบทุกคนแล้ว' : 'ยังไม่มีคนที่ค่าเปลี่ยนไป';
   return '<div class="dchm"><div class="dcr" onclick="openDec()"><div class="tx">คนไข้ที่เริ่มต่างจากปกติ<small>' + esc(sub) + '</small></div>' + (D && D.items ? '<span class="dcp ' + (it.length ? '' : 'ok') + '">' + (it.length ? it.length + ' คน' : '✓') + '</span>' : '<span class="sk"></span>') + '<i>›</i></div></div>';
+}
+/* 25/12/69 Note: พยาบาลใช้ยอดนับยาไม่ตรงบ่อย (กำลังปรับยอดยาทั้งระบบ) ให้อยู่หน้าแรก แตะแล้วเข้าหน้านั้นเลย · จำนวน = แถวเดียวกับการ์ด "ต้องทำวันนี้" */
+function misHome(){
+  if (!DEFS.some(function(d){ return d[0] === 'mismatch' && shows(d); })) return '';
+  var r = ROWS.mismatch, ok = r && r.n != null;
+  return '<div class="dchm"><div class="dcr" onclick="fGo(\'med\',\'/app/med/?go=mis\')"><div class="tx">ยอดนับยาไม่ตรง<small>นับซ้ำ หรือนับยาใหม่ทั้งคน</small></div>' + (ok ? '<span class="dcp ' + (r.n ? '' : 'ok') + '">' + (r.n ? r.n + ' รายการ' : '✓') + '</span>' : r ? '' : '<span class="sk"></span>') + '<i>›</i></div></div>';
 }
 /* ส่งเวร: ชื่อที่ควรดูก่อน ทั้งสาขา (ชิ้นแยก ถอดออกได้) */
 function decHand(){
