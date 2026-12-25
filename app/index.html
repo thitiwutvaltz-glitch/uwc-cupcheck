@@ -343,6 +343,7 @@ body{background:radial-gradient(120% 50% at 0% 0%,rgba(138,98,150,.16),transpare
 @media print{@page{size:A4;margin:0}body.ambp>*:not(#ambdoc){display:none!important}body.ambp #ambdoc{position:static;background:#fff;overflow:visible}body.ambp #ambdoc .bar,body.ambp #ambdoc .dlg{display:none}body.ambp .ambsh{width:auto!important;height:auto!important;margin:0;box-shadow:none;break-after:page}body.ambp .ambsh:last-child{break-after:auto}body.ambp .ambpg{transform:none!important;width:210mm;height:296mm}.ambpg{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 .gpill{position:absolute;right:16px;top:18px;background:#fff;border:1px solid #d9d0ee;color:#4a3f86;border-radius:999px;padding:9px 16px;font-weight:700;font-size:14.5px;line-height:1.3;text-decoration:none;box-shadow:0 3px 10px rgba(74,63,134,.12)}.prem header.hm{position:relative}.gdot{position:absolute;top:-2px;right:3px;width:11px;height:11px;border-radius:50%;background:#d23b3b;border:2px solid #fff}.gdot[hidden]{display:none}.nach a{position:relative}
 .gdw{padding:12px 14px 24px}.gdq{width:100%;box-sizing:border-box;border:1px solid #ddd6ee;border-radius:15px;padding:13px 14px;font:inherit;font-size:16px;background:#fff;margin:0 0 12px}.gdt{display:flex;justify-content:space-between;align-items:baseline;margin:14px 6px 7px;color:#4a3f86;font-size:16px}.gdt span,.gdt a{font-size:13.5px;color:#5f6680}.gdt a{color:#4a3f86;padding:4px}.gdn{flex:none;width:30px;height:30px;border-radius:50%;background:#f1edfa;color:#4a3f86;display:grid;place-items:center;font-weight:700;font-size:13.5px}.gdnw{flex:none;background:#fdf0d8;color:#8a5d0c;border-radius:99px;padding:2px 10px;font-size:12.5px;font-weight:700}.gdm{text-align:center;font-size:13px;color:#5f6680;margin:7px 0 0}
+.btc{padding:15px 16px;margin:0 0 13px}.btr{display:flex;justify-content:space-between;align-items:center;gap:12px}.btr b{display:block;font-size:18px;color:#3b2a6b}.btr i{font-style:normal;font-weight:700;font-size:14.5px;color:#24734f}.btr .btw{color:#8a5a12}.btm{font-size:14px;color:#6a617d;margin-top:9px;border-top:1px solid #eee9f4;padding-top:8px}.btt{flex:none;width:60px;height:34px;padding:0;border:0;border-radius:17px;background:#aaa3b8;position:relative}.btt:after{content:"";position:absolute;width:28px;height:28px;border-radius:50%;background:#fff;top:3px;left:3px;transition:left .15s}.btt.on{background:#2e8b62}.btt.on:after{left:29px}.btt:disabled{opacity:.5}.btd{position:fixed;inset:0;background:rgba(42,32,64,.5);z-index:90;display:flex;align-items:flex-end;justify-content:center}.bts{background:#fff;border-radius:26px 26px 0 0;padding:24px 22px calc(24px + env(safe-area-inset-bottom));width:100%;max-width:560px}.bts h2{font-size:21px;color:#3b2a6b;margin:0 0 10px}.bts ul{margin:0 0 6px;padding-left:20px}.bts li{margin:0 0 8px;font-size:15.5px}.bts button{display:block;width:100%;border:0;border-radius:14px;padding:13px;font:inherit;font-weight:700;font-size:17px;margin-top:11px;color:#fff;background:#4b3a8c}.bts .btx{background:#b3261e}
 .gdc{padding:6px 16px 16px;font-size:16px;line-height:1.7;color:#26233a;overflow-wrap:anywhere}.gdc h3{font-size:17px;color:#4a3f86;margin:16px 0 4px}.gdc p{margin:8px 0}.gdc ol,.gdc ul{padding-left:24px;margin:6px 0 10px}.gdc li{margin:0 0 5px}.gdc ul.chk{padding-left:0;list-style:none}.gdc .chk li{padding-left:26px;position:relative}.gdc .chk li:before{content:"☐";position:absolute;left:2px;color:#4a3f86}.gdc .k{background:#f5f3fb;border:1px solid #dcd8ec;border-radius:7px;padding:0 7px;font-weight:600}.gdc .tip,.gdc .warn{background:#f5f3fb;border-left:4px solid #4a3f86;padding:9px 13px;border-radius:6px;margin:11px 0}.gdc .warn{background:#fdf8ec;border-color:#c9962e}.gdc table{width:100%;border-collapse:collapse;font-size:14.5px;line-height:1.5;margin:8px 0 12px}.gdc td,.gdc th{border:1px solid #dcd8ec;padding:7px 8px;text-align:left;vertical-align:top}.gdc th{background:#f5f3fb}.gdc .shot{width:76%;max-width:300px;margin:14px auto;text-align:center}.gdc .shot img{display:block;width:100%;height:auto;border:1px solid #dcd8ec;border-radius:14px;background:#f1edfa;cursor:zoom-in}.gdc .cap{font-size:13px;color:#5f6680;margin-top:4px}.gdnv{display:flex;justify-content:space-between;gap:10px;margin-top:12px}.gdv{border:1px solid #cfc8e6;background:#fff;color:#4a3f86;border-radius:13px;padding:12px 16px;font:inherit;font-weight:700;font-size:15px;cursor:pointer}
 </style>
 <script>window.LIFFP = new Promise(function(ok, no){ window.__lok = ok; window.__lno = no; });</script>
@@ -608,6 +609,7 @@ function featHtml(t, W){
     + (care.length && mgr.length ? grp('ดูแลผู้สูงอายุ', care) + grp('บริหารศูนย์', mgr.concat(less)) : '<div class="ftg">' + all.concat(less).map(tile).join('') + '</div>') + '</div>';
 }
 function draw(){
+  if (CAREV === 'bot') return drawBot();   // เปิด/ปิดบอตตอบญาติ (เฉพาะเจ้าของระบบ)
   if (/^gd/.test(CAREV)) return drawGd();   // คู่มือ: มาก่อนงาน NA เหมือนตารางกิจกรรม
   if (/^act/.test(CAREV)) return drawAct();   // มาก่อนงาน NA: NA เปิดดูได้โดยกลับไปหน้างาน NA เดิม
   if (AMB.v) return ambDraw();
@@ -705,19 +707,19 @@ function openP(name, back){
   window.scrollTo(0, 0); drawP(); loadP(p);
 }
 function closeP(){ if (history.state && history.state.p) history.back(); else { PCUR = null; try{ history.replaceState(null, '', location.pathname); }catch(e){} draw(); } }
-window.addEventListener('popstate', function(e){ var st = e.state; if ($('ambdoc')) { ambDocClose(); if (st && st.amb && st.amb === AMB.v) return; } if (st && st.amb && TABS) { if (st.br && st.br !== BR && brOk(st.br)) { BR = st.br; } return openAmb(st.amb === 'new' && !AMB.f ? 'home' : st.amb, st.id, true); } AMB.v = ''; if (st && st.adm && TABS) { if (st.br && st.br !== BR && brOk(st.br)) BR = st.br; return openAdm(st.adm, st.n, true); } AD.v = ''; if (st && st.p && TABS) { openP(st.p, true); } else { PCUR = null; PALL = !!(st && st.all && TABS); PSET = !!(st && st.set && TABS); CAREV = st && st.care && TABS ? st.care : ''; if (!NA.only) NA.v = st && st.na && TABS ? st.na : ''; else if (st && st.na) NA.v = st.na; draw(); if (PALL || CAREV) window.scrollTo(0, 0); } });
+window.addEventListener('popstate', function(e){ var st = e.state; if ($('btd')) $('btd').remove(); if ($('ambdoc')) { ambDocClose(); if (st && st.amb && st.amb === AMB.v) return; } if (st && st.amb && TABS) { if (st.br && st.br !== BR && brOk(st.br)) { BR = st.br; } return openAmb(st.amb === 'new' && !AMB.f ? 'home' : st.amb, st.id, true); } AMB.v = ''; if (st && st.adm && TABS) { if (st.br && st.br !== BR && brOk(st.br)) BR = st.br; return openAdm(st.adm, st.n, true); } AD.v = ''; if (st && st.p && TABS) { openP(st.p, true); } else { PCUR = null; PALL = !!(st && st.all && TABS); PSET = !!(st && st.set && TABS); CAREV = st && st.care && TABS ? st.care : ''; if (!NA.only) NA.v = st && st.na && TABS ? st.na : ''; else if (st && st.na) NA.v = st.na; draw(); if (PALL || CAREV) window.scrollTo(0, 0); } });
 /* 👤 ดูรายชื่อทุกคน: รายชื่อทั้งสาขาจากทะเบียนกลาง แยกโซน + ป้ายเรื่องค้างจากแถว "ต้องทำวันนี้" · แตะชื่อ → แฟ้มรายคน */
 var PALL = false, PALLF = 'all', PALLQ = '';
 /* 19/12/69 (Note) ⚙️ ตั้งค่า: รวมทางลัดหน้าตั้งค่าที่ซ่อนอยู่ในแท็บ "เพิ่มเติม" ของแต่ละระบบ · ผู้บริหารเท่านั้น · แต่ละหน้ายังตรวจสิทธิ์เองอีกชั้น */
 var PSET = false;
-function openSet(back){ PSET = true; if (!back) try{ history.pushState({set: 1, br: BR}, '', '?set=1'); }catch(e){} window.scrollTo(0, 0); draw(); }
+function openSet(back){ PSET = true; if (!back) try{ history.pushState({set: 1, br: BR}, '', '?set=1'); }catch(e){} window.scrollTo(0, 0); draw(); if (who().admin) botLoad(); }
 function closeSet(){ if (history.state && history.state.set) history.back(); else { PSET = false; try{ history.replaceState(null, '', location.pathname); }catch(e){} draw(); } }
 function drawSet(){
   var t = TABS || {};
   function it(ic, nm, sm, href, k){ return '<a class="it" href="#" onclick="' + (href ? "fGo('" + k + "','" + href + "')" : k) + ';return false" style="text-decoration:none;color:inherit"><div class="tx">' + ic + ' ' + nm + '<small>' + sm + '</small></div><span class="chev">›</span></a>'; }
   function box(title, rows){ rows = rows.filter(Boolean); return rows.length ? '<div class="card"><div class="ct">' + title + '</div>' + rows.join('') + '</div>' : ''; }
   $('root').innerHTML = '<div class="wrap psub"><header class="ph">' + HOMEP + '<div style="flex:1;min-width:0"><h1>⚙️ ตั้งค่า</h1><div class="sub">รวมทุกระบบ · ผู้บริหาร</div></div></header><div style="height:10px"></div>'
-    + box('ทั่วไป', [it('📍', 'สาขาที่ใช้', 'ตอนนี้: ' + esc(BRS[BR].th) + ' · ใช้ร่วมทุกหน้า', '', 'pickBr()')])
+    + box('ทั่วไป', [it('📍', 'สาขาที่ใช้', 'ตอนนี้: ' + esc(BRS[BR].th) + ' · ใช้ร่วมทุกหน้า', '', 'pickBr()'), BOT.ok ? it('🤖', 'บอตตอบญาติ', 'เปิด / ปิด แต่ละสาขา · เห็นเฉพาะคุณ', '', 'openBot()') : ''])
     + box('ผู้ใช้และสิทธิ์ <small>อนุมัติบัญชี LINE · กำหนดบทบาท</small>', [
         t.supply ? it('📦', 'ผู้ใช้ระบบเบิกของ', 'CS / แอดมิน · ดูราคา', '/app/supply/?go=users', 'supply') : '',
         t.proc ? it('🩺', 'ผู้ใช้ระบบหัตถการ', 'พยาบาล / CS / แอดมิน', '/app/proc/?go=users', 'proc') : '',
@@ -1659,6 +1661,38 @@ function gdLoad(force){
     .catch(function(e){ GD.err = (e && e.message) || 'ลองใหม่'; }).then(function(){ GD.p = null; return gdBooks(); });
   gdBooks(); return GD.p;
 }
+/* 25/12/69 (Note, mockup switch-v1) เปิด/ปิดบอตตอบญาติแต่ละสาขา · เฉพาะเจ้าของระบบ เซิร์ฟเวอร์ตรวจซ้ำทุกครั้ง (BotSwitch.gs)
+   เข้าทาง ⚙️ ตั้งค่า · แถวในหน้าตั้งค่าโผล่เมื่อเซิร์ฟเวอร์ตอบว่าใช่เจ้าของ */
+var BOT = {ok: 0, st: null, p: null, err: '', busy: ''};
+function botRe(){ if (CAREV === 'bot' || PSET && !PCUR && !PALL && !CAREV) draw(); }
+function botLoad(){
+  if (BOT.p) return; BOT.err = '';
+  BOT.p = post(SUP, {action: 'rosterBotGet'}).then(function(j){ BOT.st = j.brs || []; BOT.ok = 1; }, function(e){ BOT.err = (e && e.message) || 'โหลดไม่ได้'; }).then(function(){ BOT.p = null; botRe(); });
+}
+function openBot(){ CAREV = 'bot'; try{ history.pushState({care: 'bot', br: BR}, '', '?care=bot'); }catch(e){} window.scrollTo(0, 0); draw(); botLoad(); }
+function botT(t){ var d = new Date(t + 7 * 36e5).toISOString(), n = new Date(Date.now() + 7 * 36e5).toISOString(); return (d.slice(0, 10) === n.slice(0, 10) ? '' : gdD(d.slice(0, 10)) + ' ') + d.slice(11, 16) + ' น.'; }
+function drawBot(){
+  var h = '<div class="wrap psub"><header class="ph">' + HOMEP + '<div style="flex:1;min-width:0"><h1>บอตตอบญาติ</h1><div class="sub">เห็นและกดได้เฉพาะบัญชีของคุณ</div></div></header><div class="gdw">';
+  if (!BOT.st) h += '<div class="amc"><p class="pm">' + (BOT.err ? esc(BOT.err) + ' <a href="#" onclick="botLoad();draw();return false">ลองใหม่</a>' : '<span class="sk"></span> กำลังโหลด…') + '</p></div>';
+  else h += BOT.st.map(function(s, i){
+    var b = BOT.busy === s.br;
+    if (s.err) return '<div class="amc btc"><div class="btr"><div><b>' + esc(s.br) + '</b><i class="btw">อ่านสถานะไม่ได้</i></div><a href="#" onclick="BOT.st=null;botLoad();draw();return false">ลองใหม่</a></div></div>';
+    return '<div class="amc btc"><div class="btr"><div><b>' + esc(s.br) + '</b><i class="' + (s.on ? '' : 'btw') + '">' + (b ? (s.on ? 'กำลังปิด…' : 'กำลังเปิด…') : s.on ? 'เปิดอยู่' : 'ปิดอยู่' + (s.off ? ' ตั้งแต่ ' + botT(s.off) : '')) + '</i></div>'
+      + '<button class="btt' + (s.on ? ' on' : '') + '" role="switch" aria-checked="' + !!s.on + '" aria-label="บอต' + esc(s.br) + '"' + (BOT.busy ? ' disabled' : '') + ' onclick="' + (s.on ? 'botAsk(' + i + ')' : 'botSet(' + i + ',true)') + '"></button></div>'
+      + '<div class="btm">' + (s.nc ? 'วันนี้ นับจำนวนไม่ได้' : 'วันนี้ บอตตอบเอง ' + s.bot + ' · ส่งพยาบาล ' + s.nurse + ' · รอคำตอบ ' + s.wait) + '</div></div>'; }).join('')
+    + (BOT.err ? '<div class="amc"><p class="pm" role="alert">' + esc(BOT.err) + '</p></div>' : '');
+  $('root').innerHTML = h + '</div></div>';
+}
+function botAsk(i){
+  var s = BOT.st[i], d = document.createElement('div'); d.id = 'btd'; d.className = 'btd'; d.onclick = function(e){ if (e.target === d) d.remove(); };
+  d.innerHTML = '<div class="bts" role="dialog" aria-modal="true"><h2>ปิดบอตที่' + esc(s.br) + '?</h2><ul><li>ข้อความใหม่ของญาติ เจ้าหน้าที่ต้องตอบเอง</li><li>คำถามที่ส่งพยาบาลไปแล้ว พยาบาลยังตอบถึงญาติได้ แต่ระบบจะไม่เตือนซ้ำ</li><li>การ์ดราคาห้อง และคำตอบเรื่องคืนมัดจำ ยังทำงานตามเดิม</li></ul>'
+    + '<button class="btx" onclick="botSet(' + i + ',false)">ปิดบอต' + esc(s.br) + '</button><button onclick="$(\'btd\').remove()">ไม่ปิด</button></div>';
+  document.body.appendChild(d);
+}
+function botSet(i, on){
+  var s = BOT.st[i], d = $('btd'); if (d) d.remove(); if (BOT.busy) return; BOT.busy = s.br; BOT.err = ''; draw();
+  post(SUP, {action: 'rosterBotSet', br: s.br, on: on}).then(function(j){ BOT.st[i] = j.st; }, function(e){ BOT.err = (e && e.message) || 'สั่งไม่สำเร็จ'; botLoad(); }).then(function(){ BOT.busy = ''; botRe(); });
+}
 /* โหลดเนื้อหาเล่มที่มีสิทธิ์ (เล่มละประมาณ 50 KB รูปโหลดตอนเปิดบท) */
 function gdBooks(){
   var m = gdMe(); if (!m || !m.length) { gdRe(); return Promise.resolve(); }
@@ -2508,7 +2542,7 @@ function start(tabs){
   if (NA.only) return naDraw();
   if (!start.na && SYS.filter(function(x){ return tabs[x[0]]; }).every(function(x){ return x[0] === 'roster'; })) { start.na = 1; return naEntry(function(){ start(tabs); }); }   // 24/12/69 NA ได้สิทธิ์ดูตารางเวรแล้ว จึงไม่ใช่ "ไม่มีสิทธิ์" อีก: ถาม NA ก่อน
   loadKept(); careKept(); if (FIN.on || BILL.on) return;
-  var qc = new URLSearchParams(location.search).get('care'); if (qc && !start.opened && /^(shift|hand|inc|ok|dec|bow|nvd|nv|act|gd)$/.test(qc)) { start.opened = 1; CAREV = qc; if (qc === 'act') setTimeout(function(){ actLoad(); }, 0); try{ history.replaceState({care: qc, br: BR}, '', location.search); }catch(e){} }
+  var qc = new URLSearchParams(location.search).get('care'); if (qc && !start.opened && /^(shift|hand|inc|ok|dec|bow|nvd|nv|act|gd|bot)$/.test(qc)) { start.opened = 1; CAREV = qc; if (qc === 'bot') setTimeout(botLoad, 0); if (qc === 'act') setTimeout(function(){ actLoad(); }, 0); try{ history.replaceState({care: qc, br: BR}, '', location.search); }catch(e){} }
   var qp = new URLSearchParams(location.search).get('p'), qb = new URLSearchParams(location.search).get('b'); if (qb && brOk(qb) && !start.opened) BR = qb;   // ลิงก์จากหน้าอาหารบอกสาขามาด้วย
   if (!qp && !PCUR && !start.opened && new URLSearchParams(location.search).get('all')) { start.opened = 1; PALL = true; try{ history.replaceState({all: 1, br: BR}, '', location.search); }catch(e){} }
   if (qp && !PCUR && !start.opened) { start.opened = 1; try{ history.replaceState({p: qp, br: BR}, '', location.search); }catch(e){} PCUR = {app: qp, name: qp}; }
