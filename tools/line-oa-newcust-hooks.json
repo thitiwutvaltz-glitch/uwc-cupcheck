@@ -1,0 +1,32 @@
+{
+ "FamilyBot": [
+  [
+   "!fbTalk_(id, text)) return;",
+   "!fbTalk_(id, text) && !ncGate_(ev, text)) return; // ncGate_ = ลูกค้าใหม่ (NewCust.gs)"
+  ],
+  [
+   "function fbRun_() {\n",
+   "function fbRun_() {\n  ncAlert_(); // ลูกค้าใหม่ให้เบอร์ → แจ้งกลุ่ม CS (NewCust.gs)\n"
+  ],
+  [
+   "รอเจ้าหน้าที่ช่วยในแชทนี้ได้เลยค่ะ' };\n    }\n    return null;",
+   "รอเจ้าหน้าที่ช่วยในแชทนี้ได้เลยค่ะ' };\n    }\n    return !o && !who.known ? ncDecide_({ type: 'message', message: { type: 'text' }, source: src }, id, text) : null; // ลูกค้าใหม่ (NewCust.gs)"
+  ]
+ ],
+ "Code": [
+  [
+   "  if (drHandle_(ev)) return;",
+   "  ncSee_(ev);   // 26/12/2569 ลูกค้าใหม่ให้เบอร์โทร → แจ้งกลุ่ม CS (NewCust.gs)\n  if (drHandle_(ev)) return;"
+  ],
+  [
+   "  if (pcHandle_(ev)) return;",
+   "  if (!ncWant_(ev) && pcHandle_(ev)) return;"
+  ]
+ ],
+ "CodeRama3Only": [
+  [
+   "  if (/^💬 ญาติรอ CS/.test(String(text))) return linePushTo_(DR_CS_GROUP, text);",
+   "  if (/^(💬 ญาติรอ CS|🌟 ลูกค้าสนใจ)/.test(String(text))) return linePushTo_(DR_CS_GROUP, text);"
+  ]
+ ]
+}
