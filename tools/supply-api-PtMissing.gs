@@ -167,6 +167,6 @@ function ptMissSetup() {
 }
 /* ดูผลใน log ไม่ส่งอะไร */
 function ptMissCheck() {
-  var o = ptmData_(1), f = JSON.stringify(ptmFlex_(o)), r = ptRelayCall_('พระราม 3', { mode: 'csflex', dry: true });
+  var o = ptmData_(1), fx = ptmFlex_(o), f = JSON.stringify(fx), r = ptRelayCall_('พระราม 3', { mode: 'csflex', dry: true, flex: fx });
   console.log(JSON.stringify({ ms: o.ms, people: o.n, list: o.list.length, hos: o.hos.length, skip: o.skip.length, bad: o.bad, flex: f.length, relay: r }));
 }

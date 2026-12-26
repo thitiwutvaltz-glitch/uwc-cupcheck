@@ -101,7 +101,13 @@ function actRelay_(b) {
    body: {mode:'csflex', key:'ptm-2026-12-27', alt, flex(bubble), dry} · key = กันส่งซ้ำวันเดียวกัน */
 function csFlex_(b) {
   if (typeof CS_GROUP_ID === 'undefined' || !/^C[0-9a-f]{32}$/.test(String(CS_GROUP_ID))) return { ok: false, error: 'no cs group' };
-  if (b.dry) return { ok: true, dry: true };
+  if (b.dry) {   // ให้ LINE ตรวจรูปแบบการ์ดอย่างเดียว ไม่ส่ง
+    const v = UrlFetchApp.fetch('https://api.line.me/v2/bot/message/validate/push', {
+      method: 'post', contentType: 'application/json', muteHttpExceptions: true, headers: { Authorization: 'Bearer ' + token_() },
+      payload: JSON.stringify({ messages: [{ type: 'flex', altText: String(b.alt || 'ทดสอบ').slice(0, 380), contents: b.flex }] }),
+    });
+    return v.getResponseCode() === 200 ? { ok: true, dry: true } : { ok: false, error: 'LINE ' + v.getResponseCode() + ' ' + v.getContentText().slice(0, 200) };
+  }
   const key = String(b.key || '').replace(/[^\w-]/g, '').slice(0, 40);
   if (!key || !b.flex || b.flex.type !== 'bubble') return { ok: false, error: 'bad flex' };
   const lk = LockService.getScriptLock(); if (!lk.tryLock(20000)) return { ok: false, error: 'busy' };
