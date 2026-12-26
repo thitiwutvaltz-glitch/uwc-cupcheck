@@ -784,7 +784,8 @@ const cnt=v=>{const o=parse(v);return [o.D?1:0,o.N?1:0,(o.D&&o.D.l?1:0)+(o.N&&o.
 function canEd(){return !!ME.canEdit||(grp==="rn"&&(ME.rnEd||[]).indexOf(br)>=0)}
 function edPaint(){const c=canEd();$("edBtn").hidden=!c||!!ME.stale;$("roTag").hidden=c&&!ME.stale}
 function edLeave(){if(editing&&!canEd()){setEditing(false);toast("ตารางนี้ดูได้อย่างเดียว")}else render()}
-function months(){const s=new Set(Object.keys(DATA));s.add(nowYm);if(editing){const mx=[...s].sort().pop();s.add(addM(mx,1))}return [...s].sort()}
+/* 26/12/69 Note: คีย์ย้อนหลังได้ 1 เดือน จนถึงเดือนล่าสุด = เดือนก่อนมีให้เลือกเสมอ แม้ยังไม่มีข้อมูล */
+function months(){const s=new Set(Object.keys(DATA));s.add(nowYm);s.add(addM(nowYm,-1));if(editing){const mx=[...s].sort().pop();s.add(addM(mx,1))}return [...s].sort()}
 function branches(){if(ME.only)return ME.only.split(',');const s=new Set(BR_ORDER);Object.keys(DATA[ym]||{}).forEach(b=>s.add(b));const bi=x=>{const i=BR_ORDER.indexOf(x);return i<0?99:i};return [...s].sort((a,b)=>bi(a)-bi(b))}
 function toast(t){const e=$("toast");e.textContent=t;e.style.display="block";clearTimeout(e._t);e._t=setTimeout(()=>e.style.display="none",2200)}
 const BSHORT={"อนุสาวรีย์":"อนุฯ","ศรีนครินทร์":"ศรีฯ","พระราม 3":"พ.3"};
@@ -832,12 +833,14 @@ function render(){
   {const all=(DATA[ym]||{})[br]||[];["D","N"].forEach((L,j)=>{h+='<tr class="sum"><th class="nm"><span class="c" style="display:inline-flex"><b class="'+L+'">'+L+'</b></span> รวม</th>';
     for(let d=1;d<=days;d++){const n=all.reduce((a,r)=>a+cnt(r.d[d])[j],0),w=dw(d);h+='<td class="'+(w===0||w===6?"we ":"")+(isT(d)?"td ":"")+(n?"":"z")+'">'+n+'</td>'}
     h+='<td class="tot"></td><td class="tot"></td>'+(na?'<td class="tot"></td>':'')+'</tr>'})}
-  if(editing&&!rs.length){const prev=(DATA[addM(ym,-1)]||{})[br]||[];
-    if(prev.length)h+='<tr class="addrow"><td colspan="'+(days+(na?4:3))+'"><button id="copyBtn">คัดลอกรายชื่อจากเดือนก่อน ('+prev.length+' คน)</button></td></tr>'}
+  if(editing&&!rs.length){const cm=copyYm(),prev=cm?DATA[cm][br]:[];
+    if(prev.length)h+='<tr class="addrow"><td colspan="'+(days+(na?4:3))+'"><button id="copyBtn">คัดลอกรายชื่อจากเดือน '+TH[+cm.slice(5)-1]+' ('+prev.length+' คน)</button></td></tr>'}
   const g=$("grid"),sl=g.scrollLeft,st=g.scrollTop,first=!g.querySelector("table");
   g.innerHTML=h+'</tbody></table>';
   if(first){const t=g.querySelector("thead .td");if(t)g.scrollLeft=Math.max(0,t.offsetLeft-110)}else{g.scrollLeft=sl;g.scrollTop=st}
 }
+/* เดือนที่ใช้คัดลอกรายชื่อ: เดือนก่อนหน้า ถ้าไม่มีใช้เดือนถัดไป (เช่น คีย์ พ.ย. ย้อนหลัง ใช้ชื่อของ ธ.ค.) */
+function copyYm(){return [addM(ym,-1),addM(ym,1)].find(m=>((DATA[m]||{})[br]||[]).length)||""}
 function setHint(){$("hint").textContent=mode==="day"?"แตะวันที่ในตารางทั้งเดือนเพื่อเปิดรายวัน · c = หัวหน้าเวร":
   editing?"เลือกเวร"+(grp==="na"?" โซน และหัวหน้า":"")+" ด้านบน แล้วแตะช่อง · แตะซ้ำ = ลบ · บันทึกอัตโนมัติ":
   "D 07–19 · N 19–07 · ช่องที่มีทั้ง D และ N = ควบ 24 ชม. · กรอบเส้นประ = ไปช่วยสาขาอื่น · แถวล่าง = จำนวนคนต่อเวรของสาขานี้ (แดง = ไม่มีคน)"+(grp==="na"?" · C = หัวหน้าเวร · ตัวเล็กข้าง D/N = โซน · แตะวันที่เพื่อดูรายวัน":"")}
@@ -976,7 +979,7 @@ document.addEventListener("click",e=>{
   if(e.target.closest("#sumCopy")){copyAny(sumText(),"คัดลอกสรุปแล้ว");return}
   const hd=e.target.closest("thead th[data-day]");if(hd&&grp==="na"&&!editing){selDay=+hd.dataset.day;mode="day";render();return}
   if(e.target.closest("#addBtn")){$("addName").value="";$("addGuest").checked=true;$("addErr").textContent="";fillAddList();$("addDlg").classList.add("open");return}
-  if(e.target.closest("#copyBtn")){const prev=(DATA[addM(ym,-1)]||{})[br]||[];const list=((DATA[ym]=DATA[ym]||{})[br]=[]);
+  if(e.target.closest("#copyBtn")){const cm=copyYm(),prev=cm?DATA[cm][br]:[];const list=((DATA[ym]=DATA[ym]||{})[br]=[]);
     prev.forEach(r=>{list.push({n:r.n,guest:r.guest,d:{}});google.script.run.withFailureHandler(()=>toast("คัดลอกบางชื่อไม่สำเร็จ")).addPerson(PIN,grp,ym,br,r.n,r.guest)});render();return}
   const td=e.target.closest("td[data-d]");if(td&&editing)paint(td)});
 $("prev").onclick=()=>{const ms=months(),i=ms.indexOf(ym);if(i>0){ym=ms[i-1];$("grid").innerHTML="";render()}};
