@@ -781,7 +781,7 @@ function cell(v){const o=parse(v);if(o.off)return '<b class="O">/</b>';
 const cnt=v=>{const o=parse(v);return [o.D?1:0,o.N?1:0,(o.D&&o.D.l?1:0)+(o.N&&o.N.l?1:0)]};
 
 function months(){const s=new Set(Object.keys(DATA));s.add(nowYm);if(editing){const mx=[...s].sort().pop();s.add(addM(mx,1))}return [...s].sort()}
-function branches(){if(ME.only)return [ME.only];const s=new Set(BR_ORDER);Object.keys(DATA[ym]||{}).forEach(b=>s.add(b));const bi=x=>{const i=BR_ORDER.indexOf(x);return i<0?99:i};return [...s].sort((a,b)=>bi(a)-bi(b))}
+function branches(){if(ME.only)return ME.only.split(',');const s=new Set(BR_ORDER);Object.keys(DATA[ym]||{}).forEach(b=>s.add(b));const bi=x=>{const i=BR_ORDER.indexOf(x);return i<0?99:i};return [...s].sort((a,b)=>bi(a)-bi(b))}
 function toast(t){const e=$("toast");e.textContent=t;e.style.display="block";clearTimeout(e._t);e._t=setTimeout(()=>e.style.display="none",2200)}
 const BSHORT={"อนุสาวรีย์":"อนุฯ","ศรีนครินทร์":"ศรีฯ","พระราม 3":"พ.3"};
 function homeOf(n){const m=DATA[ym]||{};return Object.keys(m).find(b=>m[b].some(r=>r.n===n&&!r.guest))}

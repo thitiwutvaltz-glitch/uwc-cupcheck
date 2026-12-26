@@ -88,6 +88,7 @@ header.ph{display:flex;align-items:center;gap:8px;position:sticky;top:0;z-index:
 .pfbar{display:flex;align-items:center;gap:10px;width:calc(100% - 28px);margin:0 14px 12px;border:0;border-radius:16px;padding:11px 14px;background:linear-gradient(120deg,#8a6296,#4f6aa8);color:#fff;font:inherit;font-size:15px;text-align:left;cursor:pointer}.pfbar span{flex:1}.pfbar em{font-style:normal;font-weight:700;font-size:14px;white-space:nowrap}.pfbar i,.pfp{display:block;height:7px;border-radius:4px;background:rgba(255,255,255,.3);margin-top:6px;overflow:hidden}.pfbar u,.pfp u{display:block;height:100%;background:#fff;border-radius:4px}.pfp{background:#e6eaf3}.pfp u{background:linear-gradient(120deg,#8a6296,#4f6aa8)}textarea.din{display:block;resize:vertical;line-height:1.45}
 .warnb{background:var(--bad-bg);color:var(--bad);border-radius:10px;padding:8px 10px;font-size:13.5px;margin:4px 0 6px;font-weight:600}.sh{font-size:12.5px;color:var(--mut);margin:8px 0 0;font-weight:700}
 .sheet{position:fixed;inset:0;background:rgba(0,0,0,.35);display:flex;align-items:flex-end;justify-content:center;z-index:20}
+.nabrp{font:inherit;font-weight:700;font-size:15px;color:#fff;background:#3b2a5c;border:0;border-radius:999px;padding:8px 14px;margin:3px 2px 0 0;min-height:38px}
 .sheet .in{background:#fff;width:100%;max-width:560px;border-radius:18px 18px 0 0;padding:16px 14px calc(16px + env(safe-area-inset-bottom))}
 .sheet button{display:block;width:100%;margin:6px 0;padding:13px;border-radius:12px;border:1px solid var(--line);background:#fff;font:inherit;font-size:16px}
 .sheet button.on{background:var(--pri);color:#fff;border-color:var(--pri)}
@@ -3190,21 +3191,21 @@ function finDraw(){
 var NA = {v: '', me: null, z: null, zp: null, zone: '', tab: 'all', open: '', busy: false, msg: '', bad: false, turn: {}, tall: false, users: null, form: {}, ph: {}, pv: {}, pvo: []};
 var NAL = ls('uwc_na_lang') || 'th';
 var NAT = {
-  th: {title:'งานในเวร NA', vs:'วัดสัญญาณชีพ', dtx:'DTX', io:'I/O', turn:'พลิกตัวทั้งโซน', zone:'โซน', people:'คน', save:'บันทึก', saving:'กำลังบันทึก…', saved:'บันทึกแล้ว ✓',
+  th: {brPick:'วันนี้ทำงานสาขาไหน', brClose:'ปิด', title:'งานในเวร NA', vs:'วัดสัญญาณชีพ', dtx:'DTX', io:'I/O', turn:'พลิกตัวทั้งโซน', zone:'โซน', people:'คน', save:'บันทึก', saving:'กำลังบันทึก…', saved:'บันทึกแล้ว ✓',
     sys:'ความดันบน', dia:'ความดันล่าง', pr:'ชีพจร', rr:'หายใจ', o2:'ออกซิเจน %', t:'อุณหภูมิ', dtxv:'น้ำตาล (mg/dL)', win:'น้ำเข้า (ml)', wout:'น้ำออก (ml)', note:'หมายเหตุ',
     photo:'ถ่ายรูป', photoOk:'มีรูปแล้ว', need:'ยังไม่วัด', done:'วัดแล้ว', last:'ล่าสุด', none:'ยังไม่มี', away:'ไม่อยู่ศูนย์', shiftD:'เวรเช้า', shiftN:'เวรดึก',
     turnNeed:'คนที่ต้องพลิกตัว', turnAll:'แสดงทุกคนในโซน', turnLast:'รอบล่าสุด', turnNext:'ครบ 2 ชม.', turnPick:'เลือกท่า แล้วถ่ายรูปทุกคนที่เลือก', turnNoPhoto:'ต้องมีรูปทุกคนที่เลือกท่า (ระบบจะลงบันทึกรายคนให้เฉพาะคนที่มีรูป)',
     burmese:'ช่องนี้อาจส่งถึงญาติ กรุณาพิมพ์ภาษาไทย', other:'แอปสาขายังใช้ได้ตามเดิม เลือกบันทึกที่ไหนก็ได้', appNote:'บันทึกลงชีทเดียวกับแอปสาขา แอปเห็นทันที',
     req:'ขอเข้าใช้งาน', reqSend:'ส่งคำขอ', reqWait:'ส่งคำขอแล้ว รอพยาบาลหรือ CS ของสาขาอนุมัติ ระหว่างรอใช้แอปสาขาได้ตามปกติ', reqName:'ชื่อเล่น (เลือกจากรายชื่อพนักงาน)', reqPhone:'เบอร์โทร', branch:'สาขา',
     inactive:'สิทธิ์หมดเพราะไม่ได้ใช้เกิน 15 วัน ส่งคำขอใหม่ได้', denied:'คำขอก่อนหน้าไม่ได้รับอนุมัติ ส่งใหม่ได้', pick:'เลือก', next:'คนถัดไป', back:'หน้าแรก', lang:'ภาษา', io2:'เวร I/O', refresh:'โหลดใหม่', loading:'กำลังโหลด…'},
-  my: {title:'NA တာဝန်', vs:'အသက်ရှင်လက္ခဏာ တိုင်းရန်', dtx:'DTX သွေးချို', io:'I/O ရေဝင်/ထွက်', turn:'ဇုန်လုံး လှည့်ပေးရန်', zone:'ဇုန်', people:'ဦး', save:'သိမ်းမည်', saving:'သိမ်းနေသည်…', saved:'သိမ်းပြီး ✓',
+  my: {brPick:'ယနေ့ ဘယ်ဌာနခွဲတွင် အလုပ်လုပ်သလဲ', brClose:'ပိတ်', title:'NA တာဝန်', vs:'အသက်ရှင်လက္ခဏာ တိုင်းရန်', dtx:'DTX သွေးချို', io:'I/O ရေဝင်/ထွက်', turn:'ဇုန်လုံး လှည့်ပေးရန်', zone:'ဇုန်', people:'ဦး', save:'သိမ်းမည်', saving:'သိမ်းနေသည်…', saved:'သိမ်းပြီး ✓',
     sys:'သွေးပေါင် အပေါ်', dia:'သွေးပေါင် အောက်', pr:'သွေးခုန်နှုန်း', rr:'အသက်ရှူနှုန်း', o2:'အောက်ဆီဂျင် %', t:'ကိုယ်အပူချိန်', dtxv:'သွေးချို (mg/dL)', win:'ရေဝင် (ml)', wout:'ရေထွက် (ml)', note:'မှတ်ချက် (ထိုင်းလို)',
     photo:'ဓာတ်ပုံရိုက်', photoOk:'ဓာတ်ပုံရှိပြီ', need:'မတိုင်းရသေး', done:'တိုင်းပြီး', last:'နောက်ဆုံး', none:'မရှိသေး', away:'စင်တာတွင်မရှိ', shiftD:'နေ့ဆိုင်း', shiftN:'ညဆိုင်း',
     turnNeed:'လှည့်ပေးရမည့်သူ', turnAll:'ဇုန်ထဲ အားလုံးပြ', turnLast:'နောက်ဆုံးအကြိမ်', turnNext:'၂ နာရီ ပြည့်', turnPick:'အနေအထားရွေး၍ ရွေးထားသူတိုင်း ဓာတ်ပုံရိုက်ပါ', turnNoPhoto:'အနေအထားရွေးထားသူတိုင်း ဓာတ်ပုံလိုသည်',
     burmese:'ဆွေမျိုးထံ ပို့နိုင်သည် — ထိုင်းလို ရေးပါ', other:'App ကိုလည်း ယခင်အတိုင်း သုံးနိုင်သည်', appNote:'App နှင့် စာရင်းတစ်ခုတည်း',
     req:'အသုံးပြုခွင့် တောင်းရန်', reqSend:'ပို့မည်', reqWait:'ပို့ပြီး — သူနာပြု သို့ CS အတည်ပြုရန် စောင့်ပါ', reqName:'နာမည် (ဝန်ထမ်းစာရင်းမှ ရွေး)', reqPhone:'ဖုန်း', branch:'ဌာနခွဲ',
     inactive:'ရက် ၁၅ ရက်ကျော် မသုံးသဖြင့် ခွင့်ပြုချက်ပျက်သည် — ထပ်တောင်းပါ', denied:'မအတည်ပြုပါ — ထပ်တောင်းနိုင်သည်', pick:'ရွေး', next:'နောက်တစ်ဦး', back:'ပင်မ', lang:'ဘာသာ', io2:'I/O ဆိုင်း', refresh:'ပြန်ဖွင့်', loading:'ဖွင့်နေသည်…'},
-  en: {title:'NA shift tasks', vs:'Vital signs', dtx:'DTX', io:'I/O', turn:'Zone turning round', zone:'Zone', people:'residents', save:'Save', saving:'Saving…', saved:'Saved ✓',
+  en: {brPick:'Which branch are you working at?', brClose:'Close', title:'NA shift tasks', vs:'Vital signs', dtx:'DTX', io:'I/O', turn:'Zone turning round', zone:'Zone', people:'residents', save:'Save', saving:'Saving…', saved:'Saved ✓',
     sys:'BP systolic', dia:'BP diastolic', pr:'Pulse', rr:'Resp. rate', o2:'O2 %', t:'Temp', dtxv:'Blood sugar (mg/dL)', win:'Intake (ml)', wout:'Output (ml)', note:'Note (in Thai)',
     photo:'Take photo', photoOk:'Photo added', need:'Not yet', done:'Done', last:'Last', none:'None yet', away:'Away', shiftD:'Day shift', shiftN:'Night shift',
     turnNeed:'Residents to turn', turnAll:'Show everyone in zone', turnLast:'Last round', turnNext:'2 h due', turnPick:'Pick a position, then take a photo of each one picked', turnNoPhoto:'Every resident with a position needs a photo',
@@ -3238,16 +3239,21 @@ function closeNa(){ if (start.rfWait && !start.rf && !NA.only) { start.rf = 1; s
 /* กลับหน้างาน NA จากหน้าย่อย: ถ้ามาจากหน้างาน NA ให้ย้อนประวัติ (ไม่ซ้อนหน้า กด "หน้าแรก" แล้วไม่วน) */
 function naHome(){ var st = history.state; if (st && st.na && st.na !== 'home' && st.pu && st.up === 'home') return history.back(); NA.v = 'home'; NA.msg = ''; try{ history.replaceState({na: 'home', br: BR, pu: st && st.pu && st.up === '' ? 1 : 0}, '', '?na=home'); }catch(e){} window.scrollTo(0, 0); naDraw(); naZone(); if (!NA.zp) naPre(); }
 /* เลือกสาขา (พยาบาล/CS/แอดมิน · NA ล็อกตามสาขาที่อนุมัติ) */
+/* 26/12/69 Note: NA ที่ทำหลายสาขา (mbr จากระบบ) มีปุ่มสลับสาขาที่หน้าแรกของงาน NA · คนที่มีสาขาเดียวเหมือนเดิม */
+function naMu(){ var m = NA.me && NA.me.mbr; m = Array.isArray(m) ? m.filter(function(k){ return BRS[k]; }) : []; return m.length > 1 ? m : null; }
+/* สาขาที่จำไว้ในเครื่องไม่ใช่สาขาที่ได้รับอนุมัติ → คืนสาขาที่ถูก */
+function naBrFix(){ var m = naMu() || (NA.me && BRS[NA.me.br] ? [NA.me.br] : null); return m && m.indexOf(BR) < 0 ? m[0] : ''; }
 function naBr(){
-  if (NA.only) return;
+  var ks = NA.only ? naMu() : brKeys(); if (!ks) return;
+  if (NA.busy || NA.upl > 0) { NA.msg = L('saving'); return naDraw(); }
   var d = document.createElement('div'); d.className = 'sheet';
-  d.innerHTML = '<div class="in"><div style="font-weight:700;margin:0 0 6px">เลือกสาขา</div>' + brNote() + brKeys().map(function(k){ return '<button class="' + (k === BR ? 'on' : '') + '" data-k="' + k + '">' + esc(BRS[k].th) + '</button>'; }).join('') + '<button data-k="">ปิด</button></div>';
+  d.innerHTML = '<div class="in"><div style="font-weight:700;margin:0 0 6px">' + (NA.only ? esc(L('brPick')) : 'เลือกสาขา') + '</div>' + (NA.only ? '' : brNote()) + ks.map(function(k){ return '<button class="' + (k === BR ? 'on' : '') + '" data-k="' + k + '">' + esc(BRS[k].th) + '</button>'; }).join('') + '<button data-k="">' + (NA.only ? esc(L('brClose')) : 'ปิด') + '</button></div>';
   d.onclick = function(e){ var k = e.target.getAttribute && e.target.getAttribute('data-k'); if (k === null && e.target !== d) return; document.body.removeChild(d);
     if (k && k !== BR) naBrGo(k); };
   document.body.appendChild(d);
 }
 function naBrGo(k){ GEN++; NRAT = ''; BR = k; ls('uwc_branch', k); OPEN = {}; try{ loadKept(); CAREP = null; careKept(); refresh(true); }catch(e){}
-      NA.z = null; NA.st = null; NA.zone = ''; NA.open = ''; NA.turn = {}; NA.zp = null; NA.sp = null; NA.users = null; naDraw(); if (NA.v === 'users') naUsers(); else { naZone(1); naStatLoad(1); } }
+      NA.z = null; NA.st = null; NA.zone = ''; NA.open = ''; NA.turn = {}; NA.form = {}; NA.ph = {}; NA.edit = null; NA.rid = ''; NA.msg = ''; NA.zerr = ''; NA.zp = null; NA.sp = null; NA.users = null; naDraw(); if (NA.v === 'users') naUsers(); else { naZone(1); naStatLoad(1); } }
 function naMe(){ return naPost({sub: 'me'}).then(function(j){ NA.me = j; brLock(j.brs); try{ ls('uwc_na_me_' + sub(), JSON.stringify(j)); ls('uwc_na_me_last', JSON.stringify(Object.assign({}, j, {s: sub()}))); }catch(e){} return j; }); }
 /* ใช้สิทธิ์ที่จำไว้ในเครื่อง ให้ปุ่มงาน NA ขึ้นทันที (เช็คใหม่เบื้องหลังเสมอ) */
 function naKept(){ if (NA.me) return; try{ var u = sub(), k = JSON.parse(ls(u ? 'uwc_na_me_' + u : 'uwc_na_me_last') || 'null'); if (k && (!u || !k.s || k.s === u)) NA.me = k; }catch(e){} }
@@ -3255,9 +3261,9 @@ function naKept(){ if (NA.me) return; try{ var u = sub(), k = JSON.parse(ls(u ? 
 function naEntry(fallback){
   var k = null; try{ k = JSON.parse(ls('uwc_na_me_' + sub()) || 'null'); }catch(e){}
   if (k && k.canWork) { NA.me = k; naStart(); }
-  naMe().then(function(j){ if (j.canWork) { if (!NA.only) naStart(); } else if (j.st === 'pending') { NA.only = true; NA.v = 'wait'; naDraw(); } else fallback(j); }, function(){ if (!NA.only) fallback(null); });
+  naMe().then(function(j){ if (j.canWork) { if (!NA.only) naStart(); else { var fx = naBrFix(); if (fx) naBrGo(fx); else if (NA.v === 'home') naDraw(); } } else if (j.st === 'pending') { NA.only = true; NA.v = 'wait'; naDraw(); } else fallback(j); }, function(){ if (!NA.only) fallback(null); });
 }
-function naStart(){ NA.only = true; var b = NA.me && NA.me.br; if (b && BRS[b] && b !== BR) { BR = b; ls('uwc_branch', b); } var q = new URLSearchParams(location.search).get('na'); NA.v = /^(vs|turn|shift|meal|med|hyg|hand|sup|bed|tgrid|wt|alert|out|more|rep|chk|leave)$/.test(q || '') ? q : 'home'; naDraw(); naZone(); naHistFor(NA.v); if (new URLSearchParams(location.search).get('care') === 'gd') setTimeout(openGd, 0); }
+function naStart(){ NA.only = true; var b = naBrFix(); if (b) { BR = b; ls('uwc_branch', b); } var q = new URLSearchParams(location.search).get('na'); NA.v = /^(vs|turn|shift|meal|med|hyg|hand|sup|bed|tgrid|wt|alert|out|more|rep|chk|leave)$/.test(q || '') ? q : 'home'; naDraw(); naZone(); naHistFor(NA.v); if (new URLSearchParams(location.search).get('care') === 'gd') setTimeout(openGd, 0); }
 /* 23/12/69 Note "เพิ่มสัญลักษณ์ไปจะได้ไม่งง": คนที่จองไว้ (bk = วันเข้าพักที่ยังไม่ถึง) ขึ้นป้าย 📅 จอง · เข้า … และไม่นับเป็นงานที่ต้องทำ (ใช้ทางเดียวกับคนไม่อยู่ศูนย์) · ถึงวันเข้าแล้วป้ายหายเอง */
 function bkTd(){ return new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10); }
 function bkFix(j){ if (j && j.people) { var t = bkTd(); j.people.forEach(function(p){ if (!p.bk) return; if (p.bk > t) p.away = 1; else { delete p.bk; p.away = 0; } }); } return j; }
@@ -3303,7 +3309,7 @@ function naPeople(){ var z = NA.z; if (!z) return []; if (!NA.zone) NA.zone = ls
 function naHead(title, subt){
   var langs = [['th','ไทย'],['my','မြန်မာ'],['en','EN']].map(function(x){ return '<button class="' + (NAL === x[0] ? 'on' : '') + '" onclick="naLang(\'' + x[0] + '\')">' + x[1] + '</button>'; }).join('');
   var back = NA.v === 'home' && NA.only ? '' : /^(repp|chkp)$/.test(NA.v) ? '<div class="hrow"><a class="hmp" href="#" onclick="naRpBack();return false"><i>\u2039</i>' + esc(L6(NA.v === 'chkp' || (NA.rp && NA.rp.from === 'chkp') ? 'chk' : 'rep')) + '</a></div>' : (/^(thist|tgrid|mhist|mgrid|fhist|fgrid|vhist|vgrid)$/.test(NA.v) ? (function(){ var bk = NA.v === 'vgrid' ? 'vs' : NA.v === 'tgrid' ? 'turn' : NA.v === 'mgrid' ? 'med' : NA.v === 'fgrid' ? 'meal' : (NA.hb || 'turn'); return '<div class="hrow"><a class="hmp" href="#" onclick="openNa(\'' + bk + '\');return false"><i>\u2039</i>' + esc(bk === 'vgrid' ? L5('vhZ') : bk === 'vs' ? L5('vsAll') : bk === 'tgrid' ? L3('histZ') : bk === 'mgrid' ? L3('mhZ') : bk === 'fgrid' ? L3('fhZ') : bk === 'med' ? L2('med') : bk === 'meal' ? L2('meal') : L('turn')) + '</a></div>'; })() : '<div class="hrow"><a class="hmp" href="#" onclick="' + (NA.v === 'home' || NA.v === 'users' ? 'NA.only?0:closeNa()' : 'naHome()') + ';return false"><i>\u2039</i>' + (NA.v === 'home' || NA.v === 'users' ? L('back') : L('title')) + '</a></div>');
-  return '<div class="wrap psub na"><header class="ph">' + back + '<div style="flex:1;min-width:0"><h1>' + esc(title) + '</h1><div class="sub">' + (NA.only ? esc(BRS[BR].th) : '<a href="#" onclick="naBr();return false" style="color:inherit;text-decoration:none;border-bottom:1px dashed currentColor">' + esc(BRS[BR].th) + ' \u25BE</a>') + (subt ? ' · ' + subt : '') + '</div></div><div class="nal">' + langs + '</div></header>';
+  return '<div class="wrap psub na"><header class="ph">' + back + '<div style="flex:1;min-width:0"><h1>' + esc(title) + '</h1><div class="sub">' + (NA.only ? (NA.v === 'home' && naMu() ? '<button class="nabrp" onclick="naBr()">' + esc(BRS[BR].th) + ' \u25BE</button>' : esc(BRS[BR].th)) : '<a href="#" onclick="naBr();return false" style="color:inherit;text-decoration:none;border-bottom:1px dashed currentColor">' + esc(BRS[BR].th) + ' \u25BE</a>') + (subt ? (NA.only && NA.v === 'home' && naMu() ? '<div style="margin-top:4px">' + subt + '</div>' : ' · ' + subt) : '') + '</div></div><div class="nal">' + langs + '</div></header>';
 }
 /* โซนแบบวงกลม (Note 23/12/69: "ทำเป็นกลมๆ pie แบบหน้าแฟ้มคนไข้ แทนที่จะต้องเลื่อนขวาบนมือถือ") · ปุ่มตัดบรรทัดได้ ไม่ต้องเลื่อน · สีตามชั้นเหมือนหน้าแฟ้มคนไข้ */
 function naZL(x){ if (NAL !== 'th') return x; var f = flOf(x); return (/^\d+$/.test(f.k) ? 'ชั้น ' + f.k : f.t) + (f.sub ? ' ' + f.sub : ''); }
