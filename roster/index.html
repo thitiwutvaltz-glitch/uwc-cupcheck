@@ -744,9 +744,9 @@ function __run(){
     withSuccessHandler: function(f){ ok = f; return o; }, withFailureHandler: function(f){ bad = f; return o; }
   };
   var go = function(p){ p.then(function(j){ ok(j); }, function(e){ bad(e); }); };
-  o.getRoster = function(){ go(api('roster').then(function(j){ ME.canEdit = !!j.canEdit; ME.only = j.only || ''; ME.see = j.see || null; ME.pt = !!j.pt; ME.ptEdit = !!j.ptEdit; ME.ptRo = !!j.ptRo;
+  o.getRoster = function(){ go(api('roster').then(function(j){ ME.canEdit = !!j.canEdit; ME.rnEd = j.rnEd || []; ME.only = j.only || ''; ME.see = j.see || null; ME.pt = !!j.pt; ME.ptEdit = !!j.ptEdit; ME.ptRo = !!j.ptRo;
     /* 18/12/69 เก็บตารางล่าสุดไว้ในเครื่อง เปิดครั้งหน้าขึ้นทันที แล้วค่อยอัปเดตจากระบบ */
-    try{ var s = ''; try{ s = (liff.getDecodedIDToken()||{}).sub || ''; }catch(e){} localStorage.setItem('ros_c', JSON.stringify({sub: s, t: Date.now(), me: {canEdit: ME.canEdit, only: ME.only, see: ME.see, pt: ME.pt, ptEdit: ME.ptEdit, ptRo: ME.ptRo}, d: {rn: j.rn, na: j.na, med: j.med}})); }catch(e){}
+    try{ var s = ''; try{ s = (liff.getDecodedIDToken()||{}).sub || ''; }catch(e){} localStorage.setItem('ros_c', JSON.stringify({sub: s, t: Date.now(), me: {canEdit: ME.canEdit, rnEd: ME.rnEd, only: ME.only, see: ME.see, pt: ME.pt, ptEdit: ME.ptEdit, ptRo: ME.ptRo}, d: {rn: j.rn, na: j.na, med: j.med}})); }catch(e){}
     return {rn: j.rn, na: j.na, med: j.med}; })); };
   o.checkPin = function(){ go(Promise.resolve(ME.canEdit)); };
   o.saveChanges = function(pin, changes){ go(api('rosterSave', {changes: changes})); };
@@ -780,6 +780,10 @@ function cell(v){const o=parse(v);if(o.off)return '<b class="O">/</b>';
   return ["D","N"].filter(L=>o[L]).map(L=>'<b class="'+L+'">'+L+(o[L].l?'<i>'+o[L].l.toUpperCase()+'</i>':'')+(o[L].z?'<u>'+esc(o[L].z)+'</u>':'')+'</b>').join("")}
 const cnt=v=>{const o=parse(v);return [o.D?1:0,o.N?1:0,(o.D&&o.D.l?1:0)+(o.N&&o.N.l?1:0)]};
 
+/* 26/12/69 Note: พยาบาลแก้ตารางพยาบาล (RN) ของสาขาตัวเองได้ · ME.rnEd = สาขาที่แก้ได้ มาจากเซิร์ฟเวอร์ · NA/จัดยา ยังแก้ได้เฉพาะคนแก้ตารางเดิม */
+function canEd(){return !!ME.canEdit||(grp==="rn"&&(ME.rnEd||[]).indexOf(br)>=0)}
+function edPaint(){const c=canEd();$("edBtn").hidden=!c||!!ME.stale;$("roTag").hidden=c&&!ME.stale}
+function edLeave(){if(editing&&!canEd()){setEditing(false);toast("ตารางนี้ดูได้อย่างเดียว")}else render()}
 function months(){const s=new Set(Object.keys(DATA));s.add(nowYm);if(editing){const mx=[...s].sort().pop();s.add(addM(mx,1))}return [...s].sort()}
 function branches(){if(ME.only)return ME.only.split(',');const s=new Set(BR_ORDER);Object.keys(DATA[ym]||{}).forEach(b=>s.add(b));const bi=x=>{const i=BR_ORDER.indexOf(x);return i<0?99:i};return [...s].sort((a,b)=>bi(a)-bi(b))}
 function toast(t){const e=$("toast");e.textContent=t;e.style.display="block";clearTimeout(e._t);e._t=setTimeout(()=>e.style.display="none",2200)}
@@ -807,6 +811,7 @@ function render(){
   document.body.classList.toggle("sum",summary);$("sumv").hidden=!summary;
   if(summary){$("grid").hidden=true;$("dayv").hidden=true;$("hint").textContent="นับจากตารางเวรของเดือนนี้ทุกสาขา (รวมเวรที่ไปช่วยสาขาอื่นไว้กับคนนั้น) · D/N เวรละ 12 ชม. · DN = นับทั้ง D และ N · C = เวรหัวหน้า";renderSum();return}
   const brs=branches();if(!br||brs.indexOf(br)<0)br=uwcBrGet(brs)||brs[0];
+  edPaint();
   $("seg").innerHTML=brs.map(b=>'<button data-b="'+esc(b)+'" aria-pressed="'+(b===br)+'">'+esc(b)+'</button>').join("");
   $("bZone").innerHTML='<span class="lbl">โซน</span><button class="z" data-z="" aria-pressed="'+(bzone==="")+'">-</button>'+(ZONES[br]||[]).map(z=>'<button class="z" data-z="'+esc(z[0])+'" aria-pressed="'+(bzone===z[0])+'">'+esc(z[0])+'</button>').join("");
   setHint();
@@ -933,7 +938,7 @@ function openDlg(id){$(id).classList.add("open");const i=$(id).querySelector("in
 function closeDlg(){document.querySelectorAll(".dlg").forEach(d=>d.classList.remove("open"))}
 function press(sel,el){document.querySelectorAll(sel).forEach(x=>x.setAttribute("aria-pressed",x===el))}
 
-$("edBtn").onclick=()=>{if(editing){flush();setEditing(false);return}if(!ME.canEdit){toast("บัญชีนี้ดูได้อย่างเดียว");return}summary=false;$("sumBtn").classList.remove("on");$("sumBtn").textContent="📊 สรุป";setEditing(true)};
+$("edBtn").onclick=()=>{if(editing){flush();setEditing(false);return}if(!canEd()){toast("บัญชีนี้ดูได้อย่างเดียว");return}summary=false;$("sumBtn").classList.remove("on");$("sumBtn").textContent="📊 สรุป";setEditing(true)};
 $("sumBtn").onclick=()=>{if(editing){flush();editing=false;document.body.classList.remove("editing");$("edBtn").classList.remove("on");$("edBtn").textContent="✏️ แก้ไข"}summary=!summary;$("sumBtn").classList.toggle("on",summary);$("sumBtn").textContent=summary?"🗓️ ตาราง":"📊 สรุป";$("grid").innerHTML="";render()};
 function knownPeople(){const home={};Object.keys(DATA).sort().forEach(m=>Object.keys(DATA[m]).forEach(b=>DATA[m][b].forEach(r=>{if(!r.guest)home[r.n]=b;else if(!(r.n in home))home[r.n]=""})));return home}
 function fillAddList(){const have=new Set(((DATA[ym]||{})[br]||[]).map(r=>r.n)),home=knownPeople();
@@ -957,10 +962,10 @@ document.addEventListener("click",e=>{
   if(e.target.closest("[data-zclose]")||e.target.id==="zSheet"){$("zSheet").classList.remove("open");ZP=null;return}
   if(e.target.closest("#zOk")){saveZone();return}
   const ld=e.target.closest(".pr .ld button");if(ld&&ZP){const pr=ld.closest(".pr");ZP.sel[pr.dataset.pi]=ld.dataset.ld;pr.querySelectorAll(".ld button").forEach(x=>x.setAttribute("aria-pressed",x===ld));return}
-  const zr=e.target.closest(".zr[data-zone]");if(zr){if(!editing){if(ME.canEdit){setEditing(true)}else{toast("บัญชีนี้ดูได้อย่างเดียว");return}}const [L,z]=zr.dataset.zone.split("|");openZone(L,z);return}
-  const tg=e.target.closest("#tabs button[data-g]");if(tg){if(tg.dataset.g!==grp){flush();grp=tg.dataset.g;DATA=ALL[grp]=ALL[grp]||{};if(!DATA[ym])ym=null;$("grid").innerHTML="";render()}return}
+  const zr=e.target.closest(".zr[data-zone]");if(zr){if(!editing){if(canEd()){setEditing(true)}else{toast("บัญชีนี้ดูได้อย่างเดียว");return}}const [L,z]=zr.dataset.zone.split("|");openZone(L,z);return}
+  const tg=e.target.closest("#tabs button[data-g]");if(tg){if(tg.dataset.g!==grp){flush();grp=tg.dataset.g;DATA=ALL[grp]=ALL[grp]||{};if(!DATA[ym])ym=null;$("grid").innerHTML="";edLeave()}return}
   const vm=e.target.closest("#view button[data-m]");if(vm){mode=vm.dataset.m;render();return}
-  const b=e.target.closest("button[data-b]");if(b){br=b.dataset.b;uwcBrSet(br);bzone="";$("grid").innerHTML="";render();return}
+  const b=e.target.closest("button[data-b]");if(b){br=b.dataset.b;uwcBrSet(br);bzone="";$("grid").innerHTML="";edLeave();return}
   const bb=e.target.closest("#bShift button[data-v]");if(bb){brush=bb.dataset.v;press("#bShift button",bb);return}
   const bz=e.target.closest("#bZone button[data-z]");if(bz){bzone=bz.dataset.z;press("#bZone button",bz);return}
   const bl=e.target.closest("#bLead button[data-l]");if(bl){blead=bl.dataset.l;press("#bLead button",bl);return}
@@ -982,16 +987,16 @@ function fullMsg(t,retry){$("grid").innerHTML='<div class="full">'+t+(retry?'<br
 let ROS_C=null;try{ROS_C=JSON.parse(localStorage.getItem("ros_c")||"null");if(ROS_C&&(!ROS_C.d||Date.now()-ROS_C.t>14*864e5||!ROS_C.me||!ROS_C.me.see)){ROS_C=null;localStorage.removeItem("ros_c")}}catch(e){ROS_C=null}
 function rosApply(d,me,cached){
   if(!cached&&(editing||pending.length||saving))return;
-  if(me){ME.canEdit=!!me.canEdit;ME.only=me.only||'';ME.see=me.see||null;ME.pt=!!me.pt;ME.ptEdit=!!me.ptEdit;ME.ptRo=!!me.ptRo}
+  if(me){ME.canEdit=!!me.canEdit;ME.rnEd=me.rnEd||[];ME.only=me.only||'';ME.see=me.see||null;ME.pt=!!me.pt;ME.ptEdit=!!me.ptEdit;ME.ptRo=!!me.ptRo}
   /* 24/12/69 Note: แต่ละตำแหน่งเห็นเฉพาะตารางตัวเอง (กายภาพ · พยาบาล+NA · NA สาขาตัวเอง · CS/แอดมินเห็นหมด) สิทธิ์มาจากเซิร์ฟเวอร์ */
   const see=ME.see||(ME.only?{na:true}:{rn:true,na:true,pt:ME.pt}),ptm=document.body.classList.contains("ptmode"),solo=see.pt&&!see.rn&&!see.na;
   document.querySelectorAll("#tabs button[data-g]").forEach(x=>{x.hidden=!see[x.dataset.g]});
   if(!see[grp]&&(see.rn||see.na))grp=see.rn?"rn":"na";
   if(ptm&&!see.pt)ptClose();
   ALL=d||{};ALL.rn=ALL.rn||{};ALL.na=ALL.na||{};ALL.med=ALL.med||{};DATA=ALL[grp];
-  $("sumBtn").hidden=false;$("edBtn").hidden=!ME.canEdit||!!cached;
+  ME.stale=!!cached;$("sumBtn").hidden=false;edPaint();
   if(see.pt&&(solo||localStorage.getItem("pt_open")==="1")&&!document.body.classList.contains("ptmode"))setTimeout(()=>{if(typeof ptOpen==="function"&&!document.body.classList.contains("ptmode"))ptOpen()},0);
-  $("roTag").hidden=ME.canEdit&&!cached;$("grid").innerHTML="";render();
+  $("grid").innerHTML="";render();
   let n=$("rosStale");if(cached){if(!n){n=document.createElement("div");n.id="rosStale";n.style.cssText="text-align:center;font-size:12px;color:#64748B;padding:4px";$("grid").before(n)}
     const t=new Date(ROS_C.t);n.textContent="ข้อมูลเมื่อ "+t.getDate()+"/"+(t.getMonth()+1)+" "+String(t.getHours()).padStart(2,"0")+":"+String(t.getMinutes()).padStart(2,"0")+" น. · กำลังอัปเดต…"}else if(n)n.remove();
 }
