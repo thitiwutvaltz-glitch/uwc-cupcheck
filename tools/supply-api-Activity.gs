@@ -169,6 +169,7 @@ function act_(b, who) {
   if (!s.rn && !s.na && !s.pt) return { ok: false, error: 'บัญชีนี้ยังไม่มีสิทธิ์ดูตารางกิจกรรม', code: 'denied' };
   var role = ptRole_(sub), only = s.only || (role ? ptOnly_(sub) : ''), edit = ptCanEdit_(sub);
   var okBr = function (x) { x = rosBr_(x); if (ROSTER_BR.indexOf(x) < 0) throw new Error('สาขาไม่ถูกต้อง'); return x; };
+  if (only.indexOf(',') > 0) { var ols = only.split(','); only = ols.indexOf(String(b.br || '').trim()) >= 0 ? String(b.br).trim() : ols[0]; }   // 26/12/69 NA หลายสาขา: ใช้สาขาที่ขอ ถ้าอยู่ในรายการ
   if (b.action === 'rosterAct') {
     var br = only || okBr(b.br), td = actToday_(), mo = b.mo ? rosYm_(b.mo) : td.slice(0, 7), P = actPlan_(br, mo), done = {}, derr = '';
     if (!b.lite && P.from <= td) try { done = actDone_(br, P.from, P.to); } catch (e) { derr = String(e && e.message || e); }
