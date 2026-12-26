@@ -1,5 +1,5 @@
 /**
- * PtMissing.gs (UWC Supply API) · 26/12/2569 คุณ Note สั่ง: รีพอร์ตคนไข้ที่ยังพักอยู่แต่ขาดกายภาพเกิน 5 วัน เห็นเฉพาะ CS กับ Note + ส่งรายชื่อเข้ากลุ่ม LINE CS ทุกวัน 08:30
+ * PtMissing.gs (UWC Supply API) · 26/12/2569 คุณ Note สั่ง: รีพอร์ตคนไข้ที่ยังพักอยู่แต่ขาดกายภาพเกิน 5 วัน CS กับ Note จัดการได้ · นักกายภาพดูได้อย่างเดียว (Note 26/12/69 14:27) + ส่งรายชื่อเข้ากลุ่ม LINE CS ทุกวัน 08:30
  * หน้าเว็บ: /app/?care=ptm · เรียกจาก roster_ (Roster.gs): if (/^rosterMiss/.test(String(b.action))) return ptm_(b, who);
  * rosterMiss {fresh} = รายชื่อ 3 สาขา · rosterMissSkip {br, id, n, why, note, days} = ไม่ต้องทำ · rosterMissBack {br, id} = เอากลับมาเตือน
  * แบบที่ 1 q "ไม่มีคิวในตาราง": คิวล่าสุดและครั้งที่ทำล่าสุดผ่านมาเกิน 5 วัน และวันนี้ไม่มีคิว (คนใหม่นับจากวันเข้าพัก คนกลับจาก รพ. นับจากวันกลับ)
@@ -11,11 +11,19 @@ var PTM_GAP = 5, PTM_TAB = 'กายภาพ_ไม่ต้องทำ', PTM
 var PTM_BR = [['อนุสาวรีย์', 'VIC'], ['ศรีนครินทร์', 'SRI'], ['พระราม 3', 'RM3']], PTM_CK = 'ptmiss1';
 var PTM_WHY = { week: 'พักรายสัปดาห์', fam: 'ญาติไม่รับกายภาพ', doc: 'แพทย์ให้งด', two: 'ทำเดือนละ 2 ครั้ง', etc: 'อื่น ๆ' };
 
+/* 2 = CS กับ Note จัดการได้ · 1 = นักกายภาพ (อนุมัติในระบบกายภาพ) ดูอย่างเดียว เฉพาะสาขาที่ตั้งไว้ให้คนนั้น · 0 = ไม่เห็น */
 function ptmCan_(sub) {
-  if (ADMINS.indexOf(sub) >= 0) return true;
+  if (ADMINS.indexOf(sub) >= 0) return 2;
   var cs = function (x) { return ok_(x) && x.role === 'CS'; };
-  try { if (cs(userOf_(sub))) return true; } catch (e) {}
-  try { return cs(extUsers_('proc', PROC_ID, 'Web_Users')[sub]); } catch (e) { return false; }
+  try { if (cs(userOf_(sub))) return 2; } catch (e) {}
+  try { if (cs(extUsers_('proc', PROC_ID, 'Web_Users')[sub])) return 2; } catch (e) {}
+  try { return ok_(extUsers_('physio', PHYSIO_ID, 'Web_Users')[sub]) ? 1 : 0; } catch (e) { return 0; }
+}
+/* ฉบับดูอย่างเดียว: ro = หน้าเว็บซ่อนปุ่ม · only = คนที่ตั้งให้เห็นสาขาเดียวได้แค่สาขานั้น */
+function ptmRo_(o, only) {
+  o.ro = 1; if (!only) return o; o.only = only;
+  ['list', 'hos', 'skip'].forEach(function (k) { o[k] = o[k].filter(function (x) { return x.br === only; }); });
+  o.bad = o.bad.filter(function (b) { return b === only; }); return o;
 }
 function ptmDays_(a, b) { return Math.round((new Date(b + 'T00:00:00Z') - new Date(a + 'T00:00:00Z')) / 864e5); }
 function ptmYmd_(v) { // yyyy-MM-dd · M/d/yyyy · เลขวันของชีต · ปี พ.ศ.
@@ -97,7 +105,8 @@ function ptmData_(fresh) {
   return o;
 }
 function ptm_(b, who) {
-  if (!ptmCan_(who.sub)) return { ok: false, error: 'หน้านี้ใช้ได้เฉพาะ CS', code: 'denied' };
+  var can = ptmCan_(who.sub); if (!can) return { ok: false, error: 'หน้านี้ใช้ได้เฉพาะ CS กับนักกายภาพ', code: 'denied' };
+  if (can < 2) return b.action === 'rosterMiss' ? ptmRo_(ptmData_(b.fresh), ptOnly_(who.sub)) : { ok: false, error: 'นักกายภาพดูได้อย่างเดียว', code: 'readonly' };
   if (b.action === 'rosterMiss') return ptmData_(b.fresh);
   var br = String(b.br || ''), id = String(b.id || '').trim(), n = String(b.n || '').replace(/\s+/g, ' ').trim().slice(0, 80);
   if (!PTM_BR.some(function (x) { return x[0] === br; }) || !/^UWC-\d{2}-\d{4}$/.test(id)) return { ok: false, error: 'ข้อมูลไม่ครบ' };

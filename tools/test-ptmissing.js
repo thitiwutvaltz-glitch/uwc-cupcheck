@@ -29,4 +29,14 @@ r = run({ people: [p('U1', 'คุณสมใจ กขค'), p('U2', 'คุ�
 r = run({ people: [p('U1', 'Mr. JOHN DOE')], q: [q(T, 'john')] }); A.equal(r.list.length, 0, 'ตัวพิมพ์เล็กใหญ่');
 A.equal(c.ptmYmd_('12/5/2026') + c.ptmYmd_('2569-12-05') + c.ptmYmd_('46361'), '2026-12-052026-12-052026-12-05');
 r = run({ people: Array.from({ length: 60 }, (_, i) => p('U' + i, 'คุณตัวอย่างชื่อยาว' + 'กขคงจ'[i % 5] + i + ' นามสกุลยาวมากมาย')) }); r.today = T; r.bad = []; A.ok(Buffer.byteLength(JSON.stringify(c.ptmFlex_(r))) < 30000);
+/* สิทธิ์: CS/Note จัดการได้ · นักกายภาพดูอย่างเดียว เฉพาะสาขาที่ตั้งไว้ · คนอื่นไม่เห็น */
+Object.assign(c, { ADMINS: ['own'], PROC_ID: 1, PHYSIO_ID: 2, ok_: x => !!x && x.status === 'approved', userOf_: s => s === 'cs' ? { status: 'approved', role: 'CS' } : null,
+  extUsers_: k => k === 'physio' ? { pt: { status: 'approved', role: '' }, hd: { status: 'approved', role: 'หัวหน้า' }, one: { status: 'approved', role: '' }, wait: { status: 'pending', role: '' } } : { rn: { status: 'approved', role: 'พยาบาล' }, cs2: { status: 'approved', role: 'CS' } },
+  ptOnly_: s => s === 'one' ? 'พระราม 3' : '' });
+c.ptmData_ = () => ({ ok: true, list: [{ br: 'พระราม 3' }, { br: 'อนุสาวรีย์' }], hos: [{ br: 'อนุสาวรีย์' }], skip: [], bad: ['ศรีนครินทร์'] });
+A.equal(['own', 'cs', 'cs2', 'pt', 'hd', 'one', 'wait', 'rn', 'x'].map(s => c.ptmCan_(s)).join(''), '222111000');
+const ask = (s, a) => c.ptm_({ action: a, br: B, id: 'UWC-26-9999', why: 'week' }, { sub: s });
+r = ask('pt', 'rosterMiss'); A.equal([r.ro, r.list.length].join(), '1,2'); r = ask('one', 'rosterMiss'); A.equal([r.ro, r.only, r.list.length, r.hos.length, r.bad.length].join(), '1,พระราม 3,1,0,0');
+A.equal(ask('cs', 'rosterMiss').ro, undefined); A.equal(ask('rn', 'rosterMiss').code, 'denied');
+['pt', 'hd', 'one'].forEach(s => ['rosterMissSkip', 'rosterMissBack', 'rosterMissX'].forEach(a => A.equal(ask(s, a).code, 'readonly')));
 console.log('ผ่านทั้งหมด');
