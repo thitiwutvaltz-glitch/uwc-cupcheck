@@ -662,6 +662,14 @@ function stockAll_(b, u) {
   }).sort(function (a, c) { return a.cat === c.cat ? (a.name < c.name ? -1 : 1) : (a.cat < c.cat ? -1 : 1); });
   return { stores: STORES, central: CENTRAL, rows: rows };
 }
+// เหตุผลที่ยอดนับไม่ตรง (หน้า ⚖️ ปรับยอดของ 26/12/2569) เก็บแยกแท็บ ไม่แตะคอลัมน์ในแท็บ บันทึกนับ ที่แอปเดิมใช้อยู่
+var CNT_WHY = 'Web_เหตุผลนับ', CNT_REASONS = ['เบิกแล้วไม่ได้ลง', 'รับเข้าไม่ได้ลง', 'เสีย / หมดอายุ', 'หาย', 'ไม่ทราบ'];
+function cntWhyTab_() {
+  var s = ss_(), sh = s.getSheetByName(CNT_WHY);
+  if (!sh) { sh = s.insertSheet(CNT_WHY); sh.appendRow(['Count_ID', 'เวลา', 'คลัง', 'Item_ID', 'เหตุผล', 'ผู้นับ']); sh.setFrozenRows(1); sh.getRange('A:A').setNumberFormat('@'); }
+  return table_(CNT_WHY);
+}
+function cntWhy_() { var m = {}; if (ss_().getSheetByName(CNT_WHY)) ctable_(CNT_WHY).rows.forEach(function (r) { m[String(r.Count_ID).trim()] = String(r['เหตุผล'] || ''); }); return m; }
 // นับสต็อก: เขียนแถวในบันทึกนับ (สถานะว่าง) แล้ว stockTick ใน DoctorSummary ปรับยอดให้ภายในนาที
 function count_(b, u) {
   var store = String(b.store || ''); needStore_(u, store);
@@ -672,14 +680,17 @@ function count_(b, u) {
     if (q === '' && big === '' && sub === '') throw new Error('ใส่จำนวนที่นับของ ' + it.name);
     if (big !== '' && !(it.bigN > 0)) throw new Error(it.name + ' ไม่มีหน่วยใหญ่');
     if (sub !== '' && !(it.subN > 0)) throw new Error(it.name + ' ไม่มีหน่วยย่อย');
-    return { it: it, q: q, big: big, sub: sub };
+    return { it: it, q: q, big: big, sub: sub, why: x.reason ? pick_(x.reason, CNT_REASONS, 'เหตุผล') : '' };
   });
   if (!lines.length || lines.length > 300) throw new Error('ใส่รายการนับ');
   return once_(b.cid, function (cid) {
     return withLock_(function () {
-      var t = wtable_(T.cnt), d = dateFrom_(day);
-      appendRows_(t, lines.map(function (x, i) {
-        var o = { Count_ID: i === 0 ? cid : newId_(), 'วันที่': d, 'คลัง': store, Item_ID: x.it.id, 'นับได้': x.q, 'นับหน่วยใหญ่': x.big, 'ผู้นับ': u.name };
+      var t = wtable_(T.cnt), d = dateFrom_(day), why = [];
+      if (findRow_(t, 'Count_ID', cid)) return { id: cid, n: lines.length, again: true };
+      lines.forEach(function (x, i) { x.id = i === 0 ? cid : newId_(); if (x.why) why.push({ Count_ID: x.id, 'เวลา': new Date(), 'คลัง': store, Item_ID: x.it.id, 'เหตุผล': x.why, 'ผู้นับ': u.name }); });
+      if (why.length) appendRows_(cntWhyTab_(), why, { 'เวลา': 'yyyy-mm-dd hh:mm' });
+      appendRows_(t, lines.map(function (x) {
+        var o = { Count_ID: x.id, 'วันที่': d, 'คลัง': store, Item_ID: x.it.id, 'นับได้': x.q, 'นับหน่วยใหญ่': x.big, 'ผู้นับ': u.name };
         if (t.h.indexOf('นับหน่วยย่อย') >= 0) o['นับหน่วยย่อย'] = x.sub;
         return o;
       }), { 'วันที่': FMT_D });
@@ -713,6 +724,7 @@ function hist_(b, u) {
   var kind = b.kind === 'adj' ? 'adj' : 'count', days = [30, 90, 365].indexOf(num_(b.days)) >= 0 ? num_(b.days) : 30;
   var from = addDays_(today_(), -days), im = itemMap_(), out = [];
   if (kind === 'count') {
+    var why = cntWhy_();
     ctable_(T.cnt).rows.forEach(function (r) {
       if (storeOf_(r['คลัง']) !== store) return;
       var d = dayOf_(r['วันที่']); if (!d || d < from) return;
@@ -721,7 +733,7 @@ function hist_(b, u) {
         qty: r['นับได้'] === '' ? '' : num_(r['นับได้']), big: r['นับหน่วยใหญ่'] === '' ? '' : num_(r['นับหน่วยใหญ่']), bigUnit: it.big || '',
         sub: r['นับหน่วยย่อย'] === '' || r['นับหน่วยย่อย'] == null ? '' : num_(r['นับหน่วยย่อย']), subUnit: it.sub || '',
         sys: r['ยอดในระบบ'] === '' ? '' : num_(r['ยอดในระบบ']), diff: r['ส่วนต่าง'] === '' ? '' : num_(r['ส่วนต่าง']),
-        status: String(r['สถานะ'] || '').trim(), by: String(r['ผู้นับ'] || '') });
+        status: String(r['สถานะ'] || '').trim(), by: String(r['ผู้นับ'] || ''), reason: why[String(r.Count_ID).trim()] || '' });
     });
   } else {
     ctable_(T.adj).rows.forEach(function (r) {

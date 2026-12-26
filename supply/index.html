@@ -90,11 +90,15 @@ table.t{width:100%;border-collapse:collapse;font-size:14px}table.t th,table.t td
 .phbig{position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:200;display:flex;align-items:center;justify-content:center;padding:12px;cursor:zoom-out}.phbig img{max-width:100%;max-height:100%;border-radius:8px}
 .cb{width:24px;height:24px;border-radius:7px;border:1.5px solid #b9c2be;display:inline-flex;align-items:center;justify-content:center;flex:none;color:#fff;font-weight:700;font-size:14px;cursor:pointer}.cb.on{background:var(--pri);border-color:var(--pri)}
 .list .cat{background:var(--pri-3);color:var(--pri);font-size:13px;font-weight:600;padding:6px 14px}
-.cntin{display:flex;gap:6px;margin-top:6px}.cntin input{min-width:0;padding:8px 10px;font-size:15px}
 .seg button small{font-weight:400;font-size:12px;color:var(--muted)}.seg button.on small{color:var(--pri)}
 
 /* 19/12/69 ธีมโลโก้ U well care: แถบหัวไล่สีเดียวกับหน้าแรก (สีปุ่มของแต่ละระบบคงเดิม) */
 header{background:linear-gradient(120deg,#8a6296,#6575b0 55%,#7fb6e3) !important}
+/* ⚖️ ปรับยอดของ */
+.ck{background:linear-gradient(170deg,#e5dcfa,#f6e2ee 50%,#faf0d8);min-height:calc(100vh - 60px)}
+.ckc{background:#fff;border-radius:14px;padding:11px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.ckc .nm{font-weight:600;font-size:15.5px}.ckc .ci{flex:none;width:92px}.ckc .ci input{text-align:center;font-weight:700;font-size:18px;padding:8px 4px}.ckc .ci input+input{margin-top:5px;font-size:15px}
+.ckl{display:flex;flex-direction:column;gap:8px}
 </style>
 <style id="uwcprem">
 /* ธีมพรีเมียมหน้าข้างใน (Note อนุมัติ mockup v4 19/12/2569): พื้นไล่สีโลโก้จาง หัวโปร่ง การ์ดกระจก ปุ่มสีทึบไล่สีประจำระบบ แถบล่างลอย
@@ -552,7 +556,7 @@ function busy(btn, on, t){ if (!btn) return; if (on){ btn.dataset.t = btn.innerH
    คำขอข้อมูลสดรอให้ LINE พร้อมก่อน (api) · บัญชีเปลี่ยน = โหลดหน้าใหม่ · มีฟอร์มที่กรอกค้าง = ไม่วาดก่อน (ให้ start ทำตามเดิม) */
 /* 19/12/69 ลิงก์จากช่อง "ฟีเจอร์หลัก" หน้าแรก: ?go=chg เปิดค่าใช้จ่ายคนไข้ตรงๆ (เฉพาะคนที่ดูราคาได้) */
 const GOQ = (()=>{ const q = new URLSearchParams(location.search); let g = q.get('go'); const st = q.get('liff.state'); if (!g && st){ try{ g = new URLSearchParams(decodeURIComponent(st).replace(/^[^?]*\?/,'')).get('go'); }catch(e){} } return g || ''; })();
-function goStart(){ if (GOQ === 'chg' && price()){ go('more'); openChg(); } else if (GOQ === 'users' && isAdmin()){ go('more'); openUsers(); } else go('slips'); }
+function goStart(){ if (GOQ === 'chg' && price()){ go('more'); openChg(); } else if (GOQ === 'count') openCk(); else if (GOQ === 'users' && isAdmin()){ go('more'); openUsers(); } else go('slips'); }
 function earlyDraw(){
   try{
     if (!lsGet(LSP+'lastsub') || lsGet(LSP+'draft')) return false;
@@ -612,7 +616,7 @@ function pickStore(first){
   $('app').innerHTML = head('เลือกสาขา', '', first?'':`go('${TAB}')`) + `<main>${ME.stores.map((b,i)=>`<button class="btn ${b===STORE?'':'ghost'}" onclick="setStore(${i})">📍 ${esc(BR_TH[b]||b)}${b===ME.central?' · คลังส่วนกลาง':''}</button>`).join('')}</main>`;
   $('nav').innerHTML = '';
 }
-function setStore(i){ STORE = ME.stores[i]; lsSet(LSP+'store', STORE); uwcBrSet(STORE); if (SUB === 'pu') return openPu(PUB); go(TAB === 'more' ? 'more' : 'slips'); }
+function setStore(i){ STORE = ME.stores[i]; lsSet(LSP+'store', STORE); uwcBrSet(STORE); if (SUB === 'pu') return openPu(PUB); if (SUB === 'ck') return openCk(); go(TAB === 'more' ? 'more' : 'slips'); }
 function brBar(){ return ME.stores.length > 1 ? `<div class="brbar" onclick="pickStore()">📍 <b>${esc(BR_TH[STORE]||STORE)}</b><span>เปลี่ยนสาขา ▾</span></div>` : `<div class="meta">📍 ${esc(BR_TH[STORE]||STORE)}</div>`; }
 
 /* ข้อมูลพื้นฐาน (รายการของ คนไข้ ฯลฯ): เก็บในเครื่อง เปิดซ้ำใช้ได้ทันที แล้วอัปเดตเบื้องหลัง */
@@ -1182,7 +1186,7 @@ async function wdSend(btn, op){
 }
 
 /* ---------------- สต็อก ---------------- */
-let SK = {f:'all', q:'', d:null, count:false, cnt:{}};
+let SK = {f:'all', q:'', d:null};
 SCREENS.stock = function(){
   if (!SK.d || SK.d.store !== STORE) loading('กำลังคำนวณยอดคงเหลือ…');
   const st = STORE;
@@ -1201,9 +1205,8 @@ function drawStock(){
     <div class="seg">${[['all','ทั้งหมด'],['low','ใกล้หมด'],['due','ถึงรอบนับ'],['exp','หมดอายุ'],['br','คงเหลือทุกสาขา']].map(x=>`<button class="${SK.f===x[0]?'on':''}" onclick="SK.f='${x[0]}';drawStock()">${x[1]}</button>`).join('')}</div>
     <input class="search" placeholder="🔍 ค้นหาของ" value="${esc(SK.q)}" oninput="SK.q=this.value;clearTimeout(window._kq);window._kq=setTimeout(drawStockList,250)">
     <button class="btn ghost" onclick="stockCsv()">⬇️ ส่งออก Excel (${SK.f==='br'?'คงเหลือทุกสาขา':'ตารางสต็อก'+(SK.f==='all'?'':' ที่กรองอยู่')})</button>
-    ${SK.f!=='exp'&&SK.f!=='br'?`<div class="toggle" onclick="SK.count=!SK.count;drawStock()"><div><b>โหมดนับสต็อก</b><div class="meta">กรอกจำนวนที่นับได้หลายรายการแล้วบันทึกทีเดียว</div></div><div class="sw ${SK.count?'on':''}"></div></div>`:''}
+    ${SK.f!=='br'?`<button class="btn" onclick="openCk()">⚖️ ปรับยอดของ (นับหลายรายการ)</button>`:''}
     <div id="klist"></div>
-    ${SK.count && SK.f!=='exp' && SK.f!=='br' ? `<button class="btn" onclick="saveCount(this)">บันทึกการนับ (<span id="kn">${Object.keys(SK.cnt).length}</span> รายการ)</button><div class="meta">ระบบปรับยอดให้ภายใน 1-2 นาทีหลังบันทึก เหมือนนับในแอปเดิม</div>` : ''}
   </main>`;
   drawStockList();
 }
@@ -1239,10 +1242,8 @@ function drawStockList(){
   SK.list = list;
   let cat = '';
   $('klist').innerHTML = list.length ? `<div class="list">${list.slice(0, 300).map((r,i) => { const h = r.cat !== cat ? `<div class="cat">${esc(r.cat || 'ไม่มีหมวด')}</div>` : ''; cat = r.cat;
-    const c = SK.cnt[r.id] || {};
-    return h + `<div class="row" ${SK.count?'style="cursor:default"':`onclick="openStockItem(${i})"`}><div style="min-width:0;flex:1"><div class="nm">${esc(r.name)}</div><div class="mt">ขั้นต่ำ ${fmtN(r.min)}${r.fill?' · เติมถึง '+fmtN(r.fill):''}${r.last?' · นับล่าสุด '+thDate(r.last):' · ยังไม่เคยนับ'}${price()&&r.value?` · ฿${baht(r.value)}`:''}</div>
-      ${SK.count?`<div class="cntin"><input type="number" inputmode="decimal" placeholder="นับได้ (${esc(r.unit)})" value="${c.qty??''}" oninput="setCnt('${r.id}','qty',this.value)">${r.bigN>0?`<input type="number" inputmode="decimal" placeholder="${esc(r.big)} (×${r.bigN})" value="${c.big??''}" oninput="setCnt('${r.id}','big',this.value)">`:''}${r.subN>0?`<input type="number" inputmode="decimal" placeholder="${esc(r.sub)}" value="${c.sub??''}" oninput="setCnt('${r.id}','sub',this.value)">`:''}</div>`:''}</div>
-      <div style="text-align:right"><b style="font-size:18px;color:${r.qty<0?'var(--bad)':r.low?'var(--warn)':'inherit'}">${fmtN(r.qty)}</b><div class="mt">${esc(r.unit)}</div>${r.due&&!SK.count?'<span class="chip">ถึงรอบนับ</span>':''}</div></div>`; }).join('')}</div>${list.length>300?'<div class="meta">แสดง 300 รายการแรก ค้นหาเพื่อดูรายการอื่น</div>':''}` : '<div class="card meta">ไม่มีรายการ</div>';
+    return h + `<div class="row" onclick="openStockItem(${i})"><div style="min-width:0;flex:1"><div class="nm">${esc(r.name)}</div><div class="mt">ขั้นต่ำ ${fmtN(r.min)}${r.fill?' · เติมถึง '+fmtN(r.fill):''}${r.last?' · นับล่าสุด '+thDate(r.last):' · ยังไม่เคยนับ'}${price()&&r.value?` · ฿${baht(r.value)}`:''}</div></div>
+      <div style="text-align:right"><b style="font-size:18px;color:${r.qty<0?'var(--bad)':r.low?'var(--warn)':'inherit'}">${fmtN(r.qty)}</b><div class="mt">${esc(r.unit)}</div>${r.due?'<span class="chip">ถึงรอบนับ</span>':''}</div></div>`; }).join('')}</div>${list.length>300?'<div class="meta">แสดง 300 รายการแรก ค้นหาเพื่อดูรายการอื่น</div>':''}` : '<div class="card meta">ไม่มีรายการ</div>';
 }
 function stockCsv(){
   const d = SK.d; if (!d) return;
@@ -1265,14 +1266,6 @@ function stockCsv(){
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], {type: 'text/csv;charset=utf-8'})); a.download = name;
   document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
   toast(`ส่งออก ${rows.length} รายการ (เปิดด้วย Excel ได้)`);
-}
-function setCnt(id, k, v){ const c = SK.cnt[id] = SK.cnt[id] || {}; if (v === '') delete c[k]; else c[k] = +v; if (!Object.keys(c).length) delete SK.cnt[id]; const n = $('kn'); if (n) n.textContent = Object.keys(SK.cnt).length; }
-async function saveCount(btn){
-  const lines = Object.keys(SK.cnt).map(id => ({item: id, qty: SK.cnt[id].qty ?? '', big: SK.cnt[id].big ?? '', sub: SK.cnt[id].sub ?? ''}));
-  if (!lines.length) return toast('ยังไม่ได้กรอกจำนวนที่นับ');
-  busy(btn, true);
-  try{ const r = await api('count', {cid: SK.cid || (SK.cid = hexId()), store: STORE, day: todayBkk(), lines}); SK.cnt = {}; SK.cid = null; SK.count = false; toast(`บันทึกการนับ ${r.n} รายการแล้ว`); drawStock(); setTimeout(() => { if (TAB === 'stock') SCREENS.stock(); }, 90000); }
-  catch(e){ busy(btn, false); toast(e.message); }
 }
 function openStockItem(i){
   const r = SK.list[i];
@@ -1305,6 +1298,106 @@ async function adjOne(i, btn){
   busy(btn, true);
   try{ await api('adjust', {cid: hexId(), store: STORE, item: r.id, type, qty, dest: $('adjS') ? $('adjS').value : '', note}); closeSheet(); toast('บันทึกปรับยอดแล้ว'); SCREENS.stock(); }
   catch(e){ busy(btn, false); toast(e.message); }
+}
+
+/* ---------------- ⚖️ ปรับยอดของ (26/12/2569) แบบเดียวกับ "นับยาทั้งคน" ----------------
+   หน้าแรก (ควรนับก่อน + ปรับล่าสุด) → ใส่เลขที่นับได้ เห็นขาด/เกินทันที → ตรวจและเลือกเหตุผล → บันทึก (action count)
+   เลขที่กรอกค้างเก็บในเครื่องแยกตามคลัง 12 ชั่วโมง · ระบบปรับยอดจริงภายใน 1-2 นาทีหลังบันทึก */
+const CK_RS = ['เบิกแล้วไม่ได้ลง','รับเข้าไม่ได้ลง','เสีย / หมดอายุ','หาย','ไม่ทราบ'];
+let CK = null;
+const ckKey = () => LSP + 'ck_' + subOf() + '_' + STORE;
+const ckAlive = () => SUB === 'ck' && !F && CK && CK.store === STORE;
+function ckSave(){ const has = Object.keys(CK.cnt).length; lsSet(ckKey(), has ? JSON.stringify({cnt: CK.cnt, rs: CK.rs, cid: CK.cid, at: Date.now()}) : null); }
+function openCk(){
+  if (F && (F.kind === 'wd' || F.kind === 'rcv')) STASH[F.kind] = F;
+  F = null; TAB = 'more'; SUB = 'ck'; const st = STORE;
+  if (!CK || CK.store !== st){
+    CK = {store: st, mode: 'home', f: 'all', q: '', d: null, hist: null, cnt: {}, rs: {}, cid: null, done: {}};
+    try{ const k = JSON.parse(lsGet(ckKey()) || 'null'); if (k && Date.now() - k.at < 12*3600e3){ CK.cnt = k.cnt || {}; CK.rs = k.rs || {}; CK.cid = k.cid || null; } }catch(e){}
+  }
+  CK.mode = 'home'; if (CK.d) drawCk(); else loading('กำลังโหลดยอดของ…');
+  nav(); window.scrollTo(0,0); ckLoad();
+}
+function ckLoad(){
+  const st = STORE;
+  swr('stock_' + st, () => api('stock', {store: st}), d => { CK.d = d; if (CK.mode === 'home') drawCk(); else if (CK.mode === 'count') ckTags(); }, ckAlive, failBox('ปรับยอดของ', 'openCk()'));
+  swr('hist_' + st + '_count_30', () => api('hist', {store: st, kind: 'count', days: 30}), d => { CK.hist = d; if (CK.mode === 'home' && CK.d) drawCk(); }, ckAlive, e => toast(e.message));
+}
+const ckRow = id => ((CK.d && CK.d.rows) || []).find(r => r.id === id);
+/* ควรนับก่อน: ยอดติดลบ แล้วค่อยถึงรอบนับ · ที่เพิ่งบันทึกนับไป 5 นาที ไม่ต้องขึ้น (รอระบบปรับยอด) */
+function ckFirst(){ const now = Date.now(), L = ((CK.d && CK.d.rows) || []).filter(r => (r.qty < 0 || r.due) && !(CK.done[r.id] > now - 300000)); return L.filter(r => r.qty < 0).concat(L.filter(r => r.qty >= 0)); }
+const ckR = n => Math.round(n * 100) / 100;
+function ckTotal(r){ const c = CK.cnt[r.id]; if (!c) return null; return ckR((c.qty || 0) + (c.big || 0) * (r.bigN || 0) + (r.subN > 0 ? (c.sub || 0) / r.subN : 0)); }
+function ckDiff(r){ const n = ckTotal(r); return n === null ? null : ckR(n - r.qty); }
+function ckTag(r){ const d = ckDiff(r); return d === null ? '' : d === 0 ? '<span class="chip ok">ตรง</span>' : d < 0 ? `<span class="chip bad">ขาด ${fmtN(-d)}</span>` : `<span class="chip warn">เกิน ${fmtN(d)}</span>`; }
+function ckTags(){ document.querySelectorAll('[data-ckt]').forEach(el => { const r = ckRow(el.dataset.ckt); if (r) el.innerHTML = ckSys(r); }); }
+const ckSys = r => `ระบบ ${fmtN(r.qty)} ${esc(r.unit)} ${ckTag(r)}`;
+function ckGo(m, f){ CK.mode = m; if (f){ CK.f = f; CK.q = ''; } drawCk(); window.scrollTo(0,0); }
+function drawCk(){
+  if (!CK.d) return loading('กำลังโหลดยอดของ…');
+  ({home: ckHome, count: ckCount, check: ckCheck})[CK.mode]();
+}
+function ckHome(){
+  const L = ckFirst(), n = Object.keys(CK.cnt).length, H = CK.hist ? (CK.hist.list || []).filter(x => Number(x.diff)).slice(0, 5) : null;
+  const wait = CK.hist ? (CK.hist.list || []).filter(x => !x.status).length : 0;
+  $('app').innerHTML = head('⚖️ ปรับยอดของ', esc(BR_TH[STORE]||STORE), "go('more')") + `<main class="ck">${brBar()}
+    <button class="btn" onclick="ckGo('count','all')">🔢 ${n ? `นับต่อ (กรอกไว้ ${n} รายการ)` : 'เริ่มนับของ'}</button>
+    ${wait ? `<div class="okbox">⏳ บันทึกแล้ว รอระบบปรับยอด ${wait} รายการ (1-2 นาที)</div>` : ''}
+    <div class="sec-h">ควรนับก่อน <small>${L.length} รายการ</small></div>
+    <div class="ckl">${L.slice(0, 5).map(r => `<div class="ckc" style="cursor:pointer" onclick="ckGo('count','first')"><div><div class="nm">${esc(r.name)}</div><div class="meta">ระบบ ${fmtN(r.qty)} ${esc(r.unit)} · ${r.last ? 'นับล่าสุด ' + thDate(r.last) : 'ยังไม่เคยนับ'}</div></div><span class="chip ${r.qty < 0 ? 'bad' : 'warn'}">${r.qty < 0 ? 'ยอดติดลบ' : 'ถึงรอบนับ'}</span></div>`).join('') || '<div class="card meta">ไม่มีของที่ต้องนับตอนนี้</div>'}</div>
+    ${L.length > 5 ? `<button class="btn ghost" onclick="ckGo('count','first')">นับของที่ควรนับก่อนทั้งหมด</button>` : ''}
+    <div class="sec-h">ปรับล่าสุด</div>
+    <div class="ckl">${H === null ? '<div class="card meta">กำลังโหลด…</div>' : H.map(x => `<div class="ckc"><div><div class="nm">${esc(x.name)}</div><div class="meta">${thDate(x.day)} · ${esc(x.by)}${x.reason ? ' · ' + esc(x.reason) : ''}</div></div><b style="white-space:nowrap">${fmtN(x.sys)} → ${fmtN(ckR(Number(x.sys) + Number(x.diff)))}</b></div>`).join('') || '<div class="card meta">30 วันนี้ยังไม่มีการปรับยอด</div>'}</div>
+    <button class="btn ghost" onclick="HF.k='count';openHist()">ดูประวัติทั้งหมด</button>
+  </main>`;
+}
+function ckCount(){
+  $('app').innerHTML = head('🔢 นับของ', `${esc(BR_TH[STORE]||STORE)} · นับแล้ว <span id="ckn">${Object.keys(CK.cnt).length}</span> รายการ`, "ckGo('home')") + `<main class="ck">
+    <input class="search" placeholder="🔍 ค้นหาของ" value="${esc(CK.q)}" oninput="CK.q=this.value;clearTimeout(window._cq);window._cq=setTimeout(ckList,250)">
+    <div class="seg">${[['all','ทั้งหมด'],['first','ควรนับก่อน'],['low','ใกล้หมด'],['mine','ที่กรอกแล้ว']].map(x => `<button class="${CK.f===x[0]?'on':''}" onclick="ckGo('count','${x[0]}')">${x[1]}</button>`).join('')}</div>
+    <div id="cklist" class="ckl"></div>
+    <button class="btn" onclick="ckToCheck()">ตรวจก่อนบันทึก</button>
+    <div class="meta" style="text-align:center">ของที่ไม่ได้ใส่เลข ยอดเดิมไม่เปลี่ยน</div></main>`;
+  ckList();
+}
+function ckList(){
+  const el = $('cklist'); if (!el) return;
+  const q = CK.q.trim().toLowerCase(), base = CK.f === 'first' ? ckFirst() : CK.d.rows.filter(r => CK.f === 'all' || (CK.f === 'low' && r.low) || (CK.f === 'mine' && CK.cnt[r.id]));
+  const L = base.filter(r => !q || r.name.toLowerCase().includes(q) || r.id.toLowerCase() === q); let cat = null;
+  const inp = (r, k, ph) => `<input type="number" inputmode="decimal" min="0" placeholder="${esc(ph)}" aria-label="${esc(r.name + ' ' + ph)}" value="${(CK.cnt[r.id] || {})[k] ?? ''}" oninput="ckSet('${r.id}','${k}',this.value)">`;
+  el.innerHTML = L.slice(0, 300).map(r => { const h = CK.f !== 'first' && r.cat !== cat ? `<div class="sec-h">${esc(r.cat || 'ไม่มีหมวด')}</div>` : ''; cat = r.cat;
+    return h + `<div class="ckc"><div style="min-width:0"><div class="nm">${esc(r.name)}</div><div class="meta" data-ckt="${esc(r.id)}">${ckSys(r)}</div>${r.bigN > 0 ? `<div class="meta">1 ${esc(r.big)} = ${fmtN(r.bigN)} ${esc(r.unit)}</div>` : ''}</div>
+      <div class="ci">${inp(r, 'qty', r.unit || 'นับได้')}${r.bigN > 0 ? inp(r, 'big', r.big) : ''}${r.subN > 0 ? inp(r, 'sub', r.sub) : ''}</div></div>`; }).join('') + (L.length > 300 ? '<div class="meta">แสดง 300 รายการแรก ค้นหาเพื่อดูรายการอื่น</div>' : '') || '<div class="card meta">ไม่มีรายการ</div>';
+}
+function ckSet(id, k, v){
+  const c = CK.cnt[id] = CK.cnt[id] || {}; if (v === '' || !(+v >= 0)) delete c[k]; else c[k] = +v;
+  if (!Object.keys(c).length){ delete CK.cnt[id]; delete CK.rs[id]; }
+  CK.cid = null; ckSave(); const r = ckRow(id), el = document.querySelector(`[data-ckt="${id}"]`); if (r && el) el.innerHTML = ckSys(r);
+  const n = $('ckn'); if (n) n.textContent = Object.keys(CK.cnt).length;
+}
+function ckToCheck(){ if (!Object.keys(CK.cnt).length) return toast('ยังไม่ได้ใส่จำนวนที่นับ'); ckGo('check'); }
+function ckCheck(){
+  const rows = Object.keys(CK.cnt).map(ckRow).filter(Boolean), bad = rows.filter(r => ckDiff(r) !== 0), ok = rows.length - bad.length;
+  $('app').innerHTML = head('ตรวจก่อนบันทึก', bad.length ? `ต่างจากระบบ ${bad.length} รายการ · เลือกเหตุผลทุกรายการ` : 'ยอดตรงทุกรายการ', "ckGo('count')") + `<main class="ck">
+    <div class="ckl">${bad.map(r => `<div class="card"><div style="display:flex;justify-content:space-between;gap:10px;margin-bottom:8px"><b>${esc(r.name)}</b><b style="white-space:nowrap">${fmtN(r.qty)} → ${fmtN(ckTotal(r))}</b></div>
+      <div class="chips" id="ckr_${esc(r.id)}">${CK_RS.map((x, i) => `<button class="${CK.rs[r.id] === x ? 'on' : ''}" onclick="ckReason('${r.id}',${i},this)">${x}</button>`).join('')}</div></div>`).join('')}</div>
+    ${ok ? `<div class="ckc"><b>ยอดตรง ${ok} รายการ</b><span class="chip ok">✓ บันทึกว่านับแล้ว</span></div>` : ''}
+    <div class="card"><div class="meta">ผู้นับ</div><b>${esc(ME.name)}</b></div>
+    <button class="btn" onclick="ckSend(this)">บันทึกยอดใหม่</button>
+    <div class="meta">เก็บยอดเก่า ยอดใหม่ เหตุผล และชื่อคนนับทุกครั้ง · ระบบปรับยอดให้ใน 1-2 นาทีหลังบันทึก</div></main>`;
+}
+function ckReason(id, i, btn){ CK.rs[id] = CK_RS[i]; ckSave(); btn.parentNode.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === btn)); }
+async function ckSend(btn){
+  const ck = CK, st = ck.store, rows = Object.keys(ck.cnt).map(ckRow).filter(Boolean), miss = rows.filter(r => ckDiff(r) !== 0 && !ck.rs[r.id]);
+  if (miss.length){ const el = $('ckr_' + miss[0].id); if (el) el.scrollIntoView({block:'center'}); return toast('เลือกเหตุผลของ ' + miss[0].name); }
+  const lines = rows.map(r => { const c = ck.cnt[r.id]; return {item: r.id, qty: c.qty ?? '', big: c.big ?? '', sub: c.sub ?? '', reason: ckDiff(r) !== 0 ? ck.rs[r.id] : ''}; });
+  ck.cid = ck.cid || hexId(); ckSave(); busy(btn, true);
+  try{
+    const r = await api('count', {cid: ck.cid, store: st, day: todayBkk(), lines});
+    lines.forEach(l => { ck.done[l.item] = Date.now(); }); ck.cnt = {}; ck.rs = {}; ck.cid = null; lsSet(LSP + 'ck_' + subOf() + '_' + st, null);
+    toast(`บันทึกแล้ว ${r.n || lines.length} รายการ`);
+    if (ckAlive() && CK === ck){ ckGo('home'); ckLoad(); setTimeout(() => { if (ckAlive() && CK === ck && ck.mode === 'home') ckLoad(); }, 100000); }
+  }catch(e){ busy(btn, false); toast(e.message); }
 }
 
 /* ---------------- รับของเข้าคลัง ---------------- */
@@ -1365,6 +1458,7 @@ SCREENS.more = function(){
       ${b('👤', 'ของที่เบิกรายคน', 'คนไข้คนนี้เบิกอะไรไปบ้าง ใน 30 วันหรือในรอบบิล', 'openPu()')}
       ${b('📊', 'สรุปการใช้ของรายเดือน', price() ? 'จำนวนและมูลค่า รายของ รายคน รายคนไข้' : 'จำนวนที่เบิก รายของ รายคนไข้', 'openReport()')}
       ${b('📉', 'ส่งไม่ครบ', 'ของที่ส่วนกลางจ่ายแต่สาขาได้รับไม่ครบ', 'openShort()')}
+      ${b('⚖️', 'ปรับยอดของ', 'นับของจริง ใส่เลข เห็นส่วนต่าง แล้วเลือกเหตุผล', 'openCk()')}
       ${b('🧮', 'ประวัตินับสต็อก / ปรับยอด', 'นับได้เท่าไร ต่างจากระบบเท่าไร · พบเพิ่ม เสีย หาย โอน/คืน', 'openHist()')}
       ${b('📦', 'รายการของ', 'เพิ่มของใหม่ แก้ชื่อ หน่วย ราคา รูป', 'openItems()')}
       ${b('🕘', 'ใบเบิกล่าสุด', 'แก้ไข / ยกเลิก', 'openWdList()')}
@@ -1785,14 +1879,14 @@ function histRows(){
   const el = $('hrows'); if (!el || !HIST) return;
   const cnt = HIST.kind === 'count', q = HF.q.trim().toLowerCase();
   let L = HIST.list || [];
-  if (q) L = L.filter(x => [x.name, x.by, x.note, x.type, x.status].join(' ').toLowerCase().includes(q));
+  if (q) L = L.filter(x => [x.name, x.by, x.note, x.type, x.status, x.reason].join(' ').toLowerCase().includes(q));
   const show = L.slice(0, 300);
   const byDay = {}; show.forEach(x => (byDay[x.day] = byDay[x.day] || []).push(x));
   const sign = n => (n > 0 ? '+' : n < 0 ? '−' : '') + fmtN(Math.abs(n));
   el.innerHTML = (show.length ? Object.keys(byDay).map(day => `<div class="card" style="padding:4px 0"><div style="padding:8px 14px"><b>${thDate(day)}</b> <span class="meta">· ${byDay[day].length} รายการ</span></div>
     <table class="t" style="margin:0 14px 8px;width:calc(100% - 28px)">${cnt
       ? `<tr><th>ของ</th><th>นับได้</th><th>ในระบบ</th><th>ต่าง</th></tr>` + byDay[day].map(x => { const got = [x.qty !== '' ? fmtN(x.qty) + ' ' + x.unit : '', x.big !== '' ? fmtN(x.big) + ' ' + (x.bigUnit||'') : '', x.sub !== '' ? fmtN(x.sub) + ' ' + (x.subUnit||'') : ''].filter(Boolean).join(' + ');
-          return `<tr><td>${esc(x.name)}<div class="meta">${esc(x.by)}${x.status ? ' · ' + esc(x.status) : ' · รอระบบปรับยอด'}</div></td><td>${esc(got)}</td><td>${x.sys === '' ? '-' : fmtN(x.sys)}</td><td style="${Number(x.diff) ? 'color:var(--bad);font-weight:700' : ''}">${x.diff === '' ? '-' : sign(Number(x.diff))}</td></tr>`; }).join('')
+          return `<tr><td>${esc(x.name)}<div class="meta">${esc(x.by)}${x.status ? ' · ' + esc(x.status) : ' · รอระบบปรับยอด'}${x.reason ? ' · ' + esc(x.reason) : ''}</div></td><td>${esc(got)}</td><td>${x.sys === '' ? '-' : fmtN(x.sys)}</td><td style="${Number(x.diff) ? 'color:var(--bad);font-weight:700' : ''}">${x.diff === '' ? '-' : sign(Number(x.diff))}</td></tr>`; }).join('')
       : `<tr><th>ของ</th><th>ประเภท</th><th>จำนวน</th></tr>` + byDay[day].map(x => `<tr><td>${esc(x.name)}<div class="meta">${esc(x.by)}${x.note ? ' · ' + esc(x.note) : ''}</div></td><td>${esc(x.type)}${x.dest ? `<div class="meta">${x.in ? 'จาก ' + esc(BR_TH[x.store]||x.store) : 'ไป ' + esc(BR_TH[x.dest]||x.dest)}</div>` : ''}</td><td style="font-weight:700;color:${x.change < 0 ? 'var(--bad)' : 'var(--ok, #1a7f5a)'}">${sign(x.change)} <span class="meta" style="font-weight:400">${esc(x.unit)}</span></td></tr>`).join('')}
     </table></div>`).join('') : `<div class="meta" style="margin:10px 0">ไม่มีรายการในช่วงนี้</div>`)
     + (L.length > 300 ? `<div class="meta">แสดง 300 รายการล่าสุดจาก ${L.length} · พิมพ์ค้นหาเพื่อหาเพิ่ม</div>` : '')
