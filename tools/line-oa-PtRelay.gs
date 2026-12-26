@@ -10,6 +10,7 @@ function ptRelay_(b) {
   if (!b || typeof PT_RELAY_SECRET === 'undefined' || b.secret !== PT_RELAY_SECRET) return { ok: false, error: 'auth' };
   if (b.mode === 'fbswitch') return fbSwitch_(b);   // 25/12/69 ปุ่มเปิด/ปิดบอตบนเว็บ (FbSwitch.gs)
   if (PropertiesService.getScriptProperties().getProperty('PT_RELAY_OFF') === 'true') return { ok: false, error: 'off' };
+  if (b.mode === 'csflex') return csFlex_(b);   // 26/12/69 รายชื่อคนขาดกายภาพเกิน 5 วัน → กลุ่ม CS
   if (b.mode === 'actmonth') return actRelay_(b);
   const patient = String(b.patient || '').trim();
   if (!patient) return { ok: false, error: 'no patient' };
@@ -93,4 +94,26 @@ function actRelay_(b) {
     out.todo = run.length - out.sent;
     return out;
   } finally { lock.releaseLock(); }
+}
+
+/* 26/12/2569 Note สั่ง: รายชื่อคนขาดกายภาพเกิน 5 วัน ส่งเข้ากลุ่ม LINE CS ทุกวัน 08:30 (Supply API ptMissDaily)
+   ปลายทางคือกลุ่ม CS กลุ่มเดียวเท่านั้น (CS_GROUP_ID มีเฉพาะสคริปต์พระราม 3) ผู้เรียกเลือกปลายทางไม่ได้
+   body: {mode:'csflex', key:'ptm-2026-12-27', alt, flex(bubble), dry} · key = กันส่งซ้ำวันเดียวกัน */
+function csFlex_(b) {
+  if (typeof CS_GROUP_ID === 'undefined' || !/^C[0-9a-f]{32}$/.test(String(CS_GROUP_ID))) return { ok: false, error: 'no cs group' };
+  if (b.dry) return { ok: true, dry: true };
+  const key = String(b.key || '').replace(/[^\w-]/g, '').slice(0, 40);
+  if (!key || !b.flex || b.flex.type !== 'bubble') return { ok: false, error: 'bad flex' };
+  const lk = LockService.getScriptLock(); if (!lk.tryLock(20000)) return { ok: false, error: 'busy' };
+  try {
+    const P = PropertiesService.getScriptProperties();
+    if (P.getProperty('CSFLEX_LAST') === key) return { ok: true, dup: true };
+    const res = UrlFetchApp.fetch('https://api.line.me/v2/bot/message/push', {
+      method: 'post', contentType: 'application/json', muteHttpExceptions: true, headers: { Authorization: 'Bearer ' + token_() },
+      payload: JSON.stringify({ to: CS_GROUP_ID, messages: [{ type: 'flex', altText: String(b.alt || 'แจ้งกลุ่ม CS').slice(0, 380), contents: b.flex }] }),
+    });
+    if (res.getResponseCode() !== 200) return { ok: false, error: 'LINE ' + res.getResponseCode() + ' ' + res.getContentText().slice(0, 200) };
+    P.setProperty('CSFLEX_LAST', key);
+    return { ok: true, sent: 1 };
+  } finally { lk.releaseLock(); }
 }
