@@ -33,7 +33,7 @@ function na_(who, req){
   if (sub === 'users' || sub === 'decide'){ if (!me.approver) throw new Error('เฉพาะพยาบาลหรือ CS'); return sub === 'users' ? naUsers_(me) : naDecide_(me, req); }
   if (!me.canWork) throw new Error(me.na && me.na.st === 'inactive' ? 'สิทธิ์หมดเพราะไม่ได้ใช้เกิน ' + NA_IDLE_DAYS + ' วัน ให้พยาบาลหรือ CS อนุมัติใหม่' : 'ยังไม่ได้รับอนุมัติ');
   if (me.na && me.na.st === 'approved') naTouch_(who.sub, me.na);
-  if (me.na && me.na.br && me.na.br !== BRANCH) throw new Error('บัญชีนี้ได้รับอนุมัติเฉพาะสาขา' + (BRANCHES[me.na.br] ? BRANCHES[me.na.br].th : me.na.br));
+  if (me.na && !naInBr_(me.na.br, BRANCH)) throw new Error('บัญชีนี้ได้รับอนุมัติเฉพาะสาขา' + naBrTh_(me.na.br));
   if (sub === 'zone') return naZone_(req);
   if (sub === 'pos') return naPos_();
   if (sub === 'photo') return naPhoto_(req);
@@ -62,6 +62,10 @@ function naRows_(){
       at:naTxt_(r[I['ขอเมื่อ']]), by:String(r[I['อนุมัติโดย']] || ''), ok:naTxt_(r[I['อนุมัติเมื่อ']]), last:naTxt_(r[I['ใช้ล่าสุด']])}); }
   return {sh:sh, I:I, rows:out};
 }
+/* 26/12/69 Note: NA บางคนทำหลายสาขา → ช่อง สาขา ใน NA_Users ใส่ได้หลายสาขา คั่นด้วยจุลภาค เช่น Srinakarin,Victory,Rama3 (ว่าง = ไม่จำกัด เหมือนเดิม) */
+function naBrs_(s){ return String(s || '').split(',').map(function(x){ return x.trim(); }).filter(function(x, i, a){ return BRANCHES[x] && a.indexOf(x) === i; }); }
+function naInBr_(s, b){ return !s || naBrs_(s).indexOf(b) >= 0; }
+function naBrTh_(s){ return naBrs_(s).map(function(b){ return BRANCHES[b].th; }).join(', ') || String(s || ''); }
 function naTxt_(v){ return v instanceof Date ? Utilities.formatDate(v, TZ, 'yyyy-MM-dd HH:mm') : String(v || ''); }
 function naNowTxt_(){ return Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm'); }
 function naIdle_(r){ var t = r.last || r.ok || r.at; if (!t) return false; var d = new Date(t.replace(' ', 'T') + ':00+07:00'); return !isNaN(d) && Date.now() - d.getTime() > NA_IDLE_DAYS * 86400e3; }
@@ -99,10 +103,11 @@ function naStaff_(){   // ชื่อเล่น NA ที่ยังทำ�
 }
 function naMeOut_(who, me){
   var na = me.na;
+  var mbr = na ? naBrs_(na.br) : [];   // หลายสาขา: ส่ง mbr ให้หน้าเว็บทำปุ่มสลับ
   var boss = auOk_(who.sub);   // 24/12/69 Approve.gs
   return {ok:true, line:who.name, brs:nbr_(who.sub), boss:boss, au: boss ? auCount_() : null, approver:me.approver, apKind: me.ap ? me.ap.kind : '', apName: me.ap ? me.ap.name : '', admin: !!(me.ap && me.ap.admin), canWork:me.canWork,
-    st: na ? na.st : 'none', name: na ? na.name : (me.ap ? me.ap.name : ''), br: na ? na.br : '', staff: (na && na.st === 'approved') || (me.approver && !na) ? [] : naStaff_(), idle:NA_IDLE_DAYS,
-    pending: me.approver ? naRows_().rows.filter(function(r){ return r.st === 'pending' && (me.ap.admin || !r.br || r.br === BRANCH); }).length : 0};
+    st: na ? na.st : 'none', name: na ? na.name : (me.ap ? me.ap.name : ''), br: !na ? '' : mbr.length > 1 ? '' : mbr[0] || na.br, mbr: mbr.length > 1 ? mbr : null, staff: (na && na.st === 'approved') || (me.approver && !na) ? [] : naStaff_(), idle:NA_IDLE_DAYS,
+    pending: me.approver ? naRows_().rows.filter(function(r){ return r.st === 'pending' && (me.ap.admin || naInBr_(r.br, BRANCH)); }).length : 0};
 }
 function naRequest_(who, req){
   var br = BRANCHES[req.branch] ? req.branch : BRANCH, name = String(req.name || '').trim().slice(0, 40), phone = String(req.phone || '').replace(/[^\d\-+ ]/g, '').slice(0, 20);
@@ -122,9 +127,9 @@ function naRequest_(who, req){
 function naUsers_(me){
   var R = naRows_(), out = [];
   R.rows.forEach(function(r){
-    if (!me.ap.admin && r.br && r.br !== BRANCH) return;
+    if (!me.ap.admin && !naInBr_(r.br, BRANCH)) return;
     if (r.st === 'approved' && naIdle_(r)){ R.sh.getRange(r.row, R.I['สถานะ'] + 1).setValue('inactive'); r.st = 'inactive'; naBust_(r.id); }
-    out.push({id:r.id, line:r.line, br:r.br, brTh: BRANCHES[r.br] ? BRANCHES[r.br].th : r.br, name:r.name, phone:r.phone, st:r.st, at:r.at, by:r.by, ok:r.ok, last:r.last});
+    out.push({id:r.id, line:r.line, br:r.br, brTh:naBrTh_(r.br), name:r.name, phone:r.phone, st:r.st, at:r.at, by:r.by, ok:r.ok, last:r.last});
   });
   out.sort(function(a, b){ return (a.st === 'pending' ? 0 : 1) - (b.st === 'pending' ? 0 : 1) || (b.at < a.at ? -1 : 1); });
   return {ok:true, users:out, idle:NA_IDLE_DAYS};
@@ -134,7 +139,7 @@ function naDecide_(me, req){
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
   try{
     var R = naRows_(), r = R.rows.filter(function(x){ return x.id === id; })[0]; if (!r) throw new Error('ไม่พบคำขอ');
-    if (!me.ap.admin && r.br && r.br !== BRANCH) throw new Error('อนุมัติได้เฉพาะสาขาตัวเอง');
+    if (!me.ap.admin && !naInBr_(r.br, BRANCH)) throw new Error('อนุมัติได้เฉพาะสาขาตัวเอง');
     var by = me.ap.kind + ' ' + me.ap.name, o = {'สถานะ':st, 'อนุมัติโดย':by};
     if (st === 'approved'){ o['อนุมัติเมื่อ'] = naNowTxt_(); o['ใช้ล่าสุด'] = naNowTxt_(); }
     naSet_(r.row, o); naBust_(id);

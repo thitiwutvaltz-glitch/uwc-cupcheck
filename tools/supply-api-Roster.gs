@@ -63,8 +63,9 @@ function rosterTab_(sub, t) {
 }
 /* NA ที่อนุมัติแล้วในหน้างาน NA (ระบบยา แท็บ NA_Users สถานะ approved) = ดูตารางเวรได้อย่างเดียว */
 /* 24/12/69 สาขาของ NA (แท็บ NA_Users) เป็นชื่อไทยแบบในชีตตารางเวร */
-function rosNaBr_(sub) { var b = String((extUsers_('na', MED_ID, 'NA_Users')[sub] || {}).branch || ''); return {Srinakarin: 'ศรีนครินทร์', Victory: 'อนุสาวรีย์', Rama3: 'พระราม 3'}[b] || b; }
-function rosOnly_(o, br) { var r = {}; for (var ym in o) { r[ym] = {}; if (o[ym][br]) r[ym][br] = o[ym][br]; } return r; }
+function rosNaBr_(sub) { var T = {Srinakarin: 'ศรีนครินทร์', Victory: 'อนุสาวรีย์', Rama3: 'พระราม 3'};
+  return String((extUsers_('na', MED_ID, 'NA_Users')[sub] || {}).branch || '').split(',').map(function (x) { x = x.trim(); return T[x] || x; }).filter(String).join(','); }   // 26/12/69 NA หลายสาขา = คั่นด้วยจุลภาค
+function rosOnly_(o, br) { var r = {}, L = String(br).split(','); for (var ym in o) { r[ym] = {}; L.forEach(function (b) { if (o[ym][b]) r[ym][b] = o[ym][b]; }); } return r; }
 function rosNaOk_(sub) { try { return ok_(extUsers_('na', MED_ID, 'NA_Users')[sub]); } catch (e) { return false; } }
 function rosLog_(who, action, detail) {
   try { rosTab_(ROSTER_T.log).appendRow([new Date(), who.sub, who.name || '', action, String(detail || '').slice(0, 500)]); } catch (e) {}
