@@ -117,6 +117,7 @@ function rosName_(s) { s = String(s || '').replace(/\s+/g, ' ').trim(); if (!s) 
 function roster_(b, who) {
   if (/^rosterPt/.test(String(b.action))) return pt_(b, who);
   if (/^rosterAct/.test(String(b.action))) return act_(b, who);   // 24/12/69 ตารางกิจกรรมสันทนาการ (Activity.gs)
+  if (/^rosterMiss/.test(String(b.action))) return ptm_(b, who);   // 26/12/69 คนขาดกายภาพเกิน 5 วัน เฉพาะ CS กับ Note (PtMissing.gs)
   if (/^rosterBot/.test(String(b.action))) return bot_(b, who);   // 25/12/69 เปิด/ปิดบอตตอบญาติ เฉพาะเจ้าของ (BotSwitch.gs)
   if (b.action === 'rosterGuide') return guide_(who);   // 25/12/69 คู่มือตามสิทธิ์ (Guide.gs)
   var edit = rosCanEdit_(who.sub);
