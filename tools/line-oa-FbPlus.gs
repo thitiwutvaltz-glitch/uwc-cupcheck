@@ -6,7 +6,7 @@
  * ไม่ส่งค่าสุขภาพหรือชื่อผู้พักให้ AI · ฟังก์ชัน ...Check ไม่ส่ง LINE และไม่เขียนชีต
  */
 var FB_PHYSIO_SS = '1B6Jp5mdbg1JWoxENrqsNjDl_GKjnwnvK9RJQzt_oYOQ', FB_PROC_SS = '1vLD_AQ11twtwACCG5uL_eex49jGz1q65SrBGniJ9fWM';
-var FB_REQ_RE = /(ขอ|ส่ง|ดู|มี|อยากเห็น|อยากได้).{0,20}(รูป|ภาพ|คลิป|วิดีโอ)|(รูป|ภาพ).{0,25}(หน่อย|ด้วย|ได้)|(ขอ|ดู|อยาก|สรุป|ส่ง).{0,25}(น้ำเข้า|เข้า-ออก|เข้าออก|i\s*[\/&]?\s*o\b)|ขับถ่าย|ฝากบอก/i;
+var FB_REQ_RE = /(ขอ|ส่ง|ดู|มี|อยากเห็น|อยากได้).{0,20}(รูป|ภาพ|คลิป|วิดีโอ)|(รูป|ภาพ).{0,25}(หน่อย|ด้วย|ได้)|(ขอ|ดู|อยาก|สรุป|ส่ง).{0,25}(น้ำเข้า|เข้า-ออก|เข้าออก|i\s*[\/&]?\s*o\b)|ขับถ่าย|ฝากบอก|ค่า.{0,5}ตาล|น้ำตาล.{0,12}(เช้า|เย็น|เมื่อวาน|วันนี้)|ค่า(ความดัน|ออกซิเจน|ชีพจร)/i;
 var FB_KIND = { photo_food: 'อาหาร', photo_med: 'ให้ยา', photo_wound: 'ทำแผล', photo_activity: 'กิจกรรม', photo_physio: 'กายภาพ' };
 var FB_CS_MS = 20 * 60000; // เตือน CS ก่อนครบ 30 นาที
 
@@ -145,6 +145,136 @@ function fbMeal_(name, text, noPics) {
   else if (pic) L.push(pic + 'ด้วยนะคะ');
   return { text: L.join('\n') + '\n\nถ้าอยากทราบเพิ่ม กดปุ่มด้านล่าง หรือพิมพ์ "คุยกับเจ้าหน้าที่" ได้เลยค่ะ', urls: urls };
 }
+
+// ---------- 1.6) กายภาพที่ทำไปแล้ว (Note 26/12/2569: ถาม "ช่วงเดือนที่ผ่านมามีกายภาพไหม" บอตเงียบ) ----------
+// อ่านจากบันทึกกายภาพของจริง · แถว "ไม่ได้ทำ" ไม่นับ · ไม่มีบันทึก = บอกตามจริงและให้คนเช็ค (ask) ไม่เงียบ
+function fbPtLog_(name) {
+  var ss = SpreadsheetApp.openById(FB_PHYSIO_SS), sh = ss.getSheetByName('บันทึกกายภาพ'), tz = ss.getSpreadsheetTimeZone(), k = norm_(name);
+  var h = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(function (x) { return String(x).trim(); });
+  var ix = ['วันที่', 'ผู้ป่วย', 'รูปแบบเวลา'].map(function (x) { var i = h.indexOf(x); if (i < 0) throw new Error('บันทึกกายภาพ ไม่มีคอลัมน์ ' + x); return i + 1; });
+  var last = sh.getLastRow(), from = Math.max(2, last - 9000 + 1), by = {}, today = fbAgo_(0); // 9000 แถว = ราว 4 เดือน
+  if (last < 2) return [];
+  var col = ix.map(function (c) { return sh.getRange(from, c, last - from + 1, 1).getValues(); });
+  col[1].forEach(function (r, i) {
+    if (!r[0] || !fbMine_(r[0], k)) return;
+    var v = col[0][i][0], d = v instanceof Date && !isNaN(v) ? Utilities.formatDate(v, tz, 'yyyy-MM-dd HH:mm').slice(0, 10) : fbYmd_(v);
+    if (d && d <= today) by[d] = by[d] || !/ไม่ได้ทำ/.test(String(col[2][i][0])); // วันเดียวกันทำอย่างน้อย 1 รอบ = ทำ
+  });
+  return Object.keys(by).sort().map(function (d) { return { d: d, done: by[d] }; });
+}
+function fbPtSpan_(text) {
+  var t = String(text).replace(/[๐-๙]/g, function (c) { return c.charCodeAt(0) - 0x0E50; }), today = fbAgo_(0), m;
+  var back = function (n) { n = Math.min(90, Math.max(1, n)); return { a: fbAgo_(n - 1), b: today, n: n, t: n + ' วันที่ผ่านมา' }; };
+  if (/เมื่อวาน/.test(t)) return { a: fbAgo_(1), b: fbAgo_(1), n: 1, t: 'เมื่อวาน' };
+  if (/วันนี้/.test(t)) return { a: today, b: today, n: 1, t: 'วันนี้' };
+  if ((m = t.match(/(\d{1,2})\s*วัน(?!ที่\s*\d)/))) return back(Number(m[1]));
+  if ((m = t.match(/(\d{1,2})\s*(อาทิตย์|สัปดาห์)/))) return back(Number(m[1]) * 7);
+  if ((m = t.match(/(\d)\s*เดือน/))) return back(Number(m[1]) * 30);
+  if (/เดือน(ที่แล้ว|ก่อน)/.test(t)) { var e = Utilities.formatDate(new Date(Date.parse(today.slice(0, 8) + '01T12:00:00+07:00') - 86400000), 'Asia/Bangkok', 'yyyy-MM-dd HH:mm').slice(0, 10); return { a: e.slice(0, 8) + '01', b: e, n: 30, t: 'เดือนที่แล้ว' }; }
+  if (/เดือนนี้/.test(t)) return { a: today.slice(0, 8) + '01', b: today, n: Number(today.slice(8)), t: 'เดือนนี้' };
+  return back(/อาทิตย์|สัปดาห์/.test(t) ? 7 : 30);
+}
+function fbPtDays_(ds) { // ['2026-12-01','2026-12-04'] → '1, 4 ธ.ค.'
+  var by = {}, ks = []; ds.forEach(function (d) { var m = d.slice(0, 7); if (!by[m]) { by[m] = []; ks.push(m); } by[m].push(Number(d.slice(8))); });
+  return ks.map(function (m) { return by[m].join(', ') + ' ' + FB_MON_[Number(m.slice(5)) - 1]; }).join(' · ');
+}
+function fbPtPast_(name, text) {
+  var s = fbPtSpan_(text), all = fbPtLog_(name), inn = all.filter(function (x) { return x.d >= s.a && x.d <= s.b; });
+  var yes = inn.filter(function (x) { return x.done; }).map(function (x) { return x.d; }), no = inn.filter(function (x) { return !x.done; }).map(function (x) { return x.d; });
+  var last = all.filter(function (x) { return x.done; }).map(function (x) { return x.d; }).pop() || '', L = [];
+  if (yes.length) {
+    if (s.n === 1) L.push(s.t + 'ทำกายภาพแล้วค่ะ');
+    else L.push(s.t + ' ทำกายภาพ ' + yes.length + ' วันค่ะ\nวันที่ ' + fbPtDays_(yes));
+  } else L.push(s.t + (s.t === 'วันนี้' ? 'ยัง' : ' ') + 'ไม่มีบันทึกว่าทำกายภาพค่ะ');
+  if (no.length) L.push('นัดแล้วแต่ไม่ได้ทำ วันที่ ' + fbPtDays_(no));
+  if (!yes.length && last) L.push('ครั้งล่าสุดที่ทำ ' + fbDay_(last));
+  return { text: L.join('\n'), ask: !yes.length && (!last || last < fbAgo_(7)) };
+}
+
+// ---------- 1.7) ค่าที่วัด ตามวันและเวลาที่ถาม (Note 26/12/2569: "เค้าขอน้ำตาลสามเวลา" บอตตอบค่าล่าสุดค่าเดียว) ----------
+// บางวัน NA ลงน้ำตาลในรายงานประจำวันอย่างเดียว ไม่ลงใน Vitals_Log จึงอ่านทั้งสองที่ · มื้อที่ถามแล้วไม่มีบันทึก = บอกตามจริง
+var FB_SLOT = { 'เช้า': [4, 11], 'กลางวัน': [11, 15], 'เย็น': [15, 20], 'ดึก': [20, 28] };
+function fbSlot_(at) { var h = Number(at.slice(11, 13)); if (h < 4) h += 24; return Object.keys(FB_SLOT).filter(function (s) { return h >= FB_SLOT[s][0] && h < FB_SLOT[s][1]; })[0]; }
+function fbReadAsk_(text, prev) {
+  var t = String(text).replace(/[๐-๙]/g, function (c) { return c.charCodeAt(0) - 0x0E50; }), today = fbAgo_(0), ds = {}, m;
+  var RE = { BS: /ตาล|dtx|เบาหวาน/i, BP: /ความดัน/, P: /ชีพจร|หัวใจเต้น|อัตราการเต้น/, O2: /ออกซิเจน|อ๊อกซิเจน|อ็อกซิเจน|spo2|o2/i, T: /(?:^|[^น])ไข้|อุณหภูมิ|ตัวร้อน/ };
+  var pick = function (s) { return Object.keys(RE).filter(function (k) { return RE[k].test(s); }); }, what = pick(t);
+  if (!what.length && /สัญญาณชีพ|ค่าที่วัด|ทุกค่า/.test(t)) what = Object.keys(RE);
+  for (var i = (prev || []).length - 1; i >= 0 && !what.length; i--) what = pick(prev[i]);
+  if (!what.length) return null;
+  var add = function (n) { ds[fbAgo_(Math.min(6, Math.max(0, n)))] = 1; };
+  if (/วานซืน|เมื่อวานก่อน/.test(t)) add(2);
+  if (/เมื่?อ\s*วาน(?!\s*ซืน|ก่อน)|เมื่?อคืน/.test(t)) add(1);
+  if (/วันนี้|เมื่?อเช้า|เช้านี้|ตอนนี้|ล่าสุด|เย็นนี้/.test(t)) add(0);
+  if ((m = t.match(/(\d{1,2})\s*วัน(?!ที่\s*\d)/))) for (var n = 0; n < Number(m[1]) && n < 7; n++) add(n);
+  else if (/อาทิตย์|สัปดาห์|หลายวัน|ทุกวัน/.test(t)) for (n = 0; n < 7; n++) add(n);
+  var far = '';
+  if ((m = t.match(/วันที่\s*(\d{1,2})(?:\s*(?:-|ถึง|และ|กับ|,)\s*(\d{1,2}))?/))) {
+    var a = Number(m[1]), b = Number(m[2] || m[1]), hit = false;
+    for (n = 0; n < 7; n++) { var dd = Number(fbAgo_(n).slice(8)); if (a <= b ? dd >= a && dd <= b : dd >= a || dd <= b) { add(n); hit = true; } }
+    if (!hit) far = 'ดูย้อนหลังในแชทนี้ได้ 7 วันค่ะ';
+  }
+  var S = { 'เช้า': /เช้า/, 'กลางวัน': /กลางวัน|เที่ยง/, 'เย็น': /เย็น|ค่ำ/, 'ดึก': /ดึก|ก่อนนอน|กลางคืน|เมื่?อคืน/ };
+  var given = Object.keys(ds).length > 0;
+  if (!given && !far) add(0);
+  return { what: what, days: Object.keys(ds).sort(), given: given, far: far, slots: Object.keys(S).filter(function (s) { return S[s].test(t); }) };
+}
+function fbReadRows_(name, from) { // [{at 'yyyy-MM-dd HH:mm', lab ช่วงเวลาถ้าไม่รู้เวลาวัด, BS, SYS, ...}]
+  var k = norm_(name), now = fbNow_(10 * 60000), V = { SYS: 'ความดันบน', DIA: 'ความดันล่าง', P: 'ชีพจร', O2: 'ออกซิเจน', T: 'อุณหภูมิ', BS: 'น้ำตาล DTX' }, keys = Object.keys(V);
+  var val = function (x, v) { var n = num_(String(v === null || v === undefined ? '' : v).replace('%', '')); if (x === 'O2' && n !== null && n > 0 && n <= 1) n = Math.round(n * 100); return n !== null && flag_(x, n) !== '❓' ? n : null; };
+  var rows = fbTail_('Vitals_Log', from >= fbAgo_(2) ? 1200 : 3000, ['ชื่อคนไข้', 'เวลาวัด'].concat(keys.map(function (x) { return V[x]; })))
+    .filter(function (r) { return norm_(r['ชื่อคนไข้']) === k; })
+    .map(function (r) { var o = { at: fbWall_(r['เวลาวัด']) }; keys.forEach(function (x) { o[x] = val(x, r[V[x]]); }); return o; })
+    .filter(function (o) { return o.at && o.at <= now && o.at.slice(0, 10) >= from; });
+  var H = ['07:00-10:00', '10:00-13:00', '13:00-16:00', '16:00-19:00', '19:00-22:00', '22:00-01:00', '01:00-04:00', '04:00-07:00'], B = 'Blood Sugar mg/dL';
+  if (!fbHas_('Log_Daily_Report', B)) return rows;
+  var C = H.map(function (h) { return h + ' น.'; }).filter(function (c) { return fbHas_('Log_Daily_Report', c); });
+  var prevDay = function (d) { return Utilities.formatDate(new Date(Date.parse(d + 'T12:00:00+07:00') - 86400000), 'Asia/Bangkok', 'yyyy-MM-dd HH:mm').slice(0, 10); };
+  var sugar = rows.filter(function (o) { return o.BS !== null; });
+  fbTail_('Log_Daily_Report', 900, ['ชื่อคนไข้', 'Date', 'รายงาน(Day/Night)', B].concat(C)).forEach(function (r) {
+    var d = fbYmd_(r.Date), v = norm_(r['ชื่อคนไข้']) === k ? val('BS', r[B]) : null;
+    if (v === null || !d || d < from || d > fbAgo_(0)) return;
+    var night = /night|กลางคืน/i.test(String(r['รายงาน(Day/Night)'])), y = prevDay(d); // กะดึกลงวันที่ตอนเช้า
+    var a = night ? y + ' 18:30' : d + ' 06:30', b = night ? d + ' 08:00' : d + ' 20:00';
+    if (sugar.some(function (o) { return o.BS === v && o.at >= a && o.at <= b; })) return; // ค่าเดียวกับที่ลงเวลาไว้แล้ว
+    var hit = C.filter(function (c) { return (Number(c.slice(0, 2)) >= 19 || Number(c.slice(0, 2)) < 7) === night && /dtx|น้ำ\S{0,2}ตาล/i.test(String(r[c]).replace(/\u200b/g, '')); }), h = hit.length === 1 ? hit[0].slice(0, 11) : '';
+    var o = { lab: h ? 'ช่วง ' + h + ' น.' : night ? 'เวรดึก ไม่ได้ลงเวลา' : 'เวรกลางวัน ไม่ได้ลงเวลา', any: !h, at: (h && night && Number(h.slice(0, 2)) >= 19 ? y : d) + ' ' + (h ? h.slice(0, 5) : night ? '06:00' : '17:00') };
+    keys.forEach(function (x) { o[x] = null; }); o.BS = v;
+    if (o.at <= now) rows.push(o);
+  });
+  return rows;
+}
+function fbRead_(name, text, prev) {
+  var q = fbReadAsk_(text, prev), red = false; if (!q) return null;
+  var today = fbAgo_(0), yday = fbAgo_(1), hr = Number(fbNow_().slice(11, 13)), L = [], day = function (at) { return Number(at.slice(11, 13)) < 4 ? fbYmdBack_(at.slice(0, 10)) : at.slice(0, 10); }; // ตี 0-3 นับเป็นดึกของวันก่อน
+  if (!q.days.length) return { text: q.far + '\n\nถ้าอยากทราบเพิ่ม กดปุ่มด้านล่าง หรือพิมพ์ "คุยกับเจ้าหน้าที่" ได้เลยค่ะ', red: false };
+  var rows = fbReadRows_(name, fbYmdBack_(q.days[0] < yday ? q.days[0] : yday)).sort(function (a, b) { return a.at < b.at ? -1 : 1; });
+  var F = function (x, v, t) { var r = flag_(x, v) === '🔴'; if (r) red = true; return t + (r ? ' ⚠️' : ''); };
+  var say = { BS: function (o) { return o.BS === null ? '' : F('BS', o.BS, fmt_(o.BS)); },
+    BP: function (o) { if (o.SYS === null || o.DIA === null) return ''; var r = flag_('SYS', o.SYS) === '🔴' || flag_('DIA', o.DIA) === '🔴'; if (r) red = true; return 'ความดัน ' + fmt_(o.SYS) + '/' + fmt_(o.DIA) + (r ? ' ⚠️' : ''); },
+    P: function (o) { return o.P === null ? '' : F('P', o.P, 'ชีพจร ' + fmt_(o.P)); }, O2: function (o) { return o.O2 === null ? '' : F('O2', o.O2, 'ออกซิเจน ' + fmt_(o.O2) + '%'); }, T: function (o) { return o.T === null ? '' : F('T', o.T, 'อุณหภูมิ ' + fmt_(o.T)); } };
+  [['น้ำตาลปลายนิ้ว (mg/dL)', q.what.filter(function (w) { return w === 'BS'; })], ['', q.what.filter(function (w) { return w !== 'BS'; })]].forEach(function (g) {
+    if (!g[1].length) return;
+    var line = function (o) { return g[1].map(function (w) { return say[w](o); }).filter(String).join(' · '); };
+    var has = function (o) { return g[1].some(function (w) { return w === 'BP' ? o.SYS !== null && o.DIA !== null : o[w] !== null; }); };
+    var mine = rows.filter(has), days = q.days.slice(), out = [];
+    if (!q.given && !mine.some(function (o) { return day(o.at) === today; })) days = [yday, today]; // ไม่ได้บอกวัน และวันนี้ยังไม่ได้วัด
+    days.forEach(function (d) {
+      var of = mine.filter(function (o) { return day(o.at) === d; }), H = d === yday ? 'เมื่อวาน (' + fbDay_(d) + ')' : fbDay_(d), X = [];
+      Object.keys(FB_SLOT).forEach(function (s) {
+        var ask = q.slots.indexOf(s) >= 0, xs = of.filter(function (o) { return fbSlot_(o.at) === s && (!q.slots.length || ask || o.any); });
+        if (xs.length) X.push('• ' + s + ' ' + xs.map(function (o) { return line(o) + ' (' + (o.lab || o.at.slice(11) + ' น.') + ')'; }).join(', '));
+        else if (ask) X.push('• ' + s + ' ' + (d === today && hr < FB_SLOT[s][1] ? 'ยังไม่มีค่าค่ะ' : 'ไม่มีบันทึกในระบบค่ะ'));
+      });
+      out.push(H + '\n' + (X.join('\n') || '• ' + (d === today ? 'ยังไม่มีค่าค่ะ' : 'ไม่มีบันทึกในระบบค่ะ')));
+    });
+    L.push((g[0] ? g[0] + '\n' : '') + out.join('\n'));
+  });
+  if (q.far) L.push(q.far);
+  if (red) L.push('⚠️ = อยู่นอกช่วงปกติค่ะ');
+  return { text: L.join('\n\n') + '\n\nถ้าอยากทราบเพิ่ม กดปุ่มด้านล่าง หรือพิมพ์ "คุยกับเจ้าหน้าที่" ได้เลยค่ะ', red: red };
+}
+function fbYmdBack_(d) { return Utilities.formatDate(new Date(Date.parse(d + 'T12:00:00+07:00') - 86400000), 'Asia/Bangkok', 'yyyy-MM-dd HH:mm').slice(0, 10); }
 
 // ---------- 2) น้ำเข้าออก ----------
 function fbIoDays_(text) { var m = String(text).replace(/[๐-๙]/g, function (c) { return c.charCodeAt(0) - 0x0E50; }).match(/(\d{1,2})\s*วัน/); return m ? Math.min(15, Math.max(1, Number(m[1]))) : 7; }
@@ -340,6 +470,28 @@ function fbMealCheck() {
     try { var r = fbMeal_(p, 'มื้อเย็นทานปกติมั้ยคะ'); if (/ยังไม่มีบันทึก/.test(r.text)) n.none++; else if (/ยังไม่ได้ลงว่า/.test(r.text)) { n.blank++; if (r.urls.length) n.pics++; } else n.amount++; } catch (e) { n.err++; out.push(String(e).slice(0, 120)); }
   });
   console.log(out.join('\n') + '\n' + JSON.stringify(n));
+}
+// ทดสอบ: พิมพ์แค่หัวข้อกับจำนวน · ไม่ส่ง LINE ไม่เขียนชีต
+function fbPtCheck() {
+  FB_DRY_ = true;
+  var out = ['รบกวนสอบถามค่ะช่วงเดือนที่ผ่านมาคุณแม่ได้มีกายภาพไหมคะ', 'เมื่อวานทำกายภาพไหมคะ', 'วันนี้คุณพ่อทำกายภาพหรือยังครับ', 'เดือนนี้ทำกายภาพไปกี่ครั้งแล้วคะ', 'กายภาพครั้งหน้าวันไหนคะ', 'วันนี้ต้องทำกายภาพใช่ไหมคะ ถ้าไม่ได้ทำทำวันไหนแทนคะ', 'ขอดูรูปกายภาพหน่อยค่ะ', 'ทำกายภาพแล้วดีขึ้นไหมคะ', 'ขอเพิ่มกายภาพได้ไหมคะ', 'ค่ากายภาพเดือนนี้เท่าไหร่คะ', 'เมื่อวานทานข้าวได้ไหมคะ', 'เมื่อวานคุณแม่นอนหลับไหมคะ'].map(function (q) { return q + ' → ' + JSON.stringify(fbTopics_(q, [])); });
+  var n = { all: 0, days: 0, none: 0, ask: 0, next: 0, err: 0 }, t0 = Date.now();
+  fbActive_().slice(0, 20).forEach(function (p) {
+    if (Date.now() - t0 > 200000) return; n.all++;
+    try { var r = fbPtPast_(p, 'เดือนที่ผ่านมามีกายภาพไหม'); if (/ทำกายภาพ \d+ วัน/.test(r.text)) n.days++; else n.none++; if (r.ask) n.ask++; } catch (e) { n.err++; out.push(String(e).slice(0, 120)); }
+  });
+  console.log(out.join('\n') + '\n' + JSON.stringify(n) + ' ' + Math.round((Date.now() - t0) / 1000) + ' วิ');
+}
+// ทดสอบ: พิมพ์แค่หัวข้อกับจำนวน · ไม่ส่ง LINE ไม่เขียนชีต ไม่พิมพ์ชื่อหรือค่า
+function fbReadCheck() {
+  FB_DRY_ = true;
+  var out = ['ค่านัำตาลเช้า เย็น ของเมื่อวานกับวันนี้ เท่าไรค่ะ', 'ค่าน้ำตาลเช้า เย็นของเมือวานกับวันนี้ค่ะ', 'ความดันเมื่อวานเท่าไหร่คะ', 'น้ำตาลวันนี้เท่าไหร่คะ', 'ขอค่าความดัน 3 วันย้อนหลังค่ะ', 'มีไข้ไหมคะ', 'วันนี้เป็นยังไงบ้างคะ', 'วันนี้เป็นยังไงบ้างคะ ความดันเท่าไหร่', 'น้ำตาลสูงแบบนี้ต้องทำยังไงคะ', 'ฉีดอินซูลินกี่ยูนิตคะ', 'ผลเลือดล่าสุดเป็นยังไงคะ', 'เมื่อวานคุณแม่นอนหลับไหมคะ', 'เมื่อวานทานข้าวได้ไหมคะ', 'เมื่อวานทำกายภาพไหมคะ', 'ค่าห้องเดือนนี้เท่าไหร่คะ'].map(function (q) { return q + ' → ' + JSON.stringify(fbTopics_(q, [])); });
+  var n = { all: 0, bp: 0, sugar: 0, onlyReport: 0, err: 0 }, t0 = Date.now();
+  fbActive_().forEach(function (p) {
+    if (Date.now() - t0 > 200000) return; n.all++;
+    try { if (/ความดัน \d/.test(fbRead_(p, 'ความดันเมื่อวานกับวันนี้เท่าไหร่', []).text)) n.bp++; var s = fbRead_(p, 'น้ำตาลเมื่อวานกับวันนี้เท่าไหร่', []).text; if (/• \S+ \d/.test(s)) n.sugar++; if (/ช่วง \d|ไม่ได้ลงเวลา/.test(s)) n.onlyReport++; } catch (e) { n.err++; out.push(String(e).slice(0, 120)); }
+  });
+  console.log(out.join('\n') + '\n' + JSON.stringify(n) + ' ' + Math.round((Date.now() - t0) / 1000) + ' วิ');
 }
 // ลองถามจริงกับ AI และข้อมูลจริง: พิมพ์แค่หัวข้อ จำนวน และเวลา · ไม่ส่ง LINE ไม่เขียนชีต
 function fbTryCheck() {
