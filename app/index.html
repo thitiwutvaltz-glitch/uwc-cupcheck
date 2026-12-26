@@ -616,7 +616,7 @@ function featHtml(t, W){
 }
 function draw(){
   if (CAREV === 'bot') return drawBot();   // เปิด/ปิดบอตตอบญาติ (เฉพาะเจ้าของระบบ)
-  if (CAREV === 'ptm') return drawPtm();   // คนขาดกายภาพเกิน 5 วัน (CS กับ Note)
+  if (CAREV === 'ptm') return drawPtm();   // คนขาดกายภาพเกิน 5 วัน (CS กับ Note · นักกายภาพดูอย่างเดียว)
   if (/^gd/.test(CAREV)) return drawGd();   // คู่มือ: มาก่อนงาน NA เหมือนตารางกิจกรรม
   if (/^act/.test(CAREV)) return drawAct();   // มาก่อนงาน NA: NA เปิดดูได้โดยกลับไปหน้างาน NA เดิม
   if (AMB.v) return ambDraw();
@@ -1668,18 +1668,18 @@ function gdLoad(force){
     .catch(function(e){ GD.err = (e && e.message) || 'ลองใหม่'; }).then(function(){ GD.p = null; return gdBooks(); });
   gdBooks(); return GD.p;
 }
-/* 26/12/69 (Note, mockup physio-noqueue v2) คนที่ยังพักอยู่แต่ขาดกายภาพเกิน 5 วัน · เห็นเฉพาะ CS กับ Note เซิร์ฟเวอร์ตรวจซ้ำ (PtMissing.gs) */
+/* 26/12/69 (Note, mockup physio-noqueue v2) คนที่ยังพักอยู่แต่ขาดกายภาพเกิน 5 วัน · CS กับ Note จัดการได้ นักกายภาพดูอย่างเดียว (j.ro) เซิร์ฟเวอร์ตรวจซ้ำ (PtMissing.gs) */
 var PTM = {j: null, p: null, err: '', br: '', open: '', f: null, busy: 0};
 var PTMW = [['week', 'พักรายสัปดาห์'], ['fam', 'ญาติไม่รับกายภาพ'], ['doc', 'แพทย์ให้งด'], ['two', 'ทำแค่เดือนละ 2 ครั้ง'], ['etc', 'อื่น ๆ (พิมพ์เอง)']];
-function ptmOn(){ var r = ROLE || {}, u = sub(); return !!u && (who().admin || r.sup === 'CS' || r.proc === 'CS') && ls('uwc_ptmno_' + u) !== '1'; }
+function ptmOn(){ var r = ROLE || {}, u = sub(); return !!u && (who().admin || r.sup === 'CS' || r.proc === 'CS' || (TABS || {}).physio) && ls('uwc_ptmno2_' + u) !== '1'; }
 function ptmDraw(){ if (CAREV === 'ptm' || botHome()) draw(); }
 function ptmLoad(fresh){
   if (PTM.p) return; PTM.err = '';
-  PTM.p = post(SUP, {action: 'rosterMiss', fresh: fresh ? 1 : 0}).then(function(j){ PTM.j = j; }, function(e){ PTM.err = (e && e.message) || 'โหลดไม่ได้'; var u = sub(); if (u && /เฉพาะ CS/.test(PTM.err)) ls('uwc_ptmno_' + u, '1'); }).then(function(){ PTM.p = null; ptmDraw(); });
+  PTM.p = post(SUP, {action: 'rosterMiss', fresh: fresh ? 1 : 0}).then(function(j){ PTM.j = j; }, function(e){ PTM.err = (e && e.message) || 'โหลดไม่ได้'; var u = sub(); if (u && /เฉพาะ CS/.test(PTM.err)) ls('uwc_ptmno2_' + u, '1'); }).then(function(){ PTM.p = null; ptmDraw(); });
 }
 function ptmHome(){
   if (!ptmOn()) return ''; var j = PTM.j, n = j ? j.list.length : 0, q = j ? j.list.filter(function(x){ return x.k === 'q'; }).length : 0;
-  return '<div class="dchm"><div class="dcr" onclick="openPtm()"><div class="tx">ขาดกายภาพเกิน 5 วัน<small>' + (!j ? (PTM.err ? 'เช็กไม่ได้ แตะเพื่อลองใหม่' : 'กำลังเช็กทั้ง 3 สาขา…') : n ? 'ไม่มีคิว ' + q + ' · มีคิวแต่ไม่ได้ทำ ' + (n - q) : '3 สาขา ไม่มีคนขาด') + '</small></div>'
+  return '<div class="dchm"><div class="dcr" onclick="openPtm()"><div class="tx">ขาดกายภาพเกิน 5 วัน<small>' + (!j ? (PTM.err ? 'เช็กไม่ได้ แตะเพื่อลองใหม่' : 'กำลังเช็กตารางและบันทึก…') : n ? 'ไม่มีคิว ' + q + ' · มีคิวแต่ไม่ได้ทำ ' + (n - q) : (j.only ? j.only : '3 สาขา') + ' ไม่มีคนขาด') + '</small></div>'
     + (j ? '<span class="dcp ' + (n ? 'er' : 'ok') + '">' + n + ' คน</span>' : PTM.err ? '<span class="dcp">เช็กไม่ได้</span>' : '<span class="sk"></span>') + '<i>›</i></div></div>';
 }
 function openPtm(){ CAREV = 'ptm'; PTM.f = null; PTM.open = ''; try{ history.pushState({care: 'ptm', br: BR}, '', '?care=ptm'); }catch(e){} window.scrollTo(0, 0); draw(); ptmLoad(); }
@@ -1697,18 +1697,19 @@ function drawPtm(){
   var er = PTM.err ? '<div class="amc"><p class="pm" role="alert" style="margin:0;padding:13px">' + esc(PTM.err) + ' <a href="#" onclick="ptmLoad(1);draw();return false">ลองใหม่</a></p></div>' : '';
   if (!j) { $('root').innerHTML = h + (er || '<div class="amc" style="margin:0"><p class="pm" style="margin:0;padding:13px"><span class="sk"></span> กำลังเช็กตารางและบันทึก 3 สาขา…</p></div>') + '</div></div>'; return; }
   var on = function(x){ return !PTM.br || x.br === PTM.br; }, L = j.list.filter(on), cn = function(b){ return j.list.filter(function(x){ return !b || x.br === b; }).length; };
-  h += '<div class="ptc">' + ['', 'อนุสาวรีย์', 'ศรีนครินทร์', 'พระราม 3'].map(function(b){ return '<button class="' + (PTM.br === b ? 'on' : '') + '" onclick="PTM.br=\'' + b + '\';draw()">' + (b || 'ทุกสาขา') + ' · ' + cn(b) + '</button>'; }).join('') + '</div>' + er;
+  if (j.ro) h += '<div class="amst" style="margin-top:0"><span>ดูได้อย่างเดียว' + (j.only ? ' · ' + esc(j.only) : '') + '</span></div>';
+  h += (j.only ? '' : '<div class="ptc">' + ['', 'อนุสาวรีย์', 'ศรีนครินทร์', 'พระราม 3'].map(function(b){ return '<button class="' + (PTM.br === b ? 'on' : '') + '" onclick="PTM.br=\'' + b + '\';draw()">' + (b || 'ทุกสาขา') + ' · ' + cn(b) + '</button>'; }).join('') + '</div>') + er;
   if (PTM.p) h += '<div class="amst" style="margin-top:0"><span>กำลังโหลดใหม่…</span></div>';
   if (j.bad.length) h += '<div class="amc"><p class="pm" style="margin:0;padding:13px">อ่านรายชื่อคนที่อยู่โรงพยาบาลไม่ได้: ' + esc(j.bad.join(', ')) + ' อาจมีคนที่อยู่ รพ. ปนอยู่</p></div>';
   h += '<div class="amc">' + (L.length ? L.map(function(x){ var red = x.k === 'q' && !x.next, i = j.list.indexOf(x);
     return '<div class="ptx"><div class="dcr"><div class="tx">' + esc(x.n) + '<small>' + ptmWh(x) + '</small><span class="wy" style="font-weight:700;color:' + (red ? '#b91c1c' : '#94500a') + '">' + (x.k === 'q' ? 'ไม่มีคิวในตาราง' : 'มีคิว แต่ไม่ได้ทำ') + '</span><small>' + esc(ptmSub(x)) + '</small>'
       + (x.again ? '<small>ครบกำหนดทวน เดิม: ' + esc(x.again) + '</small>' : '') + (x.dup ? '<small>ชื่อในตารางตรงกับหลายคน ควรดูตารางซ้ำ</small>' : '') + '</div><span class="dcp' + (red ? ' er' : '') + '">' + (x.d < 999 ? x.d + ' วัน' : 'ไม่เคยมี') + '</span></div>'
-      + '<div class="bbs"><button class="p" onclick="ptmRos(' + i + ')">เปิดตาราง</button><button onclick="ptmAsk(' + i + ')">ไม่ต้องทำ</button></div></div>'; }).join('') : '<p class="pm" style="margin:0;padding:15px">✓ ไม่มีคนขาดกายภาพเกิน 5 วัน</p>') + '</div>';
+      + (j.ro ? '' : '<div class="bbs"><button class="p" onclick="ptmRos(' + i + ')">เปิดตาราง</button><button onclick="ptmAsk(' + i + ')">ไม่ต้องทำ</button></div>') + '</div>'; }).join('') : '<p class="pm" style="margin:0;padding:15px">✓ ไม่มีคนขาดกายภาพเกิน 5 วัน</p>') + '</div>';
   var H = j.hos.filter(on), S = j.skip.filter(on), row = function(k, t, s, n){ return '<div class="dcr" role="button" aria-expanded="' + (PTM.open === k) + '" onclick="PTM.open=PTM.open===\'' + k + '\'?\'\':\'' + k + '\';draw()"><div class="tx">' + t + '<small>' + s + '</small></div><span class="dcp in">' + n + '</span><i>' + (PTM.open === k ? '▾' : '›') + '</i></div>'; };
   h += '<div class="amst">แยกไว้ ไม่นับเตือน<span>แตะเพื่อดู</span></div><div class="amc" style="margin:0">' + row('hos', 'อยู่โรงพยาบาล', 'ระบบแยกให้เอง', H.length)
     + (PTM.open === 'hos' ? H.map(function(x){ return '<div class="ptx"><div class="dcr"><div class="tx">' + esc(x.n) + '<small>' + ptmWh(x) + ' · ออกไป ' + ptmDt(x.out) + (x.at ? ' · ' + esc(x.at) : '') + '</small></div></div></div>'; }).join('') : '')
     + row('skip', 'ไม่ต้องทำกายภาพ', 'CS หรือ Note กดไว้พร้อมเหตุผล', S.length)
-    + (PTM.open === 'skip' ? S.map(function(x){ return '<div class="ptx"><div class="dcr"><div class="tx">' + esc(x.n) + '<small>' + ptmWh(x) + '</small><span class="wy">' + esc(x.why) + '</span><small>' + (x.gap ? 'เตือนเมื่อขาดเกิน ' + x.gap + ' วัน' : x.until ? 'ทวนอีกครั้ง ' + ptmDt(x.until) : '') + ' · ' + esc(x.by) + '</small></div></div><div class="bbs"><button' + (PTM.busy ? ' disabled' : '') + ' onclick="ptmBack(' + j.skip.indexOf(x) + ')">เอากลับมาเตือน</button></div></div>'; }).join('') : '') + '</div>';
+    + (PTM.open === 'skip' ? S.map(function(x){ return '<div class="ptx"><div class="dcr"><div class="tx">' + esc(x.n) + '<small>' + ptmWh(x) + '</small><span class="wy">' + esc(x.why) + '</span><small>' + (x.gap ? 'เตือนเมื่อขาดเกิน ' + x.gap + ' วัน' : x.until ? 'ทวนอีกครั้ง ' + ptmDt(x.until) : '') + ' · ' + esc(x.by) + '</small></div></div>' + (j.ro ? '' : '<div class="bbs"><button' + (PTM.busy ? ' disabled' : '') + ' onclick="ptmBack(' + j.skip.indexOf(x) + ')">เอากลับมาเตือน</button></div>') + '</div>'; }).join('') : '') + '</div>';
   $('root').innerHTML = h + '</div><p class="foot">ไม่มีคิว = คิวล่าสุดและครั้งที่ทำล่าสุดผ่านมาเกิน 5 วัน · คนใหม่นับจากวันเข้าพัก · คนกลับจาก รพ. นับจากวันกลับ</p></div>';
 }
 function ptmRos(i){ ls('pt_br', PTM.j.list[i].br); fGo('roster', '/app/roster/?pt=1&ptv=m'); }
