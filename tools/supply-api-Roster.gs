@@ -45,6 +45,39 @@ function rosCanEdit_(sub) {
   try { c.put(k, ok ? '1' : '0', 120); } catch (e) {}
   return ok;
 }
+/* 26/12/69 Note: "เพิ่มสิทธิให้พยาบาลสามารถแก้ตารางเวร ของ พยาบาลเองได้"
+ *   พยาบาลที่อนุมัติแล้ว แก้แท็บ RN ได้เฉพาะสาขาที่ตั้งไว้ (ระบบยา แท็บ Staff ช่อง Branch) · NA / จัดยา / กายภาพ ไม่เปลี่ยน
+ *   คืนรายชื่อสาขาที่แก้ได้ ([] = ดูอย่างเดียว) · ไม่ได้ตั้งสาขาไว้หรืออ่านไม่ได้ = แก้ไม่ได้ · จำ 2 นาที
+ *   ปิดทั้งหมด: Script Property ROSTER_RN_EDIT_OFF = TRUE */
+function rosRnBr_(sub) {
+  var c = CacheService.getScriptCache(), k = 'rosrn:' + sub, h = c.get(k), out = [];
+  if (h != null) return JSON.parse(h);
+  try {
+    if (PropertiesService.getScriptProperties().getProperty('ROSTER_RN_EDIT_OFF') !== 'TRUE') {
+      var med = extUsers_('med', MED_ID, 'Cup_LineUsers')[sub], raw = '';
+      if (ok_(med) && med.role && med.role !== 'ADMIN') {
+        var v = SpreadsheetApp.openById(MED_ID).getSheetByName('Staff').getDataRange().getDisplayValues();
+        var hd = v[0].map(function (x) { return String(x).trim(); }), iS = hd.indexOf('StaffID'), iB = hd.indexOf('Branch'), iR = hd.indexOf('Role'), iA = hd.indexOf('Active');
+        if (iS >= 0 && iB >= 0) for (var i = 1; i < v.length; i++) if (String(v[i][iS]).trim() === med.role) {
+          if (String(v[i][iR]).trim() === 'พยาบาล' && String(v[i][iA]).trim().toUpperCase() !== 'FALSE') raw = String(v[i][iB]);   // ผู้ช่วยหรือคนที่ออกแล้ว = แก้ไม่ได้
+          break;
+        }
+      }
+      out = [['Victory', 'อนุสาวรีย์'], ['Srinakarin', 'ศรีนครินทร์'], ['Rama3', 'พระราม 3']]
+        .filter(function (p) { return raw.indexOf(p[0]) >= 0; }).map(function (p) { return p[1]; });
+    }
+  } catch (e) { console.error('rosRnBr ' + e); return []; }
+  try { c.put(k, JSON.stringify(out), 120); } catch (e) {}
+  return out;
+}
+/* คำสั่งแก้ตารางของพยาบาล: ทุกช่องต้องเป็นแท็บ RN ของสาขาที่แก้ได้ ไม่งั้นไม่บันทึกเลยทั้งชุด */
+function rosRnOk_(b, L) {
+  var ok = function (g, br) { return g === 'rn' && L.indexOf(String(br || '').trim()) >= 0; };
+  if (!L.length) return false;
+  if (b.action === 'rosterAdd') return ok(b.g, b.br);
+  if (b.action === 'rosterSave') return Array.isArray(b.changes) && b.changes.length > 0 && b.changes.every(function (c) { return !!c && ok(c.g, c.br); });
+  return false;
+}
 /* 24/12/69 Note: แต่ละตำแหน่งเห็นเฉพาะตารางของตัวเอง (ข้อมูลของตำแหน่งอื่นไม่ถูกส่งไปที่เครื่องเลย)
  *   กายภาพ = กายภาพ · พยาบาล = พยาบาล + NA · NA = NA สาขาตัวเอง · CS/แอดมิน/คนแก้ตาราง = ทุกตาราง
  *   มีหลายตำแหน่ง = เห็นรวมกัน · ตำแหน่งอื่น (เช่น โภชนาการ) ไม่มีตารางของตัวเอง = ไม่เห็น */
@@ -125,10 +158,10 @@ function roster_(b, who) {
     var s = rosSee_(who.sub), role = s.pt ? ptRole_(who.sub) : '';
     if (!s.rn && !s.na && !s.pt) return { ok: false, error: 'บัญชีนี้ยังไม่มีสิทธิ์ดูตารางเวร', code: 'denied' };
     var na = s.na ? rosReadGrid_('na') : {};
-    return { ok: true, canEdit: edit, see: { rn: s.rn, na: s.na, pt: s.pt }, only: s.only, pt: s.pt, ptEdit: s.pt && ptCanEdit_(who.sub), ptRo: role === 'CS',
+    return { ok: true, canEdit: edit, rnEd: edit || !s.rn ? [] : rosRnBr_(who.sub), see: { rn: s.rn, na: s.na, pt: s.pt }, only: s.only, pt: s.pt, ptEdit: s.pt && ptCanEdit_(who.sub), ptRo: role === 'CS',
       rn: s.rn ? rosReadGrid_('rn') : {}, na: s.only ? rosOnly_(na, s.only) : na, med: s.rn ? rosReadMed_() : {} };
   }
-  if (!edit) return { ok: false, error: 'บัญชีนี้ดูได้อย่างเดียว แก้ไม่ได้', code: 'readonly' };
+  if (!edit && !rosRnOk_(b, rosRnBr_(who.sub))) return { ok: false, error: 'บัญชีนี้ดูได้อย่างเดียว แก้ไม่ได้', code: 'readonly' };
   var fn = { rosterSave: rosSave_, rosterAdd: rosAdd_, rosterMed: rosMed_ }[b.action];
   if (!fn) return { ok: false, error: 'ไม่รู้จักคำสั่ง' };
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
