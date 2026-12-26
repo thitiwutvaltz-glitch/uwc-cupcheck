@@ -1324,8 +1324,8 @@ function ckLoad(){
   swr('hist_' + st + '_count_30', () => api('hist', {store: st, kind: 'count', days: 30}), d => { CK.hist = d; if (CK.mode === 'home' && CK.d) drawCk(); }, ckAlive, e => toast(e.message));
 }
 const ckRow = id => ((CK.d && CK.d.rows) || []).find(r => r.id === id);
-/* ควรนับก่อน: ยอดติดลบ แล้วค่อยถึงรอบนับ · ที่เพิ่งบันทึกนับไป 5 นาที ไม่ต้องขึ้น (รอระบบปรับยอด) */
-function ckFirst(){ const now = Date.now(), L = ((CK.d && CK.d.rows) || []).filter(r => (r.qty < 0 || r.due) && !(CK.done[r.id] > now - 300000)); return L.filter(r => r.qty < 0).concat(L.filter(r => r.qty >= 0)); }
+/* ควรนับก่อน: ยอดติดลบ แล้วค่อยถึงรอบนับ · ของที่ยกเลิก/รวมรหัสแล้วไม่ต้องขึ้น · ที่เพิ่งบันทึกนับไป 5 นาที ไม่ต้องขึ้น (รอระบบปรับยอด) */
+function ckFirst(){ const now = Date.now(), L = ((CK.d && CK.d.rows) || []).filter(r => (r.qty < 0 || r.due) && !/^\(ยกเลิก/.test(r.name) && !(CK.done[r.id] > now - 300000)); return L.filter(r => r.qty < 0).concat(L.filter(r => r.qty >= 0)); }
 const ckR = n => Math.round(n * 100) / 100;
 function ckTotal(r){ const c = CK.cnt[r.id]; if (!c) return null; return ckR((c.qty || 0) + (c.big || 0) * (r.bigN || 0) + (r.subN > 0 ? (c.sub || 0) / r.subN : 0)); }
 function ckDiff(r){ const n = ckTotal(r); return n === null ? null : ckR(n - r.qty); }
