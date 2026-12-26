@@ -126,20 +126,23 @@ function fbMeal_(name, text, noPics) {
   var pick = function (d, m) { // มื้อเดียวลงหลายแถว: เอาแถวที่ลงปริมาณก่อน แล้วค่อยแถวล่าสุด
     return rows.filter(function (o) { return o.at.slice(0, 10) === d && o.m === m; }).sort(function (p, q) { return !p.v !== !q.v ? (p.v ? -1 : 1) : p.at < q.at ? 1 : -1; })[0];
   };
-  var RE = { 'เช้า': /เช้า/, 'กลางวัน': /กลางวัน|เที่ยง/, 'เย็น': /เย็น|ค่ำ/, 'ดึก': /ดึก|ก่อนนอน/ }, START = { 'เช้า': 4, 'กลางวัน': 10, 'เย็น': 15, 'ดึก': 19 }, ALL = Object.keys(RE);
+  var RE = { 'เช้า': /เช้า/, 'กลางวัน': /กลางวัน|เที่ยง/, 'เย็น': /เย็น|ค่ำ/, 'ดึก': /ดึก|ก่อนนอน/ }, START = { 'เช้า': 4, 'กลางวัน': 10, 'เย็น': 15, 'ดึก': 19 }, ALL = Object.keys(RE), old = /เมื่อวาน/.test(text);
   var want = ALL.filter(function (m) { return RE[m].test(text); }), L = [], show = null, blank = false;
   (want.length ? want : ALL).forEach(function (m) {
-    var d = today, x = pick(today, m);
-    if (!x && want.length && hr < START[m]) { d = yday; x = pick(yday, m); } // ถามตอนเช้าว่ามื้อเย็นทานไหม = เมื่อวาน
+    var d = old ? yday : today, x = pick(d, m);
+    if (!x && !old && want.length && hr < START[m]) { d = yday; x = pick(yday, m); } // ถามตอนเช้าว่ามื้อเย็นทานไหม = เมื่อวาน
     var lab = 'มื้อ' + m + (d === yday ? 'เมื่อวาน' : 'วันนี้');
     if (!x) { if (want.length) L.push(lab + ' ยังไม่มีบันทึกในระบบค่ะ'); return; }
     L.push(lab + ' ' + (x.v || 'ลงบันทึกแล้ว') + ' (' + x.at.slice(11) + ' น.)');
-    if (!x.v) { blank = true; if (x.a || x.b) show = x; }
+    if (!x.v) blank = true;
+    if ((!x.v || want.length === 1) && (x.a || x.b)) show = x; // ถามเจาะมื้อเดียว ส่งรูปด้วย (รูปที่ลงช้าไม่ทันรอบส่งญาติ)
   });
-  if (!L.length) L.push('วันนี้ยังไม่มีบันทึกมื้ออาหารในระบบค่ะ');
+  if (!L.length) L.push((old ? 'เมื่อวาน' : 'วันนี้ยัง') + 'ไม่มีบันทึกมื้ออาหารในระบบค่ะ');
   var urls = [];
   if (show && !noPics) [show.a, show.b].forEach(function (p) { var u = p && fbPicUrl_(p); if (u) urls.push(u); });
-  if (blank) L.push('เจ้าหน้าที่ยังไม่ได้ลงว่าทานได้มากน้อยแค่ไหนค่ะ' + (urls.length ? ' ส่งรูปมื้อ' + show.m + (show.a && show.b && urls.length > 1 ? 'ก่อนและหลังทาน' : '') + 'ให้ดูแทนนะคะ' : ''));
+  var pic = urls.length ? 'ส่งรูปมื้อ' + show.m + (urls.length > 1 ? 'ก่อนและหลังทาน' : '') + 'ให้ดู' : '';
+  if (blank) L.push('เจ้าหน้าที่ยังไม่ได้ลงว่าทานได้มากน้อยแค่ไหนค่ะ' + (pic ? ' ' + pic + 'แทนนะคะ' : ''));
+  else if (pic) L.push(pic + 'ด้วยนะคะ');
   return { text: L.join('\n') + '\n\nถ้าอยากทราบเพิ่ม กดปุ่มด้านล่าง หรือพิมพ์ "คุยกับเจ้าหน้าที่" ได้เลยค่ะ', urls: urls };
 }
 
