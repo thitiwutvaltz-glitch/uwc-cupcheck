@@ -124,13 +124,13 @@ function ptm_(b, who) {
 
 /* ---------- LINE กลุ่ม CS ทุกวัน 08:30 · ส่งผ่าน OA พระราม 3 (OA เดียวที่อยู่ในกลุ่ม CS) mode 'csflex' ใน PtRelay.gs ---------- */
 var PTM_URL = 'https://liff.line.me/2012605928-e45CgseQ?care=ptm';
-function ptmTh_(d) { var M = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.']; return +d.slice(8) + ' ' + M[+d.slice(5, 7) - 1]; }
+function ptmTh_(d, t) { var M = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.']; return +d.slice(8) + ' ' + M[+d.slice(5, 7) - 1] + (t && t.slice(0, 4) !== d.slice(0, 4) ? ' ' + String(+d.slice(0, 4) + 543).slice(2) : ''); }
 function ptmLine2_(x, today) {
   var a = [];
-  if (x.from) a.push((x.back ? 'กลับจาก รพ. ' : 'เข้าพัก ') + ptmTh_(x.from)); 
-  if (x.done) a.push('ทำล่าสุด ' + ptmTh_(x.done)); else if (!x.last) a.push('ยังไม่เคยมีคิว'); else a.push('คิวล่าสุด ' + ptmTh_(x.last));
+  if (x.from) a.push((x.back ? 'กลับจาก รพ. ' : 'เข้าพัก ') + ptmTh_(x.from, today)); 
+  if (x.done) a.push('ทำล่าสุด ' + ptmTh_(x.done, today)); else if (!x.last) a.push('ยังไม่เคยมีคิว'); else a.push('คิวล่าสุด ' + ptmTh_(x.last, today));
   if (x.rf) a.push('ปฏิเสธ ' + x.rf + ' วัน');
-  a.push(x.next ? (x.next === today ? 'มีคิววันนี้' : 'คิวถัดไป ' + ptmTh_(x.next)) : 'ไม่มีคิวข้างหน้า');
+  a.push(x.next ? (x.next === today ? 'มีคิววันนี้' : 'คิวถัดไป ' + ptmTh_(x.next, today)) : 'ไม่มีคิวข้างหน้า');
   return a.join(' · ');
 }
 function ptmFlex_(o) {
