@@ -72,7 +72,10 @@ function fbHas_(tab, col) { var sh = fbSheet_(tab); return sh.getRange(1, 1, 1, 
 // ชื่อไฟล์ขึ้นต้นด้วยรหัสแถว · ถ้าเป็นรหัสของแถวอื่น อาจเป็นรูปของผู้พักคนอื่น ไม่ส่ง
 function fbOwn_(id, pics) {
   id = String(id || '').trim();
-  return pics.filter(function (p) { return p && id && String(p).split('/').pop().indexOf(id + '.') === 0; });
+  return pics.filter(function (p) {
+    var f = String(p || '').split('/').pop();
+    return !!id && !!f && (f.indexOf(id + '.') === 0 || (/^w[0-9a-f]{7}$/.test(id) && f.slice(1).indexOf(id.slice(1) + '.') === 0)); // แถวจากเว็บ: ตัวแรกของรหัสเป็น w
+  });
 }
 // เปิดลิงก์ให้ LINE โหลดได้ วิธีเดียวกับรูปที่ส่งญาติทุกวัน · โฟลเดอร์ต้องตรงกับ path
 function fbPicUrl_(path) {
@@ -106,6 +109,38 @@ function fbPhotos_(topics, name) {
   if (!got.length && any) L.push('ยังไม่มีรูปล่าสุดในระบบค่ะ');
   if (none.length || !got.length) L.push('ถ้าอยากให้เจ้าหน้าที่ช่วยหารูป กดปุ่มด้านล่างได้เลยค่ะ');
   return { text: (got.length ? '📷 ' : '') + L.join('\n'), urls: got.reduce(function (a, g) { return a.concat(g.u); }, []) };
+}
+
+// ---------- 1.5) มื้ออาหาร (Note 26/12/2569: ถามเรื่องอาหารต้องตอบเรื่องอาหาร) ----------
+// NA มักลงรูปแต่ไม่ลงว่าทานได้แค่ไหน → บอกตามจริงและส่งรูปก่อน/หลังทานของมื้อนั้นแทน
+function fbMeal_(name, text, noPics) {
+  var k = norm_(name), now = fbNow_(10 * 60000), today = fbAgo_(0), yday = fbAgo_(1), hr = Number(fbNow_().slice(11, 13));
+  var W = { 'หมด': 'ทานหมด', 'เกินครึ่ง': 'ทานเกินครึ่ง', 'ครึ่งหนึ่ง': 'ทานครึ่งหนึ่ง', 'น้อยกว่าครึ่ง': 'ทานน้อยกว่าครึ่ง', 'ฟีดครบ': 'ฟีดครบ' }, ML = 'ปริมาณฟีด (ml)', hasMl = fbHas_('Meal_Log', ML);
+  var rows = fbTail_('Meal_Log', 600, ['ID', 'ชื่อคนไข้', 'เวลาบันทึก', 'มื้อ', 'รูป', 'รูปหลังทาน', 'ทานได้', 'ฟีดได้'].concat(hasMl ? [ML] : []))
+    .filter(function (r) { return norm_(r['ชื่อคนไข้']) === k; })
+    .map(function (r) {
+      var v = String(r['ฟีดได้'] || '').trim() || String(r['ทานได้'] || '').trim(), ml = hasMl ? Number(r[ML]) || 0 : 0;
+      return { at: fbWall_(r['เวลาบันทึก']), m: String(r['มื้อ'] || '').trim(), v: W[v] || (/ไม่ทาน|งด/.test(v) ? v : ml > 0 ? 'ฟีด ' + ml + ' มล.' : ''), a: fbOwn_(r.ID, [r['รูป']])[0] || '', b: fbOwn_(r.ID, [r['รูปหลังทาน']])[0] || '' };
+    })
+    .filter(function (o) { return o.at && o.at <= now && o.at.slice(0, 10) >= yday; });
+  var pick = function (d, m) { // มื้อเดียวลงหลายแถว: เอาแถวที่ลงปริมาณก่อน แล้วค่อยแถวล่าสุด
+    return rows.filter(function (o) { return o.at.slice(0, 10) === d && o.m === m; }).sort(function (p, q) { return !p.v !== !q.v ? (p.v ? -1 : 1) : p.at < q.at ? 1 : -1; })[0];
+  };
+  var RE = { 'เช้า': /เช้า/, 'กลางวัน': /กลางวัน|เที่ยง/, 'เย็น': /เย็น|ค่ำ/, 'ดึก': /ดึก|ก่อนนอน/ }, START = { 'เช้า': 4, 'กลางวัน': 10, 'เย็น': 15, 'ดึก': 19 }, ALL = Object.keys(RE);
+  var want = ALL.filter(function (m) { return RE[m].test(text); }), L = [], show = null, blank = false;
+  (want.length ? want : ALL).forEach(function (m) {
+    var d = today, x = pick(today, m);
+    if (!x && want.length && hr < START[m]) { d = yday; x = pick(yday, m); } // ถามตอนเช้าว่ามื้อเย็นทานไหม = เมื่อวาน
+    var lab = 'มื้อ' + m + (d === yday ? 'เมื่อวาน' : 'วันนี้');
+    if (!x) { if (want.length) L.push(lab + ' ยังไม่มีบันทึกในระบบค่ะ'); return; }
+    L.push(lab + ' ' + (x.v || 'ลงบันทึกแล้ว') + ' (' + x.at.slice(11) + ' น.)');
+    if (!x.v) { blank = true; if (x.a || x.b) show = x; }
+  });
+  if (!L.length) L.push('วันนี้ยังไม่มีบันทึกมื้ออาหารในระบบค่ะ');
+  var urls = [];
+  if (show && !noPics) [show.a, show.b].forEach(function (p) { var u = p && fbPicUrl_(p); if (u) urls.push(u); });
+  if (blank) L.push('เจ้าหน้าที่ยังไม่ได้ลงว่าทานได้มากน้อยแค่ไหนค่ะ' + (urls.length ? ' ส่งรูปมื้อ' + show.m + (show.a && show.b && urls.length > 1 ? 'ก่อนและหลังทาน' : '') + 'ให้ดูแทนนะคะ' : ''));
+  return { text: L.join('\n') + '\n\nถ้าอยากทราบเพิ่ม กดปุ่มด้านล่าง หรือพิมพ์ "คุยกับเจ้าหน้าที่" ได้เลยค่ะ', urls: urls };
 }
 
 // ---------- 2) น้ำเข้าออก ----------
@@ -291,6 +326,17 @@ function fbPlusCheck() {
   var own = { ok: 0, bad: 0 };
   fbTail_('Meal_Log', 300, ['ID', 'รูป']).forEach(function (r) { if (r['รูป']) own[fbOwn_(r.ID, [r['รูป']]).length ? 'ok' : 'bad']++; });
   console.log(names.length + ' คน · ' + JSON.stringify(n) + ' · ชื่อไฟล์ตรงแถว ' + JSON.stringify(own) + ' · ' + Math.round((Date.now() - t0) / 1000) + ' วิ');
+}
+// ถามเรื่องอาหารหลายแบบกับ AI จริง + นับคำตอบจากข้อมูลจริง · ไม่ส่ง LINE ไม่เขียนชีต ไม่พิมพ์ชื่อ
+function fbMealCheck() {
+  FB_DRY_ = true;
+  var out = ['มื้อเย็นทานปกติมั้ยคะ', 'วันนี้คุณแม่ทานข้าวได้ไหมคะ', 'ทานหมดไหมครับ', 'เมื่อเช้ากินข้าวเยอะไหมคะ', 'คุณพ่อเบื่ออาหารไหมคะ', 'ฟีดครบไหมคะ', 'วันนี้เป็นยังไงบ้างคะ', 'วันนี้เป็นยังไงบ้างคะ ทานข้าวได้ไหม', 'ความดันเท่าไหร่คะ มีไข้ไหม', 'เจอหมอแล้วเป็นอย่างไรบ้างครับ', 'ขอดูรูปอาหารเย็นหน่อยค่ะ', 'นัดหมอครั้งหน้าวันไหนคะ', 'กินยาครบไหมคะ', 'เมื่อวานทานข้าวได้ไหมคะ'].map(function (q) { return q + ' → ' + JSON.stringify(fbTopics_(q, [])); });
+  var n = { all: 0, amount: 0, pics: 0, blank: 0, none: 0, err: 0 }, t0 = Date.now();
+  fbActive_().slice(0, 25).forEach(function (p) {
+    if (Date.now() - t0 > 200000) return; n.all++;
+    try { var r = fbMeal_(p, 'มื้อเย็นทานปกติมั้ยคะ'); if (/ยังไม่มีบันทึก/.test(r.text)) n.none++; else if (/ยังไม่ได้ลงว่า/.test(r.text)) { n.blank++; if (r.urls.length) n.pics++; } else n.amount++; } catch (e) { n.err++; out.push(String(e).slice(0, 120)); }
+  });
+  console.log(out.join('\n') + '\n' + JSON.stringify(n));
 }
 // ลองถามจริงกับ AI และข้อมูลจริง: พิมพ์แค่หัวข้อ จำนวน และเวลา · ไม่ส่ง LINE ไม่เขียนชีต
 function fbTryCheck() {
