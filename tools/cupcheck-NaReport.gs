@@ -139,7 +139,7 @@ function rpNeed_(o, s, date){   // ช่องบังคับตามฟอ
   if (!o.food) return 'เลือกปริมาณอาหารที่ทาน';
   if (!o.nm){ var L = {pr:'ชีพจร', rr:'หายใจ', sys:'ความดันบน', dia:'ความดันล่าง', o2:'ออกซิเจน'}; for (var k in L) if (o[k] === '' || o[k] == null) return 'ยังไม่มี' + L[k] + ' (วัดก่อน หรือติ๊ก "ไม่ได้วัด")'; }
   if (s === 'N'){ if (!o.bm) return 'ใส่วันที่ถ่ายล่าสุด'; if (!o.sleep) return 'เลือกการนอน'; if (!o.mood) return 'เลือกอารมณ์'; }
-  else if (!o.wt && rpWtDay_(date)) return 'วันนี้ต้องลงน้ำหนัก';
+  else if (!o.wt && !o.wx && rpWtDay_(date)) return 'วันนี้ต้องลงน้ำหนัก';
   return '';
 }
 function rpSave_(me, req){
@@ -154,12 +154,13 @@ function rpSave_(me, req){
     if (!cur && req.fp) return {ok: true, gone: 1};
     var cell = function(key, v){ return v === '' ? '' : key === 'nm' ? !!v : key === 'hair' || key === 'bm' || key === 'nail' ? rpDate_(v) : v; };
     var full = {}; Object.keys((cur && cur.f) || {}).forEach(function(x){ full[x] = cur.f[x]; }); Object.keys(o).forEach(function(x){ full[x] = o[x]; });
+    var wx = s === 'D' && !!(req.f || {}).wx && !full.wt, wxT = wx ? ' · ชั่งไม่ได้' : ''; full.wx = wx;   // ชั่งไม่ได้ (ติดเตียง) (Note 27/12/69): น้ำหนักเว้นว่าง จำไว้ในช่อง ทำอะไร ของบันทึกเว็บ
     var need = rpNeed_(full, s, date); if (need) throw new Error(need);
-    var act = 'ลงใหม่';
-    if (cur){ act = 'แก้'; var ch = []; Object.keys(o).forEach(function(x){ var c = rpIx_(h, x), a = cur.f[x] == null ? '' : cur.f[x]; if (c < 0 || String(a) === String(o[x]) || (x === 'nm' && !a && !o[x])) return; ch.push([RP_COL[x], c, a, o[x], x]); });
-      if (!ch.length) return {ok: true, same: 1};
+    var act = 'ลงใหม่' + wxT;
+    if (cur){ act = 'แก้' + wxT; var ch = []; Object.keys(o).forEach(function(x){ var c = rpIx_(h, x), a = cur.f[x] == null ? '' : cur.f[x]; if (c < 0 || String(a) === String(o[x]) || (x === 'nm' && !a && !o[x])) return; ch.push([RP_COL[x], c, a, o[x], x]); });
+      if (!ch.length && !wx) return {ok: true, same: 1};
       ch.forEach(function(x){ sh.getRange(cur.row, x[1] + 1).setValue(cell(x[4], x[3])); });
-      naEditLog_(me, RP_TAB, name + ': ' + date + ': ' + s, name, ch);
+      if (ch.length) naEditLog_(me, RP_TAB, name + ': ' + date + ': ' + s, name, ch);
     } else {
       var row = h.map(function(){ return ''; }), put = function(c, v){ var i = h.indexOf(c); if (i >= 0) row[i] = v; }, last = sh.getLastRow();
       put('ชื่อคนไข้', name); put('Zone', zone); put('Date', rpDate_(date)); put('รายงาน(Day/Night)', RP_SH[s]); put(RP_COL.nm, false);
