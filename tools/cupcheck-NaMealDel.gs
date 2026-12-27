@@ -73,7 +73,7 @@ function naMealDelRow_(me, req){
 function naMealDelBust_(){
   try{ dvCDel_('dvv2:' + BRANCH); dvCDel_('dcc1:' + BRANCH); }catch(e){}
   try{ naZoneStale_(); }catch(e){}
-  try{ CacheService.getScriptCache().removeAll(['nast1:' + BRANCH, 'nath1:' + BRANCH]); }catch(e){}
+  try{ CacheService.getScriptCache().removeAll(['nast1:' + BRANCH, 'nath1:' + BRANCH, 'namf1:' + BRANCH]); }catch(e){}   // namf1 = ประวัติให้อาหาร (naMealHist_)
 }
 
 function naDelSheet_(){
