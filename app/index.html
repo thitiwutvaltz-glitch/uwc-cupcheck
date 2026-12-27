@@ -3566,11 +3566,11 @@ function naEditSave(name){
 }
 /* 🗑 ลบรายการอาหารที่ลงผิด (27/12/69 Note "ทำปุ่มลบต่อ"): เลือกรายการ 3 วันล่าสุดของคนนี้ → แตะ ลบ 2 ครั้ง
    หลังบ้าน (NaMealDel.gs) เก็บทั้งแถวไว้ในแท็บ NA_DelLog ก่อน แล้วลบออกจาก Meal_Log · กู้คืนได้
-   สิทธิ์เหมือน ✏️ แก้ล่าสุด: NA ลบเฉพาะที่ตัวเองลงภายใน 12 ชม. · พยาบาล/CS ลบได้ทุกรายการ (หลังบ้านตรวจซ้ำทุกครั้ง) */
+   สิทธิ์: NA ลบเฉพาะที่ตัวเองลงภายใน 24 ชม. (Note 27/12/69) · พยาบาล/CS ลบได้ทุกรายการ (หลังบ้านตรวจซ้ำทุกครั้ง) */
 var NATMD = {
-  th: {b:'🗑 ลบรายการที่ลงผิด', t:'เลือกรายการที่จะลบ (3 วันล่าสุด)', del:'ลบ', sure:'แตะอีกครั้งเพื่อลบ', done:'ลบแล้ว', none:'ไม่มีรายการใน 3 วันนี้', rule:'NA ลบได้เฉพาะรายการที่ตัวเองลงภายใน 12 ชม. · พยาบาล/CS ลบได้ทุกรายการ', close:'ปิด', by:'โดย', busy:'กำลังลบ…'},
-  my: {b:'🗑 မှားထည့်ထားသည်ကို ဖျက်ရန်', t:'ဖျက်မည့်စာရင်းကို ရွေးပါ (နောက်ဆုံး ၃ ရက်)', del:'ဖျက်', sure:'ဖျက်ရန် ထပ်နှိပ်ပါ', done:'ဖျက်ပြီး', none:'ဒီ ၃ ရက်အတွင်း စာရင်းမရှိ', rule:'NA သည် ကိုယ်တိုင်ထည့်ထားသည်ကို ၁၂ နာရီအတွင်းသာ ဖျက်နိုင် · သူနာပြု/CS အားလုံးဖျက်နိုင်', close:'ပိတ်', by:'ထည့်သူ', busy:'ဖျက်နေသည်…'},
-  en: {b:'🗑 Delete a wrong entry', t:'Pick the entry to delete (last 3 days)', del:'Delete', sure:'Tap again to delete', done:'Deleted', none:'No entries in the last 3 days', rule:'NA can delete only their own entries within 12 h · nurses/CS can delete any', close:'Close', by:'by', busy:'Deleting…'}};
+  th: {b:'🗑 ลบรายการที่ลงผิด', t:'เลือกรายการที่จะลบ (3 วันล่าสุด)', del:'ลบ', sure:'แตะอีกครั้งเพื่อลบ', done:'ลบแล้ว', none:'ไม่มีรายการใน 3 วันนี้', rule:'NA ลบได้เฉพาะรายการที่ตัวเองลงภายใน 24 ชม. · พยาบาล/CS ลบได้ทุกรายการ', close:'ปิด', by:'โดย', busy:'กำลังลบ…'},
+  my: {b:'🗑 မှားထည့်ထားသည်ကို ဖျက်ရန်', t:'ဖျက်မည့်စာရင်းကို ရွေးပါ (နောက်ဆုံး ၃ ရက်)', del:'ဖျက်', sure:'ဖျက်ရန် ထပ်နှိပ်ပါ', done:'ဖျက်ပြီး', none:'ဒီ ၃ ရက်အတွင်း စာရင်းမရှိ', rule:'NA သည် ကိုယ်တိုင်ထည့်ထားသည်ကို ၂၄ နာရီအတွင်းသာ ဖျက်နိုင် · သူနာပြု/CS အားလုံးဖျက်နိုင်', close:'ပိတ်', by:'ထည့်သူ', busy:'ဖျက်နေသည်…'},
+  en: {b:'🗑 Delete a wrong entry', t:'Pick the entry to delete (last 3 days)', del:'Delete', sure:'Tap again to delete', done:'Deleted', none:'No entries in the last 3 days', rule:'NA can delete only their own entries within 24 h · nurses/CS can delete any', close:'Close', by:'by', busy:'Deleting…'}};
 function LMD(k){ return (NATMD[NAL] || NATMD.th)[k] || NATMD.th[k] || k; }
 function naMDOpen(n){ NA.md = {n: n, rows: null, err: '', dk: '', busy: ''}; naDraw(); naMDLoad(); }
 function naMDLoad(){ var o = NA.md, br = BR; if (!o) return; o.err = '';

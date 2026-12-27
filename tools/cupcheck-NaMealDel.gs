@@ -4,7 +4,7 @@
  * ใช้ร่วมกับ app/index.html (naMDOpen / naMDDel) · ทุกสาขาใช้ไฟล์เดียวกัน (สาขามาจาก req.branch เหมือนคำสั่ง na อื่น)
  *   sub 'mealrows' {name}            → รายการอาหาร 3 วันล่าสุดของคนนี้ พร้อม can/why ต่อแถว
  *   sub 'delmeal'  {id, row, name}   → เก็บทั้งแถวไว้ในแท็บ NA_DelLog (ชีตระบบยา) ก่อน แล้วจึงลบแถวออกจาก Meal_Log ของสาขา
- * สิทธิ์เหมือน ✏️ แก้ล่าสุด (naCanEdit_ ใน NaWork.gs): NA ลบเฉพาะที่ตัวเองลงภายใน 12 ชม. · พยาบาล/CS/แอดมิน ลบได้ทุกรายการ
+ * สิทธิ์ (naDelCan_): NA ลบเฉพาะที่ตัวเองลงภายใน 24 ชม. (27/12/69 Note: "ลบได้ใน 24 ชม สำหรับ na" · แก้ล่าสุดยังคง 12 ชม.) · พยาบาล/CS/แอดมิน ลบได้ทุกรายการ
  * ลบได้เฉพาะรายการไม่เกิน 3 วัน (เก่ากว่านั้นให้แอดมินทำในชีต)
  *
  * ติดตั้ง: เพิ่มไฟล์นี้ + บรรทัดเดียวใน na_ (NaWork.gs) ต่อจากบรรทัด  if (sub === 'edit') return naEdit_(me, req);
@@ -13,6 +13,7 @@
  * กู้คืน: รัน naDelRestore_('<ID>') จากหน้าสคริปต์ (หรือเขียน naDelRestoreTest ชั่วคราวเรียก) → แถวกลับไปต่อท้าย Meal_Log ของสาขาเดิม
  */
 var NA_DEL_DAYS = 3;
+var NA_DEL_HOURS = 24;   // NA ลบของตัวเองได้ภายในกี่ชั่วโมง
 var NA_DEL_TAB = 'NA_DelLog';
 var NA_DEL_HEAD = ['เวลาลบ', 'สาขา', 'แท็บ', 'ID', 'ผู้รับบริการ', 'ลบโดย', 'หัวตาราง (JSON)', 'ค่าในแถว (JSON)', 'กู้คืนเมื่อ'];
 
@@ -21,6 +22,14 @@ function naMealDel_(sub, me, req){
   return sub === 'mealrows' ? naMealRows_(me, req) : naMealDelRow_(me, req);
 }
 function naMealDelOff_(){ try{ return PropertiesService.getScriptProperties().getProperty('NA_MEALDEL_OFF') === '1'; }catch(e){ return false; } }
+/* เหมือน naCanEdit_ (NaWork.gs) แต่ใช้ NA_DEL_HOURS แทน NA_EDIT_HOURS */
+function naDelCan_(me, by, t){
+  if (me.approver) return '';
+  var mine = naWho_(me); if (String(by || '').trim() !== mine) return 'ลบได้เฉพาะรายการที่คุณบันทึกเอง (รายการนี้บันทึกโดย ' + (by || '-') + ')';
+  var w = naWall_(t), age = w ? new Date(naNowTxt_().replace(' ', 'T') + ':00+07:00').getTime() - new Date(w.replace(' ', 'T') + ':00+07:00').getTime() : 1e15;
+  if (age > NA_DEL_HOURS * 3600e3) return 'เกิน ' + NA_DEL_HOURS + ' ชม. แล้ว ให้พยาบาลหรือ CS ลบแทน';
+  return '';
+}
 function naMDSame_(a, b){ a = String(a || '').trim(); b = String(b || '').trim(); return !!a && !!b && (a === b || dvSame_(a, b)); }
 
 function naMealRows_(me, req){
@@ -35,7 +44,7 @@ function naMealRows_(me, req){
     if (!naMDSame_(r[iK], name)) return;
     var t = dvDate_(r[iA]); if (!t || t.getTime() < cut) return;
     var id = String(r[iI] || ''); if (!id) return;
-    var by = String(iB >= 0 ? r[iB] || '' : ''), why = naCanEdit_(me, by, t.getTime());
+    var by = String(iB >= 0 ? r[iB] || '' : ''), why = naDelCan_(me, by, t.getTime());
     out.push({id: id, row: r._row, at: naWall_(t.getTime()), t: t.getTime(), meal: val(r, iM), eat: val(r, iE), feed: val(r, iF), ml: val(r, iL), by: by, can: !why, why: why});
   });
   out.sort(function(a, b){ return b.t - a.t; });
@@ -58,7 +67,7 @@ function naMealDelRow_(me, req){
     var v = sh.getRange(row, 1, 1, h.length).getValues()[0], key = String(v[iK] || '').trim();
     if (req.name && !naMDSame_(key, req.name)) throw new Error('รายการนี้ไม่ใช่ของ ' + String(req.name).trim() + ' ลองเปิดใหม่');
     var t = dvDate_(v[dvIdx_(h, [d.at])]), by = String(v[h.indexOf(d.by)] || '');
-    var why = naCanEdit_(me, by, t ? t.getTime() : 0); if (why) throw new Error(why);
+    var why = naDelCan_(me, by, t ? t.getTime() : 0); if (why) throw new Error(why);
     if (!t || Date.now() - t.getTime() > NA_DEL_DAYS * 86400e3) throw new Error('ลบจากเว็บได้เฉพาะรายการไม่เกิน ' + NA_DEL_DAYS + ' วัน ให้แจ้งแอดมิน');
     naDelLog_(me, 'Meal_Log', id, key, h, v);   // ต้องเก็บสำเร็จก่อนจึงลบ (ถ้าเก็บไม่ได้ จะ throw และไม่ลบ)
     sh.deleteRow(row);
