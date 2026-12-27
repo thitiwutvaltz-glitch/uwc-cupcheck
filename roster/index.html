@@ -71,7 +71,7 @@ table.g{border-collapse:separate;border-spacing:0;font-size:12px;font-variant-nu
 .ckb .cks .y{color:#166534;font-weight:600}.ckb .cks .n{color:#b91c1c;font-weight:600}.ckb .cks small{color:var(--muted)}
 .ckb .ckbt{display:flex;flex-wrap:wrap;gap:6px}.ckb .ckbt button{border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:#fff;font:inherit;font-size:14px}
 .ckb .ckbt button.g{border-color:#16a34a;color:#166534}.ckb .ckbt button.r{border-color:#dc2626;color:#b91c1c}
-.sumt small.ckx{display:block;color:#b45309}.ckun{margin:10px 0;font-size:13px}.ckun div{display:flex;gap:6px;align-items:center;padding:3px 0;flex-wrap:wrap}.ckun select{font:inherit;font-size:13px}
+.sumt small.ckx{display:block;color:#b45309}.sumt td.neg{color:#b91c1c;font-weight:700}.sumt td.pos{color:#15803d;font-weight:700}.sumt tr.sx{cursor:pointer}.sumt tr.sx td:first-child::after{content:" ▸";color:var(--muted);font-size:10px}.sumt tr.sx.open td:first-child::after{content:" ▾"}.sumt tr.sxd td{white-space:normal;text-align:left;font-size:12px;color:var(--muted);background:#fafafa;line-height:1.6}.sumt tr.sxd b{color:#222}.ckun{margin:10px 0;font-size:13px}.ckun div{display:flex;gap:6px;align-items:center;padding:3px 0;flex-wrap:wrap}.ckun select{font:inherit;font-size:13px}
 .c b.A{border:1px dashed currentColor;display:flex;flex-direction:column;align-items:center;padding:1px 2px}
 .c b.A small{font-size:8px;font-weight:600;margin-top:1px;color:#fff;border-radius:3px;padding:0 2px;background:#6b5b95}
 .c b.A small.b1{background:#7b4fa3}.c b.A small.b2{background:#1f7a8c}.c b.A small.b3{background:#c2410c}
@@ -840,14 +840,14 @@ function ckSet(btn){const [v,L,n,d]=btn.dataset.ckset.split("|"),m=ym,b=br,c=CK[
     e=>{btn.disabled=false;toast("บันทึกไม่สำเร็จ: "+(e&&e.message||""))})}
 /* สรุปเงินเดือน NA: นับเฉพาะเวรที่มี ✓ · คนสำรองที่ขึ้นจริง + คนที่กรอกเริ่มเวรแต่ไม่มีในตาราง นับให้คนนั้น (โชว์แยกให้ตรวจ) */
 function sumNa(ix){const m=DATA[ym]||{},days=daysIn(),P={},order=[],brs=branches(),plan={};
-  const get=(n,home)=>{if(!P[n]){P[n]={n,home:home||"",plan:0,D:0,N:0,C:0,miss:0,off:0,sb:0,ext:0,where:{}};order.push(n)}return P[n]};
+  const get=(n,home)=>{if(!P[n]){P[n]={n,home:home||"",plan:0,D:0,N:0,C:0,miss:0,off:0,sb:0,ext:0,okp:0,wait:0,missD:[],sbD:[],extD:[],where:{}};order.push(n)}return P[n]};
   brs.forEach(b=>(m[b]||[]).forEach(r=>{if(!r.guest&&!isSb(r.n))get(r.n,b)}));
   brs.forEach(b=>(m[b]||[]).forEach(r=>{if(isSb(r.n))return;const p=get(r.n,"");
     for(let d=1;d<=days;d++){const v=r.d[d];if(!v)continue;const o=parse(v);if(o.off){if(!r.guest)p.off++;continue}
       ["D","N"].forEach(L=>{if(!o[L])return;plan[r.n+"|"+d+"|"+L]=1;p.plan++;
-        if(ckOk(ix,b,d,L,r.n)){p[L]++;if(o[L].l)p.C++;if(r.guest&&p.home)p.where[b]=(p.where[b]||0)+1}else if(ckPast(ym,d,L))p.miss++})}}));
+        if(ckOk(ix,b,d,L,r.n)){p[L]++;p.okp++;if(o[L].l)p.C++;if(r.guest&&p.home)p.where[b]=(p.where[b]||0)+1}else if(ckPast(ym,d,L)){p.miss++;p.missD.push(d+L+(r.guest?" "+(BSHORT[b]||b):""))}else p.wait++})}}));
   Object.keys(ix.S).sort().forEach(k=>{const [b,dd,L,n]=k.split("|"),d=+dd;if(brs.indexOf(b)<0||d>days||plan[n+"|"+d+"|"+L]||!ckOk(ix,b,d,L,n))return;
-    const sb=(m[b]||[]).some(r=>isSb(r.n)&&(parse(r.d[d])[L]||{}).z===n),p=get(n,"");plan[n+"|"+d+"|"+L]=1;p[L]++;if(sb)p.sb++;else p.ext++;if(p.home&&b!==p.home)p.where[b]=(p.where[b]||0)+1});
+    const sb=(m[b]||[]).some(r=>isSb(r.n)&&(parse(r.d[d])[L]||{}).z===n),p=get(n,"");plan[n+"|"+d+"|"+L]=1;p[L]++;const tg=d+L+(p.home&&b!==p.home?" "+(BSHORT[b]||b):"");if(sb){p.sb++;p.sbD.push(tg)}else{p.ext++;p.extD.push(tg)}if(p.home&&b!==p.home)p.where[b]=(p.where[b]||0)+1});
   return {P,order,brs}}
 /* 26/12/69 Note: พยาบาลแก้ตารางพยาบาล (RN) ของสาขาตัวเองได้ · ME.rnEd = สาขาที่แก้ได้ มาจากเซิร์ฟเวอร์ · NA/จัดยา ยังแก้ได้เฉพาะคนแก้ตารางเดิม */
 function canEd(){return !!ME.canEdit||(grp==="rn"&&(ME.rnEd||[]).indexOf(br)>=0)}
@@ -940,19 +940,22 @@ function renderSumNa(){const [y,m]=ym.split("-").map(Number);ckNeed();const c=CK
   if(!ix){$("sumv").innerHTML=h+'<div class="msg">'+(c.err?'⚠️ โหลด ✓ ไม่ได้: '+esc(c.err)+'<br><button class="ed" onclick="CK={};renderSum()">ลองใหม่</button>':'กำลังโหลด ✓ เวรที่ขึ้นจริง…')+'</div>';return}
   const {P,order,brs}=sumNa(ix);
   if(!order.length){$("sumv").innerHTML=h+'<div class="msg">ยังไม่มีตารางเวรเดือนนี้</div>';return}
-  h+='<table class="sumt"><thead><tr><th>ชื่อ</th><th>ตาม<br>ตาราง</th><th>✓D</th><th>✓N</th><th>✓รวม</th><th>ชม.</th><th>C</th><th>ยังไม่<br>✓</th><th>หยุด</th></tr></thead><tbody>';
-  const T={plan:0,D:0,N:0,C:0,miss:0};
+  h+='<table class="sumt"><thead><tr><th>ชื่อ</th><th>ตาม<br>ตาราง</th><th>✓ตาม<br>ตาราง</th><th>ขาด</th><th>มาแทน<br>/สำรอง</th><th>✓รวม<br>(จ่าย)</th><th>ส่วน<br>ต่าง</th><th>ชม.</th><th>C</th><th>หยุด</th></tr></thead><tbody>';
+  const T={plan:0,okp:0,miss:0,sx:0,D:0,N:0,C:0};let ri=0;
   brs.concat([""]).forEach(b=>{const L=order.map(n=>P[n]).filter(p=>p.home===b);if(!L.length)return;
-    h+='<tr class="bh"><td colspan="9">'+(b?esc(b):'มาช่วยอย่างเดียว (ไม่มีชื่อเป็นคนของสาขาไหน)')+' · '+L.length+' คน</td></tr>';
-    L.forEach(p=>{["plan","D","N","C","miss"].forEach(k=>T[k]+=p[k]);const aw=Object.keys(p.where).map(x=>(BSHORT[x]||x)+' '+p.where[x]).join(', ');
-      h+='<tr><td>'+esc(p.n)+(aw?'<small>ไปช่วย '+esc(aw)+'</small>':'')+(p.sb?'<small class="ckx">สำรองที่ขึ้นจริง +'+p.sb+'</small>':'')+(p.ext?'<small class="ckx">กรอกเริ่มเวรแต่ไม่มีในตาราง +'+p.ext+'</small>':'')+'</td><td>'+p.plan+'</td><td>'+p.D+'</td><td>'+p.N+'</td><td class="hv">'+(p.D+p.N)+'</td><td>'+((p.D+p.N)*12)+'</td><td>'+p.C+'</td><td'+(p.miss?' style="color:#b91c1c;font-weight:700"':'')+'>'+p.miss+'</td><td>'+p.off+'</td></tr>'})});
-  h+='<tr class="hv"><td><b>รวมทุกคน</b></td><td><b>'+T.plan+'</b></td><td><b>'+T.D+'</b></td><td><b>'+T.N+'</b></td><td><b>'+(T.D+T.N)+'</b></td><td><b>'+((T.D+T.N)*12)+'</b></td><td><b>'+T.C+'</b></td><td><b>'+T.miss+'</b></td><td></td></tr></tbody></table>';
+    h+='<tr class="bh"><td colspan="10">'+(b?esc(b):'มาช่วยอย่างเดียว (ไม่มีชื่อเป็นคนของสาขาไหน)')+' · '+L.length+' คน</td></tr>';
+    L.forEach(p=>{const sx=p.sb+p.ext,df=sx-p.miss;["plan","okp","miss","D","N","C"].forEach(k=>T[k]+=p[k]);T.sx+=sx;const aw=Object.keys(p.where).map(x=>(BSHORT[x]||x)+' '+p.where[x]).join(', '),id="sx"+(ri++);
+      const det=[p.missD.length?'<b>ขาด</b> '+p.missD.join(', '):'',p.sbD.length?'<b>ขึ้นแทนในแถวสำรอง</b> '+p.sbD.join(', '):'',p.extD.length?'<b>กรอกเริ่มเวรแต่ไม่มีในตาราง</b> '+p.extD.join(', '):'',aw?'<b>ไปช่วยสาขาอื่น</b> '+esc(aw):'',p.wait?'<b>ยังไม่ถึงเวร</b> '+p.wait+' เวร (ยังไม่นับเป็นขาด)':''].filter(Boolean);
+      h+='<tr'+(det.length?' class="sx" data-sx="'+id+'"':'')+'><td>'+esc(p.n)+(aw?'<small>ไปช่วย '+esc(aw)+'</small>':'')+'</td><td>'+p.plan+'</td><td>'+p.okp+'</td><td'+(p.miss?' class="neg"':'')+'>'+p.miss+'</td><td'+(sx?' class="pos"':'')+'>'+sx+'</td><td class="hv">'+(p.D+p.N)+'<small>D '+p.D+' · N '+p.N+'</small></td><td class="'+(df<0?'neg':df>0?'pos':'')+'">'+(df>0?'+':'')+df+'</td><td>'+((p.D+p.N)*12)+'</td><td>'+p.C+'</td><td>'+p.off+'</td></tr>'+
+        (det.length?'<tr class="sxd" id="'+id+'" hidden><td colspan="10">'+det.join('<br>')+'</td></tr>':'')})});
+  const TD=T.sx-T.miss;
+  h+='<tr class="hv"><td><b>รวมทุกคน</b></td><td><b>'+T.plan+'</b></td><td><b>'+T.okp+'</b></td><td><b>'+T.miss+'</b></td><td><b>'+T.sx+'</b></td><td><b>'+(T.D+T.N)+'</b><small>D '+T.D+' · N '+T.N+'</small></td><td><b>'+(TD>0?'+':'')+TD+'</b></td><td><b>'+((T.D+T.N)*12)+'</b></td><td><b>'+T.C+'</b></td><td></td></tr></tbody></table>';
   ckUn=ix.un.filter(u=>brs.indexOf(u.b)>=0).sort((a,b)=>b.c-a.c);
   if(ckUn.length){h+='<div class="ckun"><b>ชื่อในเมนู 1 เริ่มเวร ที่ยังจับคู่กับชื่อในตารางไม่ได้</b> (ยังไม่นับให้ใคร)'+ckUn.map((u,i)=>{const nm=((ix.names[u.b]||[]).slice().sort((a,b)=>a.localeCompare(b,"th")));
       return '<div>'+esc(BSHORT[u.b]||u.b)+' · "'+esc(u.raw)+'" '+u.c+' เวร'+(c.canFix?' → <select data-al="'+i+'"><option value="">เลือกชื่อในตาราง…</option>'+nm.map(n=>'<option>'+esc(n)+'</option>').join("")+'</select>':'')+'</div>'}).join("")+'</div>'}
-  h+='<div class="sumnote">✓ มาจากชื่อในเมนู 1 เริ่มเวร (ผู้รับเวร/ผู้ดูแลห้อง) ของเวรนั้น · ขึ้นจริงแต่ไม่มี ✓ ให้หัวหน้า/CS แตะช่องในตารางแล้วกด ยืนยันว่าขึ้นจริง · "คัดลอกไปวาง" ได้ตาราง สาขา · ชื่อ · D · N · C ที่มี ✓ ไว้วางในแอปเงินเดือน</div>';
+  h+='<div class="sumnote">ส่วนต่าง = มาแทน/สำรอง ลบ ขาด (ติดลบ = ขึ้นน้อยกว่าตาราง) · เวรที่ยังไม่ถึงวันไม่นับเป็นขาด · แตะชื่อเพื่อดูวันที่ขาดและวันที่มาแทน · ✓ มาจากชื่อในเมนู 1 เริ่มเวร (ผู้รับเวร/ผู้ดูแลห้อง) ของเวรนั้น · ขึ้นจริงแต่ไม่มี ✓ ให้หัวหน้า/CS แตะช่องในตารางแล้วกด ยืนยันว่าขึ้นจริง · "คัดลอกไปวาง" ได้ตาราง สาขา · ชื่อ · D · N · C ที่มี ✓ ไว้วางในแอปเงินเดือน</div>';
   $("sumv").innerHTML=h}
-function sumTextNa(){const ix=ckIx(ym);if(!ix)return "";const {P,order}=sumNa(ix);return "สาขา\tชื่อ\tD\tN\tรวมเวร\tC\tหยุด\tยังไม่ยืนยัน\tตามตาราง\n"+order.map(n=>{const p=P[n];return [p.home||"มาช่วย",p.n,p.D,p.N,p.D+p.N,p.C,p.off,p.miss,p.plan].join("\t")}).join("\n")}
+function sumTextNa(){const ix=ckIx(ym);if(!ix)return "";const {P,order}=sumNa(ix);return "สาขา\tชื่อ\tD\tN\tรวมเวร\tC\tหยุด\tขาด\tตามตาราง\t✓ตามตาราง\tมาแทน/สำรอง\tส่วนต่าง\tวันที่ขาด\tวันที่มาแทน\n"+order.map(n=>{const p=P[n],sx=p.sb+p.ext;return [p.home||"มาช่วย",p.n,p.D,p.N,p.D+p.N,p.C,p.off,p.miss,p.plan,p.okp,sx,sx-p.miss,p.missD.join(" "),p.sbD.concat(p.extD).join(" ")].join("\t")}).join("\n")}
 function sumText(){if(grp==="na")return sumTextNa();const {P,order}=sumData();return "สาขา\tชื่อ\tD\tN\tรวมเวร\tC\tหยุด\n"+order.map(n=>{const p=P[n];return [p.home||"มาช่วย",p.n,p.D,p.N,p.D+p.N,p.C,p.off].join("\t")}).join("\n")}
 function copyAny(t,msg){const fb=()=>{const ta=document.createElement("textarea");ta.value=t;ta.style.position="fixed";ta.style.top="0";document.body.appendChild(ta);ta.select();let ok=false;try{ok=document.execCommand("copy")}catch(e){}ta.remove();toast(ok?msg:"คัดลอกไม่ได้")};
   try{navigator.clipboard.writeText(t).then(()=>toast(msg),fb)}catch(e){fb()}}
@@ -1064,6 +1067,7 @@ document.addEventListener("click",e=>{
   if(e.target.closest("#dNext")){if(selDay<daysIn()){selDay++;renderDay()}return}
   if(e.target.closest("#copyTxt")){copyAny(dayPlain(),"คัดลอกแล้ว วางในไลน์ได้เลย");return}
   if(e.target.closest("#sumCopy")){copyAny(sumText(),"คัดลอกสรุปแล้ว");return}
+  const sxr=e.target.closest("tr[data-sx]");if(sxr){const dr=document.getElementById(sxr.dataset.sx);if(dr){dr.hidden=!dr.hidden;sxr.classList.toggle("open",!dr.hidden)}return}
   const hd=e.target.closest("thead th[data-day]");if(hd&&grp==="na"&&!editing){selDay=+hd.dataset.day;mode="day";render();return}
   if(e.target.closest("#addBtn")){$("addName").value="";$("addGuest").checked=true;$("addErr").textContent="";fillAddList();$("addDlg").classList.add("open");return}
   if(e.target.closest("#copyBtn")){const prev=(DATA[addM(ym,-1)]||{})[br]||[];const list=((DATA[ym]=DATA[ym]||{})[br]=[]);
