@@ -131,13 +131,15 @@ function rpClean_(f, s, date){
   if (has('nm')) o.nm = f.nm ? 1 : 0; if (has('away')) o.away = f.away ? RP_AWAY : '';
   return o;
 }
+/* วันที่ต้องลงน้ำหนัก: พระราม 3 = จันทร์ที่ 1 และ 3 ของเดือน (Note 27/12/69) · สาขาอื่น = วันอาทิตย์ */
+function rpWtDay_(ymd){ var w = new Date(ymd + 'T12:00:00Z').getUTCDay(), n = Math.ceil(Number(ymd.slice(8)) / 7); return BRANCH === 'Rama3' ? w === 1 && (n === 1 || n === 3) : w === 0; }
 function rpNeed_(o, s, date){   // ช่องบังคับตามฟอร์มแอป
   if (o.away) return '';
   if (!o.ke) return 'เลือกเหตุการณ์สำคัญ (ไม่มี ก็กด "ไม่มี")'; if (o.ke !== 'ไม่มี' && !o.ev) return 'เขียนบันทึกเหตุการณ์ด้วย'; if (/ไม่มี/.test(o.ke) && o.ke !== 'ไม่มี') return 'เลือก "ไม่มี" พร้อมเหตุการณ์อื่นไม่ได้';
   if (!o.food) return 'เลือกปริมาณอาหารที่ทาน';
   if (!o.nm){ var L = {pr:'ชีพจร', rr:'หายใจ', sys:'ความดันบน', dia:'ความดันล่าง', o2:'ออกซิเจน'}; for (var k in L) if (o[k] === '' || o[k] == null) return 'ยังไม่มี' + L[k] + ' (วัดก่อน หรือติ๊ก "ไม่ได้วัด")'; }
   if (s === 'N'){ if (!o.bm) return 'ใส่วันที่ถ่ายล่าสุด'; if (!o.sleep) return 'เลือกการนอน'; if (!o.mood) return 'เลือกอารมณ์'; }
-  else if (!o.wt && new Date(date + 'T12:00:00Z').getUTCDay() === 0) return 'วันอาทิตย์ต้องลงน้ำหนัก';
+  else if (!o.wt && rpWtDay_(date)) return 'วันนี้ต้องลงน้ำหนัก';
   return '';
 }
 function rpSave_(me, req){
