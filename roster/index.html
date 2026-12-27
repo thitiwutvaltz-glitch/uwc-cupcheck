@@ -64,6 +64,14 @@ table.g{border-collapse:separate;border-spacing:0;font-size:12px;font-variant-nu
 .c b i{font-style:normal;font-size:8px;font-weight:700;background:var(--brand);color:#fff;border-radius:3px;padding:0 2px;margin-left:1px;vertical-align:top}
 .c b u{text-decoration:none;font-size:8px;font-weight:600;color:var(--ink);margin-left:1px}
 .c b.O{color:var(--off);background:transparent;font-size:14px}
+/* 27/12/69 ✓ เวร NA ที่ขึ้นจริง (จากเมนู 1 เริ่มเวร) · จาง = ผ่านไปแล้วยังไม่มี ✓ */
+.c b.ok{box-shadow:inset 0 0 0 1.5px #16a34a}.c b.ok::after{content:"✓";font-size:9px;font-weight:800;color:#16a34a;margin-left:1px}
+.c b.nc{opacity:.4;outline:1px dashed #dc2626;outline-offset:-1px}
+.ckb{display:flex;flex-direction:column;gap:10px;font-size:14px}.ckb .cks{border:1px solid var(--line);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:6px}
+.ckb .cks .y{color:#166534;font-weight:600}.ckb .cks .n{color:#b91c1c;font-weight:600}.ckb .cks small{color:var(--muted)}
+.ckb .ckbt{display:flex;flex-wrap:wrap;gap:6px}.ckb .ckbt button{border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:#fff;font:inherit;font-size:14px}
+.ckb .ckbt button.g{border-color:#16a34a;color:#166534}.ckb .ckbt button.r{border-color:#dc2626;color:#b91c1c}
+.sumt small.ckx{display:block;color:#b45309}.ckun{margin:10px 0;font-size:13px}.ckun div{display:flex;gap:6px;align-items:center;padding:3px 0;flex-wrap:wrap}.ckun select{font:inherit;font-size:13px}
 .c b.A{border:1px dashed currentColor;display:flex;flex-direction:column;align-items:center;padding:1px 2px}
 .c b.A small{font-size:8px;font-weight:600;margin-top:1px;color:#fff;border-radius:3px;padding:0 2px;background:#6b5b95}
 .c b.A small.b1{background:#7b4fa3}.c b.A small.b2{background:#1f7a8c}.c b.A small.b3{background:#c2410c}
@@ -554,6 +562,11 @@ html.prem .tabbar button.on b,html.prem .bottom button.on b{box-shadow:inset 0 0
 <div id="ptv" hidden></div>
 <div class="hint" id="hint"></div>
 
+<div class="dlg" id="ckDlg"><div class="box">
+  <h3 id="ckT"></h3>
+  <div class="ckb" id="ckB"></div>
+  <div class="row"><button data-close>ปิด</button></div>
+</div></div>
 <div class="dlg" id="addDlg"><div class="box">
   <h3>เพิ่มชื่อในตาราง</h3>
   <div class="alist" id="addList"></div>
@@ -776,10 +789,66 @@ function parse(v){v=String(v||"").trim();if(!v)return {};if(v.indexOf("/")>=0)re
   if(!/[\s:c]/.test(v)&&/^[DN]+$/.test(v)){v.split("").forEach(L=>o[L]={l:"",z:""});return o}
   v.split(/\s+/).forEach(t=>{const m=t.match(/^([DN])(c[12]?)?(?::(.+))?$/);if(m)o[m[1]]={l:m[2]||"",z:m[3]||""}});return o}
 function fmt(o){if(o.off)return "/";return ["D","N"].filter(L=>o[L]).map(L=>L+o[L].l+(o[L].z?":"+o[L].z:"")).join(" ")}
-function cell(v){const o=parse(v);if(o.off)return '<b class="O">/</b>';
-  return ["D","N"].filter(L=>o[L]).map(L=>'<b class="'+L+'">'+L+(o[L].l?'<i>'+o[L].l.toUpperCase()+'</i>':'')+(o[L].z?'<u>'+esc(o[L].z)+'</u>':'')+'</b>').join("")}
+function cell(v,f){const o=parse(v);if(o.off)return '<b class="O">/</b>';
+  return ["D","N"].filter(L=>o[L]).map(L=>'<b class="'+L+(f?" "+f(L,o[L].z):"")+'">'+L+(o[L].l?'<i>'+o[L].l.toUpperCase()+'</i>':'')+(o[L].z?'<u>'+esc(o[L].z)+'</u>':'')+'</b>').join("")}
 const cnt=v=>{const o=parse(v);return [o.D?1:0,o.N?1:0,(o.D&&o.D.l?1:0)+(o.N&&o.N.l?1:0)]};
 
+/* 27/12/69 Note: "วันที่ขึ้นจริงน้องจะมีการกรอกในระบบ มันจะมาร์คถูกอีกที เหมือนกายภาพ จะได้ไม่ผิดพลาดตอนคิดเงินเดือน"
+   ✓ ของเวร NA มาจากเมนู 1 เริ่มเวร (ชื่อในช่อง ผู้รับเวร / ผู้ดูแลห้อง) หลังบ้านคัดลอกเก็บไว้ (Supply API NaCheck.gs → แท็บ NA_เข้าเวร)
+   หัวหน้า/CS ที่แก้ตารางได้ แตะช่องเพื่อ ยืนยันเอง / ไม่นับ / ใช้ตามระบบ · สรุปเงินเดือน NA นับเฉพาะเวรที่มี ✓
+   แถว สำรอง1/สำรอง2: ช่องเป็น "N:ชื่อ" = คนสำรอง → ✓ เมื่อคนนั้นกรอกเริ่มเวร แล้วนับเป็นเวรของคนนั้น (แถวสำรองไม่นับเป็นคน) */
+const isSb=n=>/^สำรอง/.test(String(n||""));
+let CK={},ckBusy={},ckUn=[];
+function ckKey(s){return String(s||"").replace(/\(.*?\)|（.*?）/g,"").replace(/[\u0e48-\u0e4c\u0e30\u200b-\u200d\u2060\ufeff\s.]/g,"").replace(/ณ/g,"น").replace(/[ศษ]/g,"ส").toLowerCase()}
+function ckPick(raw,L){const k=ckKey(raw),f=ckKey(String(raw).trim().split(/[\s(（]/)[0]),by=(a,b)=>ckKey(b).length-ckKey(a).length;
+  const ex=L.filter(n=>{const nk=ckKey(n);return nk&&(nk===k||nk===f)});if(ex.length)return ex.sort(by)[0];
+  const px=L.filter(n=>{const nk=ckKey(n);return nk.length>=2&&k.indexOf(nk)===0&&!/\d/.test(k.charAt(nk.length))});return px.length?px.sort(by)[0]:""}
+function ckIx(m){const c=CK[m];if(!c||!c.rows)return null;const D=(ALL.na||{})[m]||{},S={},un={},names={};
+  Object.keys(D).forEach(b=>D[b].forEach(r=>{if(!isSb(r.n))(names[b]=names[b]||[]).push(r.n)}));
+  const allN=[...new Set([].concat(...Object.values(names)))],al={};(c.al||[]).forEach(a=>{al[a[0]+"|"+a[1]]=a[2]});
+  c.rows.forEach(r=>{const [b,d,L,raw,src,t,z]=r;let n=raw;
+    if(src==="เริ่มเวร"){n=al[b+"|"+raw]||ckPick(raw,names[b]||[])||ckPick(raw,allN);if(!n){const u=un[b+"|"+raw]=un[b+"|"+raw]||{b,raw,c:0};u.c++;return}}
+    const s=S[b+"|"+d+"|"+L+"|"+n]=S[b+"|"+d+"|"+L+"|"+n]||{auto:[],man:"",by:"",at:""};
+    if(src==="เริ่มเวร")s.auto.push({raw,t,z});else{s.man=src==="ยืนยันเอง"?"ok":src==="ไม่นับ"?"no":"";s.by=z;s.at=t}});
+  return {S,un:Object.values(un),names}}
+function ckOk(ix,b,d,L,n){const s=ix&&ix.S[b+"|"+d+"|"+L+"|"+n];return !!s&&(s.man==="ok"||(s.man!=="no"&&s.auto.length>0))}
+function ckNow(){const t=new Date(Date.now()+7*3600e3);return {ym:t.getUTCFullYear()+"-"+String(t.getUTCMonth()+1).padStart(2,"0"),d:t.getUTCDate(),h:t.getUTCHours()}}
+function ckPast(m,d,L){const t=ckNow();if(m!==t.ym)return m<t.ym;return d<t.d||(d===t.d&&L==="D"&&t.h>=12)}
+function ckFuture(m,d){const t=ckNow();return m>t.ym||(m===t.ym&&d>t.d)}
+function ckLoad(m,fresh){if(ckBusy[m]||ME.stale)return;ckBusy[m]=1;
+  apiRead("rosterNaCk",{ym:m,fresh:!!fresh},9000).then(j=>{ckBusy[m]=0;CK[m]={rows:j.rows||[],al:j.al||[],canFix:!!j.canFix,t:Date.now()};ckRedraw(m)},
+    e=>{ckBusy[m]=0;if(!CK[m]||!CK[m].rows)CK[m]={err:e&&e.message||"โหลดไม่ได้",t:Date.now()};ckRedraw(m)})}
+function ckRedraw(m){if(m!==ym||grp!=="na"||editing||document.body.classList.contains("ptmode"))return;if(summary)renderSum();else if(mode==="grid")render()}
+function ckNeed(){if(grp!=="na"||ME.stale)return;const c=CK[ym];if(!c||Date.now()-c.t>(c.err?60e3:600e3))ckLoad(ym)}
+function ckOpen(td){const r=((DATA[ym]||{})[br]||[])[+td.dataset.r],d=+td.dataset.d;if(!r)return;const o=parse(r.d[d]),Ls=["D","N"].filter(L=>o[L]);
+  if(!Ls.length)return;const c=CK[ym]||{},ix=ckIx(ym),fut=ckFuture(ym,d),[y,mm]=ym.split("-").map(Number);
+  $("ckT").textContent=(isSb(r.n)?r.n+" (คนสำรอง)":r.n)+" · "+d+" "+TH[mm-1]+" "+(y+543);
+  let h="";if(!ix)h='<div class="cks">'+(c.err?"⚠️ โหลด ✓ ไม่ได้: "+esc(c.err):"กำลังโหลด ✓ …")+'</div>';
+  else Ls.forEach(L=>{const n=isSb(r.n)?o[L].z:r.n;h+='<div class="cks"><b>เวร '+L+(L==="D"?" 07–19":" 19–07")+(isSb(r.n)?' · '+esc(n||"ยังไม่ใส่ชื่อ"):'')+'</b>';
+    if(!n){h+='<small>ช่องสำรองนี้ยังไม่มีชื่อคน</small></div>';return}
+    const s=ix.S[br+"|"+d+"|"+L+"|"+n]||{auto:[],man:""},ok=ckOk(ix,br,d,L,n);
+    h+=ok?'<div class="y">✓ ขึ้นจริง'+(s.man==="ok"?' (ยืนยันโดย '+esc(s.by)+' '+esc(s.at)+')':'')+'</div>':fut?'<div><small>ยังไม่ถึงวัน</small></div>':'<div class="n">ยังไม่มี ✓'+(s.man==="no"?' (ไม่นับ โดย '+esc(s.by)+' '+esc(s.at)+')':'')+'</div>';
+    s.auto.forEach(a=>{h+='<small>📋 เริ่มเวร '+esc(a.t)+(a.z?' · '+esc(a.z):'')+(a.raw!==n?' · กรอกว่า "'+esc(a.raw)+'"':'')+'</small>'});
+    if(!s.auto.length&&!fut)h+='<small>ไม่มีชื่อนี้ในเมนู 1 เริ่มเวรของเวรนี้</small>';
+    if(c.canFix&&!fut){const k=L+"|"+esc(n)+"|"+d;h+='<div class="ckbt">'+(ok&&s.man!=="no"&&s.man!=="ok"?'':'<button class="g" data-ckset="ok|'+k+'">✓ ยืนยันว่าขึ้นจริง</button>')+
+      (ok?'<button class="r" data-ckset="no|'+k+'">✕ ไม่นับ</button>':'')+(s.man?'<button data-ckset="clear|'+k+'">↩️ ใช้ตามระบบ</button>':'')+'</div>'}
+    h+='</div>'});
+  if(ix&&!c.canFix)h+='<small style="color:var(--muted)">✓ มาจากเมนู 1 เริ่มเวร (ชื่อผู้รับเวร/ผู้ดูแลห้อง) · ถ้าขึ้นจริงแต่ไม่มี ✓ แจ้งหัวหน้า/CS</small>';
+  $("ckB").innerHTML=h;openDlg("ckDlg")}
+function ckSet(btn){const [v,L,n,d]=btn.dataset.ckset.split("|"),m=ym,b=br,c=CK[m];if(!c||!c.rows)return;btn.disabled=true;
+  api("rosterNaCkSet",{ym:m,br:b,d:+d,L,n,v}).then(j=>{const at=String(j.at||"").slice(11,16);c.rows.push([b,+d,L,n,v==="ok"?"ยืนยันเอง":v==="no"?"ไม่นับ":"ใช้ตามระบบ",at,"ฉัน"]);closeDlg();toast(v==="ok"?"ยืนยันแล้ว ✓":v==="no"?"ไม่นับเวรนี้แล้ว":"กลับไปใช้ตามระบบแล้ว");ckRedraw(m)},
+    e=>{btn.disabled=false;toast("บันทึกไม่สำเร็จ: "+(e&&e.message||""))})}
+/* สรุปเงินเดือน NA: นับเฉพาะเวรที่มี ✓ · คนสำรองที่ขึ้นจริง + คนที่กรอกเริ่มเวรแต่ไม่มีในตาราง นับให้คนนั้น (โชว์แยกให้ตรวจ) */
+function sumNa(ix){const m=DATA[ym]||{},days=daysIn(),P={},order=[],brs=branches(),plan={};
+  const get=(n,home)=>{if(!P[n]){P[n]={n,home:home||"",plan:0,D:0,N:0,C:0,miss:0,off:0,sb:0,ext:0,where:{}};order.push(n)}return P[n]};
+  brs.forEach(b=>(m[b]||[]).forEach(r=>{if(!r.guest&&!isSb(r.n))get(r.n,b)}));
+  brs.forEach(b=>(m[b]||[]).forEach(r=>{if(isSb(r.n))return;const p=get(r.n,"");
+    for(let d=1;d<=days;d++){const v=r.d[d];if(!v)continue;const o=parse(v);if(o.off){if(!r.guest)p.off++;continue}
+      ["D","N"].forEach(L=>{if(!o[L])return;plan[r.n+"|"+d+"|"+L]=1;p.plan++;
+        if(ckOk(ix,b,d,L,r.n)){p[L]++;if(o[L].l)p.C++;if(r.guest&&p.home)p.where[b]=(p.where[b]||0)+1}else if(ckPast(ym,d,L))p.miss++})}}));
+  Object.keys(ix.S).sort().forEach(k=>{const [b,dd,L,n]=k.split("|"),d=+dd;if(brs.indexOf(b)<0||d>days||plan[n+"|"+d+"|"+L]||!ckOk(ix,b,d,L,n))return;
+    const sb=(m[b]||[]).some(r=>isSb(r.n)&&(parse(r.d[d])[L]||{}).z===n),p=get(n,"");plan[n+"|"+d+"|"+L]=1;p[L]++;if(sb)p.sb++;else p.ext++;if(p.home&&b!==p.home)p.where[b]=(p.where[b]||0)+1});
+  return {P,order,brs}}
 /* 26/12/69 Note: พยาบาลแก้ตารางพยาบาล (RN) ของสาขาตัวเองได้ · ME.rnEd = สาขาที่แก้ได้ มาจากเซิร์ฟเวอร์ · NA/จัดยา ยังแก้ได้เฉพาะคนแก้ตารางเดิม */
 function canEd(){return !!ME.canEdit||(grp==="rn"&&(ME.rnEd||[]).indexOf(br)>=0)}
 function edPaint(){const c=canEd();$("edBtn").hidden=!c||!!ME.stale;$("roTag").hidden=c&&!ME.stale}
@@ -810,7 +879,7 @@ function render(){
   document.querySelectorAll("#view button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.m===mode));
   $("prev").disabled=ms.indexOf(ym)<=0;$("next").disabled=ms.indexOf(ym)>=ms.length-1;
   document.body.classList.toggle("sum",summary);$("sumv").hidden=!summary;
-  if(summary){$("grid").hidden=true;$("dayv").hidden=true;$("hint").textContent="นับจากตารางเวรของเดือนนี้ทุกสาขา (รวมเวรที่ไปช่วยสาขาอื่นไว้กับคนนั้น) · D/N เวรละ 12 ชม. · DN = นับทั้ง D และ N · C = เวรหัวหน้า";renderSum();return}
+  if(summary){$("grid").hidden=true;$("dayv").hidden=true;$("hint").textContent=grp==="na"?"NA นับเฉพาะเวรที่มี ✓ (กรอกเมนู 1 เริ่มเวร หรือหัวหน้า/CS ยืนยัน) · ตามตาราง = เวรที่ลงไว้ · D/N เวรละ 12 ชม. · C = เวรหัวหน้าที่มี ✓":"นับจากตารางเวรของเดือนนี้ทุกสาขา (รวมเวรที่ไปช่วยสาขาอื่นไว้กับคนนั้น) · D/N เวรละ 12 ชม. · DN = นับทั้ง D และ N · C = เวรหัวหน้า";renderSum();return}
   const brs=branches();if(!br||brs.indexOf(br)<0)br=uwcBrGet(brs)||brs[0];
   edPaint();
   $("seg").innerHTML=brs.map(b=>'<button data-b="'+esc(b)+'" aria-pressed="'+(b===br)+'">'+esc(b)+'</button>').join("");
@@ -820,7 +889,7 @@ function render(){
   if(mode==="day"){renderDay();return}
   const rs=rows();
   if(!rs.length&&!editing){$("grid").innerHTML='<div class="msg">ยังไม่มีตารางเวรเดือนนี้</div>';return}
-  const na=grp==="na";
+  const na=grp==="na",ix=na&&!editing?ckIx(ym):null;if(na&&!editing)ckNeed();
   let h='<table class="g"><thead><tr><th class="nm">ชื่อ</th>';
   for(let d=1;d<=days;d++){const w=dw(d);h+='<th data-day="'+d+'" class="day '+(w===0||w===6?"we ":"")+(isT(d)?"td":"")+'">'+d+'<small>'+DOW[w]+'</small></th>'}
   h+='<th class="tot">D</th><th class="tot">N</th>'+(na?'<th class="tot">C</th>':'')+'</tr></thead><tbody>';
@@ -828,10 +897,11 @@ function render(){
     h+='<tr><th class="nm">'+esc(r.n)+(r.guest?'<small>มาช่วย</small>':'')+'</th>';
     for(let d=1;d<=days;d++){const v=r.d[d]||"",w=dw(d),k=cnt(v);t[0]+=k[0];t[1]+=k[1];t[2]+=k[2];
       const aw=(!editing&&!r.guest)?away(r.n,d):[];aw.forEach(x=>{const q=cnt(x.v);t[0]+=q[0];t[1]+=q[1];t[2]+=q[2]});
-      h+='<td data-r="'+ri+'" data-d="'+d+'" class="'+(w===0||w===6?"we ":"")+(isT(d)?"td":"")+'"><div class="c">'+cell(v)+awayCell(aw)+'</div></td>'}
+      const f=ix?((L,z)=>{const n=isSb(r.n)?z:r.n;return !n?"":ckOk(ix,br,d,L,n)?"ok":ckPast(ym,d,L)?"nc":""}):null;
+      h+='<td data-r="'+ri+'" data-d="'+d+'" class="'+(w===0||w===6?"we ":"")+(isT(d)?"td":"")+'"><div class="c">'+cell(v,f)+awayCell(aw)+'</div></td>'}
     h+='<td class="tot">'+t[0]+'</td><td class="tot">'+t[1]+'</td>'+(na?'<td class="tot">'+t[2]+'</td>':'')+'</tr>'});
   {const all=(DATA[ym]||{})[br]||[];["D","N"].forEach((L,j)=>{h+='<tr class="sum"><th class="nm"><span class="c" style="display:inline-flex"><b class="'+L+'">'+L+'</b></span> รวม</th>';
-    for(let d=1;d<=days;d++){const n=all.reduce((a,r)=>a+cnt(r.d[d])[j],0),w=dw(d);h+='<td class="'+(w===0||w===6?"we ":"")+(isT(d)?"td ":"")+(n?"":"z")+'">'+n+'</td>'}
+    for(let d=1;d<=days;d++){const n=all.reduce((a,r)=>a+(isSb(r.n)?0:cnt(r.d[d])[j]),0),w=dw(d);h+='<td class="'+(w===0||w===6?"we ":"")+(isT(d)?"td ":"")+(n?"":"z")+'">'+n+'</td>'}
     h+='<td class="tot"></td><td class="tot"></td>'+(na?'<td class="tot"></td>':'')+'</tr>'})}
   if(editing&&!rs.length){const cm=copyYm(),prev=cm?DATA[cm][br]:[];
     if(prev.length)h+='<tr class="addrow"><td colspan="'+(days+(na?4:3))+'"><button id="copyBtn">คัดลอกรายชื่อจากเดือน '+TH[+cm.slice(5)-1]+' ('+prev.length+' คน)</button></td></tr>'}
@@ -843,7 +913,7 @@ function render(){
 function copyYm(){return [addM(ym,-1),addM(ym,1)].find(m=>((DATA[m]||{})[br]||[]).length)||""}
 function setHint(){$("hint").textContent=mode==="day"?"แตะวันที่ในตารางทั้งเดือนเพื่อเปิดรายวัน · c = หัวหน้าเวร":
   editing?"เลือกเวร"+(grp==="na"?" โซน และหัวหน้า":"")+" ด้านบน แล้วแตะช่อง · แตะซ้ำ = ลบ · บันทึกอัตโนมัติ":
-  "D 07–19 · N 19–07 · ช่องที่มีทั้ง D และ N = ควบ 24 ชม. · กรอบเส้นประ = ไปช่วยสาขาอื่น · แถวล่าง = จำนวนคนต่อเวรของสาขานี้ (แดง = ไม่มีคน)"+(grp==="na"?" · C = หัวหน้าเวร · ตัวเล็กข้าง D/N = โซน · แตะวันที่เพื่อดูรายวัน":"")}
+  "D 07–19 · N 19–07 · ช่องที่มีทั้ง D และ N = ควบ 24 ชม. · กรอบเส้นประ = ไปช่วยสาขาอื่น · แถวล่าง = จำนวนคนต่อเวรของสาขานี้ (แดง = ไม่มีคน)"+(grp==="na"?" · C = หัวหน้าเวร · ตัวเล็กข้าง D/N = โซน · แตะวันที่เพื่อดูรายวัน · ✓ = กรอกเมนู 1 เริ่มเวรแล้ว (นับเงินเดือน) · จาง = ผ่านไปแล้วยังไม่มี ✓ · แตะช่องดูที่มา":"")}
 
 
 /* 📊 สรุปเวรรายเดือน (16/12/2569): ต่อคน รวมทุกสาขา ใช้กรอกเงินเดือน (แอปเงินเดือนคิดจาก D / N และเวรหัวหน้า C) */
@@ -855,7 +925,7 @@ function sumData(){
     for(let d=1;d<=days;d++){const v=r.d[d];if(!v)continue;const o=parse(v);if(o.off){if(!r.guest)p.off++;continue}const k=cnt(v);p.D+=k[0];p.N+=k[1];p.C+=k[2];
       if(r.guest&&p.home){p.away+=k[0]+k[1];p.where[b]=(p.where[b]||0)+k[0]+k[1]}}}));
   return {P,order,brs}}
-function renderSum(){
+function renderSum(){if(grp==="na")return renderSumNa();
   const {P,order,brs}=sumData(),na=grp==="na",[y,m]=ym.split("-").map(Number);
   let h='<div class="sumbar"><b style="font-size:15px">สรุปเวร'+(na?' ผู้ช่วย (NA)':' พยาบาล')+' '+TH[m-1]+' '+(y+543)+'</b><button class="pri" id="sumCopy" style="margin-left:auto">คัดลอกไปวาง</button></div>';
   if(!order.length){$("sumv").innerHTML=h+'<div class="msg">ยังไม่มีตารางเวรเดือนนี้</div>';return}
@@ -868,7 +938,25 @@ function renderSum(){
   h+='<tr class="hv"><td><b>รวมทุกคน</b></td><td><b>'+T.D+'</b></td><td><b>'+T.N+'</b></td><td><b>'+(T.D+T.N)+'</b></td><td><b>'+((T.D+T.N)*12)+'</b></td>'+(na?'<td><b>'+T.C+'</b></td>':'')+'<td></td></tr></tbody></table>';
   h+='<div class="sumnote">ปุ่ม "คัดลอกไปวาง" ได้ตาราง สาขา · ชื่อ · D · N · C ไว้วางใน Excel หรือแอปเงินเดือน · ชื่อในตารางเวรเป็นชื่อเล่น ต้องตรงกับชื่อเล่นในแอปเงินเดือน</div>';
   $("sumv").innerHTML=h}
-function sumText(){const {P,order}=sumData();return "สาขา\tชื่อ\tD\tN\tรวมเวร\tC\tหยุด\n"+order.map(n=>{const p=P[n];return [p.home||"มาช่วย",p.n,p.D,p.N,p.D+p.N,p.C,p.off].join("\t")}).join("\n")}
+function renderSumNa(){const [y,m]=ym.split("-").map(Number);ckNeed();const c=CK[ym]||{},ix=ckIx(ym);
+  let h='<div class="sumbar"><b style="font-size:15px">สรุปเวร ผู้ช่วย (NA) '+TH[m-1]+' '+(y+543)+'</b><button class="pri" id="sumCopy" style="margin-left:auto"'+(ix?'':' disabled')+'>คัดลอกไปวาง</button></div>';
+  if(!ix){$("sumv").innerHTML=h+'<div class="msg">'+(c.err?'⚠️ โหลด ✓ ไม่ได้: '+esc(c.err)+'<br><button class="ed" onclick="CK={};renderSum()">ลองใหม่</button>':'กำลังโหลด ✓ เวรที่ขึ้นจริง…')+'</div>';return}
+  const {P,order,brs}=sumNa(ix);
+  if(!order.length){$("sumv").innerHTML=h+'<div class="msg">ยังไม่มีตารางเวรเดือนนี้</div>';return}
+  h+='<table class="sumt"><thead><tr><th>ชื่อ</th><th>ตาม<br>ตาราง</th><th>✓D</th><th>✓N</th><th>✓รวม</th><th>ชม.</th><th>C</th><th>ยังไม่<br>✓</th><th>หยุด</th></tr></thead><tbody>';
+  const T={plan:0,D:0,N:0,C:0,miss:0};
+  brs.concat([""]).forEach(b=>{const L=order.map(n=>P[n]).filter(p=>p.home===b);if(!L.length)return;
+    h+='<tr class="bh"><td colspan="9">'+(b?esc(b):'มาช่วยอย่างเดียว (ไม่มีชื่อเป็นคนของสาขาไหน)')+' · '+L.length+' คน</td></tr>';
+    L.forEach(p=>{["plan","D","N","C","miss"].forEach(k=>T[k]+=p[k]);const aw=Object.keys(p.where).map(x=>(BSHORT[x]||x)+' '+p.where[x]).join(', ');
+      h+='<tr><td>'+esc(p.n)+(aw?'<small>ไปช่วย '+esc(aw)+'</small>':'')+(p.sb?'<small class="ckx">สำรองที่ขึ้นจริง +'+p.sb+'</small>':'')+(p.ext?'<small class="ckx">กรอกเริ่มเวรแต่ไม่มีในตาราง +'+p.ext+'</small>':'')+'</td><td>'+p.plan+'</td><td>'+p.D+'</td><td>'+p.N+'</td><td class="hv">'+(p.D+p.N)+'</td><td>'+((p.D+p.N)*12)+'</td><td>'+p.C+'</td><td'+(p.miss?' style="color:#b91c1c;font-weight:700"':'')+'>'+p.miss+'</td><td>'+p.off+'</td></tr>'})});
+  h+='<tr class="hv"><td><b>รวมทุกคน</b></td><td><b>'+T.plan+'</b></td><td><b>'+T.D+'</b></td><td><b>'+T.N+'</b></td><td><b>'+(T.D+T.N)+'</b></td><td><b>'+((T.D+T.N)*12)+'</b></td><td><b>'+T.C+'</b></td><td><b>'+T.miss+'</b></td><td></td></tr></tbody></table>';
+  ckUn=ix.un.filter(u=>brs.indexOf(u.b)>=0).sort((a,b)=>b.c-a.c);
+  if(ckUn.length){h+='<div class="ckun"><b>ชื่อในเมนู 1 เริ่มเวร ที่ยังจับคู่กับชื่อในตารางไม่ได้</b> (ยังไม่นับให้ใคร)'+ckUn.map((u,i)=>{const nm=((ix.names[u.b]||[]).slice().sort((a,b)=>a.localeCompare(b,"th")));
+      return '<div>'+esc(BSHORT[u.b]||u.b)+' · "'+esc(u.raw)+'" '+u.c+' เวร'+(c.canFix?' → <select data-al="'+i+'"><option value="">เลือกชื่อในตาราง…</option>'+nm.map(n=>'<option>'+esc(n)+'</option>').join("")+'</select>':'')+'</div>'}).join("")+'</div>'}
+  h+='<div class="sumnote">✓ มาจากชื่อในเมนู 1 เริ่มเวร (ผู้รับเวร/ผู้ดูแลห้อง) ของเวรนั้น · ขึ้นจริงแต่ไม่มี ✓ ให้หัวหน้า/CS แตะช่องในตารางแล้วกด ยืนยันว่าขึ้นจริง · "คัดลอกไปวาง" ได้ตาราง สาขา · ชื่อ · D · N · C ที่มี ✓ ไว้วางในแอปเงินเดือน</div>';
+  $("sumv").innerHTML=h}
+function sumTextNa(){const ix=ckIx(ym);if(!ix)return "";const {P,order}=sumNa(ix);return "สาขา\tชื่อ\tD\tN\tรวมเวร\tC\tหยุด\tยังไม่ยืนยัน\tตามตาราง\n"+order.map(n=>{const p=P[n];return [p.home||"มาช่วย",p.n,p.D,p.N,p.D+p.N,p.C,p.off,p.miss,p.plan].join("\t")}).join("\n")}
+function sumText(){if(grp==="na")return sumTextNa();const {P,order}=sumData();return "สาขา\tชื่อ\tD\tN\tรวมเวร\tC\tหยุด\n"+order.map(n=>{const p=P[n];return [p.home||"มาช่วย",p.n,p.D,p.N,p.D+p.N,p.C,p.off].join("\t")}).join("\n")}
 function copyAny(t,msg){const fb=()=>{const ta=document.createElement("textarea");ta.value=t;ta.style.position="fixed";ta.style.top="0";document.body.appendChild(ta);ta.select();let ok=false;try{ok=document.execCommand("copy")}catch(e){}ta.remove();toast(ok?msg:"คัดลอกไม่ได้")};
   try{navigator.clipboard.writeText(t).then(()=>toast(msg),fb)}catch(e){fb()}}
 /* มุมมองรายวัน แบบข้อความจัดโซน */
@@ -956,7 +1044,9 @@ $("addOk").onclick=()=>{const picks=[...document.querySelectorAll("#addList inpu
     google.script.run.withFailureHandler(e=>toast("เพิ่มชื่อไม่สำเร็จ: "+(e&&e.message||""))).addPerson(PIN,grp,ym,br,p.n,p.gu)});
   closeDlg();render();toast("เพิ่ม "+picks.length+" ชื่อแล้ว")};
 $("addName").addEventListener("keydown",e=>{if(e.key==="Enter")$("addOk").click()});
-document.addEventListener("change",e=>{const cb=e.target.closest(".pr input[type=checkbox]");if(cb&&ZP){const pr=cb.closest(".pr"),i=pr.dataset.pi;if(cb.checked){ZP.sel[i]=ZP.sel[i]||"";pr.classList.add("on")}else{delete ZP.sel[i];pr.classList.remove("on")}return}
+document.addEventListener("change",e=>{const as=e.target.closest("select[data-al]");if(as){const u=ckUn[+as.dataset.al],n=as.value,m=ym;if(!u||!n)return;as.disabled=true;
+    api("rosterNaCkAlias",{br:u.b,raw:u.raw,n}).then(()=>{(CK[m].al=CK[m].al||[]).push([u.b,u.raw,n]);toast("ผูกชื่อ \""+u.raw+"\" = "+n+" แล้ว");ckRedraw(m)},er=>{as.disabled=false;toast("บันทึกไม่สำเร็จ: "+(er&&er.message||""))});return}
+  const cb=e.target.closest(".pr input[type=checkbox]");if(cb&&ZP){const pr=cb.closest(".pr"),i=pr.dataset.pi;if(cb.checked){ZP.sel[i]=ZP.sel[i]||"";pr.classList.add("on")}else{delete ZP.sel[i];pr.classList.remove("on")}return}
   const s=e.target.closest("select[data-med]");if(!s)return;const [L,z]=s.dataset.med.split("|");
   const M=(((ALL.med=ALL.med||{})[ym]=ALL.med[ym]||{})[br]=ALL.med[ym][br]||{});const dd=(M[selDay]=M[selDay]||{});(dd[L]=dd[L]||{})[z]=s.value;
   google.script.run.withSuccessHandler(()=>toast("บันทึกจัดยาแล้ว")).withFailureHandler(()=>toast("บันทึกจัดยาไม่สำเร็จ")).saveMed(PIN,ym,br,selDay,L,z,s.value)});
@@ -981,7 +1071,8 @@ document.addEventListener("click",e=>{
   if(e.target.closest("#addBtn")){$("addName").value="";$("addGuest").checked=true;$("addErr").textContent="";fillAddList();$("addDlg").classList.add("open");return}
   if(e.target.closest("#copyBtn")){const cm=copyYm(),prev=cm?DATA[cm][br]:[];const list=((DATA[ym]=DATA[ym]||{})[br]=[]);
     prev.forEach(r=>{list.push({n:r.n,guest:r.guest,d:{}});google.script.run.withFailureHandler(()=>toast("คัดลอกบางชื่อไม่สำเร็จ")).addPerson(PIN,grp,ym,br,r.n,r.guest)});render();return}
-  const td=e.target.closest("td[data-d]");if(td&&editing)paint(td)});
+  const ckb=e.target.closest("[data-ckset]");if(ckb){ckSet(ckb);return}
+  const td=e.target.closest("td[data-d]");if(td&&editing)paint(td);else if(td&&grp==="na"&&mode==="grid"&&!summary)ckOpen(td)});
 $("prev").onclick=()=>{const ms=months(),i=ms.indexOf(ym);if(i>0){ym=ms[i-1];$("grid").innerHTML="";render()}};
 $("next").onclick=()=>{const ms=months(),i=ms.indexOf(ym);if(i<ms.length-1){ym=ms[i+1];$("grid").innerHTML="";render()}};
 window.addEventListener("beforeunload",()=>flush());
