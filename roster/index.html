@@ -57,6 +57,7 @@ table.g{border-collapse:separate;border-spacing:0;font-size:12px;font-variant-nu
 .g .we,.g thead th.we{background:var(--day-bg)}
 .g .td{box-shadow:inset 0 0 0 2px var(--brand)}
 .g .tot,.g thead th.tot{font-family:var(--mono);background:var(--sunk);min-width:28px;font-weight:600}
+.g .tot.dn{min-width:40px;font-weight:700;color:var(--brand);white-space:nowrap}
 .g thead th.day{cursor:pointer}
 .c{display:flex;flex-direction:column;align-items:center;gap:1px;line-height:1}
 .c b{font-size:11px;border-radius:3px;padding:1px 3px;white-space:nowrap}
@@ -891,19 +892,19 @@ function render(){
   const na=grp==="na",ix=na&&!editing?ckIx(ym):null;if(na&&!editing)ckNeed();
   let h='<table class="g"><thead><tr><th class="nm">ชื่อ</th>';
   for(let d=1;d<=days;d++){const w=dw(d);h+='<th data-day="'+d+'" class="day '+(w===0||w===6?"we ":"")+(isT(d)?"td":"")+'">'+d+'<small>'+DOW[w]+'</small></th>'}
-  h+='<th class="tot">D</th><th class="tot">N</th>'+(na?'<th class="tot">C</th>':'')+'</tr></thead><tbody>';
+  h+='<th class="tot">D</th><th class="tot">N</th>'+(na?'<th class="tot">C</th>':'')+'<th class="tot dn">D+N</th></tr></thead><tbody>';
   rs.forEach(r=>{const t=[0,0,0],ri=((DATA[ym]||{})[br]||[]).indexOf(r);
     h+='<tr><th class="nm">'+esc(r.n)+(r.guest?'<small>มาช่วย</small>':'')+'</th>';
     for(let d=1;d<=days;d++){const v=r.d[d]||"",w=dw(d),k=cnt(v);t[0]+=k[0];t[1]+=k[1];t[2]+=k[2];
       const aw=(!editing&&!r.guest)?away(r.n,d):[];aw.forEach(x=>{const q=cnt(x.v);t[0]+=q[0];t[1]+=q[1];t[2]+=q[2]});
       const f=ix?((L,z)=>{const n=isSb(r.n)?z:r.n;return !n?"":ckOk(ix,br,d,L,n)?"ok":ckPast(ym,d,L)?"nc":""}):null;
       h+='<td data-r="'+ri+'" data-d="'+d+'" class="'+(w===0||w===6?"we ":"")+(isT(d)?"td":"")+'"><div class="c">'+cell(v,f)+awayCell(aw)+'</div></td>'}
-    h+='<td class="tot">'+t[0]+'</td><td class="tot">'+t[1]+'</td>'+(na?'<td class="tot">'+t[2]+'</td>':'')+'</tr>'});
+    h+='<td class="tot">'+t[0]+'</td><td class="tot">'+t[1]+'</td>'+(na?'<td class="tot">'+t[2]+'</td>':'')+'<td class="tot dn">'+(t[0]+t[1])+'</td></tr>'});
   {const all=(DATA[ym]||{})[br]||[];["D","N"].forEach((L,j)=>{h+='<tr class="sum"><th class="nm"><span class="c" style="display:inline-flex"><b class="'+L+'">'+L+'</b></span> รวม</th>';
     for(let d=1;d<=days;d++){const n=all.reduce((a,r)=>a+(isSb(r.n)?0:cnt(r.d[d])[j]),0),w=dw(d);h+='<td class="'+(w===0||w===6?"we ":"")+(isT(d)?"td ":"")+(n?"":"z")+'">'+n+'</td>'}
-    h+='<td class="tot"></td><td class="tot"></td>'+(na?'<td class="tot"></td>':'')+'</tr>'})}
+    h+='<td class="tot"></td><td class="tot"></td>'+(na?'<td class="tot"></td>':'')+'<td class="tot dn"></td></tr>'})}
   if(editing&&!rs.length){const prev=(DATA[addM(ym,-1)]||{})[br]||[];
-    if(prev.length)h+='<tr class="addrow"><td colspan="'+(days+(na?4:3))+'"><button id="copyBtn">คัดลอกรายชื่อจากเดือนก่อน ('+prev.length+' คน)</button></td></tr>'}
+    if(prev.length)h+='<tr class="addrow"><td colspan="'+(days+(na?5:4))+'"><button id="copyBtn">คัดลอกรายชื่อจากเดือนก่อน ('+prev.length+' คน)</button></td></tr>'}
   const g=$("grid"),sl=g.scrollLeft,st=g.scrollTop,first=!g.querySelector("table");
   g.innerHTML=h+'</tbody></table>';
   if(first){const t=g.querySelector("thead .td");if(t)g.scrollLeft=Math.max(0,t.offsetLeft-110)}else{g.scrollLeft=sl;g.scrollTop=st}
@@ -1022,7 +1023,7 @@ function paint(td){const r=((DATA[ym]||{})[br]||[])[+td.dataset.r],d=+td.dataset
   if(v)r.d[d]=v;else delete r.d[d];
   pending.push({g:grp,ym:ym,br:br,n:r.n,guest:r.guest,day:d,v:v});
   td.querySelector(".c").innerHTML=cell(v);
-  const t=[0,0,0];Object.values(r.d).forEach(x=>{const k=cnt(x);t[0]+=k[0];t[1]+=k[1];t[2]+=k[2]});td.parentNode.querySelectorAll(".tot").forEach((e,i)=>e.textContent=t[i]);
+  const t=[0,0,0];Object.values(r.d).forEach(x=>{const k=cnt(x);t[0]+=k[0];t[1]+=k[1];t[2]+=k[2]});td.parentNode.querySelectorAll(".tot").forEach((e,i)=>e.textContent=e.classList.contains("dn")?t[0]+t[1]:t[i]);
   setStatus();clearTimeout(timer);timer=setTimeout(flush,600)}
 function setEditing(on){editing=on;document.body.classList.toggle("editing",on);$("edBtn").classList.toggle("on",on);$("edBtn").textContent=on?"✓ เสร็จ":"✏️ แก้ไข";if(on)setStatus();render()}
 function openDlg(id){$(id).classList.add("open");const i=$(id).querySelector("input");if(i)setTimeout(()=>i.focus(),50)}
