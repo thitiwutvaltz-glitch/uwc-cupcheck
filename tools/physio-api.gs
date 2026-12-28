@@ -31,7 +31,7 @@ function doPost(e) {
   try {
     var t0 = Date.now(), b = JSON.parse((e && e.postData && e.postData.contents) || '{}');
     var who = verify_(b.idToken);
-    if (b.action === 'me') return json_(me_(who));
+    if (b.action === 'me') return json_(me_(who, b));
     var u = userOf_(who.sub);
     if (!u || u.status !== 'approved') return json_({ ok: false, error: 'ยังไม่ได้รับอนุมัติ', code: 'pending' });
     u.who = who;
@@ -102,14 +102,19 @@ function userOf_(sub) {
   try { c.put(k, JSON.stringify(u), 120); } catch (e) {}
   return u;
 }
-function me_(who) {
-  var u = userOf_(who.sub);
+function me_(who, b) {   // b.type = Full-time/Part-time ที่คนขอเลือกเอง (29/12/69) ใช้เติมให้หน้าอนุมัติ แอดมินแก้ได้
+  var u = userOf_(who.sub), ty = b && TYPES.indexOf(b.type) >= 0 ? b.type : '';
   if (!u) {
     var lock = LockService.getScriptLock(); lock.waitLock(20000);
     try {
-      if (!userOf_(who.sub)) usersSheet_().appendRow([who.sub, who.name, who.name, 'นักกายภาพ', '', 'pending', new Date(), '', '']);
+      if (!userOf_(who.sub)) usersSheet_().appendRow([who.sub, who.name, who.name, 'นักกายภาพ', '', 'pending', new Date(), '', '', ty]);
     } finally { lock.releaseLock(); }
     return { ok: true, status: 'pending', name: who.name };
+  }
+  if (ty && u.status === 'pending' && u.type !== ty) {   // ขอไว้แล้วแต่ยังไม่ได้เลือกประเภท หรือเลือกใหม่ (เฉพาะแถวที่ยังรออนุมัติ)
+    var sh = usersSheet_(), v = sh.getDataRange().getValues(), ci = v[0].map(function (x) { return String(x).trim(); }).indexOf('ประเภท'), si = v[0].indexOf('สถานะ');
+    for (var i = 1; i < v.length; i++) if (String(v[i][0]) === who.sub && String(v[i][si]).trim() === 'pending') { sh.getRange(i + 1, ci + 1).setValue(ty); break; }
+    CacheService.getScriptCache().remove('u:' + who.sub);
   }
   return { ok: true, status: u.status, name: u.name, role: u.role, branches: u.branches, branchAll: BRANCHES };
 }
