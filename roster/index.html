@@ -2027,5 +2027,134 @@ function ptFamImg(o){const M=o.mode==="m",S=2,W=720,P=28,DW=["จ","อ","พ","
   ptImgOut(cv,o.n)}
 async function ptSave(f){ptShut();ptSaveBg(f)}
 </script>
+<script>
+/* 📄 PDF ตารางเวร (28/12/2569 Note: "เพิ่มปุ่ม export pdf ให้ผมกับ วนิดา export ได้ ในหน้าตารางเวร na กับ พยาบาล")
+   ปุ่มเห็นเฉพาะบัญชี LINE ของคุณ Note และคุณวนิดา · ออกตารางทั้งเดือนของแท็บที่เปิดอยู่ (พยาบาล / NA) สาขานี้หรือทุกสาขา · A4 แนวนอน
+   วาดตารางลง canvas เอง (ตัวอักษรไทยเป็นของเครื่อง) แล้วรวมเป็น PDF ด้วย jsPDF · ใช้ข้อมูลที่หน้านี้โหลดไว้แล้ว ไม่มีคำขอใหม่ไปหลังบ้าน */
+const PDF_WHO=["U18e2dcc24dac81e51c53d839726dd4d9"/* Note */,"Ua1aeb06383afc350eb135a4288946f88"/* Wanida กรรมการบริษัท */];
+function pdfSub(){let s="";try{s=(liff.getDecodedIDToken()||{}).sub||""}catch(e){}return s||(ROS_C&&ROS_C.sub)||""}
+function pdfOk(){return PDF_WHO.indexOf(pdfSub())>=0}
+(function(){const b=document.createElement("button");b.className="ed";b.id="pdfBtn";b.hidden=true;b.textContent="📄 PDF";$("sumBtn").before(b);b.onclick=()=>pdfAsk();
+  const st=document.createElement("style");st.textContent="body.ptmode #pdfBtn{display:none!important}"+
+    ".pdfdlg{position:fixed;inset:0;background:rgba(15,30,28,.45);z-index:60;display:flex;align-items:flex-end;justify-content:center}"+
+    ".pdfdlg>div{background:#fff;width:100%;max-width:460px;border-radius:16px 16px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));font-size:14px;color:var(--ink)}"+
+    ".pdfdlg h3{margin:0 0 4px;font-size:17px}.pdfdlg p{margin:0 0 12px;color:var(--muted);font-size:13px;line-height:1.5}"+
+    ".pdfdlg button{display:block;width:100%;margin:8px 0 0;padding:12px;border-radius:10px;border:1px solid var(--line);background:#fff;font-size:15px;font-weight:600;color:var(--ink);text-align:left}"+
+    ".pdfdlg button small{display:block;font-weight:400;font-size:12px;color:var(--muted);margin-top:2px}.pdfdlg button.pri{background:var(--brand);border-color:var(--brand);color:#fff}.pdfdlg button.pri small{color:#d7ece9}"+
+    ".pdfdlg button.x{text-align:center;color:var(--muted);font-weight:500}";
+  document.head.appendChild(st)})();
+function pdfPaint(){const b=$("pdfBtn");if(b)b.hidden=!pdfOk()||!Object.keys(DATA||{}).length}
+{const _r=render;render=function(){_r.apply(this,arguments);pdfPaint()}}
+function pdfGrpTh(g){return g==="na"?"ผู้ช่วยพยาบาล (NA)":"พยาบาล"}
+function pdfYmTh(m){const [y,mo]=m.split("-").map(Number);return TH[mo-1]+" "+(y+543)}
+function pdfDlg(h){document.querySelectorAll(".pdfdlg").forEach(e=>e.remove());const d=document.createElement("div");d.className="pdfdlg";d.innerHTML='<div>'+h+'</div>';
+  d.onclick=e=>{if(e.target===d||e.target.closest("[data-pdfx]"))d.remove()};document.body.appendChild(d);return d}
+function pdfAsk(){if(!pdfOk())return;if(!ym||!(DATA[ym]||{})){toast("ยังไม่มีตารางเดือนนี้");return}
+  const brs=branches().filter(b=>((DATA[ym]||{})[b]||[]).length),cur=br;
+  if(!brs.length){toast("ยังไม่มีตารางเดือนนี้");return}
+  const d=pdfDlg('<h3>📄 PDF ตารางเวร'+esc(pdfGrpTh(grp))+'</h3><p>'+esc(pdfYmTh(ym))+' · ทั้งเดือน · A4 แนวนอน</p>'+
+    (brs.indexOf(cur)>=0?'<button class="pri" data-pdfb="1">สาขา'+esc(cur)+'<small>เฉพาะสาขาที่เปิดอยู่</small></button>':'')+
+    (brs.length>1?'<button data-pdfb="all">ทุกสาขา ('+brs.length+' สาขา)<small>'+brs.map(esc).join(" · ")+' · สาขาละหน้า</small></button>':'')+
+    '<button class="x" data-pdfx>ปิด</button>');
+  d.querySelectorAll("[data-pdfb]").forEach(x=>x.onclick=()=>{d.remove();pdfMake(x.dataset.pdfb==="all"?brs:[cur])})}
+/* ข้อมูลของสาขา b เดือนที่เปิดอยู่ ตามที่ตารางบนจอแสดง (แถวมาช่วยที่ซ้ำกับสาขาตัวเองไม่แสดง · รวมเวรที่ไปช่วยสาขาอื่น · ✓ ของ NA) */
+function pdfSpec(b){const keep=br;br=b;try{
+  const days=daysIn(),na=grp==="na",ix=na?ckIx(ym):null,all=(DATA[ym]||{})[b]||[],R=[];
+  rows().forEach(r=>{const t=[0,0,0],cells=[];
+    for(let d=1;d<=days;d++){const v=r.d[d]||"",o=parse(v),k=cnt(v),tk=[];t[0]+=k[0];t[1]+=k[1];t[2]+=k[2];
+      if(o.off)tk.push({off:1});
+      else ["D","N"].filter(L=>o[L]).forEach(L=>{const n=isSb(r.n)?o[L].z:r.n;tk.push({L,l:(o[L].l||"").toUpperCase(),z:o[L].z||"",st:!ix||!n?"":ckOk(ix,b,d,L,n)?"ok":ckPast(ym,d,L)?"nc":""})});
+      if(!editing&&!r.guest)away(r.n,d).forEach(x=>{const q=cnt(x.v),p=parse(x.v);t[0]+=q[0];t[1]+=q[1];t[2]+=q[2];["D","N"].filter(L=>p[L]).forEach(L=>tk.push({L,A:BSHORT[x.b]||x.b}))});
+      cells.push(tk)}
+    R.push({n:r.n,guest:!!r.guest,sb:isSb(r.n),cells,t})});
+  const sums=["D","N"].map((L,j)=>{const a=[];for(let d=1;d<=days;d++)a.push(all.reduce((s,r)=>s+(isSb(r.n)?0:cnt(r.d[d])[j]),0));return a});
+  const dd=[];for(let d=1;d<=days;d++)dd.push({d,w:dw(d)});
+  return {br:b,g:grp,ym,na,days:dd,rows:R,sums,ck:!!ix}}finally{br=keep}}
+/* วาด 1 สาขาเป็นหน้า A4 แนวนอน (842×595 pt × K) · แถวเยอะเกินหน้า → ขึ้นหน้าใหม่ หัวตารางซ้ำ แถวรวมอยู่หน้าสุดท้าย */
+function pdfPages(S,mk,stamp){const K=2.5,W=842,H=595,M=18,F='system-ui,-apple-system,"Sukhumvit Set","Noto Sans Thai","Sarabun",sans-serif',
+  C={ink:"#17302c",mu:"#5f716d",ln:"#c9d2cf",brand:"#0e6b62",D:"#b86e0e",Db:"#fdf0d9",N:"#3a4a9a",Nb:"#e4e8fb",sunk:"#f3f6f5",off:"#8a3b3b",warn:"#b03a2e",we:"#fbf4e6",ok:"#16a34a",nc:"#dc2626"};
+  const nd=S.days.length,tc=S.na?3:2,TW=17,meas=mk(10,10).getContext("2d");
+  meas.font="600 7.5px "+F;let NW=Math.max(64,...S.rows.map(r=>meas.measureText(r.n).width+10));NW=Math.min(NW,118);
+  const DW=(W-2*M-NW-tc*TW)/nd,TOP=M+32,HR=18,SR=11.5,FOOT=14,avail=H-M-FOOT-TOP-HR-2*SR;
+  /* ขนาดป้าย D/N: ใหญ่สุดที่ทั้งสาขาลงหน้าเดียว (7.2 → 5.6 pt) · ยังไม่พอ = ขึ้นหน้าใหม่ที่ 6.4 */
+  const kOf=r=>Math.max(1,...r.cells.map(c=>c.length)),rh0=(r,t,b)=>Math.max(b,kOf(r)*(t+.6)+2.4),fitH=(t,b)=>S.rows.reduce((a,r)=>a+rh0(r,t,b),0);
+  let tkH=7.2;while(tkH>5.6&&fitH(tkH,12)>avail)tkH-=.2;if(fitH(tkH,12)>avail)tkH=6.4;
+  const fit=fitH(tkH,12),base=fit<=avail&&S.rows.length?Math.min(20,12+(avail-fit)/S.rows.length):12,rhOf=r=>rh0(r,tkH,base),f=tkH/7.2;
+  const chunks=[];let cur=[],h=0;S.rows.forEach(r=>{const rh=rhOf(r);if(cur.length&&h+rh>avail){chunks.push(cur);cur=[];h=0}cur.push(r);h+=rh});chunks.push(cur);
+  return chunks.map((rs,pi)=>{const cv=mk(W*K,H*K),g=cv.getContext("2d");g.scale(K,K);
+    const T=(t,x,y,c,f,al)=>{g.fillStyle=c;g.font=f+" "+F;g.textAlign=al||"left";g.textBaseline="middle";g.fillText(t,x,y)},
+      B=(x,y,w,hh,c)=>{g.fillStyle=c;g.fillRect(x,y,w,hh)},
+      RR=(x,y,w,hh,r)=>{g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+hh,r);g.arcTo(x+w,y+hh,x,y+hh,r);g.arcTo(x,y+hh,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()};
+    B(0,0,W,H,"#fff");
+    T("ตารางเวร"+pdfGrpTh(S.g)+" · สาขา"+S.br,M,M+8,C.ink,"700 14px");T(pdfYmTh(S.ym),W-M,M+8,C.brand,"700 14px","right");
+    T("U Well Care · พิมพ์เมื่อ "+stamp+(chunks.length>1?" · หน้า "+(pi+1)+"/"+chunks.length:""),M,M+24,C.mu,"8px");
+    const xD=i=>M+NW+i*DW,xT=M+NW+nd*DW;let y=TOP;
+    /* หัวตาราง */
+    B(M,y,W-2*M,HR,"#fff");S.days.forEach((o,i)=>{const we=o.w===0||o.w===6;if(we)B(xD(i),y,DW,HR,C.we);T(String(o.d),xD(i)+DW/2,y+7,C.ink,"700 8px","center");T(DOW[o.w],xD(i)+DW/2,y+14.5,C.mu,"6px","center")});
+    T("ชื่อ",M+4,y+HR/2,C.ink,"700 8px");["D","N"].concat(S.na?["C"]:[]).forEach((L,j)=>{B(xT+j*TW,y,TW,HR,C.sunk);T(L,xT+j*TW+TW/2,y+HR/2,C.ink,"700 8px","center")});
+    const yH=y;y+=HR;
+    /* แถวคน */
+    rs.forEach(r=>{const rh=rhOf(r);
+      S.days.forEach((o,i)=>{if(o.w===0||o.w===6)B(xD(i),y,DW,rh,C.we)});
+      if(r.sb)B(M,y,NW,rh,"#f6f3fb");
+      let nf=7.5;g.font="600 "+nf+"px "+F;while(nf>5.5&&g.measureText(r.n).width>NW-8){nf-=.25;g.font="600 "+nf+"px "+F}
+      if(r.guest){T(r.n,M+4,y+rh/2-3,C.ink,"600 "+nf+"px");T("มาช่วย",M+4,y+rh/2+4,C.mu,"5.5px")}else T(r.n,M+4,y+rh/2,r.sb?"#5b4a8a":C.ink,"600 "+nf+"px");
+      r.cells.forEach((tk,i)=>{const cx=xD(i)+DW/2,n=tk.length,y0=y+rh/2-(n*(tkH+.6)-.6)/2;
+        tk.forEach((q,j)=>{const yy=y0+j*(tkH+.6);
+          if(q.off){T("/",cx,yy+tkH/2,C.off,"700 8px","center");return}
+          g.font="700 6.2px "+F;const wL=g.measureText(q.L).width;g.font="700 4.6px "+F;const wl=q.l?g.measureText(q.l).width+2:0;
+          const ztxt=q.A||q.z;g.font="600 4.8px "+F;let wz=ztxt?g.measureText(ztxt).width+1.2:0;const wck=q.st==="ok"?4.6:0;
+          let w=(2.4+wL+(wl?wl+.8:0)+wz+wck)*f;const sc=w>DW-1.5?(DW-1.5)/w:1;w*=sc;
+          const x0=cx-w/2;g.save();if(q.st==="nc")g.globalAlpha=.42;
+          RR(x0,yy,w,tkH,1.6*f);g.fillStyle=q.A?"#fff":(q.L==="D"?C.Db:C.Nb);g.fill();
+          if(q.A){g.setLineDash([1.2,.9]);g.lineWidth=.6;g.strokeStyle=q.L==="D"?C.D:C.N;g.stroke();g.setLineDash([])}
+          if(q.st==="ok"){g.lineWidth=.7;g.strokeStyle=C.ok;g.stroke()}
+          if(q.st==="nc"){g.globalAlpha=1;g.setLineDash([1,.8]);g.lineWidth=.5;g.strokeStyle=C.nc;g.stroke();g.setLineDash([]);g.globalAlpha=.42}
+          g.translate(x0,yy+tkH/2);g.scale(sc*f,sc*f);let x=1.2;
+          T(q.L,x,0,q.L==="D"?C.D:C.N,"700 6.2px");x+=wL+.8;
+          if(q.l){RR(x,-2.6,wl,5.2,1);g.fillStyle=C.brand;g.fill();T(q.l,x+wl/2,.1,"#fff","700 4.6px","center");x+=wl+.8}
+          if(ztxt){T(ztxt,x,.2,q.A?"#6b5b95":C.ink,"600 4.8px");x+=wz}
+          if(wck)T("✓",x+.2,.2,C.ok,"800 5px");
+          g.restore()})});
+      r.t.slice(0,tc).forEach((v,j)=>{B(xT+j*TW,y,TW,rh,C.sunk);T(String(v),xT+j*TW+TW/2,y+rh/2,C.ink,"700 7.5px","center")});
+      g.strokeStyle=C.ln;g.lineWidth=.4;g.beginPath();g.moveTo(M,y+rh);g.lineTo(W-M,y+rh);g.stroke();y+=rh});
+    /* แถวรวม (หน้าสุดท้าย) */
+    if(pi===chunks.length-1)S.sums.forEach((a,j)=>{B(M,y,W-2*M,SR,C.sunk);const L=j?"N":"D";T(L+" รวม",M+4,y+SR/2,j?C.N:C.D,"700 7px");
+      a.forEach((v,i)=>T(String(v),xD(i)+DW/2,y+SR/2,v?C.ink:C.warn,"700 7px","center"));g.strokeStyle=C.ln;g.lineWidth=.4;g.beginPath();g.moveTo(M,y+SR);g.lineTo(W-M,y+SR);g.stroke();y+=SR});
+    /* เส้นตาราง */
+    g.strokeStyle=C.ln;g.lineWidth=.4;g.beginPath();
+    [M,M+NW].concat(S.days.map((o,i)=>xD(i+1))).concat([xT+TW,xT+2*TW]).concat(S.na?[xT+3*TW]:[]).forEach(x=>{g.moveTo(x,yH);g.lineTo(x,y)});
+    g.moveTo(M,yH);g.lineTo(W-M,yH);g.moveTo(M,yH+HR);g.lineTo(W-M,yH+HR);g.stroke();
+    g.strokeStyle="#8fa39e";g.lineWidth=.7;g.strokeRect(M,yH,W-2*M,y-yH);
+    T("D 07–19 น. · N 19–07 น. · ช่องที่มีทั้ง D และ N = ควบ 24 ชม. · C = หัวหน้าเวร · ตัวเล็กข้าง D/N = โซน · กรอบเส้นประ = ไปช่วยสาขาอื่น"+
+      (S.ck?" · กรอบเขียว ✓ = กรอกเมนู 1 เริ่มเวรแล้ว · จาง = ผ่านไปแล้วยังไม่มี ✓":"")+" · แถวรวม = จำนวนคนต่อเวรของสาขานี้",M,H-M-4,C.mu,"6.5px");
+    return cv})}
+function pdfStamp(){const t=new Date(Date.now()+7*3600e3),p=n=>String(n).padStart(2,"0");return t.getUTCDate()+"/"+(t.getUTCMonth()+1)+"/"+(t.getUTCFullYear()+543)+" "+p(t.getUTCHours())+":"+p(t.getUTCMinutes())+" น."}
+function pdfJs(u){return new Promise((ok,no)=>{const s=document.createElement("script");s.src=u;s.onload=ok;s.onerror=()=>no(new Error("โหลดตัวสร้าง PDF ไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่"));document.head.appendChild(s)})}
+function pdfBlob(brs){const mk=(w,h)=>{const c=document.createElement("canvas");c.width=w;c.height=h;return c},stamp=pdfStamp(),doc=new window.jspdf.jsPDF({orientation:"landscape",unit:"pt",format:"a4"});let n=0;
+  brs.forEach(b=>pdfPages(pdfSpec(b),mk,stamp).forEach(cv=>{if(n++)doc.addPage("a4","landscape");doc.addImage(cv.toDataURL("image/jpeg",.92),"JPEG",0,0,842,595)}));
+  return doc.output("blob")}
+let PDF_F=null;
+async function pdfMake(brs){if(!pdfOk())return;
+  const name="ตารางเวร "+(grp==="na"?"NA":"พยาบาล")+" "+(brs.length>1?"ทุกสาขา":brs[0])+" "+pdfYmTh(ym)+".pdf";
+  const d=pdfDlg('<h3>📄 กำลังสร้าง PDF…</h3><p>'+esc(name)+'</p>');
+  try{if(grp==="na")ckNeed();if(!window.jspdf)await pdfJs("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js");
+    await new Promise(r=>setTimeout(r,30));const b=pdfBlob(brs);PDF_F=new File([b],name,{type:"application/pdf"});
+    let inl=false;try{inl=liff.isInClient()}catch(e){}
+    if(!inl&&!/Android|iPhone|iPad/i.test(navigator.userAgent)){pdfDl();d.remove();toast("ดาวน์โหลด PDF แล้ว");return}
+    let sh=false;try{sh=!!(navigator.canShare&&navigator.canShare({files:[PDF_F]}))}catch(e){}
+    d.firstChild.innerHTML='<h3>✅ PDF พร้อมแล้ว</h3><p>'+esc(name)+'</p>'+(sh?'<button class="pri" id="pdfSh">ส่งต่อ<small>เลือกแชท LINE, บันทึกลงไฟล์ หรือเครื่องพิมพ์</small></button>':'')+
+      '<button id="pdfOp">เปิดไฟล์<small>'+(inl?'เปิดใน Safari / Chrome แล้วบันทึกหรือพิมพ์':'บันทึกหรือพิมพ์')+'</small></button><button class="x" data-pdfx>ปิด</button>';
+    if(sh)$("pdfSh").onclick=()=>navigator.share({files:[PDF_F],title:name}).catch(()=>{});
+    $("pdfOp").onclick=e=>pdfOpen(e.currentTarget,inl)}
+  catch(e){d.firstChild.innerHTML='<h3>สร้าง PDF ไม่สำเร็จ</h3><p>'+esc(e&&e.message||e)+'</p><button class="x" data-pdfx>ปิด</button>'}}
+function pdfDl(){const u=URL.createObjectURL(PDF_F),a=document.createElement("a");a.href=u;a.download=PDF_F.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
+/* ใน LINE เปิดไฟล์ที่หน้าเว็บสร้างเองไม่ได้ → ฝากไฟล์ที่เว็บเรา 30 นาที (ช่องเดียวกับหน้าอาหาร/ใบสรุปไปพบแพทย์) แล้วเปิดในเบราว์เซอร์ */
+function pdfOpen(btn,inl){if(!inl){pdfDl();return}
+  btn.disabled=true;fetch("/feed/api",{method:"POST",body:JSON.stringify({action:"me",idToken:liff.getIDToken()})}).catch(()=>{})
+    .then(()=>fetch("/feed/file",{method:"POST",headers:{"Content-Type":"application/pdf","X-Uwc-Token":liff.getIDToken(),"X-Uwc-Name":encodeURIComponent(PDF_F.name)},body:PDF_F}))
+    .then(r=>r.json()).then(j=>{if(!j||!j.ok)throw new Error(j&&j.error||"เปิดไฟล์ไม่สำเร็จ");liff.openWindow({url:location.origin+j.url,external:true})})
+    .catch(e=>toast("⚠️ "+e.message+" · ใช้ปุ่ม ส่งต่อ แทน")).then(()=>{btn.disabled=false})}
+</script>
 </body>
 </html>
