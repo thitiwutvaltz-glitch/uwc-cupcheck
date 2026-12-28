@@ -5518,7 +5518,8 @@ function ask(tok, n){ STAGE = 'ตรวจสิทธิ์ที่เซิ�
   fetch(API, {method:'POST', body: JSON.stringify({action:'core', idToken: tok})})
     .then(function(r){ return r.json(); })
     .then(function(j){
-      if (!j || !j.ok || !j.tabs) throw new Error((j && j.error) || 'ระบบยังไม่ตอบ');
+      if (!j || !j.ok || !j.tabs) { var er = new Error((j && j.error) || 'ระบบยังไม่ตอบ'); er.auth = !!(j && (j.code === 'auth' || /ยืนยันตัวตน LINE/.test(j.error || ''))); throw er; }
+      try{ localStorage.removeItem('uwc_auth_fix'); }catch(x){}
       var s = sub(); if (s) { ls('uwc_tabs_' + s, JSON.stringify(j.tabs)); ls('uwc_perm_at_' + s, String(Date.now())); }
       if (Array.isArray(j.patients) && j.patients.length) ls('uwc_core_v1', JSON.stringify({sub: s, t: Date.now(), at: j.at || '', patients: j.patients, left: j.left || []}));
       if (FIN.on && FIN.d && FIN.tab === 'room') finDraw();
@@ -5526,12 +5527,30 @@ function ask(tok, n){ STAGE = 'ตรวจสิทธิ์ที่เซิ�
       if (was !== JSON.stringify(j.tabs)) refresh(true);
     })
     .catch(function(e){
+      if (e && e.auth && !TABS) return authFix();
       if (n < 1) return setTimeout(function(){ ask(tok, n + 1); }, 1500);
       if (TABS) return;
       var s = sub(), t = null; try{ t = JSON.parse(ls('uwc_tabs_' + s) || 'null'); }catch(x){}
       if (t) return start(t);
       fail(e.message || 'กรุณาลองใหม่');
     });
+}
+/* 28/12/69 เยน (ศรีนครินทร์) เปิดแล้วขึ้น "ยืนยันตัวตน LINE ไม่ผ่าน" ค้าง ทั้งที่อนุมัติแล้ว: LINE ส่ง token เก่าที่หมดอายุมา (หรือเวลามือถือไม่ตรง)
+   Note เลือก "แก้แล้วขึ้นเทส": ขอ token ใหม่เองเป็นขั้น ๆ ก่อนจะขึ้นหน้าเข้าไม่ได้ (นับขั้นภายใน 3 นาที)
+   ขั้น 1 ล้าง token แล้วโหลดใหม่ · ขั้น 2 ล้างที่ LIFF จำไว้ทั้งหมดแล้วเปิดลิงก์ LIFF ใหม่ (LINE ออก token ใหม่) · ขั้น 3 บอกวิธีแก้ที่เครื่อง */
+function authFix(){
+  var k = 'uwc_auth_fix', st = null; try{ st = JSON.parse(ls(k) || 'null'); }catch(e){}
+  var n = st && Date.now() - st.t < 180000 ? (st.n | 0) : 0;
+  if (n >= 2) { try{ localStorage.removeItem(k); }catch(e){} return fail('LINE ยังส่งข้อมูลยืนยันตัวตนเก่ามา กรุณาปิดแอป LINE ให้สนิท ตั้งวันที่และเวลาของมือถือเป็นอัตโนมัติ แล้วเปิดลิงก์ใหม่จากแชตใน LINE'); }
+  ls(k, JSON.stringify({n: n + 1, t: Date.now()}));
+  ls('uwc_app_relogin', String(Date.now()));
+  say('กำลังขอยืนยันตัวตน LINE ใหม่…');
+  try{ liff.logout(); }catch(e){}
+  if (n === 0) { location.reload(); return; }
+  try{ Object.keys(localStorage).forEach(function(x){ if (/^LIFF_STORE/.test(x)) localStorage.removeItem(x); }); }catch(e){}
+  var inLine = false; try{ inLine = liff.isInClient(); }catch(e){}
+  if (inLine && C.LIFF_URL) { location.replace(C.LIFF_URL); return; }
+  try{ liff.login({redirectUri: location.origin + '/app/'}); }catch(e){ location.reload(); }
 }
 /* LINE ส่งกลับมาที่ /app/ พร้อม liff.state (หน้าที่จะไป เช่น /physio/): ให้ LIFF พาไปหน้านั้นเอง ถ้าไม่ไปภายใน 5 วิ พาไปเอง */
 var ST = new URLSearchParams(location.search).get('liff.state');
