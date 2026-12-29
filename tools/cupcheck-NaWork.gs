@@ -764,7 +764,8 @@ function naZRound_(me, req){
   var w = req.weight === '' || req.weight == null ? '' : naNum_(req.weight, 15, 250), wtOnly = tasks.length === 1 && tasks[0] === NA_WT;
   if (wtOnly && (w === '' || names.length !== 1)) throw new Error('กรอกน้ำหนักทีละคน');
   var wOnly = tasks.every(function(x){ return /^💧/.test(x); });   // 24/12/69 Note: ให้น้ำระหว่างมื้อไม่ต้องถ่ายรูป
-  var ph = naPhotos_('Zone_Round', req.photos); if (!wtOnly && !wOnly && !ph['รูป']) throw new Error('ต้องมีรูปอย่างน้อย 1 รูป');
+  var bsOnly = tasks.every(function(x){ return /bedside/i.test(x); });   // 29/12/69 Note: งานอัปเดต Bedside ไม่ต้องถ่ายรูป (ดูที่หน้า Bedside)
+  var ph = naPhotos_('Zone_Round', req.photos); if (!wtOnly && !wOnly && !bsOnly && !ph['รูป']) throw new Error('ต้องมีรูปอย่างน้อย 1 รูป');
   var note = naNote_(req.note), id = naId_(req);
   var r = naAppend_('Zone_Round', function(put){ put('ID', id); put('เวลาบันทึก', srNow_()); put('Zone', zone); put('ชื่อคนไข้', names.join(' , ')); put('งาน', tasks.join(' , '));
     Object.keys(ph).forEach(function(k){ put(k, ph[k]); }); put('ผู้ทำ', naWho_(me)); put('หมายเหตุ', note); put('น้ำหนัก', w); }, id, ['nam1a:', 'nam1b:']);
