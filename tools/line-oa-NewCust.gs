@@ -75,6 +75,7 @@ function ncTopics_(id, text) {
     if (/\[เบอร์\]/.test(m)) t.push('callback');
     if (!t.length) t.push('other');
   }
+  if (t.indexOf('deposit') >= 0 && /คืน/.test(m.replace(/(\d|กี่|กลาง|เมื่อ|ต่อ|ละ)\s*คืน/g, ''))) t = t.filter(function (k) { return k !== 'deposit'; }).concat('other').filter(function (k, i, a) { return a.indexOf(k) === i; }); // เรื่องเงินมัดจำคืน ให้คนตอบ
   return NC_T_[text] = t;
 }
 

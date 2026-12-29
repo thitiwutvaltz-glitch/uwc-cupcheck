@@ -29,6 +29,10 @@
    "    if (NC_DEP_RE.test(m) && /เท่า|กี่บาท|ราคา/.test(m) && !/คืน|แล้ว/.test(m)) t.push('deposit');\n    if (/ว่าง|เต็ม/.test(m) &&"
   ],
   [
+   "  return NC_T_[text] = t;",
+   "  if (t.indexOf('deposit') >= 0 && /คืน/.test(m.replace(/(\\d|กี่|กลาง|เมื่อ|ต่อ|ละ)\\s*คืน/g, ''))) t = t.filter(function (k) { return k !== 'deposit'; }).concat('other').filter(function (k, i, a) { return a.indexOf(k) === i; }); // เรื่องเงินมัดจำคืน ให้คนตอบ\n  return NC_T_[text] = t;"
+  ],
+  [
    "  if (has('stay')) p.push(",
    "  if (has('deposit')) p.push('ค่าประกันจองห้อง 4,000 บาทค่ะ'); // Note ยืนยัน 29/12/2569\n  if (has('stay')) p.push("
   ],
