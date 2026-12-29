@@ -85,6 +85,8 @@ header.ph{display:flex;align-items:center;gap:8px;position:sticky;top:0;z-index:
 .pfb{flex:none;border:0;border-radius:11px;padding:7px 14px;font:inherit;font-size:14px;font-weight:700;background:#4f6aa8;color:#fff;text-decoration:none;cursor:pointer}.pfb.r{background:#c42d3a}.pfb.g{background:#e6eaf3;color:#3b4763;font-weight:400;padding:5px 10px}.pfn{display:inline-block;background:#fff1d6;color:#8a5200;border-radius:9px;padding:2px 9px;font-size:13px;font-weight:700}
 .pfr .pk{flex:none;width:92px;color:var(--mut);font-size:13.5px}.pfr .pv{flex:1;min-width:0;overflow-wrap:anywhere}.pfr .pv small{display:block}.pfcs{display:flex;flex-wrap:wrap;gap:7px;padding:2px 0 10px}.pfcs:empty{display:none}.pfc{background:#1f8a5b;color:#fff;border-radius:12px;padding:9px 14px;font-weight:700;font-size:15px;text-decoration:none}
 .prem .pemg,.pemg{border-left:6px solid #c0362c}.pft{font-size:15px;line-height:1.5;margin:4px 0 8px}.pfd{margin:8px 0;font-size:14px}.pfd summary{color:#4f6aa8;font-weight:700;cursor:pointer}.pfd p{line-height:1.5;margin:6px 0}
+.aht{display:flex;gap:13px;align-items:center;margin:8px 0}.aht img,.aht i{width:84px;height:84px;border-radius:16px;background:#ece8f6;flex:none;object-fit:cover}.aht i{display:flex;align-items:center;justify-content:center;font-style:normal;font-size:38px}.aht b{display:block;font-size:16px}.aht small{color:var(--mut);font-size:13.5px}
+.ahv{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid #eef1f3;padding:8px 0;text-align:center}.ahv b{display:block;font-size:16.5px}.ahv span{font-size:12.5px;color:var(--mut)}.ahx{border-top:1px solid #eef1f3;padding-top:8px;font-size:15px;line-height:1.55;white-space:pre-line;overflow-wrap:anywhere}.ahm{display:block;width:100%;margin:8px 0;border:1px solid #cfc8e6;border-radius:13px;background:#fff;padding:9px;font:inherit;font-weight:700;color:#4b3f7a;font-size:15px}
 .pfbar{display:flex;align-items:center;gap:10px;width:calc(100% - 28px);margin:0 14px 12px;border:0;border-radius:16px;padding:11px 14px;background:linear-gradient(120deg,#8a6296,#4f6aa8);color:#fff;font:inherit;font-size:15px;text-align:left;cursor:pointer}.pfbar span{flex:1}.pfbar em{font-style:normal;font-weight:700;font-size:14px;white-space:nowrap}.pfbar i,.pfp{display:block;height:7px;border-radius:4px;background:rgba(255,255,255,.3);margin-top:6px;overflow:hidden}.pfbar u,.pfp u{display:block;height:100%;background:#fff;border-radius:4px}.pfp{background:#e6eaf3}.pfp u{background:linear-gradient(120deg,#8a6296,#4f6aa8)}textarea.din{display:block;resize:vertical;line-height:1.45}
 .warnb{background:var(--bad-bg);color:var(--bad);border-radius:10px;padding:8px 10px;font-size:13.5px;margin:4px 0 6px;font-weight:600}.sh{font-size:12.5px;color:var(--mut);margin:8px 0 0;font-weight:700}
 .sheet{position:fixed;inset:0;background:rgba(0,0,0,.35);display:flex;align-items:flex-end;justify-content:center;z-index:20}
@@ -909,7 +911,7 @@ function loadP(p){
   var k = pKey(p), o = PD[k] = PD[k] || {}, b = BRS[BR], t = TABS || {};
   if (fileOn() && !o.sum && !o.sumP) o.sumP = askTwice(function(){ return post(MED, {action:'doctor', op:'sum', name: p.app, days: Math.max(PDAYS, 7), branch: b.med}); })
     .then(function(j){ o.sum = j; o.sumErr = ''; }, function(e){ o.sumErr = (e && e.message) || 'ลองใหม่'; }).then(function(){ o.sumP = null; if (PCUR === p) drawP(); });
-  dlyLoad(p); dietLoad(p); pfLoad(p); wtLoad(p);
+  dlyLoad(p); dietLoad(p); pfLoad(p); wtLoad(p); ahLoad(p);
   if (t.proc && PROC && !o.proc && !o.procP) o.procP = post(PROC, {action:'patient', key: p.app + ' · ' + b.proc})
     .then(function(j){ o.proc = j; o.procErr = ''; }, function(e){ o.procErr = (e && e.message) || 'ลองใหม่'; }).then(function(){ o.procP = null; if (PCUR === p) drawP(); });
 }
@@ -1092,6 +1094,30 @@ function pfEmg(o){
     + pfRow('ญาติ', m ? pfWho(m) : pfNo(), m ? pfDec(m) : '', m && m.name && m.decide !== null ? '' : pfBtn('contact', 'กรอก', m ? m.id : ''))
     + (m && pfTels(m).length ? '<div class="pfcs">' + pfCall(m) + '</div>' : '') + '</div>';
 }
+/* ---------- 📋 ประวัติแรกรับ (29/12/69 Note: "ทำเลยครับดูง่าย") ---------- ชุดคำสั่ง doctor/admhist (tools/cupcheck-AdmHist.gs) · ช่องเดียวกับแอปสาขา · รูปโหลดแยก ไม่หน่วงหน้าแฟ้ม */
+var AHD = {}, AHO = '', AH_MT = {palative: 'ประคับประคอง (palliative)'};
+function ahKey(p){ return BR + '|' + p.app; }
+function ahD(){ return PCUR ? AHD[ahKey(PCUR)] || {} : {}; }
+function ahLoad(p, force){
+  if (!(TABS || {}).med || !MED) return; var k = ahKey(p), D = AHD[k] = AHD[k] || {}, bm = BRS[BR].med; if (D.p || (D.d && !force && Date.now() - D.at < 60000)) return;
+  var ask = function(sub){ return askTwice(function(){ return post(MED, {action:'doctor', op:'admhist', sub: sub, name: p.app, branch: bm}); }); }, draw = function(){ if (PCUR === p && !PF && !DF) drawP(); };
+  D.p = ask('get').then(function(j){ D.d = j; D.at = Date.now(); D.err = '';
+    if (j.pic && !D.img) { D.img = 'wait'; ask('img').then(function(i){ D.img = i.b64 && /^image\/(jpeg|png|webp|gif)$/.test(i.mime) ? 'data:' + i.mime + ';base64,' + i.b64 : 'none'; }, function(){ D.img = ''; }).then(draw); }
+  }, function(e){ D.err = (e && e.message) || 'ลองใหม่'; }).then(function(){ D.p = null; draw(); });
+}
+function ahMore(){ AHO = AHO ? '' : ahKey(PCUR); drawP(); if (!AHO) { var e = $('padm'); if (e) e.scrollIntoView({block: 'nearest'}); } }
+function ahCard(){
+  var D = ahD(), d = D.d, T = '📋 ประวัติแรกรับ'; if (!d) return pfCard('padm', T, '', D.err ? '<p class="pm">ดึงประวัติแรกรับไม่ได้: ' + esc(D.err) + ' · อย่าถือว่าไม่มีข้อมูล <button class="pfb" onclick="ahLoad(PCUR,1);drawP()">ลองใหม่</button></p>' : '<p class="pm"><span class="sk"></span> กำลังโหลด…</p>');
+  if (d.none) return pfCard('padm', T, '', '<p class="pm">ไม่พบชื่อนี้ในแอปสาขา</p>');
+  var open = AHO === ahKey(PCUR), long = d.text.length > 170 || d.text.split('\n').length > 4, cut = d.text.split('\n').slice(0, 4).join('\n').slice(0, 160).trim() + '…', n = function(v, u, t){ return '<div><b>' + (v == null ? '–' : esc(v) + u) + '</b><span>' + t + '</span></div>'; };
+  var vit = d.sys || d.hr || d.o2 || d.w, miss = !d.sys || !d.body || !d.mind || !d.text, can = d.can && pfD().d, src = /^data:/.test(D.img || '');
+  return pfCard('padm', T, can && !miss ? '<button class="pfb g" onclick="pfEdit(\'adm\')">แก้ไข</button>' : '', '<div class="aht">' + (src ? '<img alt="รูปคนไข้" src="' + D.img + '">' : '<i>👤</i>')
+      + '<div><b>' + (d.admit ? 'เข้าพัก ' + fmtD(d.admit) + ' ' + (+d.admit.slice(0, 4) + 543) : 'ยังไม่มีวันเข้าพัก') + '</b><small>จากแอปสาขา' + (d.pic ? '' : ' · ยังไม่มีรูป') + '</small></div></div>'
+    + (vit ? '<div class="ahv">' + n(d.sys ? d.sys + '/' + d.dia : null, '', 'ความดัน') + n(d.hr, '', 'ชีพจร') + n(d.o2, '%', 'ออกซิเจน') + n(d.w, ' กก.', 'น้ำหนัก') + '</div>' : pfRow('ค่าที่วัดไว้', pfNo()))
+    + pfRow('ร่างกาย', d.body ? '<b>' + esc(d.body) + '</b>' : pfNo()) + pfRow('จิตใจ', d.mind ? '<b>' + esc(AH_MT[d.mind] || d.mind) + '</b>' : pfNo())
+    + (d.text ? '<div class="ahx">' + esc(open || !long ? d.text : cut) + '</div>' + (long ? '<button class="ahm" onclick="ahMore()">' + (open ? 'ย่อ' : 'อ่านทั้งหมด') + '</button>' : '') : pfRow('อาการแรกรับ', pfNo()))
+    + (can && miss ? '<button class="dbtn" onclick="pfEdit(\'adm\')">กรอกประวัติแรกรับ</button>' : ''));
+}
 function pfRisk(){
   var d = pfD().d; if (!d || !d.id) return '';
   var a = d.assess || {}, r = function(k, t){ var x = a[k]; return '<div class="vr"><span>' + t + '</span>' + (x ? '<span><span class="pill ' + esc(x.tone) + '">' + esc(x.level) + '</span> <b>' + esc(x.score) + '</b>' + (x.due < d.today ? '<small style="display:block;text-align:right;color:var(--warn)">เลยรอบประเมิน ' + fmtD(x.due) + '</small>' : '') + '</span>' : '<span class="pill warn">ยังไม่ประเมิน</span>') + '</div>' + (x && x.todo && x.tone === 'bad' ? '<p class="pm" style="margin:0 0 6px">' + esc(x.todo) + '</p>' : ''); };
@@ -1100,11 +1126,11 @@ function pfRisk(){
 /* แท็บสุขภาพ */
 function pfHist(o){
   var d = pfD().d, S = o.sum, pr = (S && S.person) || {}; if (!d) return pfCard('phist', '🩻 ประวัติสุขภาพ', '', pfWait());
-  var f = d.f, dis = [f['โรคประจำตัว'], f['โรคอื่นๆ']].filter(String).join(', ') || pr.disease || '', first = pr.first || '';
+  var f = d.f, dis = [f['โรคประจำตัว'], f['โรคอื่นๆ']].filter(String).join(', ') || pr.disease || '', AF = (ahD().d || {}).text || '', first = AF || pr.first || '';
   return pfCard('phist', '🩻 ประวัติสุขภาพ', pfBy('hist'), pfRow('โรคประจำตัว', dis ? esc(dis) : pfNo()) + pfRow('ผ่าตัด', f['ประวัติผ่าตัด'] ? esc(f['ประวัติผ่าตัด']) : pfNo())
     + pfRow('การติดเชื้อ', f['การติดเชื้อ'] ? (f['การติดเชื้อ'] === 'ไม่มี' ? 'ไม่มี' : '<b style="color:var(--bad)">' + esc(f['การติดเชื้อ']) + '</b>') : pfNo(), esc(f['รายละเอียดการติดเชื้อ'] || ''))
     + (pr.caution ? pfRow('ข้อควรระวัง', esc(pr.caution)) : '')
-    + (first ? '<details class="pfd"' + (nutV() ? ' open' : '') + '><summary>อ่านอาการแรกรับ</summary><p>' + esc(first).replace(/\n/g, '<br>') + (first.length >= 600 ? '…' : '') + '</p></details>' : '')
+    + (first ? '<details class="pfd"' + (nutV() ? ' open' : '') + '><summary>อ่านอาการแรกรับ</summary><p>' + esc(first).replace(/\n/g, '<br>') + (!AF && first.length >= 600 ? '…' : '') + '</p></details>' : '')
     + (d.id && d.can ? '<button class="dbtn" onclick="pfEdit(\'hist\')">✏️ ' + (dis ? 'แก้ไขประวัติ' : 'กรอกประวัติสุขภาพ') + '</button>' : ''));
 }
 function pfPlan(){
@@ -1170,7 +1196,7 @@ function pfFill(o){
 function pfDiet(){ pfTab('d'); if (dietD().d) dietEdit(); }
 
 /* ฟอร์มกรอกทีละเรื่อง */
-var PF_T = {care: 'ระดับการรักษา', hosp: 'รพ. ที่ส่ง · HN · สิทธิ', alg: 'แพ้ยา', hist: 'ประวัติสุขภาพ', plan: 'แผนการดูแล', contact: 'ญาติ', vac: 'วัคซีน', inc: 'ล้ม / อุบัติเหตุ', restrain: 'ยินยอมผูกยึด', lw: 'Living Will'};
+var PF_T = {care: 'ระดับการรักษา', hosp: 'รพ. ที่ส่ง · HN · สิทธิ', alg: 'แพ้ยา', hist: 'ประวัติสุขภาพ', plan: 'แผนการดูแล', contact: 'ญาติ', vac: 'วัคซีน', inc: 'ล้ม / อุบัติเหตุ', restrain: 'ยินยอมผูกยึด', lw: 'Living Will', adm: 'ประวัติแรกรับ'};
 function pfEdit(k, x){
   var d = pfD().d; if (!d) return; var f = d.f, v = {}, A = (PD[pKey(PCUR)] || {}).sum;
   if (k === 'care') v.c = f['ระดับการรักษา'];
@@ -1181,6 +1207,7 @@ function pfEdit(k, x){
   if (k === 'contact') { var r = d.rel.filter(function(z){ return z.id === x; })[0]; v = r ? {id: r.id, name: r.name, rel: r.rel, keep: r.rel, phone: r.phone, dec: r.decide === true ? 'yes' : r.decide === false ? 'no' : ''} : {id: '', name: '', rel: '', phone: '', dec: ''}; }
   if (k === 'vac') v = {name: '', st: '', date: '', note: ''};
   if (k === 'inc') v = {date: d.today, time: '', type: '', detail: '', inj: '', told: '', prevent: ''};
+  if (k === 'adm') { var a = ahD().d; if (!a) return; ['sys', 'dia', 'hr', 'o2', 'w', 'body', 'mind', 'text'].forEach(function(c){ v[c] = a[c] == null ? '' : a[c]; }); v.fp = a.fp; v.o = JSON.stringify(v); }
   if (k === 'restrain' || k === 'lw') v = {st: d.last[k] ? d.last[k].d.st : '', note: d.last[k] ? d.last[k].d.note : ''};
   PF = {k: k, v: v, msg: '', busy: false, alg: A && A.alg}; PFM = ''; dietDraw(); window.scrollTo(0, 0);
 }
@@ -1200,6 +1227,10 @@ function pfForm(){
   if (k === 'vac') h = L('วัคซีน') + pfCh('name', O.vac) + L('สถานะ') + pfCh('st', O.vst) + (v.st === 'ฉีดแล้ว' ? L('วันที่ฉีด (ไม่ทราบเว้นว่างได้)') + pfIn('date', '', 'date', d.today) : '') + L('หมายเหตุ') + pfIn('note', v.name === 'อื่นๆ' ? 'ชื่อวัคซีน' : 'เช่น เข็มที่ 2 ฉีดที่ไหน');
   if (k === 'inc') h = L('วันและเวลาที่เกิด') + '<div style="display:flex;gap:8px">' + pfIn('date', '', 'date', d.today) + pfIn('time', '', 'time') + '</div>' + L('เกิดอะไร') + pfCh('type', O.inc) + L('เล่าสั้น ๆ') + pfTa('detail', 'ที่ไหน ทำอะไรอยู่ เจอตอนไหน', 3) + L('บาดเจ็บไหม') + pfCh('inj', O.inj, 0, 'ส่ง รพ.') + L('แจ้งญาติหรือยัง') + pfCh('told', O.told, 0, 'ยังไม่ได้แจ้ง') + L('จะกันไม่ให้เกิดซ้ำอย่างไร') + pfIn('prevent', 'เช่น ยกราวเตียงทุกครั้ง');
   if (k === 'restrain') h = L('มีใบยินยอมผูกยึดไหม') + pfCh('st', O.doc) + pfIn('note', 'หมายเหตุ เช่น เก็บไว้ที่ไหน');
+  if (k === 'adm') { var ao = (ahD().d || {}).opt || {body: [], mind: []}, au = function(l, c){ return v[c] && l.indexOf(v[c]) < 0 ? l.concat([v[c]]) : l; };
+    h = '<p class="pm">บันทึกลงช่องเดียวกับแอปสาขา ช่องที่ไม่ทราบเว้นว่างได้</p>' + L('ความดันแรกรับ (ตัวบน / ตัวล่าง)') + '<div style="display:flex;gap:8px">' + pfIn('sys', 'เช่น 128', 'number') + pfIn('dia', 'เช่น 76', 'number') + '</div>'
+      + '<div style="display:flex;gap:8px"><div style="flex:1">' + L('ชีพจร') + pfIn('hr', '', 'number') + '</div><div style="flex:1">' + L('ออกซิเจน %') + pfIn('o2', '', 'number') + '</div><div style="flex:1">' + L('น้ำหนัก กก.') + pfIn('w', '', 'number') + '</div></div>'
+      + L('ร่างกาย') + pfCh('body', au(ao.body, 'body')) + L('จิตใจ') + pfCh('mind', au(ao.mind, 'mind').map(function(x){ return [x, AH_MT[x] || x]; })) + L('อาการแรกรับ') + pfTa('text', 'มาจากไหน เป็นอะไรมา โรคเดิม อาการตอนมาถึง การดูแล', 9); }
   if (k === 'lw') h = L('มี Living Will ไหม') + pfCh('st', ['มี', 'ไม่มี']) + pfIn('note', 'เก็บไว้ที่ไหน');
   return '<div class="card" id="pform"><div class="ct">' + PF_T[k] + '</div>' + h + (PF.msg ? '<div class="warnb" style="margin-top:10px">' + esc(PF.msg) + '</div>' : '')
     + '<button class="dbtn" ' + (PF.busy ? 'disabled' : '') + ' onclick="pfSave()">' + (PF.busy ? 'กำลังบันทึก…' : 'บันทึก') + '</button><button class="dbtn" style="background:#e6eaf3;color:#3b4763" onclick="pfX()">ยกเลิก</button></div>';
@@ -1216,11 +1247,13 @@ function pfSave(){
   if (k === 'vac') { m = !v.name ? 'เลือกวัคซีน' : !v.st ? 'เลือกสถานะ' : v.name === 'อื่นๆ' && !T(v.note) ? 'พิมพ์ชื่อวัคซีนในหมายเหตุ' : ''; out = v; }
   if (k === 'inc') { m = !v.date ? 'เลือกวันที่' : !v.type ? 'เลือกว่าเกิดอะไร' : !T(v.detail) ? 'เล่าสั้น ๆ ว่าเกิดอะไรขึ้น' : !v.inj ? 'เลือกว่าบาดเจ็บไหม' : !v.told ? 'เลือกว่าแจ้งญาติหรือยัง' : ''; out = v; }
   if (k === 'restrain' || k === 'lw') { m = v.st ? '' : 'เลือกก่อนว่ามีหรือไม่มี'; out = v; }
+  if (k === 'adm') { var ov = JSON.parse(v.o); out = {fp: v.fp}; ['sys', 'dia', 'hr', 'o2', 'w', 'body', 'mind', 'text'].forEach(function(c){ if (T(v[c]) !== T(ov[c])) out[c] = T(v[c]); });
+    m = Object.keys(out).length < 2 ? 'ยังไม่ได้แก้อะไร' : (T(v.sys) || T(v.dia) || out.o2) && !(T(v.sys) && T(v.dia)) ? 'กรอกความดันให้ครบทั้งตัวบนและตัวล่าง' : ''; }
   F.msg = m; if (m) return dietDraw();
   F.busy = true; dietDraw(); if (tokLeft() <= 90000) ls('uwc_pf_draft', JSON.stringify({t: Date.now(), n: p.app, b: br, k: k, v: v}));
-  post(MED, {action:'doctor', op:'pfile', sub:'save', name: p.app, branch: BRS[br].med, kind: k, v: out}).then(function(){
+  post(MED, {action:'doctor', op: k === 'adm' ? 'admhist' : 'pfile', sub:'save', name: p.app, branch: BRS[br].med, kind: k, v: out}).then(function(){
     var D = PFD[br + '|' + p.app] || {}; D.at = 0; if (PF === F) PF = null; if (PCUR !== p || BR !== br) return;
-    PFM = 'บันทึก' + PF_T[k] + 'แล้ว'; var o = PD[pKey(p)] || {}; if (k === 'alg' || k === 'hist') { o.sum = null; loadP(p); } pfLoad(p, 1); dietDraw(); window.scrollTo(0, 0);
+    PFM = 'บันทึก' + PF_T[k] + 'แล้ว'; var o = PD[pKey(p)] || {}; if (k === 'adm') ahLoad(p, 1); if (k === 'alg' || k === 'hist' || k === 'adm') { o.sum = null; loadP(p); } pfLoad(p, 1); dietDraw(); window.scrollTo(0, 0);
   }, function(e){ F.busy = false; F.msg = 'บันทึกไม่สำเร็จ: ' + ((e && e.message) || 'ลองใหม่'); if (PCUR === p) dietDraw(); });
 }
 function pfDel(id, sure){
@@ -1342,7 +1375,7 @@ function drawP(){
   if (t.med) h += algBox(S, o.sumErr);
   h += dietBar(o);
   if (full && PTAB === 'fill') { h += pfFill(o); return fin(); }
-  if (full && on('o')) h += nu ? wtCard() + pfHist(o) + pfRisk() : pfBar(o) + pfEmg(o) + pfRisk();
+  if (full && on('o')) h += nu ? wtCard() + pfHist(o) + pfRisk() : pfBar(o) + pfEmg(o) + ahCard() + pfRisk();
   // ต้องทำสำหรับคนนี้ = รายการในแถวหน้าแรกที่เป็นชื่อนี้
   var todo = [];
   DEFS.filter(shows).forEach(function(d){ var r = ROWS[d[0]]; if (!r || !r.items || d[1] === 'supply') return;
