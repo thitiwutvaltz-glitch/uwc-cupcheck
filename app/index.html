@@ -1101,8 +1101,8 @@ function ahD(){ return PCUR ? AHD[ahKey(PCUR)] || {} : {}; }
 function ahLoad(p, force){
   if (!(TABS || {}).med || !MED) return; var k = ahKey(p), D = AHD[k] = AHD[k] || {}, bm = BRS[BR].med; if (D.p || (D.d && !force && Date.now() - D.at < 60000)) return;
   var ask = function(sub){ return askTwice(function(){ return post(MED, {action:'doctor', op:'admhist', sub: sub, name: p.app, branch: bm}); }); }, draw = function(){ if (PCUR === p && !PF && !DF) drawP(); };
+  if (!D.img) { D.img = 'wait'; ask('img').then(function(i){ D.img = i.b64 && /^image\/(jpeg|png|webp|gif)$/.test(i.mime) ? 'data:' + i.mime + ';base64,' + i.b64 : 'none'; }, function(){ D.img = ''; }).then(draw); }   // รูปขอพร้อมกับข้อมูล ไม่ต้องรอกัน
   D.p = ask('get').then(function(j){ D.d = j; D.at = Date.now(); D.err = '';
-    if (j.pic && !D.img) { D.img = 'wait'; ask('img').then(function(i){ D.img = i.b64 && /^image\/(jpeg|png|webp|gif)$/.test(i.mime) ? 'data:' + i.mime + ';base64,' + i.b64 : 'none'; }, function(){ D.img = ''; }).then(draw); }
   }, function(e){ D.err = (e && e.message) || 'ลองใหม่'; }).then(function(){ D.p = null; draw(); });
 }
 function ahMore(){ AHO = AHO ? '' : ahKey(PCUR); drawP(); if (!AHO) { var e = $('padm'); if (e) e.scrollIntoView({block: 'nearest'}); } }
