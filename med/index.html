@@ -797,7 +797,7 @@ function rxHead(title, sub){ const w = work; return `<header><button class="back
 function rxBack(){ const w = work; if (busy) return; if (w && w.view && w.view!=='menu'){ w.view = w.view==='pick2' ? 'pick' : 'menu'; lastErr=''; renderRx(); window.scrollTo(0,0); } else goList(); }
 function rxGo(v){ work.view = v; lastErr=''; renderRx(); window.scrollTo(0,0); }
 function renderRx(){ const w = work; if (!w || !w.rx) return; const v = w.view||'menu';
-  if (v==='recv') return renderRxRecv(); if (v==='fix') return renderRxFix(); if (v==='all') return renderRxAll(); if (v==='pick') return renderRxPick();
+  if (v==='recv') return renderRxRecv(); if (v==='fix') return renderRxFix(); if (v==='all') return renderRxAll(); if (v==='pick') return renderRxPick(); if (v==='fam') return mfRender();
   const low = w.meds.filter(m=>m.low).length, nFix = (w.recent||[]).filter(t=>!t.cancelled).length + (w.newMeds||[]).length + (w.stopped||[]).length;
   $('app').innerHTML = rxHead(esc(w.res.name), `ห้อง ${esc(w.res.room||'-')} · ยา ${w.meds.length} ตัว${low?` · <b>⚠️ ใกล้หมด ${low}</b>`:''}`) + errBox() +
     `<p style="margin:14px 16px 0;font-weight:700;font-size:17px">วันนี้จะทำอะไร</p><div class="rxmenu">
@@ -805,7 +805,7 @@ function renderRx(){ const w = work; if (!w || !w.rx) return; const v = w.view||
       <button class="m2" onclick="nmOpen()"><span class="ic">➕</span><span><b>ยาใหม่</b><small>ยาที่ยังไม่มีในรายการ</small></span></button>
       <button class="m3" onclick="rxGo('pick')"><span class="ic">✏️</span><span><b>หมอเปลี่ยนวิธีกิน / ขนาด</b><small>ยาเดิม เปลี่ยนมื้อหรือจำนวน · หมอสั่งหยุดยา</small></span></button>
       <button class="m4" onclick="rxGo('fix')"><span class="ic">↩️</span><span><b>แก้รายการที่บันทึกผิด</b><small>ยกเลิกรับยา · หยุดยาที่เพิ่มผิด · ดูรูป</small></span>${nFix?`<span class="cnt">${nFix}</span>`:''}</button>
-    </div><div class="sec" style="cursor:pointer;display:flex;align-items:center" onclick="rxGo('all')"><div style="flex:1"><b>💊 ดูยาทั้งหมด</b><div class="meta">${w.meds.length} ตัว · วิธีกิน · ยอดคงเหลือ</div></div><span style="font-size:24px;color:#98a2b3">›</span></div><div class="sec" style="cursor:pointer;display:flex;align-items:center" onclick="msOpen()"><div style="flex:1"><b>🖨️ พิมพ์ Medication Sheet</b><div class="meta">ใบรายการยา · เวลา · start/stop แทนการเขียนมือ</div></div><span style="font-size:24px;color:#98a2b3">›</span></div><div style="height:30px"></div>`; }
+    </div><div class="sec" style="cursor:pointer;display:flex;align-items:center" onclick="rxGo('all')"><div style="flex:1"><b>💊 ดูยาทั้งหมด</b><div class="meta">${w.meds.length} ตัว · วิธีกิน · ยอดคงเหลือ</div></div><span style="font-size:24px;color:#98a2b3">›</span></div><div class="sec" style="cursor:pointer;display:flex;align-items:center" onclick="msOpen()"><div style="flex:1"><b>🖨️ พิมพ์ Medication Sheet</b><div class="meta">ใบรายการยา · เวลา · start/stop แทนการเขียนมือ</div></div><span style="font-size:24px;color:#98a2b3">›</span></div><div class="sec" style="cursor:pointer;display:flex;align-items:center" onclick="mfOpen()"><div style="flex:1"><b>👪 ใบยอดยาให้ญาติ</b><div class="meta">จำนวนยาคงเหลือ · พิมพ์ PDF หรือส่งไลน์</div></div><span style="font-size:24px;color:#98a2b3">›</span></div><div style="height:30px"></div>`; }
 // msHtml(d): หน้า "Medication Sheet" ตามฟอร์มกระดาษ U Well Care จากผลของ api('medSheet') · 10 แถวต่อแผ่น
 function msEsc(s){ return String(s==null?'':s).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
 function msTh(ymd){ const p = String(ymd||'').split('-'); return p.length===3 ? Number(p[2]) + '/' + Number(p[1]) + '/' + String(Number(p[0])+543).slice(2) : ''; }
@@ -2146,6 +2146,91 @@ async function lwAfter(){ const m = LW.msg; LW.p = null; loading('บันท�
 function lwSave(){ const w = LW.p, t = w.txt.trim(); lastErr = lwBad(t); if (lastErr){ lwPerson(); window.scrollTo(0,0); return; }
   return lwCall('save', {text:t, rid:w.rid}, r => w.p.nl ? 'บันทึกแล้ว · อย่าลืมโทรบอกญาติของ ' + w.p.n : 'ใส่ในรายงานแล้ว · ' + w.p.n); }
 function lwCancelAsk(){ openModal(`<h3 style="margin:0 0 8px">ยกเลิกการแจ้งนี้?</h3><p>ข้อความของ ${esc(LW.p.p.n)} จะไม่ไปกับรายงาน</p><button class="lwb" onclick="closeModal();lwCall('cancel',{},()=>'ยกเลิกแล้ว · '+LW_N)">ยกเลิกการแจ้ง</button><button class="lww" onclick="closeModal()">ไม่ยกเลิก</button>`); window.LW_N = LW.p.p.n; }
+/* ========== 👪 ใบยอดยาให้ญาติ (29/12/69 Note "ทั้ง PDF และส่งไลน์") ==========
+   ยอดจากหน้ายาของคนนั้น พยาบาลแก้ให้ตรงกับที่นับจริงได้ ใช้ในใบนี้เท่านั้น ไม่เปลี่ยนยอดในระบบ · ยอดติดลบ/ไม่มียอด/ต้องทวนยอด ต้องใส่เลขก่อน
+   ส่ง LINE ผ่าน Supply API action medFam (tools/supply-api-MedFam.gs) · PDF วาดในเครื่อง */
+const MF_M = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+const mfNow = () => new Date(Date.now() + 7*3600e3).toISOString();
+const mfD = d => { const p = d.split('-').map(Number); return p[2] + ' ' + MF_M[p[1]-1] + ' ' + String(p[0]+543).slice(2); };
+/* วิธีใช้ที่ญาติอ่าน: ตัดรหัส OD pc / hs / Feed ออก แต่คงคำไทยที่บอกความถี่ (อาทิตย์ละครั้ง, ฉีด) ไว้เสมอ */
+function mfDose(m){ let t = String(m.dose||'').replace(/ · ([^·—]*?) — /, (a, c) => ' ' + (/อาทิตย์ละครั้ง/.test(c) ? 'สัปดาห์ละครั้ง ' : '') + (/ฉีด/.test(c) ? 'ฉีด ' : '')).replace(/\bFeed\s*/g, '').replace(/🕐\s*/g, '').replace(/ ?≥\s*/g, 'อย่างน้อย ').replace(/\s+/g, ' ').trim();
+  if (/^(เช้า|กลางวัน|เย็น|ก่อนนอน) [\d.]+( · (เช้า|กลางวัน|เย็น|ก่อนนอน) [\d.]+)*$/.test(t)) t += ' ' + m.unit;
+  if (m.type === 'PRN' && !/จำเป็น|อาการ/.test(t)) t += ' เมื่อมีอาการ'; return t.replace(/^PRN \((.*)\)$/, '$1'); }
+const mfOdd = m => /อาทิตย์ละครั้ง|ให้วัน|ทุก \d+ (วัน|สัปดาห์)/.test(m.dose||'');
+function mfItems(){ const w = work, V = w.mfv = w.mfv || {}, today = mfNow().slice(0,10);
+  return rxGroups(w.meds).map(g => { const L = g.lines, s = V[g.key] || {}, bed = L.every(m=>m.storage==='หัวเตียง'), b = rxGrpBal(g), reg = L.filter(m=>m.type!=='PRN'), start = L.every(m=>m.start) ? L.map(m=>m.start).sort()[0] : '';
+    const bad = b===null || b<0 || L.some(m => (m.bal!==null && m.bal<0) || String(m.status||'').indexOf('ต้องทวนยอด')===0), v = s.v !== undefined ? s.v : bad ? null : b, off = s.off !== undefined ? s.off : bed;
+    const x = {k:g.key, name:lwNm(L[0].name), unit:L[0].unit, how:[...new Set(L.map(mfDose))], v, bad, b, bed, off, e:'', lo:0};
+    const q = rxGrpDaily(g);
+    if (v === null) return x; if (v === 0){ x.e = 'หมดแล้ว'; x.lo = 1; }
+    else if (!reg.length) x.e = 'ใช้เมื่อมีอาการ';
+    else if (start) x.e = 'เริ่มใช้ ' + mfD(start);
+    else if (reg.some(mfOdd)){ const m = reg[0]; if (reg.length===1 && m.raw && m.raw.q>0 && !(m.raw.ct && m.raw.ct.length) && rxPerDay(m.raw.f.replace(/อาทิตย์ละครั้ง/g,''))===1){ const n = Math.floor(v/m.raw.q + 1e-9); x.e = 'พออีก ' + n + ' ครั้ง'; x.lo = n<=1 ? 1 : 0; } }
+    else if (!bed && q>0){ const n = Math.floor(v/q + 1e-9); if (n<1){ x.e = 'ไม่พอ 1 วัน'; x.lo = 1; } else { x.e = 'พอถึง ' + mfD(lwPlus(today, n-1)); x.lo = n<=7 ? 1 : 0; } }
+    return x; }); }
+const mfOn = L => L.filter(x=>!x.off), mfMiss = L => mfOn(L).filter(x=>x.v===null).length;
+function mfSub(x){ if (x.off) return x.bed ? 'ยาหัวเตียง ไม่มียอดในระบบ จึงไม่ใส่ในใบ' : 'ไม่ใส่ในใบนี้';
+  const t = esc(x.how.join(' / ')); return t + (x.v===null ? `<br><span style="color:#b91c1c;font-weight:600">${x.b!==null && x.b<0 ? 'ยอดในระบบติดลบ' : x.b===null ? 'ไม่มียอดในระบบ' : 'ยอดในระบบไม่แน่ใจ'} ใส่จำนวนที่นับจริง</span>` : x.e ? `<br><span style="${x.lo?'color:#b45309;font-weight:600':''}">${esc(x.e)}</span>` : ''); }
+function mfOpen(){ const w = work; w.mfl = null; w.mfr = mfRid(); w.mfok = ''; rxGo('fam'); mfWho(); }
+const mfRid = () => { const a = new Uint8Array(8); crypto.getRandomValues(a); return Array.from(a, x=>x.toString(16).padStart(2,'0')).join(''); };
+function mfRender(){ const w = work; if (document.activeElement && document.activeElement.classList.contains('mfq')) return; const L = mfItems(); w.mfi = L;
+  const row = (x, i) => `<div class="lwr${x.off?' dim':''}" style="cursor:default;align-items:flex-start"><div class="lwt">${esc(x.name)}<small id="mfs${i}">${mfSub(x)}</small><button class="lwp" style="background:#f3eefc;color:#4b3f7a;margin-top:6px;cursor:pointer" onclick="mfOff(${i})">${x.off?'＋ ใส่ในใบ':'ไม่ใส่ในใบ'}</button></div>${x.off?'':`<div style="flex:none;text-align:center"><input class="lwi mfq" style="width:84px;text-align:center;font-weight:700;font-size:18px" inputmode="decimal" aria-label="จำนวนคงเหลือ ${esc(x.name)}" value="${x.v===null?'':x.v}" placeholder="นับ" oninput="mfSet(${i},this)"><small style="color:#5f6680">${esc(x.unit)}</small></div>`}</div>`;
+  $('app').innerHTML = rxHead('👪 ใบยอดยาให้ญาติ', `${esc(w.res.name)} · ห้อง ${esc(w.res.room||'-')}`) + errBox() + `<div class="lw"><div class="lwn">แก้ตัวเลขให้ตรงกับที่นับจริงได้ ใช้ในใบนี้เท่านั้น ไม่เปลี่ยนยอดในระบบ</div>`
+    + (L.length ? `<div class="lwc" style="margin-top:10px">${L.map(row).join('')}</div>` : '<div class="lwx">ยังไม่มียาในรายการ</div>') + `<div id="mfb"></div></div><div style="height:30px"></div>`; mfBtns(); }
+function mfBtns(){ const el = $('mfb'), w = work; if (!el || !w || !w.mfi) return; const n = mfOn(w.mfi).length, m = mfMiss(w.mfi), dis = !n || m ? 'disabled' : '', q = w.mfl;
+  el.innerHTML = (m ? `<div class="lwx" style="color:#b91c1c">ยังต้องใส่จำนวนอีก ${m} ตัว หรือกด "ไม่ใส่ในใบ"</div>` : '') + (w.mfok ? `<div class="lwx" style="color:#15803d;font-weight:700">✓ ${esc(w.mfok)}</div>` : '')
+    + `<button class="lwb" ${dis} onclick="mfPdf()">🖨️ พิมพ์ / บันทึก PDF</button>`
+    + `<button class="lww" id="mfsend" ${dis || !q || !(q.n>0) ? 'disabled style="opacity:.55"' : ''} onclick="mfAsk()">${!q ? 'กำลังตรวจ LINE ญาติ…' : q.err ? 'ส่งไลน์ไม่ได้' : q.n ? `ส่งเข้าไลน์ญาติ (${q.n} คน)` : 'ญาติยังไม่ได้ลงทะเบียน LINE'}</button>`
+    + (q && q.err ? `<div class="lwn">${esc(q.err)} · <a href="#" style="color:#5b47a8;font-weight:600" onclick="mfWho();return false">ลองใหม่</a></div>` : q && q.last ? `<div class="lwn">ส่งใบยอดยาล่าสุด ${esc(q.last)} น.</div>` : ''); }
+function mfSet(i, el){ const w = work, x = w.mfi[i], s = el.value.trim().replace(',', '.'), v = s === '' ? null : Number(s), ok = v === null || (isFinite(v) && v >= 0 && v <= 5000); el.style.borderColor = ok ? '' : '#c0342b';
+  w.mfv[x.k] = Object.assign({}, w.mfv[x.k], {v: ok ? v : null}); w.mfr = mfRid(); w.mfok = ''; w.mfi = mfItems(); $('mfs'+i).innerHTML = mfSub(w.mfi[i]); mfBtns(); }
+function mfOff(i){ const w = work, x = w.mfi[i]; w.mfv[x.k] = Object.assign({}, w.mfv[x.k], {off: !x.off}); w.mfr = mfRid(); w.mfok = ''; const y = window.scrollY; mfRender(); window.scrollTo(0, y); }
+let mfUrl = '';
+async function mfApi(data, ms){ if (!mfUrl){ const t = await (await fetch('../supply/config.js')).text(), m = t.match(/API_URL:\s*'(https:\/\/script\.google\.com\/[^']+)'/); if (!m) throw new Error('ไม่พบที่อยู่ระบบส่งไลน์'); mfUrl = m[1]; }
+  if (WEB) throw new Error('เปิดผ่าน LINE ก่อนจึงส่งไลน์ได้'); if (!window.__liffReady) await lfP; await freshToken();
+  const ac = new AbortController(), tm = setTimeout(()=>ac.abort(), ms);
+  try{ return await (await fetch(mfUrl, {method:'POST', signal:ac.signal, body:JSON.stringify(Object.assign({action:'medFam', idToken:liff.getIDToken(), br:BRANCH, test:lwTst()}, data))})).json(); } finally { clearTimeout(tm); } }
+async function mfWho(){ const w = work; w.mfl = null; mfBtns(); let q; try{ const j = await mfApi({n:w.res.name, dry:1}, 30000); q = j.ok ? {n:j.n, to:j.to, last:j.last} : {n:0, err:j.error || 'ตรวจไม่ได้'}; }catch(e){ q = {n:0, err: e.name==='AbortError' ? 'ระบบตอบช้า' : e.message}; }
+  w.mfl = q; if (work === w && w.view === 'fam') mfBtns(); }
+const mfVal = x => fmt(x.v) + ' ' + x.unit;
+function mfAsk(){ const w = work, L = mfOn(w.mfi), q = w.mfl; if (!L.length || mfMiss(L) || !q || !q.n) return;
+  openModal(`<h3 style="margin:0 0 8px">ส่งยอดยาให้ญาติ?</h3><p style="margin:0 0 10px;line-height:1.5">ส่งยอดยา <b>${L.length} ตัว</b> ของ <b>${esc(q.to)}</b> เข้าไลน์ญาติ <b>${q.n} คน</b> ทันที ส่งแล้วเรียกคืนไม่ได้</p><div style="max-height:38vh;overflow:auto;border:1px solid #e4def1;border-radius:12px;padding:4px 12px">${L.map(x=>`<div style="display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid #f0edf6"><span>${esc(x.name)}</span><b style="white-space:nowrap">${esc(mfVal(x))}</b></div>`).join('')}</div><button class="lwb" id="mfgo" onclick="mfSend()">ส่งเลย</button><button class="lww" onclick="closeModal()">ยังไม่ส่ง</button>`); }
+async function mfSend(){ const w = work, b = $('mfgo'); if (busy) return; busy = true; b.disabled = true; b.textContent = '⏳ กำลังส่ง…'; lastErr = '';
+  try{ const j = await mfApi({n:w.res.name, rid:w.mfr, items:mfOn(w.mfi).map(x=>({n:x.name, h:x.how.join(' / '), v:mfVal(x), e:x.e, lo:x.lo}))}, 60000);
+    if (j.ok){ w.mfok = `ส่งเข้าไลน์ญาติแล้ว ${j.sent}${j.sent<j.n?' จาก '+j.n:''} คน เวลา ${j.at} น.`; w.mfl.last = ''; } else lastErr = j.error || 'ส่งไม่สำเร็จ'; }
+  catch(e){ lastErr = 'ไม่แน่ใจว่าส่งถึงหรือยัง ดูในแชท LINE ของศูนย์ก่อนส่งใหม่'; }
+  busy = false; closeModal(); if (work === w && w.view === 'fam'){ mfRender(); if (lastErr) window.scrollTo(0,0); } }
+/* ----- PDF A4 ----- */
+function mfWrap(g, t, mw){ const S = window.Intl && Intl.Segmenter ? Array.from(new Intl.Segmenter('th', {granularity:'word'}).segment(t), x=>x.segment) : t.match(/[^\s\u0E31\u0E34-\u0E3A\u0E47-\u0E4E][\u0E31\u0E34-\u0E3A\u0E47-\u0E4E]*|\s+/g) || [t]; const out = []; let l = '';
+  S.forEach(s => { if (l && g.measureText(l + s.trimEnd()).width > mw){ out.push(l.trim()); l = s.trimStart(); } else l += s; }); if (l.trim()) out.push(l.trim()); return out; }
+function mfPages(L, res, br, stamp){ const W = 595, H = 842, M = 38, K = 2.6, F = '"Sarabun","Noto Sans Thai",system-ui,sans-serif', C = [M, 208, 378, 0], CW = [170, 168, 66, 104], pages = []; let g, y;
+  const T = (t, x, yy, f, c, a) => { g.font = f + ' ' + F; g.fillStyle = c || '#2b2450'; g.textAlign = a || 'left'; g.fillText(t, x, yy); };
+  const page = () => { const cv = document.createElement('canvas'); cv.width = Math.round(W*K); cv.height = Math.round(H*K); g = cv.getContext('2d'); g.scale(K, K); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); pages.push(cv); y = 62;
+    T('ใบแจ้งยอดยาคงเหลือ', M, y, '700 21px', '#3d2f73'); T('ศูนย์ดูแลผู้สูงอายุ U Well Care · สาขา' + br, M, y+20, '400 12px', '#5d5680'); g.fillStyle = '#c9a24a'; g.fillRect(M, y+30, 52, 2); y += 56;
+    T('ชื่อ  ' + res.name + '     ห้อง  ' + (res.room||'-'), M, y, '700 14px'); T('ยอด ณ วันที่ ' + stamp, M, y+20, '400 13px'); y += 36;
+    g.fillStyle = '#f1ecfa'; g.fillRect(M, y, W-2*M, 24); ['รายการยา','วิธีใช้'].forEach((t,i)=>T(t, C[i]+6, y+16, '700 12px', '#3d2f73')); T('คงเหลือ', C[2]+CW[2], y+16, '700 12px', '#3d2f73', 'right'); T('พอใช้', W-M-6, y+16, '700 12px', '#3d2f73', 'right'); y += 24; };
+  page();
+  L.forEach(x => { g.font = '700 12.5px ' + F; const a = mfWrap(g, x.name, CW[0]-8); g.font = '400 11.5px ' + F; const h = x.how.reduce((o, t)=>o.concat(mfWrap(g, t, CW[1]-8)), []), e = mfWrap(g, x.e || '-', CW[3]-4), rh = Math.max(a.length*16, h.length*15, e.length*15, 16) + 13;
+    if (y + rh > H - 120) page(); if (x.lo){ g.fillStyle = '#fff7e6'; g.fillRect(M, y, W-2*M, rh); }
+    a.forEach((t,i)=>T(t, C[0]+6, y+18+i*16, '700 12.5px')); h.forEach((t,i)=>T(t, C[1]+6, y+18+i*15, '400 11.5px')); T(mfVal(x), C[2]+CW[2], y+18, '700 13px', '', 'right'); e.forEach((t,i)=>T(t, W-M-6, y+18+i*15, (x.lo?'700':'400') + ' 11.5px', x.lo?'#9a5b00':'', 'right'));
+    y += rh; g.strokeStyle = '#e4def1'; g.lineWidth = .7; g.beginPath(); g.moveTo(M, y); g.lineTo(W-M, y); g.stroke(); });
+  T('วันที่พอใช้คำนวณจากวิธีใช้ปัจจุบัน อาจเปลี่ยนเมื่อแพทย์ปรับยา', M, y+20, '400 11px', '#665f85');
+  T('พยาบาลผู้ตรวจยอด ........................................', M, H-62, '400 12.5px'); T('ญาติผู้รับ ........................................', W-M, H-62, '400 12.5px', '', 'right');
+  pages.forEach((cv, i) => { g = cv.getContext('2d'); if (pages.length > 1) T('หน้า ' + (i+1) + '/' + pages.length, W-M, H-26, '400 10px', '#8b88a0', 'right'); }); return pages; }
+let MF_F = null;
+async function mfPdf(){ const w = work, L = mfOn(w.mfi); if (!L.length || mfMiss(L)) return; const t = mfNow(), stamp = mfD(t.slice(0,10)) + ' เวลา ' + t.slice(11,16).replace(':','.') + ' น.', name = 'ยอดยา ' + w.res.name + ' ' + t.slice(0,10) + '.pdf';
+  openModal('<h3 style="margin:0">⏳ กำลังทำ PDF…</h3>');
+  try{ if (!window.jspdf) await new Promise((ok, no)=>{ const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'; s.onload = ok; s.onerror = ()=>no(new Error('โหลดตัวทำ PDF ไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่')); document.head.appendChild(s); });
+    const doc = new window.jspdf.jsPDF({unit:'pt', format:'a4'}); mfPages(L, w.res, BTH(), stamp).forEach((cv, i)=>{ if (i) doc.addPage(); doc.addImage(cv.toDataURL('image/jpeg', .9), 'JPEG', 0, 0, 595.28, 841.89); });
+    MF_F = new File([doc.output('blob')], name, {type:'application/pdf'}); let sh = false; try{ sh = !!(navigator.canShare && navigator.canShare({files:[MF_F]})); }catch(e){}
+    openModal(`<h3 style="margin:0 0 6px">✅ PDF พร้อมแล้ว</h3><p style="margin:0 0 4px">${esc(name)}</p><button class="lwb" id="mfop" onclick="mfShow(this)">${msInLine() ? 'เปิดไฟล์เพื่อพิมพ์หรือบันทึก' : 'เปิดเพื่อพิมพ์'}</button>${sh ? '<button class="lww" onclick="navigator.share({files:[MF_F]}).catch(()=>{})">ส่งต่อ / เลือกเครื่องพิมพ์</button>' : ''}${msInLine() ? '' : '<button class="lww" onclick="mfDl()">ดาวน์โหลด</button>'}<div class="err" id="mfer" style="display:none;margin:10px 0 0"></div><button class="lww" onclick="closeModal()">ปิด</button>`); }
+  catch(e){ openModal(`<h3 style="margin:0 0 6px">ทำ PDF ไม่สำเร็จ</h3><p>${esc(e.message||e)}</p><button class="lww" onclick="closeModal()">ปิด</button>`); } }
+function mfDl(){ const u = URL.createObjectURL(MF_F), a = document.createElement('a'); a.href = u; a.download = MF_F.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u), 60000); }
+/* ใน LINE เปิดไฟล์ที่หน้าเว็บสร้างเองไม่ได้ → ฝากไฟล์ที่เว็บเรา 30 นาที แล้วเปิดใน Safari/Chrome (ช่องเดียวกับหน้าอาหารและตารางเวร) */
+async function mfShow(b){ if (!msInLine()){ const u = URL.createObjectURL(MF_F); if (!window.open(u, '_blank')) mfDl(); setTimeout(()=>URL.revokeObjectURL(u), 300000); return; }
+  b.disabled = true; try{ await freshToken(); const tk = liff.getIDToken(); await fetch('/feed/api', {method:'POST', body:JSON.stringify({action:'me', idToken:tk})}).catch(()=>{});
+    const j = await (await fetch('/feed/file', {method:'POST', headers:{'Content-Type':'application/pdf', 'X-Uwc-Token':tk, 'X-Uwc-Name':encodeURIComponent(MF_F.name)}, body:MF_F})).json(); if (!j.ok) throw new Error(j.error || 'เปิดไฟล์ไม่สำเร็จ'); liff.openWindow({url:location.origin + j.url, external:true}); }
+  catch(e){ const x = $('mfer'); if (x){ x.style.display = ''; x.textContent = '⚠️ ' + e.message + ' ลองใช้ปุ่มส่งต่อแทน'; } } b.disabled = false; }
 /* 23/12/69 (Note: "ถ้าเลือกญาติมีกลมๆให้เลือกน่าจะง่ายขึ้น") วงกลมเลือกชั้น/โซน สีเดียวกับหน้าแฟ้มคนไข้และงาน NA · พิมพ์ค้นหายังหาได้ทุกโซน */
 const SR_FC = {'1':'#2389cf','2':'#c2508c','3':'#7d5aa6','4':'#14848f','5':'#3f56a8','A':'#7d5aa6','B':'#2389cf','C':'#c2508c','VIP':'#a67c1a'};
 function srFl(z){ let m = /^Floor\s*(\d+)\s*-?\s*(.*)$/i.exec(z); if (m) return {k:m[1], l:'ชั้น ' + m[1] + (m[2] ? ' ' + m[2] : ''), s:m[1] + (m[2] ? ' ' + m[2] : '')}; m = /^Zone\s*(.+)$/i.exec(z); if (m) return {k:m[1], l:'โซน ' + m[1], s:m[1]}; return {k:z, l:z, s:z}; }

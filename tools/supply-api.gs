@@ -68,6 +68,7 @@ function doPost(e) {
     if (b.action === 'core') return json_(core_(who));
     if (b.action === 'me') return json_(me_(who));
     if (b.action === 'ambNotify') return json_(ambNotify_(b, who));   // 23/12/69 AmbNotify.gs
+    if (b.action === 'medFam') return json_(medFam_(b, who));   // 29/12/69 MedFam.gs ใบยอดยาให้ญาติ
     var u = userOf_(who.sub);
     if (!u || u.status !== 'approved') return json_({ ok: false, error: 'ยังไม่ได้รับอนุมัติ', code: 'pending' });
     u.who = who;
