@@ -1477,15 +1477,16 @@ function openTr(){
 }
 function drawTr(){
   const list = TR.filter(t => isCentral() ? true : t.store === STORE);
-  const lab = t => t.status !== 'จ่ายแล้ว' ? ['รอจ่าย','warn'] : !t.recv ? ['จ่ายแล้ว รอรับ','pri'] : [t.recv, t.recv === 'รับครบ' ? 'ok' : 'bad'];
+  const lab = t => t.status === 'ยกเลิก' ? ['ยกเลิกแล้ว',''] : t.status !== 'จ่ายแล้ว' ? ['รอจ่าย','warn'] : !t.recv ? ['จ่ายแล้ว รอรับ','pri'] : [t.recv, t.recv === 'รับครบ' ? 'ok' : 'bad'];
   $('app').innerHTML = head('ขอของจากส่วนกลาง', '', "go('more')") + `<main id="trv">${brBar()}
     ${!isCentral() ? `<button class="btn" onclick="newTr()">＋ ขอของจากพระราม 3</button>` : ''}
     ${list.length ? `<div class="list">${list.map(t => { const l = lab(t), i = TR.indexOf(t); return `<div class="row" onclick="openTrOne(${i})"><div style="min-width:0"><div class="nm">${esc(BR_TH[t.store]||t.store)} · ${thDate(t.day)}${t.auto?' · เติมอัตโนมัติ':''}</div><div class="mt">${esc(t.lines.slice(0,4).map(x=>x.name+' ×'+fmtN(x.ask)).join(' · '))}${t.lines.length>4?' …':''}</div></div><span class="chip ${l[1]}">${esc(l[0])}</span></div>`; }).join('')}</div>` : '<div class="card meta">ไม่มีใบขอของใน 14 วัน</div>'}
   </main>`;
 }
 let TRPH = '';
+const trWait = t => t.status !== 'จ่ายแล้ว' && t.status !== 'ยกเลิก';
 function trPhHtml(i){
-  const t = TR[i], canPay = isCentral() && ME.stores.includes(ME.central) && t.status !== 'จ่ายแล้ว';
+  const t = TR[i], canPay = isCentral() && ME.stores.includes(ME.central) && trWait(t);
   if (canPay) return `<div class="sec-h" style="margin:12px 0 6px">รูปของที่จ่าย <span class="meta">(ต้องแนบ เหมือนแอปเดิม)</span></div><div class="phpick">${TRPH ? `<img src="${TRPH}" alt=""><button class="chip" onclick="TRPH='';$('trph').innerHTML=trPhHtml(${i})">ลบรูป</button>` : `<button class="btn ghost" onclick="pickPhoto(d=>{TRPH=d;$('trph').innerHTML=trPhHtml(${i})})">📷 ถ่ายรูปของที่จ่าย</button>`}</div>`;
   const can = t.status === 'จ่ายแล้ว' && (ME.stores.includes(ME.central) || ME.stores.includes(t.store));
   return (t.photo ? `<div class="sec-h" style="margin:12px 0 6px">รูปของที่จ่าย</div>${phBox(t.photo)}` : (t.status === 'จ่ายแล้ว' ? '<div class="meta" style="margin-top:10px">ยังไม่มีรูปของที่จ่าย</div>' : ''))
@@ -1499,7 +1500,7 @@ async function trPhoto(i, btn){
 }
 function openTrOne(i){
   TRPH = '';
-  const t = TR[i], canPay = isCentral() && ME.stores.includes(ME.central) && t.status !== 'จ่ายแล้ว', canRecv = t.status === 'จ่ายแล้ว' && !t.recv && ME.stores.includes(t.store);
+  const t = TR[i], canPay = isCentral() && ME.stores.includes(ME.central) && trWait(t), canRecv = t.status === 'จ่ายแล้ว' && !t.recv && ME.stores.includes(t.store), mine = ME.stores.includes(t.store) || ME.stores.includes(ME.central);
   sheet(`<h3>${esc(BR_TH[t.store]||t.store)} · ${thDate(t.day)}<button class="chip" onclick="closeSheet()">ปิด</button></h3>
     <dl class="kv"><dt>ผู้ขอ</dt><dd>${esc(t.by)}</dd><dt>สถานะ</dt><dd>${esc(t.status)}${t.payBy?' · '+esc(t.payBy)+' '+thDate(t.payDay):''}</dd>${t.recv?`<dt>รับของ</dt><dd>${esc(t.recv)} · ${esc(t.recvBy)} ${thDate(t.recvDay)}</dd>`:''}${t.note?`<dt>หมายเหตุ</dt><dd>${esc(t.note)}</dd>`:''}</dl>
     <table class="t" style="margin-top:10px"><tr><th>ของ</th><th>ขอ</th><th>${canPay?'จ่าย':'จ่าย'}</th><th>${canRecv?'ได้รับ':'ได้รับ'}</th></tr>
@@ -1508,8 +1509,27 @@ function openTrOne(i){
       <td>${canRecv?`<input type="number" inputmode="decimal" style="width:70px;padding:6px" id="tg${k}" value="${l.paid===''?l.ask:l.paid}">`:(l.got===''?'—':fmtN(l.got))}</td></tr>`).join('')}</table>
     <div id="trph">${trPhHtml(i)}</div>
     ${canPay?`<div style="height:10px"></div><button class="btn" onclick="trPay(${i},this)">บันทึกจ่ายของแล้ว</button>`:''}
-    ${canRecv?`<div style="height:10px"></div><label class="f">หมายเหตุการรับ</label><input type="text" id="tgn"><div style="height:10px"></div><button class="btn" onclick="trRecv(${i},this)">บันทึกรับของ</button>`:''}`);
+    ${canRecv?`<div style="height:10px"></div><label class="f">หมายเหตุการรับ</label><input type="text" id="tgn"><div style="height:10px"></div><button class="btn" onclick="trRecv(${i},this)">บันทึกรับของ</button><div class="meta" style="margin-top:8px">พระราม 3 จ่ายแล้ว ยกเลิกใบไม่ได้ ถ้าไม่ได้ของ ใส่ช่องได้รับเป็น 0</div>`:''}
+    ${mine && trWait(t)?`<div style="height:10px"></div><button class="btn ghost" style="color:var(--bad)" onclick="trCancel('${esc(t.id)}')">ยกเลิกใบนี้</button>`:''}
+    ${mine && t.status==='ยกเลิก'?`<div style="height:10px"></div><button class="btn ghost" onclick="trCancelGo('${esc(t.id)}','reopen',this)">เปิดใบนี้ใหม่</button>`:''}`);
   phLoad();
+}
+const TR_WHY = ['ได้ของจากที่อื่นแล้ว', 'ขอซ้ำ', 'ไม่ใช้แล้ว'];
+// อ้างด้วยเลขใบ ไม่ใช่ลำดับ: รายการอาจโหลดใหม่ระหว่างที่แผ่นเปิดอยู่
+function trCancel(id){
+  const i = TR.findIndex(x => x.id === id), t = TR[i]; if (!t) return closeSheet();
+  sheet(`<h3>ยกเลิกใบขอ<button class="chip" onclick="openTrOne(${i})">กลับ</button></h3>
+    <p style="margin:0 0 8px">${esc(BR_TH[t.store]||t.store)} · ${thDate(t.day)} · ${t.lines.length} รายการ</p>
+    <label class="f">ยกเลิกเพราะอะไร</label><div class="seg">${TR_WHY.map((w,k) => `<button onclick="$('trwhy').value=TR_WHY[${k}];[...this.parentNode.children].forEach(b=>b.classList.toggle('on',b===this))">${w}</button>`).join('')}</div>
+    <input type="text" id="trwhy" style="margin-top:8px" placeholder="หรือพิมพ์เหตุผลเอง">
+    <div class="meta" style="margin-top:8px">พระราม 3 จะไม่ต้องจ่ายใบนี้ สต็อกไม่เปลี่ยน กดผิดเปิดใบใหม่ได้</div>
+    <div style="height:10px"></div><button class="btn" style="background:var(--bad)" onclick="trCancelGo('${esc(t.id)}','cancel',this)">ยืนยันยกเลิก</button>`);
+}
+async function trCancelGo(id, act, btn){
+  const reason = act === 'cancel' ? $('trwhy').value.trim() : '';
+  if (act === 'cancel' && !reason) return toast('เลือกหรือพิมพ์เหตุผลก่อน');
+  busy(btn, true);
+  try{ const r = await api('trCancel', {id, act, reason}); const t = TR.find(x => x.id === id); if (t){ t.status = r.status; t.note = r.note; } viewPut('tr', TR); closeSheet(); toast(act === 'cancel' ? 'ยกเลิกใบขอแล้ว' : 'เปิดใบขอใหม่แล้ว'); drawTr(); } catch(e){ busy(btn, false); toast(e.message); }
 }
 async function trPay(i, btn){
   const t = TR[i], paid = {}; t.lines.forEach((l,k) => { const v = $('tp'+k).value; if (v !== '' && +v !== l.ask) paid[l.line] = +v; });
