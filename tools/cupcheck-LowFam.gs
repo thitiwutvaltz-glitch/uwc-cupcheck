@@ -98,7 +98,7 @@ function lfLow_(){
     if (rec ? (/ศูนย์|กลาง/.test(String(r.Source || '')) || !(b <= 0 || (left !== null && left <= 7))) : !/ต้องแจ้งญาติ/.test(st)) return;
     var bed = String(r.Storage) === 'หัวเตียง', prn = !bed && /PRN/.test(st), w = bed || prn || rec ? null : until(r), out1 = !bed && !prn && (b <= 0 || (left === 0 && !(w && w.e))), run = lfDay_(r.RunOutDate);
     var x = {d:String(r.Drug || '').replace(/\s+null$/, '').replace(/\s+/g, ' ').trim(), b:bed ? null : b, q:Number(r.DailyDose) || 0, e:bed || prn || out1 ? '' : w && w.e ? w.e : run ? dvAddDay_(run, -1) : '', s:bed ? 'bed' : prn ? 'prn' : out1 ? 'out' : 'date', u:!bed && (b < 0 || rec) ? 1 : 0};
-    if (!x.d) return; if (!bed && !prn){ var w2 = w || until(r); if (w2) x.r = w2.r; }
+    if (!x.d) return; if (!bed && !prn){ var w2 = w || until(r); if (w2) x.r = w2.r; if (String(r.EventsSincePrep || '').indexOf('🔗') === 0) x.g = 1; }   // g = ยอดและที่ใช้ต่อวันเป็นของทั้งกลุ่มแล้ว
     var L = out[act[r.ResidentID]] = out[act[r.ResidentID]] || [], same = L.filter(function(y){ return y.d === x.d; })[0];
     if (!same) { L.push(x); return; }   // ยาตัวเดียวกันหลายเวลา: บรรทัดเดียว ใช้วันที่หมดก่อน
     if (x.u) same.u = 1; if (x.s === 'out' && same.s === 'date'){ same.s = 'out'; same.e = ''; same.b = x.b; } else if (same.s === 'date' && x.e && x.e < same.e){ same.e = x.e; same.b = x.b; same.q = x.q; }
