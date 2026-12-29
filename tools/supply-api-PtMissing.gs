@@ -72,26 +72,26 @@ function ptmCalc_(R, idOf) {
   return out;
 }
 /* อ่านทุกชีตพร้อมกัน 1 คำขอต่อไฟล์ */
-function ptmRead_() {
+function ptmRead_(more) { // more = อ่านแท็บเพิ่มให้ตัวจัดคิวอัตโนมัติ (PtAuto.gs)
   var q = function (id, L) { return { url: 'https://sheets.googleapis.com/v4/spreadsheets/' + id + '/values:batchGet?majorDimension=ROWS&valueRenderOption=FORMATTED_VALUE&fields=valueRanges(values)&' + L.map(function (r) { return 'ranges=' + encodeURIComponent(r); }).join('&'), headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, muteHttpExceptions: true }; };
   var t = function (n) { return "'" + n + "'!"; }, lg = t(PT_LOG_T);
-  var req = [q(ROSTER_ID, [t(PT_TAB) + 'B2:J']), q(PT_USERS_ID, [lg + 'B2:D', lg + 'S2:S', lg + 'J2:K']), q(REG_ID, [t('Residents') + 'A1:AZ'])].concat(PTM_BR.map(function (b) { return q(PT_OUT_SS[b[0]], [t('Patient_Out') + 'B2:F']); }));
+  var req = [q(ROSTER_ID, [t(PT_TAB) + 'A2:K'].concat((more || []).map(function (x) { return t(x[0]) + x[1]; }))), q(PT_USERS_ID, [lg + 'B2:D', lg + 'S2:S', lg + 'J2:K']), q(REG_ID, [t('Residents') + 'A1:AZ'])].concat(PTM_BR.map(function (b) { return q(PT_OUT_SS[b[0]], [t('Patient_Out') + 'B2:F']); }));
   var res = UrlFetchApp.fetchAll(req), get = function (i, must) {
     if (res[i].getResponseCode() !== 200) { console.error('ptm ' + i + ' ' + res[i].getResponseCode() + ' ' + res[i].getContentText().slice(0, 200)); if (must) throw new Error('อ่าน' + must + 'ไม่ได้ ลองใหม่อีกครั้ง'); return null; }
     return JSON.parse(res[i].getContentText()).valueRanges.map(function (v) { return v.values || []; });
   };
-  var today = Utilities.formatDate(new Date(), 'Asia/Bangkok', 'yyyy-MM-dd'), Q = get(0, 'ตารางกายภาพ')[0], L = get(1, 'บันทึกกายภาพ'), G = get(2, 'ทะเบียนคนไข้')[0];
+  var today = Utilities.formatDate(new Date(), 'Asia/Bangkok', 'yyyy-MM-dd'), Q0 = get(0, 'ตารางกายภาพ'), Q = Q0[0], L = get(1, 'บันทึกกายภาพ'), G = get(2, 'ทะเบียนคนไข้')[0];
   if (Q.length < 100 || L[0].length < 100 || G.length < 20) throw new Error('ข้อมูลกายภาพหรือทะเบียนไม่ครบ ลองใหม่อีกครั้ง');
   var h = G[0].map(function (x) { return String(x).trim(); }), c = function (n) { var i = h.indexOf(n); if (i < 0) throw new Error('ทะเบียนไม่มีช่อง ' + n); return i; };
-  var iI = c('ResidentID'), iA = c('ชื่อในแอปสาขา'), iN = c('ชื่อ-สกุล'), iB = c('Branch'), iS = c('Status'), iR = c('ห้อง/เตียง'), iD = c('วันที่เข้าพัก'), g = function (r, i) { return String(r[i] == null ? '' : r[i]).trim(); };
+  var iI = c('ResidentID'), iA = c('ชื่อในแอปสาขา'), iN = c('ชื่อ-สกุล'), iB = c('Branch'), iS = c('Status'), iR = c('ห้อง/เตียง'), iD = c('วันที่เข้าพัก'), iO = c('วันที่ออก'), g = function (r, i) { return String(r[i] == null ? '' : r[i]).trim(); };
   var people = []; G.slice(1).forEach(function (r) {
     var b = PTM_BR.filter(function (x) { return x[1] === g(r, iB); })[0], n = g(r, iA) || g(r, iN);
     if (!b || g(r, iS) !== 'Active' || !n || /ส่วนกลาง|ทดสอบ/.test(n)) return;
-    people.push({ br: b[0], id: g(r, iI), n: n.replace(/\s+/g, ' '), room: g(r, iR), adm: ptmYmd_(r[iD]) });
+    people.push({ br: b[0], id: g(r, iI), n: n.replace(/\s+/g, ' '), room: g(r, iR), adm: ptmYmd_(r[iD]), out: ptmYmd_(r[iO]) });
   });
   var log = L[0].map(function (r, i) { var no = g(L[1][i] || [], 0) === 'ไม่ได้ทำ', w = L[2][i] || []; return [ptmYmd_(r[0]), ptLb_(r[2]), g(r, 1).split(' · ')[0], no ? 0 : 1, no && /ปฏิเสธ/.test(g(w, 0) + ' ' + g(w, 1)) ? 1 : 0]; });
   var adm = {}, bad = []; PTM_BR.forEach(function (b, i) { var v = get(3 + i); if (v) adm[b[0]] = ptAdmCalc_(v[0], today); else bad.push(b[0]); });
-  return { R: { today: today, people: people, q: Q.map(function (r) { return [ptmYmd_(r[0]), g(r, 1), g(r, 4).normalize('NFC'), g(r, 7) || 'คิว', g(r, 8)]; }), log: log, adm: adm, skip: ptmSkips_() }, bad: bad };
+  return { R: { today: today, people: people, q: Q.map(function (r) { return [ptmYmd_(r[1]), g(r, 2), g(r, 5).normalize('NFC'), g(r, 8) || 'คิว', g(r, 9)]; }), log: log, adm: adm, skip: ptmSkips_() }, bad: bad, Q: Q, more: Q0.slice(1) };
 }
 function ptmSkips_() {
   var sh = rosSs_().getSheetByName(PTM_TAB); if (!sh) return [];
