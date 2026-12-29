@@ -60,17 +60,45 @@ function lfFam_(fresh){
   famRows_(famSS_().getSheetByName(FAM_TAB), 1, 9).forEach(function(r){ if (!r[1]) return; var s = famSt_(r); m[lfK_(r[1])] = r[0] === th ? s : s === 'none' ? 'none' : ''; });
   dvCPut_(ck, {day:today_(), at:Date.now(), m:m}); return m;
 }
+/* 29/12/69 พอทานถึงวันไหน โดยไม่นับมื้อของวันนี้ที่ผ่านไปแล้ว
+   calc_Stock หักมื้อที่ผ่านแล้วออกจากยอดแล้ว แต่ RunOutDate ยังคิดว่าวันนี้ต้องใช้เต็มวัน วันที่จึงเร็วไป 1 วันหลังพ้นมื้อแรก
+   คืนฟังก์ชัน (แถว calc_Stock) → {e: ทานได้ถึง หรือ '' = ใช้ของเดิม, r: เม็ดที่ยังต้องใช้วันนี้นับจากตอนนี้} · null = ยาที่ไม่ได้ให้ทุกวัน/อ่านเวลาไม่ได้ ใช้วันที่เดิม */
+function lfHours_(m, ct){
+  if (String(m.DaysOfWeek || '').trim() || /อาทิตย์ละ|สัปดาห์|วันเว้น/.test(String(m.Frequency || ''))) return null;
+  if (ctIs_(m)) return (ct()[m.MedID] || []).map(function(x){ return {h:Number(x.t.slice(0, 2)) + Number(x.t.slice(3, 5)) / 60, q:x.q}; });
+  var f = String(m.Frequency || ''), q = Number(m.DoseQty) || 1, g = f.match(/\((\d{1,2}(?:-\d{1,2})*) น\.\)/), one = String(m.FreqTime || '').match(/(\d{1,2}):(\d{2})/);
+  if (!g) return null;
+  var h = g[1].split('-').map(Number); if (one && h.length === 1) h = [Number(one[1]) + Number(one[2]) / 60];
+  return h.map(function(x){ return {h:x, q:q}; });
+}
+function lfUntil_(){
+  var by = {}, one = {}, today = today_(), memo = null, ct = function(){ return memo = memo || ctAll_(); };
+  tableC_('Medications').rows.forEach(function(m){
+    if (String(m.Active).toUpperCase() !== 'TRUE' || m.Type === 'PRN' || m.Storage === 'หัวเตียง') return;
+    one[m.MedID] = m; var k = m.ResidentID + '|' + ncKey_(m); (by[k] = by[k] || []).push(m);
+  });
+  var hr = function(d){ var p = Utilities.formatDate(d, TZ, 'HH:mm').split(':'); return Number(p[0]) + Number(p[1]) / 60; }, now = hr(new Date());
+  return function(r){
+    var m = one[r.MedID], at = r.UpdatedAt instanceof Date ? r.UpdatedAt : new Date(r.UpdatedAt), b = Number(r.Balance); if (!m || isNaN(at) || rxYmd_(at) !== today) return null;
+    var L = String(r.EventsSincePrep || '').indexOf('🔗') === 0 ? by[m.ResidentID + '|' + ncKey_(m)] : [m], full = 0, left = 0, rest = 0, t = hr(at);
+    for (var i = 0; i < L.length; i++){
+      var H = lfHours_(L[i], ct), sd = rxYmd_(L[i].StartDate); if (!H || !H.length || sd > today || rxYmd_(L[i].StopDate)) return null;
+      H.forEach(function(x){ full += x.q; if (x.h > t) left += x.q; if (x.h > now) rest += x.q; });
+    }
+    return {e:b > 0 && b >= left - 1e-9 ? dvAddDay_(today, Math.floor((b - left) / full + 1e-9)) : '', r:rest};
+  };
+}
 /* ยาที่ต้องขอญาติ จาก calc_Stock → {ชื่อคนไข้ในระบบยา: [{d ชื่อยา, b เหลือ, q ใช้ต่อวัน, e ทานได้ถึง, s หมด/ถึง/prn/bed, u ยอดไม่แน่ใจ}]} */
 function lfLow_(){
-  var act = {}, out = {};
+  var act = {}, out = {}, until = lfUntil_();
   tableC_('Residents').rows.forEach(function(r){ if (r.Branch === BRANCH && String(r.Active).toUpperCase() === 'TRUE') act[r.ResidentID] = String(r.Name || ''); });
   tableC_('calc_Stock').rows.forEach(function(r){
     if (r.Branch !== BRANCH || !act[r.ResidentID]) return;
     var st = String(r.Status || ''), b = Number(r.Balance), left = r.DaysLeft === '' || r.DaysLeft == null ? null : Number(r.DaysLeft), rec = st.indexOf('ต้องทวนยอด') === 0;
     if (rec ? (/ศูนย์|กลาง/.test(String(r.Source || '')) || !(b <= 0 || (left !== null && left <= 7))) : !/ต้องแจ้งญาติ/.test(st)) return;
-    var bed = String(r.Storage) === 'หัวเตียง', prn = !bed && /PRN/.test(st), out1 = !bed && !prn && (b <= 0 || left === 0), run = lfDay_(r.RunOutDate);
-    var x = {d:String(r.Drug || '').replace(/\s+null$/, '').replace(/\s+/g, ' ').trim(), b:bed ? null : b, q:Number(r.DailyDose) || 0, e:!bed && !prn && !out1 && run ? dvAddDay_(run, -1) : '', s:bed ? 'bed' : prn ? 'prn' : out1 ? 'out' : 'date', u:!bed && (b < 0 || rec) ? 1 : 0};
-    if (!x.d) return;
+    var bed = String(r.Storage) === 'หัวเตียง', prn = !bed && /PRN/.test(st), w = bed || prn || rec ? null : until(r), out1 = !bed && !prn && (b <= 0 || (left === 0 && !(w && w.e))), run = lfDay_(r.RunOutDate);
+    var x = {d:String(r.Drug || '').replace(/\s+null$/, '').replace(/\s+/g, ' ').trim(), b:bed ? null : b, q:Number(r.DailyDose) || 0, e:bed || prn || out1 ? '' : w && w.e ? w.e : run ? dvAddDay_(run, -1) : '', s:bed ? 'bed' : prn ? 'prn' : out1 ? 'out' : 'date', u:!bed && (b < 0 || rec) ? 1 : 0};
+    if (!x.d) return; if (!bed && !prn){ var w2 = w || until(r); if (w2) x.r = w2.r; }
     var L = out[act[r.ResidentID]] = out[act[r.ResidentID]] || [], same = L.filter(function(y){ return y.d === x.d; })[0];
     if (!same) { L.push(x); return; }   // ยาตัวเดียวกันหลายเวลา: บรรทัดเดียว ใช้วันที่หมดก่อน
     if (x.u) same.u = 1; if (x.s === 'out' && same.s === 'date'){ same.s = 'out'; same.e = ''; same.b = x.b; } else if (same.s === 'date' && x.e && x.e < same.e){ same.e = x.e; same.b = x.b; same.q = x.q; }
