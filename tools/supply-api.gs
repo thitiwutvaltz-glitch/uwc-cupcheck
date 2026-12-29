@@ -88,7 +88,7 @@ var ACTIONS = {
   withdraw: withdraw_, withdrawals: withdrawals_, multi: multi_, wdInfo: function (b, u) { return wdInfo_(b, u); }, wdEdit: function (b, u) { return wdEdit_(b, u); },
   receive: receive_, receipts: receipts_,
   stock: stock_, stockAll: stockAll_, count: count_, adjust: adjust_, hist: hist_,
-  transfers: transfers_, trNew: trNew_, trPay: trPay_, trPhoto: trPhoto_, trRecv: trRecv_,
+  transfers: transfers_, trNew: trNew_, trCancel: trCancel_, trPay: trPay_, trPhoto: trPhoto_, trRecv: trRecv_,
   charges: charges_, chgAdd: chgAdd_, chgBill: chgBill_,
   repairs: repairs_, repAdd: repAdd_, repSet: repSet_,
   airLogs: airLogs_, airAdd: airAdd_,
@@ -769,7 +769,7 @@ function transfers_(b, u) {
   ctable_(T.tr).rows.forEach(function (h) {
     var o = trOut_(h, lines[String(h.Transfer_ID).trim()], im, u);
     var mine = u.stores.indexOf(o.store) >= 0 || u.stores.indexOf(CENTRAL) >= 0;
-    var open = o.status !== 'จ่ายแล้ว' || !o.recv;
+    var open = o.status !== 'ยกเลิก' && (o.status !== 'จ่ายแล้ว' || !o.recv);   // ใบยกเลิกหายจากรายการเมื่อพ้นช่วงวัน
     if (mine && (open || o.day >= from)) heads.push(o);
   });
   heads.sort(function (a, c) { return a.day < c.day ? 1 : -1; });
@@ -795,6 +795,24 @@ function trNew_(b, u) {
     });
   });
 }
+// ยกเลิก / เปิดใหม่ ใบที่ส่วนกลางยังไม่จ่าย (Note 29 ธ.ค.) — ไม่ลบแถว ไม่แตะสต็อก (สต็อกขยับเฉพาะใบ "จ่ายแล้ว")
+function trCancel_(b, u) {
+  var id = checkId_(b.id), act = pick_(b.act, ['cancel', 'reopen'], 'คำสั่ง'), why = str_(b.reason, 200);
+  if (act === 'cancel' && !why) throw new Error('ใส่เหตุผลที่ยกเลิก');
+  return withLock_(function () {
+    var t = wtable_(T.tr), h = findRow_(t, 'Transfer_ID', id); if (!h) throw new Error('ไม่พบใบขอของ');
+    var st = storeOf_(h['สาขาที่ขอ']), s = String(h['สถานะ']).trim(), note = String(h['หมายเหตุ'] || '');
+    if (u.stores.indexOf(CENTRAL) < 0 && u.stores.indexOf(st) < 0) throw new Error('ไม่มีสิทธิ์ใบนี้');
+    if (s === 'จ่ายแล้ว') throw new Error('พระราม 3 จ่ายของใบนี้ไปแล้ว ยกเลิกไม่ได้');
+    if (act === 'cancel' && s === 'ยกเลิก') throw new Error('ใบนี้ยกเลิกไปแล้ว');
+    if (act === 'reopen' && s !== 'ยกเลิก') throw new Error('เปิดใหม่ได้เฉพาะใบที่ยกเลิก');
+    note = (note ? note + ' | ' : '') + (act === 'cancel' ? 'ยกเลิกโดย ' + u.name + ': ' + why : 'เปิดใหม่โดย ' + u.name);
+    var o = { 'สถานะ': act === 'cancel' ? 'ยกเลิก' : 'รอจ่าย', 'หมายเหตุ': note };
+    setCells_(t, h._row, o);
+    audit_(u, 'tr:' + act, id, st + (why ? ' ' + why : ''));
+    return { status: o['สถานะ'], note: note };
+  });
+}
 // ส่วนกลางจ่ายของ: จำนวนจ่ายต่อบรรทัด (ว่าง = จ่ายตามที่ขอ)
 function trPay_(b, u) {
   needStore_(u, CENTRAL);
@@ -802,6 +820,7 @@ function trPay_(b, u) {
   return withLock_(function () {
     var t = wtable_(T.tr), h = findRow_(t, 'Transfer_ID', id); if (!h) throw new Error('ไม่พบใบขอของ');
     if (String(h['สถานะ']).trim() === 'จ่ายแล้ว') throw new Error('ใบนี้จ่ายแล้ว');
+    if (String(h['สถานะ']).trim() === 'ยกเลิก') throw new Error('ใบนี้ถูกยกเลิก ไม่ต้องจ่ายของ');
     var photo = b.photo ? savePhoto_(T.tr + '_Images', id, 'รูปของที่จ่าย', b.photo) : '';
     var lt = wtable_(T.trl);
     lt.rows.filter(function (r) { return String(r.Transfer_ID).trim() === id; }).forEach(function (r) {
