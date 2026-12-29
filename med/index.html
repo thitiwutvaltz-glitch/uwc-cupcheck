@@ -159,6 +159,11 @@ tr.x td{background:var(--bad-bg)}
 #msv .pages{padding:10px 0 40px}#msv .msx{position:absolute;left:0;top:0;zoom:1!important;visibility:hidden;padding:0!important}#msv .msx .ms{width:210mm!important;min-height:0!important;margin:0!important;box-shadow:none!important;padding:9mm 10mm!important}#msv .msx .ms table{border-top-width:1.3px!important;border-left-width:1.3px!important}#msv .msx .ms th,#msv .msx .ms td{border-right-width:1.3px!important;border-bottom-width:1.3px!important}#msv .msx .ms .tt,#msv .msx .ms .no{border-width:2px!important}#msv .msx .ms .bx{border-width:1.3px!important}#msv .msx .dvdoc table{border:0!important}#msv .msx .dvdoc table th,#msv .msx .dvdoc table td{border-width:1px!important}#msv .ms{width:190mm;min-height:270mm;margin:10px auto;padding:9mm 10mm;box-shadow:0 1px 6px rgba(0,0,0,.18)}
 @media screen and (max-width:760px){#msv .pages{zoom:.48}#msv .ms table{border-top-width:2.5px;border-left-width:2.5px}#msv .ms th,#msv .ms td{border-right-width:2.5px;border-bottom-width:2.5px}#msv .ms .tt,#msv .ms .no{border-width:4px}#msv .ms .bx{border-width:2.5px}#msv .hint{font-size:12px}}
 .ms .no{white-space:nowrap}
+/* 29/12/69 ใบ Medication Sheet ตัวใหญ่ขึ้น: --mk = 1 ตัวใหญ่สุด msFit ลดให้เฉพาะแผ่นที่ยายาวจนเกิน 1 หน้า */
+.ms.big{--mk:1}.ms.big .tt{font-size:18px}.ms.big .nm{font-size:18px}.ms.big th{font-size:16px}
+.ms.big td.rx{font-size:calc(21px*var(--mk));line-height:1.3}.ms.big td.rx div{font-size:calc(18.5px*var(--mk));margin-top:1px}
+.ms.big td.tm{font-size:calc(21px*var(--mk));line-height:1.3}.ms.big th.tm,.ms.big td.tm{width:88px}
+.ms.big td.ss{font-size:calc(16px*var(--mk));line-height:1.6;white-space:nowrap;overflow:hidden}.ms.big tr{break-inside:avoid}.ms.big .ft{font-size:14.5px}
 /* แถบล่าง 4 ปุ่ม (15/12/2569) หน้าตาเดียวกับหน้ากายภาพ/หัตถการ/เบิกของ */
 nav.tabbar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);display:flex;justify-content:center;z-index:6;padding-bottom:env(safe-area-inset-bottom)}
 nav.tabbar .in{display:flex;max-width:520px;width:100%}
@@ -819,18 +824,21 @@ function msHtml(d, perPage){
   return pages.map((pg, pi) => {
     let rows = pg.map(m => `<tr class="${m.stop?'stp':''}"><td class="rx"><b>${e(m.drug)}${m.strength?' ('+e(m.strength)+')':''}</b><div>${e(m.how)}</div></td><td class="tm">${e(m.time)}</td><td class="ss"><div>start <b>${e(msTh(m.start))}</b></div><div>stop <b class="sp">${e(msTh(m.stop))}</b></div></td></tr>`).join('');
     for (let k=pg.length; k<P; k++) rows += '<tr><td class="rx"></td><td class="tm"></td><td class="ss"><div>start ..................</div><div>stop ...................</div></td></tr>';
-    return `<section class="ms"><div class="tt">Medication Sheet ศูนย์ดูแลผู้สูงอายุ Uwellcare Nursing Home</div>
+    return `<section class="ms big"><div class="tt">Medication Sheet ศูนย์ดูแลผู้สูงอายุ Uwellcare Nursing Home</div>
       <div class="nm"><span>ชื่อ - สกุล <u>${e(r.name)}</u></span><span>ห้อง <u>${e(r.room||'-')}</u></span>${r.age?`<span>อายุ <u>${e(r.age)}</u></span>`:''}<span>สาขา <u>${e(d.branchTh)}</u></span></div>
       <table><tr><th>รายการยาและวิธีใช้</th><th class="tm">เวลา</th><th class="ss">${e(msTh(d.today))}</th></tr>${rows}</table>
       <div class="ft"><div>${alg}</div><div class="no">MedSheet แผ่นที่ <b>${pi+1}/${pages.length}</b></div></div>
       <div class="pr">พิมพ์จากระบบยา ${e(msTh(d.printedAt.slice(0,10)))} ${e(d.printedAt.slice(11))}${d.printedBy?' โดย '+e(d.printedBy):''} · ยาที่หยุดแล้ว (ขีดฆ่า) แสดงย้อนหลัง ${d.stopDays} วัน</div></section>`;
   }).join('');
 }
+function msFit(){ const v = $('msv'), pg = v && v.querySelector('.pages'); if (!pg || !pg.querySelector('.ms.big')) return;   // วัดที่ขนาด A4 จริง แล้วลดตัวหนังสือทีละขั้นจนแผ่นนั้นพอดี 1 หน้า
+  const c = document.createElement('div'); c.className = 'pages msx'; c.innerHTML = pg.innerHTML; v.appendChild(c); const real = pg.querySelectorAll('.ms');
+  c.querySelectorAll('.ms').forEach((s, i) => { const max = s.getBoundingClientRect().width * 291 / 210; let k = 1; for (; k > .67; k -= .06){ s.style.setProperty('--mk', k.toFixed(2)); if (s.getBoundingClientRect().height <= max) break; } real[i].style.setProperty('--mk', Math.max(k, .67).toFixed(2)); }); c.remove(); }
 async function msOpen(){ const w = work; if (!w || !w.res || busy) return; busy = true; loading('กำลังทำ Medication Sheet…');
   try{ const d = await api('medSheet',{residentId:w.res.id}); busy = false; lastErr = ''; renderRx();
     let v = $('msv'); if (!v){ v = document.createElement('div'); v.id = 'msv'; document.body.appendChild(v); }
     v.innerHTML = `<div class="bar"><b>Medication Sheet · ${esc(d.resident.name)}</b><button class="pr" onclick="msPrint()">🖨️ พิมพ์ / PDF</button><button class="cl" onclick="msClose()">ปิด</button></div><div class="hint">ข้อมูลจากระบบยา ณ ตอนนี้ · ยาที่หยุดภายใน ${d.stopDays} วันแสดงแบบขีดฆ่า</div><div class="pages">${msHtml(d)}</div>`;
-    v.style.display = ''; v.scrollTop = 0; v.dataset.t = document.title; document.title = 'Medication Sheet · ' + d.resident.name; }
+    v.style.display = ''; v.scrollTop = 0; v.dataset.t = document.title; document.title = 'Medication Sheet · ' + d.resident.name; msFit(); try{ document.fonts.ready.then(msFit); }catch(e){} }
   catch(e){ busy = false; lastErr = e.message; renderRx(); } }
 function msInLine(){ try{ if (window.liff && liff.isInClient && liff.isInClient()) return true; }catch(e){} return /\bLine\//i.test(navigator.userAgent||''); }
 function msPrint(){ if (!msInLine()) return window.print();   // ในแอป LINE (iPhone) window.print() ทำหน้าค้าง 13/12/69
