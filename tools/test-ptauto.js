@@ -23,6 +23,14 @@ r = run({ rows: fill(14), people: [p('U1', 'คุณสมใจ ก', '2027-01
 /* เวรเปล่าของ full-time ใช้ได้ · part-time ใช้เฉพาะวันที่มีคิวอยู่แล้ว และเมื่อ full-time เต็ม */
 rows = fill(14, { empty: ['2027-01-12หนึ่ง'] }).concat([q('2027-01-20', '09.00', 'พาร์ท', 'เดิมพ')]); r = run({ rows, people: [p('U1', 'คุณสมใจ ก', '2027-01-04')] }); ok(r, rows);
 A.equal(r[0].w.map(w => w.d + w.p).join(), '2027-01-12หนึ่ง,2027-01-20พาร์ท'); A.ok(r[0].w[1].t < '12', 'พาร์ทมาเช้าเท่านั้น'); A.equal(r[0].short, 9);
+/* คนที่รับเคสได้เกิน 14: ใช้ช่องเพิ่มเมื่อเวลาปกติเต็ม ไม่เกินเพดาน คนอื่นยัง 14 · เคส 1 ชม. = 2 ช่อง */
+const XT = { [B]: { 'พาร์ท': { cap: 16, sl: ['12.30', '17.00', '17.30'] } } }, day = '2027-01-20', full = SL.map((t, i) => q(day, t, 'พาร์ท', 'เดิมพ' + i)), ppl = n => Array.from({ length: n }, (_, i) => p('W' + i, 'คุณ' + 'กขคงจ'[i] + 'ทดสอบ ท', '2027-01-04'));
+const xw = o => run(Object.assign({ people: ppl(3), xt: XT }, o)).flatMap(x => x.w);
+let w = xw({ rows: fill(14).concat(full) }); A.equal(w.length, 2, 'เพดาน 16'); A.ok(w.every(x => x.d === day && x.p === 'พาร์ท' && XT[B]['พาร์ท'].sl.includes(x.t)) && w[0].t !== w[1].t);
+A.equal(xw({ rows: fill(14).concat(full), xt: {} }).length, 0, 'ไม่ได้ตั้ง = 14');
+w = xw({ rows: fill(14).concat(full.slice(0, 13)), people: ppl(1) }); A.equal(w.map(x => x.t).join(), '16.30', 'เวลาปกติก่อน');
+w = xw({ rows: fill(14).concat(full.slice(0, 12), q(day, '16.00', 'พาร์ท', 'เดิมชม', { m: 60 }), q(day, '17.00', 'พาร์ท', 'เดิมชม2', { m: 60 })) }); A.equal(w.length, 0, '1 ชม. = 2 ช่อง ครบ 16');
+A.ok(c.PTA_XT); Object.values(c.PTA_XT).forEach(b => Object.values(b).forEach(x => { A.equal(x.cap, 14 + x.sl.length); A.ok(x.sl.every(t => !SL.includes(t) && t <= '17.30' && t !== '12.00')); }));
 /* กลับจาก รพ.: รอบ 18 ธ.ค.–17 ม.ค. ทำแล้ว 4 มีคิวอีก 3 → เติม 5 ใช้ชื่อและเวลาเดิม ไม่ยุ่งรอบถัดไป */
 const adm = { [B]: [['คุณมาลี ทดลอง', '2026-12-28', '2027-01-04', 'รพ.']] }, rounds = { [B]: [{ f: 'มาลี', l: 'ทดลอง', c: 18, a: '', z: '' }] };
 const old = ['2027-01-07', '2027-01-11', '2027-01-15', '2027-01-20'].map(d => q(d, '16.00', 'หนึ่ง', 'มาลี')), log = ['2026-12-18', '2026-12-20', '2026-12-22', '2026-12-25'].map(d => [d, B, 'มาลี', 1, 0]), M = p('U2', 'คุณมาลี ทดลอง');
