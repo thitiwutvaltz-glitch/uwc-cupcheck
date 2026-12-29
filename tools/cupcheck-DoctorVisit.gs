@@ -83,16 +83,26 @@ function dvCGet_(k){ try{ var c = CacheService.getScriptCache(), n = Number(c.ge
   var got = c.getAll(keys); if (!keys.every(function(x){ return got[x] != null; })) return null; return JSON.parse(keys.map(function(x){ return got[x]; }).join('')); }catch(e){ return null; } }
 function dvCPut_(k, o){ try{ var c = CacheService.getScriptCache(), str = JSON.stringify(o), size = 30000, n = Math.ceil(str.length / size), parts = {}; if (n > 150) return;   // ก้อนละ 30,000 ตัวอักษร (ไทย 3 ไบต์ ยังไม่เกิน 100KB)
   for (var i = 0; i < n; i++) parts[k + ':' + i] = str.substr(i * size, size); c.putAll(parts, DV_TTL); c.put(k + ':n', String(n), DV_TTL); }catch(e){} }
-function dvCDel_(k){ try{ CacheService.getScriptCache().remove(k + ':n'); }catch(e){} }
+// ล้างชุดเต็ม = ล้างชุดสั้นของข้อมูลเดียวกันด้วย (29/12/69: dvn1 = สัญญาณชีพ 3 วัน · dcn2 = บันทึกประจำวัน 9 วัน)
+function dvCDel_(k){ try{ var c = CacheService.getScriptCache(); c.remove(k + ':n');
+  var m = k.match(/^(dvv2|dcl1):(.*)$/); if (m) c.remove((m[1] === 'dvv2' ? 'dvn1:' : 'dcn2:') + m[2] + ':n'); }catch(e){} }
 /* สัญญาณชีพย่อทั้งสาขา 61 วัน: [เวลา 'yyyy-MM-dd HH:mm', ชื่อ, sys, dia, pr, rr, o2, t, dtx, น้ำเข้า, น้ำออก, ผู้วัด, หมายเหตุ] เรียงตามเวลา */
 var DV_VK = ['at', 'name', 'sys', 'dia', 'pr', 'rr', 'o2', 't', 'dtx', 'win', 'wout', 'by', 'note'];
 function dvVitalsAll_(){
   var k = 'dvv2:' + BRANCH, hit = dvCGet_(k); if (hit) return hit;
+  var out = dvVitalsRead_(61); if (out.from) dvCPut_(k, out); return out;
+}
+/* 29/12/69 งานในเวร/ยังไม่ได้บันทึก ใช้แค่ 24 ชม. ล่าสุด: ไม่มีชุด 61 วันในแคช = อ่านแค่ 3 วัน */
+function dvVitalsNear_(){
+  var hit = dvCGet_('dvv2:' + BRANCH), k = 'dvn1:' + BRANCH; if (hit) return hit; hit = dvCGet_(k); if (hit) return hit;
+  var out = dvVitalsRead_(3); if (out.from) dvCPutT_(k, out, 600); return out;
+}
+function dvVitalsRead_(days){
   var ss = dvSS_(), vs = ss.getSheetByName('Vitals_Log'); if (!vs) return {rows:[], from:''};
   var vh = dvHead_(vs), V = {t:dvIdx_(vh, ['เวลาวัด']), n:dvIdx_(vh, ['ชื่อคนไข้']), sys:dvIdx_(vh, ['ความดันบน']), dia:dvIdx_(vh, ['ความดันล่าง']), pr:dvIdx_(vh, ['ชีพจร']), rr:dvIdx_(vh, ['หายใจ']),
     o2:dvIdx_(vh, ['ออกซิเจน']), tp:dvIdx_(vh, ['อุณหภูมิ']), dtx:dvIdx_(vh, ['น้ำตาล DTX', 'DTX']), by:dvIdx_(vh, ['ผู้วัด']), note:dvIdx_(vh, ['หมายเหตุ']), win:dvIdx_(vh, ['น้ำเข้า (ml)', 'น้ำเข้า']), wout:dvIdx_(vh, ['น้ำออก (ml)', 'น้ำออก'])};
-  var from = dvAddDay_(today_(), -60), p0 = from.split('-'), cut = new Date(Number(p0[0]), Number(p0[1]) - 1, Number(p0[2])).getTime() - 86400e3, rows = [];
-  dvTail_(vs, V.t, cut, 30000).forEach(function(r){
+  var from = dvAddDay_(today_(), -(days - 1)), p0 = from.split('-'), cut = new Date(Number(p0[0]), Number(p0[1]) - 1, Number(p0[2])).getTime() - 86400e3, rows = [];
+  (days > 10 ? dvTail_(vs, V.t, cut, 30000) : nrTail_(vs, V.t, cut, 500)).forEach(function(r){
     var d = dvDate_(r[V.t]); if (!d) return; var at = dvAt_(d); if (at.slice(0, 10) < from) return;
     var nm = String(r[V.n] || '').trim(); if (!nm) return;
     var g = function(key){ return V[key] >= 0 ? dvNum_(r[V[key]]) : null; }, o2 = g('o2'), t = g('tp');
@@ -100,7 +110,7 @@ function dvVitalsAll_(){
       V.by >= 0 ? String(r[V.by] || '') : '', V.note >= 0 ? String(r[V.note] || '').slice(0, 160) : '']);
   });
   rows.sort(function(a, b){ return a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0; });
-  var out = {rows:rows, from:from}; dvCPut_(k, out); return out;
+  return {rows:rows, from:from};
 }
 function dvVRow_(a){ var o = {}; DV_VK.forEach(function(key, i){ o[key] = a[i]; }); return o; }
 /* ---------- แพ้ยา / แพ้อาหาร (22/12/69) ----------

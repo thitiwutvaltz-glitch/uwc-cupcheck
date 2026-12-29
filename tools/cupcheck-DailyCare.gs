@@ -19,7 +19,7 @@ var DC_SLOTS = ['07:00-10:00', '10:00-13:00', '13:00-16:00', '16:00-19:00', '19:
    29/12/69 (เช็กเว็บเช้า: งานในเวร 8-11 วิ) งานในเวร/ความครบท้ายเวร/AI สรุป ใช้แค่ 9 วันล่าสุด → dcLogNear_ อ่านเฉพาะท้ายแท็บ ไม่ต้องอ่าน 61 วันทุกครั้ง */
 var DC_NEAR = 9;
 function dcLogNear_(){
-  var k = 'dcn1:' + BRANCH, hit = dvCGet_(k); if (hit) return hit;
+  var k = 'dcn2:' + BRANCH, hit = dvCGet_(k); if (hit) return hit;
   var out = dcLogRead_(DC_NEAR, 700); if (out.slots) dvCPutT_(k, out, DC_TTL); return out;
 }
 function dcLogAll_(fresh){
@@ -115,7 +115,7 @@ function dcCare_(req){
   tasks.push(fromNr('vit', '2️⃣', 'วัดสัญญาณชีพ'));
   tasks.push(fromNr('turn', '3️⃣', 'พลิกตัวทั้งโซน'));
   // 4 DTX · 7 I/O จาก Vitals_Log วันนี้
-  var V = dvVitalsAll_(), vt = V.rows.filter(function(a){ return a[0].slice(0, 10) === today; });
+  var V = dvVitalsNear_(), vt = V.rows.filter(function(a){ return a[0].slice(0, 10) === today; });
   var dtx = vt.filter(function(a){ return a[8] != null; }), io = vt.filter(function(a){ return a[9] != null || a[10] != null; });
   tasks.push({k:'dtx', ic:'4️⃣', t:'DTX วันนี้', n:dtx.length, sub: dtx.length ? dtx.length + ' ครั้ง · ' + dcUniq_(dtx.map(function(a){ return a[1]; })).length + ' คน' : 'วันนี้ยังไม่มี DTX', st:'ok',
     items: dtx.map(function(a){ return [a[1], a[0].slice(11) + ' · ' + a[8] + ' mg/dL' + (a[11] ? ' · ' + a[11] : '')]; })});

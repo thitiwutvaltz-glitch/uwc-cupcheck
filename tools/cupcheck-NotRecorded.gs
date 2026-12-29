@@ -30,8 +30,23 @@ function nrTail_(sh, dateCol, cutMs, step, wide){
   return out;
 }
 
+/* แถวถ้วยท้ายแท็บ Med_Cup: หยุดเมื่อ 100 แถวแรกของก้อนไม่ใช่ของวันนี้เลย (ถ้วยสร้างต่อท้ายทุกวัน) */
+function nrCups_(isToday){
+  var sh = ss_().getSheetByName('Med_Cup'), last = sh.getLastRow(), h = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String), rows = [], end = last;
+  var use = ['CupID', 'Branch', 'CupDate', 'Status', 'ResidentID', 'Round'].map(function(n){ return [n, h.indexOf(n)]; });
+  if (use.some(function(u){ return u[1] < 0 && u[0] !== 'Status'; })) return cupsToday_().cups.rows;
+  var wide = Math.max.apply(null, use.map(function(u){ return u[1]; })) + 1;
+  while (end >= 2){
+    var start = Math.max(2, end - 999), part = sh.getRange(start, 1, end - start + 1, wide).getValues().map(function(v){ var o = {}; use.forEach(function(u){ if (u[1] >= 0) o[u[0]] = v[u[1]]; }); return o; });
+    rows = part.concat(rows);
+    if (!part.slice(0, 100).some(isToday)) break;
+    end = start - 1;
+  }
+  return rows;
+}
+
 function nrAll_(req){
-  var k = 'nr1:' + BRANCH; if (!req.fresh){ var hit = dvCGet_(k); if (hit) return hit; }
+  var k = 'nr2:' + BRANCH; if (!req.fresh){ var hit = dvCGet_(k); if (hit) return hit; }
   var T0 = Date.now(), ms = {};
   var now = new Date(), nowS = Utilities.formatDate(now, TZ, 'yyyy-MM-dd HH:mm'), today = nowS.slice(0, 10), nowH = Number(nowS.slice(11, 13)) + Number(nowS.slice(14, 16)) / 60;
   var ss = dvSS_(), p0 = today.split('-'), dayStart = new Date(Number(p0[0]), Number(p0[1]) - 1, Number(p0[2])).getTime() - 86400e3;   // เผื่อเขตเวลาของชีต
@@ -73,10 +88,10 @@ function nrAll_(req){
   // ---------- ยา ----------
   var med = {rounds:[], items:[]};
   try{
-    var xk = 'nrx:' + BRANCH + ':' + today, exp = dvCGet_(xk);   // มื้อ → {ชื่อ: ห้อง} · ถ้วยยาวันนี้เปลี่ยนไม่บ่อย เก็บไว้ 20 นาที
+    var xk = 'nrx2:' + BRANCH + ':' + today, exp = dvCGet_(xk);   // มื้อ → {ชื่อ: ห้อง} · ถ้วยยาวันนี้เปลี่ยนไม่บ่อย เก็บไว้ 20 นาที
     if (!exp){ exp = {};
       var pre = today.replace(/-/g, '') + '-';   // เหมือน cupsToday_ แต่ไม่อ่าน Med_Cup_Item (หน้านี้ใช้แค่ถ้วย)
-      tailRows_('Med_Cup', function(c){ return String(c.CupID).indexOf(pre) === 0 || dayOf_(c.CupDate) === today; }).rows.forEach(function(c){
+      nrCups_(function(c){ return String(c.CupID).indexOf(pre) === 0 || dayOf_(c.CupDate) === today; }).forEach(function(c){
         if (c.Branch !== BRANCH || dayOf_(c.CupDate) !== today) return; if (String(c.Status) === 'ยกเลิก') return;
         var n = names[c.ResidentID]; if (!n || !n.name) return; (exp[c.Round] = exp[c.Round] || {})[n.name] = n.room;
       });
@@ -114,7 +129,7 @@ function nrAll_(req){
   // ---------- สัญญาณชีพ ----------
   var vit = {rounds:[], items:[]};
   try{
-    var va = dvVitalsAll_(), vd = {};   // รอบ → [ชื่อ]
+    var va = dvVitalsNear_(), vd = {};   // รอบ → [ชื่อ]
     va.rows.forEach(function(a){ if (a[0].slice(0, 10) !== today) return; var h = Number(a[0].slice(11, 13));
       NR_VIT.forEach(function(w, i){ var end = i + 1 < NR_VIT.length ? NR_VIT[i + 1][1] : 24; if (h >= w[1] && h < end) (vd[w[0]] = vd[w[0]] || []).push(a[1]); }); });
     NR_VIT.forEach(function(w){
