@@ -1,6 +1,6 @@
 /**
  * PtAuto.gs (UWC Supply API) · 29/12/2569 คุณ Note สั่ง: คนไข้ใหม่ หรือคนไข้ที่กลับจาก รพ. ให้ระบบลงคิวกายภาพให้เอง "ลงจริงเองทันที"
- * หลักการ: วันทำงาน/วันหยุดของเดือนที่ลงไว้ถูกล็อก · เติมเฉพาะช่องว่างในเวรที่มีอยู่ ไม่ย้ายคิวคนไข้เดิม · full-time ก่อน · ไม่เกิน 14 ช่องต่อคนต่อวัน · ไม่มีคิวหลัง 17.00
+ * หลักการ: วันทำงาน/วันหยุดของเดือนที่ลงไว้ถูกล็อก · เติมเฉพาะช่องว่างในเวรที่มีอยู่ ไม่ย้ายคิวคนไข้เดิม · full-time ก่อน · ไม่เกิน 14 ช่องต่อคนต่อวัน · ไม่มีคิวหลัง 17.00 (ยกเว้นคนใน PTA_XT)
  *   Standard 12 ครั้งต่อรอบบิล กระจายเท่า ๆ กัน วันละไม่เกิน 1 ครั้ง (ติดกันได้ถ้าจำเป็นเพื่อให้ครบ) · เริ่มวันพรุ่งนี้ · ลงถึงสิ้นเดือนที่จัดตารางไว้แล้ว
  * หน้าเว็บ: /app/?care=pta · เรียกจาก roster_ (Roster.gs): if (/^rosterAuto/.test(String(b.action))) return pta_(b, who);
  *   rosterAuto {fresh} · rosterAutoRun {key} (หัวหน้ากายภาพ/Note) · rosterAutoUndo {id} · rosterAutoSwitch {v} (เจ้าของระบบ)
@@ -8,9 +8,11 @@
  * สวิตช์ PTA_ON = วันที่เปิด: ลงเองเฉพาะคนที่เข้า/กลับตั้งแต่วันนั้น คนก่อนหน้าขึ้นรายการให้กดเอง · ค่าเริ่มต้น = ปิด
  */
 var PTA_TAB = 'กายภาพ_ออโต้', PTA_H = ['id', 'เมื่อ', 'สาขา', 'รหัส UWC', 'คนไข้', 'แบบ', 'วันเริ่ม', 'ลงแล้ว', 'ขาด', 'โดย', 'สถานะ', 'ชื่อในตาราง'];
-var PTA_WANT = 12, PTA_NEWD = 45, PTA_BACKD = 14, PTA_CK = 'ptauto1';
+var PTA_WANT = 12, PTA_NEWD = 45, PTA_BACKD = 14, PTA_CK = 'ptauto2';
 var PTA_SAT = { 'พระราม 3': 1 };   // full-time ทำ จ.–ศ. เสาร์เป็น OT จึงไม่ใช้เสาร์ที่ไม่มีคิวอยู่แล้ว
 var PTA_SL = ['09.00', '09.30', '10.00', '10.30', '11.00', '11.30', '13.00', '13.30', '14.00', '14.30', '15.00', '15.30', '16.00', '16.30'];
+/* 29/12/2569 Note: บางคนรับเคสได้มากกว่า 14 และเลิก 18.00 · cap = ช่องต่อวัน (1 ชม. = 2 ช่อง) · sl = เวลาที่เพิ่มจาก PTA_SL ใช้หลังเวลาปกติ · คนอื่นไม่เกิน 14 และไม่มีคิวหลัง 17.00 เหมือนเดิม */
+var PTA_XT = { 'อนุสาวรีย์': { 'แคร์': { cap: 17, sl: ['12.30', '17.00', '17.30'] }, 'นัชชา': { cap: 16, sl: ['17.00', '17.30'] } } };
 
 function ptaAdd_(d, n) { var x = new Date(d + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); }
 /* รอบบิลที่มีวัน d อยู่ [วันแรก, วันสุดท้าย] · c = วันตัดรอบ (วันแรกของรอบ) เดือนที่ไม่มีวันนั้นใช้วันสุดท้ายของเดือน */
@@ -19,7 +21,7 @@ function ptaRound_(d, c) {
   var y = +d.slice(0, 4), m = +d.slice(5, 7) - 1, s = at(y, m), k = s <= d ? 0 : -1; return [at(y, m + k), ptaAdd_(at(y, m + k + 1), -1)];
 }
 /* คำนวณล้วน ไม่แตะชีต (ทดสอบใน tools/test-ptauto.js)
-   R = R ของ ptmRead_ + {rows:[{id,d,br,t,p,n,k,m,s,x}], staff:{สาขา:[{p,t,rank,days,start,end,ot}]}, rules:{สาขา:[{n,p,off,t,nos}]}, rounds:{สาขา:[{f,l,c,a,z}]}, sat:{สาขา:1}, done:{key:1}} */
+   R = R ของ ptmRead_ + {rows:[{id,d,br,t,p,n,k,m,s,x}], staff:{สาขา:[{p,t,rank,days,start,end,ot}]}, rules:{สาขา:[{n,p,off,t,nos}]}, rounds:{สาขา:[{f,l,c,a,z}]}, sat:{สาขา:1}, xt:{สาขา:{คน:{cap,sl}}}, done:{key:1}} */
 function ptaCalc_(R, idOf) {
   var T = R.today, from = ptaAdd_(T, 1), byBr = {}, memo = {}, out = [];
   R.people.forEach(function (p) { p.nm = ptNm2_(p.n); (byBr[p.br] = byBr[p.br] || []).push(p); });
@@ -57,13 +59,14 @@ function ptaCalc_(R, idOf) {
     if (!R.sat[br] && !lvM[br + '|' + z.p + '|' + d.slice(0, 7)] && wd === 6) return null;   // เดือนที่หัวหน้ายังไม่ลงวันหยุด: ไม่เดาว่าเสาร์-อาทิตย์มาทำ
     return { b: {}, n: 0, am: 1, pm: 1 };
   };
+  var xt = function (br, p) { return ((R.xt || {})[br] || {})[p] || { cap: 14, sl: [] }; };
   var best = function (br, d, pf) {
     var b = null; (R.staff[br] || []).forEach(function (z) {
-      if (pf.only.length && pf.only.indexOf(z.p) < 0) return; var o = works(br, z, d); if (!o || o.n >= 14) return;
+      if (pf.only.length && pf.only.indexOf(z.p) < 0) return; var o = works(br, z, d); var X = xt(br, z.p); if (!o || o.n >= X.cap) return;
       var lim = z.t !== 'f' || half[sk3(br, d, z.p)];
-      PTA_SL.forEach(function (t) {
+      PTA_SL.concat(X.sl).forEach(function (t, i) {
         var a = ptMin_(t); if (o.b[a] || (pf.fix && t !== pf.fix) || (lim && !(a < 720 ? o.am : o.pm))) return;
-        var w = (z.rank >= 99 ? 8 : z.t === 'f' ? 0 : 4) + (pf.p && z.p !== pf.p ? 1.5 : 0) + o.n / 14 + (pf.t ? Math.min(2, Math.abs(a - ptMin_(pf.t)) / 120) : 0);
+        var w = (z.rank >= 99 ? 8 : z.t === 'f' ? 0 : 4) + (pf.p && z.p !== pf.p ? 1.5 : 0) + o.n / X.cap + (i >= PTA_SL.length ? .5 : 0) + (pf.t ? Math.min(2, Math.abs(a - ptMin_(pf.t)) / 120) : 0);
         if (!b || w < b.w) b = { d: d, p: z.p, t: t, w: w };
       });
     }); return b;
@@ -103,7 +106,7 @@ function ptaCalc_(R, idOf) {
     var pf = { only: ru.p ? ru.p.split(/[,/]+/).map(function (x) { return x.trim(); }).filter(String) : [], fix: ru.t, p: count(std, function (x) { return x.p; }), t: ru.t || count(std, function (x) { return x.t; }) };
     var fixed = {}; c.q.forEach(function (x) { if (x.s === 'คิว') fixed[x.d] = 1; }); var res = {}; c.q.forEach(function (x) { if (x.s === 'สำรอง') res[x.d] = 1; });
     if (!pf.p || !pf.t) { // คนใหม่: ยึดนักกายภาพ full-time และเวลาที่ว่างบ่อยที่สุดในช่วงนี้ จะได้คนเดิมเวลาใกล้เดิม
-      var fp = {}, ft = {}; for (var d0 = from; d0 <= z; d0 = ptaAdd_(d0, 1)) (R.staff[br] || []).forEach(function (s) { if (s.t !== 'f' || s.rank >= 99 || (pf.only.length && pf.only.indexOf(s.p) < 0)) return; var w = works(br, s, d0); if (!w || w.n >= 14) return; fp[s.p] = (fp[s.p] || 0) + 1; PTA_SL.forEach(function (t) { if (!w.b[ptMin_(t)]) ft[t] = (ft[t] || 0) + 1; }); });
+      var fp = {}, ft = {}; for (var d0 = from; d0 <= z; d0 = ptaAdd_(d0, 1)) (R.staff[br] || []).forEach(function (s) { if (s.t !== 'f' || s.rank >= 99 || (pf.only.length && pf.only.indexOf(s.p) < 0)) return; var w = works(br, s, d0); var X = xt(br, s.p); if (!w || w.n >= X.cap) return; fp[s.p] = (fp[s.p] || 0) + 1; PTA_SL.concat(X.sl).forEach(function (t) { if (!w.b[ptMin_(t)]) ft[t] = (ft[t] || 0) + 1; }); });
       var top = function (m) { return Object.keys(m).sort(function (a, b) { return m[b] - m[a] || (a < b ? -1 : 1); })[0] || ''; }; pf.p = pf.p || top(fp); pf.t = pf.t || top(ft);
     }
     for (var d = from, turn = 0; d <= z && turn < 4; turn++) {
@@ -131,7 +134,7 @@ function ptaHist_() { var sh = rosSs_().getSheetByName(PTA_TAB); return sh ? sh.
 function ptaRead_() {
   var X = ptmRead_([[PT_RULE, 'A2:J'], [PT_ROUND, 'A2:I']]), R = X.R, g = function (r, i) { return String(r[i] == null ? '' : r[i]).trim(); };
   R.rows = X.Q.filter(function (r) { return r[0]; }).map(function (r) { return { id: g(r, 0), d: ptmYmd_(r[1]), br: g(r, 2), t: ptT_(r[3]), p: g(r, 4), n: g(r, 5).normalize('NFC'), k: g(r, 6), m: +r[7] || 20, s: g(r, 8) || 'คิว', x: g(r, 9), tag: g(r, 10) }; });
-  R.staff = {}; R.rules = {}; R.rounds = {}; R.sat = {};
+  R.xt = PTA_XT; R.staff = {}; R.rules = {}; R.rounds = {}; R.sat = {};
   PTM_BR.forEach(function (b) { b = b[0]; R.staff[b] = ptStaffInfo_(b).map(function (z) { return { p: z.p, t: z.t, rank: +z.rank || 0, days: z.days || [], start: z.start || '', end: z.end || '', ot: z.ot || /^MAM/i.test(z.p) ? 1 : 0 }; }); if (PTA_SAT[b]) R.sat[b] = 1;
     R.rules[b] = X.more[0].filter(function (r) { return g(r, 0) === b && g(r, 1); }).map(function (r) { return { n: g(r, 1).normalize('NFC'), p: g(r, 2), off: g(r, 5).split(/[\s,]+/).map(function (w) { return PT_WDN.indexOf(w.replace(/\./g, '')); }).filter(function (i) { return i >= 0; }), t: ptRuleT_(r[9]), nos: /แทน/.test(g(r, 8)) }; });
     R.rounds[b] = X.more[1].filter(function (r) { return g(r, 0) === b && g(r, 2) && +r[5] >= 1 && +r[5] <= 31; }).map(function (r) { return { f: g(r, 2), l: g(r, 3), c: +r[5], a: ptmYmd_(r[6]), z: ptmYmd_(r[7]) }; }); });
