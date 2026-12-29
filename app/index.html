@@ -1772,7 +1772,7 @@ function drawPta(){
     return '<div class="ptx"><div class="dcr"><div class="tx">' + esc(x.n) + '<small>' + esc(x.br + ' · ' + ptaKd(x)) + '</small><small>' + esc('ลงเมื่อ ' + ptaDt(x.at.slice(0, 10)) + ' ' + x.at.slice(11) + ' น. · โดย ' + x.by) + (x.short ? ' · ขาดอีก ' + x.short + ' ครั้ง' : '') + '</small></div><span class="dcp ok">' + x.w.length + ' ครั้ง</span></div>' + (op ? ptaQ(x.w) : '')
       + (PTA.ask === x.id ? '<p class="pm" style="margin:8px 0 0">ลบคิวชุดนี้ออกจากตารางจริง คิวที่ผ่านไปแล้วหรือมีคนแก้แล้วจะคงไว้</p>' : '')
       + '<div class="bbs">' + (PTA.ask === x.id ? ptaBtn(x.id, 'ptaUndo(' + i + ')', 'ยืนยันย้อนกลับ', 'p') + ptaBtn('', "PTA.ask='';draw()", 'ยกเลิก') : '<button onclick="PTA.open=' + (op ? "''" : 'PTA.j.rec[' + i + '].id') + ';draw()">' + (op ? 'ซ่อนคิว' : 'ดูคิว') + '</button>' + (j.edit ? ptaBtn('', 'PTA.ask=PTA.j.rec[' + i + '].id;draw()', 'ย้อนกลับ') : '')) + '</div></div>'; }).join('') : '<p class="pm" style="margin:0;padding:15px">ยังไม่มี</p>') + '</div>';
-  $('root').innerHTML = h + '</div><p class="foot">ใส่เฉพาะช่องว่างในเวรที่มีอยู่ ไม่เปลี่ยนวันทำงานหรือวันหยุด ไม่ย้ายคิวคนไข้เดิม ไม่เกิน 14 เคสต่อคน · Standard 12 ครั้งต่อรอบบิล เริ่มวันพรุ่งนี้</p></div>';
+  $('root').innerHTML = h + '</div><p class="foot">ใส่เฉพาะช่องว่างในเวรที่มีอยู่ ไม่เปลี่ยนวันทำงานหรือวันหยุด ไม่ย้ายคิวคนไข้เดิม ไม่เกิน 14 เคสต่อคน (แคร์ 17 นัชชา 16 เลิก 18.00) · Standard 12 ครั้งต่อรอบบิล เริ่มวันพรุ่งนี้</p></div>';
 }
 function ptaSend(k, b){
   if (PTA.busy) return; PTA.busy = k; PTA.msg = PTA.err = ''; draw();
