@@ -115,7 +115,7 @@ function ptaCalc_(R, idOf) {
       }
       o.rd = o.rd || [rd[0], rd[1], want, have + did]; if (c.kind === 'back') break; d = ptaAdd_(rd[1], 1);
     }
-    o.to = z; if (o.need > 0 || c.kind === 'new') { if (!o.w.length) { if (c.more) return; o.why = o.few != null ? 'รอบบิลนี้เหลือวันว่างของคนไข้ ' + o.few + ' วัน' : 'เวรเต็มทุกวัน'; } out.push(o); }
+    o.to = z; if (o.need > 0 || c.kind === 'new') { if (!o.w.length) { if (c.more) return; o.why = o.few != null ? 'เวรเต็มทุกวันในรอบบิลนี้ ซึ่งเหลือ ' + o.few + ' วัน' : 'เวรเต็มทุกวัน'; } out.push(o); }
   });
   return out;
 }
