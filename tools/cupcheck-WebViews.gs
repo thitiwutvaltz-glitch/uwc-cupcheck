@@ -53,9 +53,9 @@ function wvRank_(st){ st = String(st); return st.indexOf('หมดแล้ว'
 function wvSortDesc_(a, k){ return a.sort(function(x, y){ return String(y[k]).localeCompare(String(x[k])); }); }
 
 var WV_FN = {
-  low: function(){ var R = wvRes_();
+  low: function(){ var R = wvRes_(), until = lfUntil_();
     return tableC_('calc_Stock').rows.filter(function(r){ return wvBr_(r.Branch) && ['ปกติ','PRN','หัวเตียง',''].indexOf(String(r.Status)) < 0 && R[r.ResidentID] && String(R[r.ResidentID].Active).toUpperCase()==='TRUE'; })
-      .map(function(r){ var re = R[r.ResidentID]; return {res:r.ResidentName, room:re.Room, drug:r.Drug, bal:r.Balance, days:r.DaysLeft, runout:wvD_(r.RunOutDate), status:r.Status, storage:r.Storage}; })
+      .map(function(r){ var re = R[r.ResidentID]; return {res:r.ResidentName, room:re.Room, drug:r.Drug, bal:r.Balance, days:r.DaysLeft, runout:(function(w){ return w && w.e && String(r.Status).indexOf('ต้องทวนยอด') !== 0 ? dvAddDay_(w.e, 1) : wvD_(r.RunOutDate); })(until(r)), status:r.Status, storage:r.Storage}; })
       .sort(function(a,b){ return wvRank_(a.status) - wvRank_(b.status) || a.status.localeCompare(b.status) || (Number(a.days)||0) - (Number(b.days)||0); }); },
   mismatch: function(){ var R = wvRes_(), M = wvMeds_();
     return wvSortDesc_(tableC_('Transactions').rows.filter(function(r){ return wvBr_(r.Branch) && r.Type==='นับยืนยัน' && Number(r.Diff) !== 0 && r.Diff !== '' && r.RecountStatus !== 'นับซ้ำแล้ว'; })
