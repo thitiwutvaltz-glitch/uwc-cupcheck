@@ -508,13 +508,15 @@ const qStep = (v, dir) => dir > 0 ? (v < 1 ? 0.25 : 0.5) : (v <= 1 ? -0.25 : -0.
 
 /* 23/12/69 หน้ายาจากญาติวาดจากสำเนาในเครื่องก่อน LINE พร้อม: คำขอที่กดระหว่างนั้นรอ LINE พร้อมก่อนค่อยส่ง */
 let lfOk; const lfP = new Promise(r=>{ lfOk = r; });
+/* 🖨️ CS เปิดระบบยา: ดูและพิมพ์อย่างเดียว (29/12/69 Note) · หลังบ้านกันซ้ำใน tools/cupcheck-CsMed.gs · แอดมินดูหน้าของ CS ได้ด้วย ?as=cs */
+let CSM = /[?&]as=cs\b/.test(location.search);
 async function api(action, data, ms){
   if (!WEB && !window.__liffReady) await lfP;
   if (!WEB) await freshToken();
   const auth = WEB ? {key:WEB.key, by:WEB.by} : {idToken: liff.getIDToken()};
   /* 15/12/69 ms = รอได้นานสุด (บันทึกยาใหม่/เปลี่ยนวิธีกิน) เกินแล้วเลิกรอ โยน TIMEOUT · เดิมรอไม่มีกำหนด หน้าค้าง "กำลังบันทึกยาใหม่…" ทั้งที่บันทึกแล้ว */
   const ac = ms && window.AbortController ? new AbortController() : null, tm = ac ? setTimeout(()=>ac.abort(), ms) : 0;
-  let r; try{ r = await fetch(C.API_URL, Object.assign({method:'POST', body: JSON.stringify(Object.assign({action, branch: BRANCH || 'Srinakarin'}, auth, data||{}))}, ac?{signal:ac.signal}:{})); }
+  let r; try{ r = await fetch(C.API_URL, Object.assign({method:'POST', body: JSON.stringify(Object.assign({action, branch: BRANCH || 'Srinakarin'}, CSM ? {cs:1} : {}, auth, data||{}))}, ac?{signal:ac.signal}:{})); }
   catch(e){ if (ac && ac.signal.aborted) throw new Error('TIMEOUT'); throw e; } finally { if (tm) clearTimeout(tm); }
   const j = await r.json();
   if (!j.ok) throw new Error(j.error || 'ระบบขัดข้อง');
@@ -597,7 +599,7 @@ function modeBar(){ if (WEB) return ''; const T = (on, m, n, t, c) => `<button c
    หน้าระดับบนใส่ navMark('แท็บ') ไว้ใน HTML · หน้าย่อย/ฟอร์มที่มีปุ่มบันทึกด้านล่างไม่มี mark แถบจึงซ่อนเอง
    ลิงก์จากแอปยา (WEB · เครื่องเวร) ไม่มีแถบ ทำได้แค่ ①②③ เหมือนเดิม · บัญชี LINE หน้านี้ลงทะเบียนได้เฉพาะพยาบาล (+แอดมิน) NA ใช้ ③ โดยเลือกชื่อตัวเอง */
 let NAVT = '', NAVK = '';
-const navMark = t => WEB || SR_NA ? '' : `<i data-nav="${t}" hidden></i>`;
+const navMark = t => WEB || SR_NA || CSM ? '' : `<i data-nav="${t}" hidden></i>`;
 /* 15/12/2569 (Note: กดงานพยาบาลแล้วแถบหายบางหน้า): หน้าย่อยที่ไม่มีปุ่มบันทึกด้านล่าง (.bottom) ก็แสดงแถบต่อ โดยใช้แท็บล่าสุด · ซ่อนเฉพาะหน้าที่มีปุ่มด้านล่าง/หน้าเลือกสาขา */
 let NAVL = '';
 function navPaint(){ const el = $('nav'); if (!el) return; const m = document.querySelector('#app [data-nav]');
@@ -736,10 +738,10 @@ function rxFilter(){ const q = rxQ.trim().toLowerCase(); return RXR.filter(r=>uw
 function renderRxList(){
   if ($('rxrows') && document.activeElement && document.activeElement.id==='rxq') return rxRows();   // กำลังพิมพ์ค้นหา: เปลี่ยนแค่รายชื่อ แป้นพิมพ์ไม่หุบ
   const RL = RXR.filter(uwcK), nLow = RL.filter(r=>r.low).length;
-  $('app').innerHTML = head('💊 ยาจากญาติ', BTH() + ' · เลือกคนไข้') + modeBar() + errBox() +
+  $('app').innerHTML = head(CSM ? '🖨️ พิมพ์ใบยา' : '💊 ยาจากญาติ', BTH() + ' · เลือกคนไข้') + modeBar() + errBox() +
     `<div class="rxs"><input id="rxq" type="search" placeholder="🔎 พิมพ์ชื่อหรือเลขห้อง" value="${esc(rxQ)}" oninput="rxQ=this.value;rxRows()"></div>
      <div class="rxf"><button class="${rxF==='all'?'on':''}" onclick="rxF='all';renderRxList()">ทั้งหมด ${RL.length}</button><button class="${rxF==='low'?'on warn':''}" onclick="rxF='low';renderRxList()">⚠️ มียาใกล้หมด ${nLow}</button></div>
-     <p class="meta" style="margin:8px 16px 0">แตะชื่อคนไข้ → เลือกว่าจะเติมยา เพิ่มยาใหม่ หรือเปลี่ยนวิธีกิน</p><div id="rxrows"></div><div style="height:90px"></div>` +
+     <p class="meta" style="margin:8px 16px 0">${CSM ? 'แตะชื่อคนไข้ แล้วเลือกใบที่จะพิมพ์' : 'แตะชื่อคนไข้ → เลือกว่าจะเติมยา เพิ่มยาใหม่ หรือเปลี่ยนวิธีกิน'}</p><div id="rxrows"></div><div style="height:90px"></div>` +
     listBottom('rxLoad()');
   rxRows();
 }
@@ -797,6 +799,7 @@ function rxHead(title, sub){ const w = work; return `<header><button class="back
 function rxBack(){ const w = work; if (busy) return; if (w && w.view && w.view!=='menu'){ w.view = w.view==='pick2' ? 'pick' : 'menu'; lastErr=''; renderRx(); window.scrollTo(0,0); } else goList(); }
 function rxGo(v){ work.view = v; lastErr=''; renderRx(); window.scrollTo(0,0); }
 function renderRx(){ const w = work; if (!w || !w.rx) return; const v = w.view||'menu';
+  if (v==='dv') return; if (CSM && !/^(all|fam)$/.test(v)) return csMenu(w);
   if (v==='recv') return renderRxRecv(); if (v==='fix') return renderRxFix(); if (v==='all') return renderRxAll(); if (v==='pick') return renderRxPick(); if (v==='fam') return mfRender();
   const low = w.meds.filter(m=>m.low).length, nFix = (w.recent||[]).filter(t=>!t.cancelled).length + (w.newMeds||[]).length + (w.stopped||[]).length;
   $('app').innerHTML = rxHead(esc(w.res.name), `ห้อง ${esc(w.res.room||'-')} · ยา ${w.meds.length} ตัว${low?` · <b>⚠️ ใกล้หมด ${low}</b>`:''}`) + errBox() +
@@ -952,6 +955,15 @@ async function rxUp(p){ const w = work; w.up++; p.err = false;
   catch(e){ p.err = true; lastErr = 'ส่งรูปไม่สำเร็จ แตะถ่ายรูปใหม่อีกครั้ง'; w.photos = w.photos.filter(x=>x!==p); }
   w.up--; if (work===w) renderRx(); }
 /* ---------- ยกเลิกรายการรับยาที่บันทึกผิด ---------- */
+function csStart(me, kept){ CSM = true; ME = NURSE = me.name; if (!kept) brLock(me.brs); PREP = RECV = false; RX = true; document.title = 'พิมพ์ใบยา · U Well Care'; return rxLoad(); }
+const csRow = (ic, t, sub, js) => `<div class="sec" style="cursor:pointer;display:flex;align-items:center;gap:12px" onclick="${js}"><span style="font-size:24px">${ic}</span><div style="flex:1;min-width:0"><b>${t}</b><div class="meta">${sub}</div></div><span style="font-size:24px;color:#98a2b3">›</span></div>`;
+function csMenu(w){ const low = w.meds.filter(m=>m.low).length;
+  $('app').innerHTML = rxHead(esc(w.res.name), `ห้อง ${esc(w.res.room||'-')} · ยา ${w.meds.length} ตัว${low?` · ใกล้หมด ${low}`:''}`) + errBox() + `<p style="margin:14px 16px 0;font-weight:700;font-size:17px">เลือกใบที่จะพิมพ์</p>`
+    + csRow('🖨️', 'Medication Sheet', 'ใบรายการยาและเวลา', 'msOpen()') + csRow('👪', 'ใบยอดยาให้ญาติ', 'จำนวนยาคงเหลือ · พิมพ์หรือส่งไลน์', 'mfOpen()') + csRow('📄', 'ใบสรุปไปพบแพทย์', 'โรค แพ้ยา สัญญาณชีพ ยาที่ใช้', 'csSum()')
+    + `<p style="margin:18px 16px 0;font-weight:700;font-size:17px">ดูข้อมูล</p>` + csRow('💊', 'ดูยาทั้งหมด', `${w.meds.length} ตัว · วิธีกิน · ยอดคงเหลือ`, "rxGo('all')")
+    + `<p class="meta" style="margin:14px 16px 30px">บัญชี CS ดูและพิมพ์ได้ การเพิ่มหรือแก้ยาให้พยาบาลทำ</p>`; }
+function rxGo2(){ const e = lastErr; if (work) work.view = 'menu'; lastErr = e; renderRx(); }
+function csSum(){ const w = work; if (!w || busy) return; w.view = 'dv'; dvOpen(w.res.name, 'rx'); }
 async function rxLoadRecent(){ const w = work; try{ const r = await api('rxRecent',{residentId:w.res.id}); w.recent = r.items; w.newMeds = r.newMeds || []; w.stopped = r.stopped || []; }catch(e){ w.recent = []; w.recentErr = e.message; } if (work===w && !busy) renderRx(); }
 function rxRecentHtml(){ const w = work; if (!w || !w.rx) return '';
   const body = w.recent===null ? '<p class="meta">กำลังโหลด…</p>' : !w.recent.length ? '<p class="meta">ไม่มีรายการรับยาใน 14 วัน</p>'
@@ -1330,11 +1342,14 @@ async function start(){
     lfOk();
     // โหลดเร็ว: ถ้าเครื่องนี้เคยยืนยันว่าอนุมัติแล้ว เข้าหน้าใช้งานทันที แล้วตรวจสถานะจริงเบื้องหลัง (ทุกคำขอยังตรวจสิทธิ์ที่ระบบอีกชั้น)
     let sub = ''; try{ sub = (liff.getDecodedIDToken()||{}).sub || ''; }catch(e){}
-    const mk = 'uwc_me_' + sub, meP = api('me'); window.__meP = meP; let cm = null; try{ cm = JSON.parse(lsGet(mk) || 'null'); }catch(e){}
+    const mk = 'uwc_me_' + sub, meP = api('me'); window.__meP = meP; let cm = null; try{ cm = CSM ? null : JSON.parse(lsGet(mk) || 'null'); }catch(e){}
     let me;
     if (sub && cm && cm.status === 'approved' && cm.name){ me = cm;
       meP.then(m => { if (m.status === 'approved'){ if (brLock(m.brs)) return location.replace(location.pathname); lsSet(mk, JSON.stringify({status:'approved', name:m.name})); if (m.name !== cm.name){ NURSE = m.name; if (ME === cm.name) ME = m.name; } } else { lsSet(mk, ''); location.reload(); } }).catch(()=>{}); }
+    else if (sub && cm && cm.status === 'cs' && cm.name && QS.get('go')!=='supply'){   // CS ที่เคยเข้าแล้ว: ขึ้นทันที แล้วตรวจสิทธิ์จริงเบื้องหลัง
+      meP.then(m => { if (m.status !== 'cs'){ lsSet(mk, ''); location.reload(); } else if (brLock(m.brs)) location.reload(); }).catch(()=>{}); return csStart(cm, 1); }
     else { if (RX && BRANCH) rxGet(BRANCH).catch(()=>{}); me = await meP; if (me.status === 'approved' && brLock(me.brs)){ cups = []; RXR = []; } if (sub && me.status === 'approved') lsSet(mk, JSON.stringify({status:'approved', name:me.name})); }
+    if (me.status === 'cs'){ if (QS.get('go')==='supply' && !QS.get('as') && await srNaTry()) return; if (sub && !CSM) lsSet(mk, JSON.stringify({status:'cs', name:me.name})); return csStart(me); }
     if (me.status === 'approved'){ ME = NURSE = me.name; if (early && !$('rxrows')){ upd(false); rxGet(BRANCH).catch(()=>{}); return; } /* กดไปหน้าอื่นแล้ว ไม่ดึงกลับ */ if (!QS.get('m')) return QS.get('go')==='appt' ? (NAVL = 'nurse', apList()) : QS.get('go')==='vit' ? (NAVL = 'nurse', apVit()) : QS.get('go')==='assess' ? (NAVL = 'nurse', paDueList()) : QS.get('go')==='mis' ? (NAVL = 'nurse', nfMis()) : QS.get('go')==='supply' ? (NAVL = 'nurse', srHome('new')) : QS.get('go')==='lowfam' ? (NAVL = 'nurse', lwHome()) : QS.get('go')==='sum' && QS.get('n') ? (NAVL = 'nurse', dvOpen(QS.get('n'), 'home')) : QS.get('go')==='log' ? (NAVL = 'more', elList({})) : QS.get('go')==='as' && AS_T[QS.get('t')] ? (NAVL = 'more', asOpen(QS.get('t'))) : pickMode(); view = {screen:'list', tab: PREP?'รอจัด':RECV?'ตรวจแล้ว':'รอตรวจ'}; if (RECV){ NA = lsGet('uwc_na_' + BRANCH); ME = NA || 'เลือกชื่อ'; } await loadList(); if (RECV && !NA) pickNA(); }
     else if (QS.get('go')==='supply' && await srNaTry()) return;
     else if (me.status === 'pending') showPending(me.name);
@@ -2638,7 +2653,7 @@ function dvPickRender(){ const w = apw, q = String(w.q||'').trim().toLowerCase()
 function dvClean(p){ ['age','weight','height'].forEach(k=>{ if (!Number(p[k])) p[k] = ''; }); ['disease','allergy','level','hosp','caution','food'].forEach(k=>{ if (/^(-|0|ใช้ข้อมูลระบบเก่า)$/.test(String(p[k]||'').trim())) p[k] = ''; }); return p; }
 async function dvOpen(name, from){ if (busy) return; const ng = NAVGEN; busy = true; loading('กำลังรวบรวมข้อมูล ' + name + '…');
   try{ const r = await apApi('sum', {name, days:DVD}, 60000); busy = false; if (ng!==NAVGEN) return; DVS = Object.assign(r, {from}); dvClean(DVS.person); lastErr = ''; dvRender(); window.scrollTo(0,0); }
-  catch(e){ busy = false; lastErr = e.message==='TIMEOUT' ? 'ระบบตอบช้า ลองใหม่อีกครั้ง' : e.message; from==='home' ? moreHome() : from==='pick' ? dvPickRender() : from==='vit' ? apVitRender() : apRender(); } }
+  catch(e){ busy = false; lastErr = e.message==='TIMEOUT' ? 'ระบบตอบช้า ลองใหม่อีกครั้ง' : e.message; from==='rx' ? rxGo2() : from==='home' ? moreHome() : from==='pick' ? dvPickRender() : from==='vit' ? apVitRender() : apRender(); } }
 function dvDays(n){ if (!DVS || busy) return; DVD = n; dvOpen(DVS.person.name, DVS.from); }
 const DV_K = [['sys','ความดันตัวบน','mmHg'],['dia','ความดันตัวล่าง','mmHg'],['pr','ชีพจร','ครั้ง/นาที'],['rr','การหายใจ','ครั้ง/นาที'],['o2','ออกซิเจน','%'],['t','อุณหภูมิ','°C'],['dtx','น้ำตาล DTX','mg/dL']];
 function dvFlags(d){ const s = d.vitals.stats, L = d.limits, out = [];
@@ -2670,7 +2685,7 @@ function dvChart(d){ const days = []; for (let k = d.days-1; k >= 0; k--){ const
 function dvRender(){ const d = DVS, p = d.person, s = d.vitals.stats, alg = dvAllergy(d), fl = dvFlags(d), io = dvIO(d), today = d.today;
   const up = d.appts.filter(a=>a.date>=today), past = d.appts.filter(a=>a.date<today);
   const row = (k, v) => v ? `<div class="mt"><b style="color:var(--ink)">${k}:</b> ${esc(v)}</div>` : '';
-  const back = d.from==='home' ? 'history.length>1?history.back():location.replace(\'/app/\')' : d.from==='pick' ? 'dvPickRender()' : d.from==='vit' ? 'apVitRender()' : 'apRender()';
+  const back = d.from==='rx' ? 'rxGo(\'menu\')' : d.from==='home' ? 'history.length>1?history.back():location.replace(\'/app/\')' : d.from==='pick' ? 'dvPickRender()' : d.from==='vit' ? 'apVitRender()' : 'apRender()';
   $('app').innerHTML = vHead('📄 ใบสรุปไปพบแพทย์', esc(p.name) + ' · ห้อง ' + esc(p.room||'-'), back) + navMark('nurse') + errBox()
     + `<div class="sec"><div style="display:flex;gap:8px"><button class="btn main" style="flex:1" onclick="dvPrint()">🖨️ พิมพ์ / PDF</button><button class="btn main" style="flex:1;background:#0f7b6c" onclick="dvCopy()">📋 คัดลอกข้อความ</button></div>`
     + `<div style="display:flex;gap:6px;margin-top:10px;align-items:center"><span class="meta">ช่วง</span>${[7,30,60].map(n=>`<button class="chip${DVD===n?' on':''}" onclick="dvDays(${n})">${n} วัน</button>`).join('')}</div></div>`
