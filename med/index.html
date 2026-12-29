@@ -2155,7 +2155,7 @@ const mfD = d => { const p = d.split('-').map(Number); return p[2] + ' ' + MF_M[
 /* วิธีใช้ที่ญาติอ่าน: ตัดรหัส OD pc / hs / Feed ออก แต่คงคำไทยที่บอกความถี่ (อาทิตย์ละครั้ง, ฉีด) ไว้เสมอ */
 function mfDose(m){ let t = String(m.dose||'').replace(/ · ([^·—]*?) — /, (a, c) => ' ' + (/อาทิตย์ละครั้ง/.test(c) ? 'สัปดาห์ละครั้ง ' : '') + (/ฉีด/.test(c) ? 'ฉีด ' : '')).replace(/\bFeed\s*/g, '').replace(/🕐\s*/g, '').replace(/ ?≥\s*/g, 'อย่างน้อย ').replace(/\s+/g, ' ').trim();
   if (/^(เช้า|กลางวัน|เย็น|ก่อนนอน) [\d.]+( · (เช้า|กลางวัน|เย็น|ก่อนนอน) [\d.]+)*$/.test(t)) t += ' ' + m.unit;
-  if (m.type === 'PRN' && !/จำเป็น|อาการ/.test(t)) t += ' เมื่อมีอาการ'; return t.replace(/^PRN \((.*)\)$/, '$1'); }
+  if (m.type === 'PRN' && !/จำเป็น|อาการ/.test(t)) t += ' เมื่อมีอาการ'; return t.replace(/^PRN \(([^)]*)\)/, '$1'); }
 const mfOdd = m => /อาทิตย์ละครั้ง|ให้วัน|ทุก \d+ (วัน|สัปดาห์)/.test(m.dose||'');
 function mfItems(){ const w = work, V = w.mfv = w.mfv || {}, today = mfNow().slice(0,10);
   return rxGroups(w.meds).map(g => { const L = g.lines, s = V[g.key] || {}, bed = L.every(m=>m.storage==='หัวเตียง'), b = rxGrpBal(g), reg = L.filter(m=>m.type!=='PRN'), start = L.every(m=>m.start) ? L.map(m=>m.start).sort()[0] : '';
