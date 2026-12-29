@@ -9,6 +9,7 @@
  */
 var PTA_TAB = 'กายภาพ_ออโต้', PTA_H = ['id', 'เมื่อ', 'สาขา', 'รหัส UWC', 'คนไข้', 'แบบ', 'วันเริ่ม', 'ลงแล้ว', 'ขาด', 'โดย', 'สถานะ', 'ชื่อในตาราง'];
 var PTA_WANT = 12, PTA_NEWD = 45, PTA_BACKD = 14, PTA_CK = 'ptauto1';
+var PTA_SAT = { 'พระราม 3': 1 };   // full-time ทำ จ.–ศ. เสาร์เป็น OT จึงไม่ใช้เสาร์ที่ไม่มีคิวอยู่แล้ว
 var PTA_SL = ['09.00', '09.30', '10.00', '10.30', '11.00', '11.30', '13.00', '13.30', '14.00', '14.30', '15.00', '15.30', '16.00', '16.30'];
 
 function ptaAdd_(d, n) { var x = new Date(d + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); }
@@ -131,7 +132,7 @@ function ptaRead_() {
   var X = ptmRead_([[PT_RULE, 'A2:J'], [PT_ROUND, 'A2:I']]), R = X.R, g = function (r, i) { return String(r[i] == null ? '' : r[i]).trim(); };
   R.rows = X.Q.filter(function (r) { return r[0]; }).map(function (r) { return { id: g(r, 0), d: ptmYmd_(r[1]), br: g(r, 2), t: ptT_(r[3]), p: g(r, 4), n: g(r, 5).normalize('NFC'), k: g(r, 6), m: +r[7] || 20, s: g(r, 8) || 'คิว', x: g(r, 9), tag: g(r, 10) }; });
   R.staff = {}; R.rules = {}; R.rounds = {}; R.sat = {};
-  PTM_BR.forEach(function (b) { b = b[0]; R.staff[b] = ptStaffInfo_(b).map(function (z) { return { p: z.p, t: z.t, rank: +z.rank || 0, days: z.days || [], start: z.start || '', end: z.end || '', ot: z.ot || /^MAM/i.test(z.p) ? 1 : 0 }; }); if ((PT_STYLE[b] || {}).satOT) R.sat[b] = 1;
+  PTM_BR.forEach(function (b) { b = b[0]; R.staff[b] = ptStaffInfo_(b).map(function (z) { return { p: z.p, t: z.t, rank: +z.rank || 0, days: z.days || [], start: z.start || '', end: z.end || '', ot: z.ot || /^MAM/i.test(z.p) ? 1 : 0 }; }); if (PTA_SAT[b]) R.sat[b] = 1;
     R.rules[b] = X.more[0].filter(function (r) { return g(r, 0) === b && g(r, 1); }).map(function (r) { return { n: g(r, 1).normalize('NFC'), p: g(r, 2), off: g(r, 5).split(/[\s,]+/).map(function (w) { return PT_WDN.indexOf(w.replace(/\./g, '')); }).filter(function (i) { return i >= 0; }), t: ptRuleT_(r[9]), nos: /แทน/.test(g(r, 8)) }; });
     R.rounds[b] = X.more[1].filter(function (r) { return g(r, 0) === b && g(r, 2) && +r[5] >= 1 && +r[5] <= 31; }).map(function (r) { return { f: g(r, 2), l: g(r, 3), c: +r[5], a: ptmYmd_(r[6]), z: ptmYmd_(r[7]) }; }); });
   return X;
