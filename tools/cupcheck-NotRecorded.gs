@@ -44,14 +44,15 @@ function nrAll_(req){
   var find = function(list, nm){ for (var i = 0; i < list.length; i++) if (list[i] === nm || dvSame_(list[i], nm)) return list[i]; return null; };
 
   // แถวของวันนี้ (หรือ 48 ชม.) จากแท็บของสาขา → [{at:'yyyy-MM-dd HH:mm', name, ...}]
-  var rowsOf = function(tab, cols, cutMs){
+  // all = อ่านแบบเดิมไม่ตัดแถวเก่า (Patient_Out: คนที่ออกนานเกิน 30 วันและยังไม่กลับ ต้องยังนับว่าอยู่นอกศูนย์)
+  var rowsOf = function(tab, cols, cutMs, all){
     var sh = ss.getSheetByName(tab); if (!sh || sh.getLastRow() < 2) return [];
     var h = dvHead_(sh), ix = {}; Object.keys(cols).forEach(function(c){ ix[c] = dvIdx_(h, cols[c]); });
     if (ix.at < 0 || ix.name < 0) return [];
     var out = [];
     var wide = Math.max.apply(null, Object.keys(ix).map(function(c){ return ix[c]; })) + 1;
-    nrTail_(sh, ix.at, cutMs, 600, wide).forEach(function(r){
-      var d = dvDate_(r[ix.at]); if (!d || d.getTime() < cutMs) return; var o = {at:dvAt_(d)};
+    (all ? dvTail_(sh, ix.at, cutMs, 6000) : nrTail_(sh, ix.at, cutMs, 600, wide)).forEach(function(r){
+      var d = dvDate_(r[ix.at]); if (!d || (!all && d.getTime() < cutMs)) return; var o = {at:dvAt_(d)};
       Object.keys(ix).forEach(function(c){ if (c !== 'at') o[c] = ix[c] >= 0 ? (r[ix[c]] instanceof Date ? r[ix[c]] : String(r[ix[c]] == null ? '' : r[ix[c]]).trim()) : ''; });
       if (o.name) out.push(o);
     });
@@ -61,7 +62,7 @@ function nrAll_(req){
   // ออกนอกศูนย์ตอนนี้ (Patient_Out: เวลาออกผ่านแล้ว และยังไม่มีเวลากลับ หรือเวลากลับยังไม่ถึง)
   var outNow = {};
   try{
-    rowsOf('Patient_Out', {at:['เวลาออก'], name:['ชื่อคนไข้'], back:['เวลากลับ'], where:['ไปที่'], kind:['ประเภท']}, dayStart - 30 * 86400e3).forEach(function(o){
+    rowsOf('Patient_Out', {at:['เวลาออก'], name:['ชื่อคนไข้'], back:['เวลากลับ'], where:['ไปที่'], kind:['ประเภท']}, dayStart - 30 * 86400e3, true).forEach(function(o){
       if (o.at > nowS) return; var b = o.back ? dvDate_(o.back) : null, bs = b ? Utilities.formatDate(b, DVTZ, 'yyyy-MM-dd HH:mm') : '';
       if (bs && bs <= nowS) return; outNow[o.name] = (String(o.kind || '').replace(/^\W+\s*/, '') || 'ออกนอกศูนย์') + (o.where ? ' · ' + o.where : '') + ' (' + o.at.slice(5).replace(' ', ' ') + ')';
     });
@@ -74,7 +75,8 @@ function nrAll_(req){
   try{
     var xk = 'nrx:' + BRANCH + ':' + today, exp = dvCGet_(xk);   // มื้อ → {ชื่อ: ห้อง} · ถ้วยยาวันนี้เปลี่ยนไม่บ่อย เก็บไว้ 20 นาที
     if (!exp){ exp = {};
-      cupsToday_().cups.rows.forEach(function(c){
+      var pre = today.replace(/-/g, '') + '-';   // เหมือน cupsToday_ แต่ไม่อ่าน Med_Cup_Item (หน้านี้ใช้แค่ถ้วย)
+      tailRows_('Med_Cup', function(c){ return String(c.CupID).indexOf(pre) === 0 || dayOf_(c.CupDate) === today; }).rows.forEach(function(c){
         if (c.Branch !== BRANCH || dayOf_(c.CupDate) !== today) return; if (String(c.Status) === 'ยกเลิก') return;
         var n = names[c.ResidentID]; if (!n || !n.name) return; (exp[c.Round] = exp[c.Round] || {})[n.name] = n.room;
       });

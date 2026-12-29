@@ -38,7 +38,8 @@ function dcLogRead_(days, step){
   var cut = new Date(Number(p0[0]), Number(p0[1]) - 1, Number(p0[2])).getTime() - 86400e3, rows = [];
   var s = function(r, c, n){ if (c < 0) return ''; var v = r[c]; if (v instanceof Date) return dvYmd_(v); return String(v == null ? '' : v).trim().slice(0, n || 120); };
   var num = function(r, c){ return c >= 0 ? dvNum_(r[c]) : null; };
-  nrTail_(sh, C.d, cut, step).forEach(function(r){
+  var wide = Math.max.apply(null, sl.concat(Object.keys(C).map(function(c){ return C[c]; }))) + 1;
+  nrTail_(sh, C.d, cut, step, wide).forEach(function(r){
     var d = dvDate_(r[C.d]); if (!d) return; var ymd = dvYmd_(d); if (ymd < from || ymd > today) return;
     var nm = s(r, C.n); if (!nm) return;
     var o2 = num(r, C.o2), t = num(r, C.t), rp = s(r, C.rp);
@@ -91,7 +92,7 @@ function dcCare_(req){
     var sh = ss.getSheetByName(tab); if (!sh || sh.getLastRow() < 2) return [];
     var h = dvHead_(sh), ix = {}; Object.keys(cols).forEach(function(c){ ix[c] = dvIdx_(h, cols[c]); }); if (ix.at < 0) return [];
     var out = [];
-    nrTail_(sh, ix.at, cutMs, 600).forEach(function(r){ var d = dvDate_(r[ix.at]); if (!d || d.getTime() < cutMs) return; var o = {at:dvAt_(d), _r:r};
+    nrTail_(sh, ix.at, cutMs, 300).forEach(function(r){ var d = dvDate_(r[ix.at]); if (!d || d.getTime() < cutMs) return; var o = {at:dvAt_(d), _r:r};
       Object.keys(ix).forEach(function(c){ if (c !== 'at') o[c] = ix[c] >= 0 ? String(r[ix[c]] == null ? '' : r[ix[c]]).trim() : ''; }); out.push(o); });
     return out;
   };
