@@ -156,7 +156,7 @@ tr.x td{background:var(--bad-bg)}
 #msv .bar b{flex:1;font-size:15px}#msv .bar button{border:0;border-radius:10px;padding:9px 14px;font:inherit;font-weight:700;font-size:15px;cursor:pointer}
 #msv .bar .pr{background:#fff;color:var(--pri)}#msv .bar .cl{background:rgba(255,255,255,.2);color:#fff}
 #msv .hint{font-size:13px;color:#475467;padding:8px 14px 0;max-width:760px;margin:0 auto;overflow-wrap:anywhere}#msv{overflow-x:hidden}
-#msv .pages{padding:10px 0 40px}#msv .ms{width:190mm;min-height:270mm;margin:10px auto;padding:9mm 10mm;box-shadow:0 1px 6px rgba(0,0,0,.18)}
+#msv .pages{padding:10px 0 40px}#msv .msx{position:absolute;left:0;top:0;zoom:1!important;visibility:hidden;padding:0!important}#msv .msx .ms{width:210mm!important;min-height:0!important;margin:0!important;box-shadow:none!important;padding:9mm 10mm!important}#msv .msx .ms table{border-top-width:1.3px!important;border-left-width:1.3px!important}#msv .msx .ms th,#msv .msx .ms td{border-right-width:1.3px!important;border-bottom-width:1.3px!important}#msv .msx .ms .tt,#msv .msx .ms .no{border-width:2px!important}#msv .msx .ms .bx{border-width:1.3px!important}#msv .msx .dvdoc table{border:0!important}#msv .msx .dvdoc table th,#msv .msx .dvdoc table td{border-width:1px!important}#msv .ms{width:190mm;min-height:270mm;margin:10px auto;padding:9mm 10mm;box-shadow:0 1px 6px rgba(0,0,0,.18)}
 @media screen and (max-width:760px){#msv .pages{zoom:.48}#msv .ms table{border-top-width:2.5px;border-left-width:2.5px}#msv .ms th,#msv .ms td{border-right-width:2.5px;border-bottom-width:2.5px}#msv .ms .tt,#msv .ms .no{border-width:4px}#msv .ms .bx{border-width:2.5px}#msv .hint{font-size:12px}}
 .ms .no{white-space:nowrap}
 /* แถบล่าง 4 ปุ่ม (15/12/2569) หน้าตาเดียวกับหน้ากายภาพ/หัตถการ/เบิกของ */
@@ -826,12 +826,43 @@ function msHtml(d, perPage){
 async function msOpen(){ const w = work; if (!w || !w.res || busy) return; busy = true; loading('กำลังทำ Medication Sheet…');
   try{ const d = await api('medSheet',{residentId:w.res.id}); busy = false; lastErr = ''; renderRx();
     let v = $('msv'); if (!v){ v = document.createElement('div'); v.id = 'msv'; document.body.appendChild(v); }
-    v.innerHTML = `<div class="bar"><b>Medication Sheet · ${esc(d.resident.name)}</b><button class="pr" onclick="msPrint()">🖨️ พิมพ์ / PDF</button><button class="cl" onclick="msClose()">ปิด</button></div><div class="hint">ข้อมูลจากระบบยา ณ ตอนนี้ · ยาที่หยุดภายใน ${d.stopDays} วันแสดงแบบขีดฆ่า · ถ้ากดพิมพ์ในแอป LINE ไม่ได้ ให้เปิดหน้านี้ในคอมพิวเตอร์ที่ต่อเครื่องพิมพ์</div><div class="pages">${msHtml(d)}</div>`;
+    v.innerHTML = `<div class="bar"><b>Medication Sheet · ${esc(d.resident.name)}</b><button class="pr" onclick="msPrint()">🖨️ พิมพ์ / PDF</button><button class="cl" onclick="msClose()">ปิด</button></div><div class="hint">ข้อมูลจากระบบยา ณ ตอนนี้ · ยาที่หยุดภายใน ${d.stopDays} วันแสดงแบบขีดฆ่า</div><div class="pages">${msHtml(d)}</div>`;
     v.style.display = ''; v.scrollTop = 0; v.dataset.t = document.title; document.title = 'Medication Sheet · ' + d.resident.name; }
   catch(e){ busy = false; lastErr = e.message; renderRx(); } }
 function msInLine(){ try{ if (window.liff && liff.isInClient && liff.isInClient()) return true; }catch(e){} return /\bLine\//i.test(navigator.userAgent||''); }
 function msPrint(){ if (!msInLine()) return window.print();   // ในแอป LINE (iPhone) window.print() ทำหน้าค้าง 13/12/69
-  $('modal').style.zIndex = 60; openModal(`<h3 style="margin:0 0 8px">พิมพ์ในแอป LINE ไม่ได้</h3><p style="margin:0 0 10px;line-height:1.5">เบราว์เซอร์ในแอป LINE ไม่รองรับการพิมพ์ ให้ใช้วิธีใดวิธีหนึ่ง</p><ol style="margin:0 0 14px;padding-left:20px;line-height:1.6"><li>กด <b>⋮</b> มุมขวาบน › <b>เปิดในเบราว์เซอร์</b> (Safari / Chrome) แล้วกดพิมพ์อีกครั้ง</li><li>หรือเปิด uwellcareplus.com/med/ ในคอมพิวเตอร์ที่ต่อเครื่องพิมพ์</li></ol><button class="btn main" style="width:100%" onclick="closeModal()">เข้าใจแล้ว</button>`); }
+  $('modal').style.zIndex = 60; msPdf(); }
+/* 29/12/69 พิมพ์จากใน LINE: วาดแต่ละแผ่นใน #msv ลง canvas ตามที่หน้าจอวาง (กล่อง เส้น ตัวอักษร กราฟ) → PDF → เปิดใน Safari/Chrome ช่องเดียวกับใบยอดยาให้ญาติ */
+async function msDraw(sec, H, K){ const o = sec.getBoundingClientRect(), W = o.width, N = Math.max(1, Math.ceil((sec.scrollHeight - 2) / H)), out = [];
+  K = Math.min(K, Math.sqrt(15e6 / (W*H*N)));   // iPhone วาดได้ไม่เกินราว 16 ล้านจุด
+  const cv = document.createElement('canvas'); cv.width = Math.round(W*K); cv.height = Math.round(H*N*K); const g = cv.getContext('2d'); g.scale(K, K); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H*N);
+  const seg = window.Intl && Intl.Segmenter ? new Intl.Segmenter('th', {granularity:'grapheme'}) : null, chars = t => seg ? Array.from(seg.segment(t), x=>x.segment) : t.match(/[\uD800-\uDBFF][\uDC00-\uDFFF]|[^][\u0E31\u0E34-\u0E3A\u0E47-\u0E4E]*/g) || [];
+  const text = n => { const t = n.data, cs = getComputedStyle(n.parentElement), r = document.createRange(); if (!t.trim()) return; const rows = []; let k = 0;
+    chars(t).forEach(c => { r.setStart(n, k); r.setEnd(n, k += c.length); const b = r.getClientRects()[0]; if (!b || (!b.width && !c.trim())) return; const l = rows[rows.length-1];
+      if (l && Math.abs(l.b - b.bottom) < b.height * .6 && b.left >= l.r - 3){ l.t += c; l.r = b.right; } else rows.push({t:c, l:b.left, r:b.right, b:b.bottom, top:b.top}); });
+    g.font = cs.fontStyle + ' ' + cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily; g.fillStyle = cs.color; g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+    const m = g.measureText('ก'), a = m.fontBoundingBoxAscent || parseFloat(cs.fontSize) * .95, d = m.fontBoundingBoxDescent || parseFloat(cs.fontSize) * .3; let e = n.parentElement, st = null; while (e && e !== sec && !st){ const x = getComputedStyle(e); if (/line-through/.test(x.textDecorationLine || x.textDecoration)) st = x.textDecorationColor || x.color; e = e.parentElement; }
+    rows.forEach(q => { const y = (q.top + q.b) / 2 - o.top + (a - d) / 2, x = q.l - o.left, w = q.r - q.l; g.fillText(q.t.replace(/\s/g, ' '), x, y); if (st){ g.fillStyle = st; g.fillRect(x, y - parseFloat(cs.fontSize) * .28, w, 1); g.fillStyle = cs.color; } }); };
+  const box = e => { const cs = getComputedStyle(e), b = e.getBoundingClientRect(), x = b.left - o.left, y = b.top - o.top; if (e !== sec && !/^(rgba\(0, 0, 0, 0\)|transparent)$/.test(cs.backgroundColor)){ g.fillStyle = cs.backgroundColor; g.fillRect(x, y, b.width, b.height); }
+    [['Top',x,y,b.width,0],['Bottom',x,y+b.height,b.width,0],['Left',x,y,0,b.height],['Right',x+b.width,y,0,b.height]].forEach(([s, X, Y, w, h]) => { const t = parseFloat(cs['border'+s+'Width']) || 0; if (!t || cs['border'+s+'Style'] === 'none') return; const i = s === 'Bottom' || s === 'Right' ? -t : 0; g.fillStyle = cs['border'+s+'Color'];
+      if (cs['border'+s+'Style'] === 'dotted') for (let k = 0; k < (w||h); k += 3) g.fillRect(w ? X+k : X+i, w ? Y+i : Y+k, 1.1, 1.1); else g.fillRect(w ? X : X+i, w ? Y+i : Y, w || t, h || t); }); };
+  const svg = async e => { const b = e.getBoundingClientRect(), c = e.cloneNode(true); c.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); c.setAttribute('width', b.width); c.setAttribute('height', b.height); c.removeAttribute('style'); c.setAttribute('font-family', 'sans-serif');
+    const im = new Image(); await new Promise((ok, no) => { im.onload = ok; im.onerror = () => no(new Error('วาดกราฟไม่สำเร็จ')); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(c)); }); g.drawImage(im, b.left - o.left, b.top - o.top, b.width, b.height); };
+  const walk = async e => { box(e); for (const n of e.childNodes){ if (n.nodeType === 3) text(n); else if (n.nodeType === 1) await (n.tagName.toLowerCase() === 'svg' ? svg(n) : walk(n)); } }; await walk(sec);
+  if (N === 1) return [cv];
+  /* ยาวเกิน 1 หน้า: ตัดตรงช่องว่างระหว่างแถว ไม่ตัดกลางตัวหนังสือ */
+  const cut = [...sec.querySelectorAll('tr,p,h4,.ln,.sg,.pr,.ch')].map(e => e.getBoundingClientRect()).map(b => [b.top - o.top, b.bottom - o.top]), end = sec.scrollHeight; let y = 0;
+  while (y < end - 2){ let z = y + H - 34; if (z >= end) z = end; else { const h = cut.filter(c => c[0] > y + 40 && c[0] < z && c[1] > z).map(c => c[0]); if (h.length) z = Math.min(...h) - 1; }
+    const p = document.createElement('canvas'); p.width = cv.width; p.height = Math.round(H*K); const q = p.getContext('2d'); q.fillStyle = '#fff'; q.fillRect(0, 0, p.width, p.height); const top = out.length ? 34 : 0, h = Math.min(z - y, H - top); q.drawImage(cv, 0, y*K, cv.width, h*K, 0, top*K, cv.width, h*K); out.push(p); y += h; }
+  return out; }
+async function msPdf(){ const v = $('msv'), pg = v && v.querySelector('.pages'); if (!pg) return; const name = document.title.replace(/[\/\\:*?"<>|]/g, ' ') + ' ' + mfNow().slice(0,10) + '.pdf'; openModal('<h3 style="margin:0">⏳ กำลังทำ PDF…</h3>'); let c = null;
+  try{ await mfLib(); try{ await document.fonts.ready; }catch(e){}
+    c = document.createElement('div'); c.className = 'pages msx'; c.innerHTML = pg.innerHTML; v.appendChild(c);
+    const doc = new window.jspdf.jsPDF({unit:'pt', format:'a4'}); let i = 0;
+    for (const s of c.querySelectorAll('.ms')){ const w = s.getBoundingClientRect().width; for (const cv of await msDraw(s, Math.floor(w * 841.89 / 595.28), 1650 / w)){ if (i++) doc.addPage(); doc.addImage(cv.toDataURL('image/jpeg', .9), 'JPEG', 0, 0, 595.28, 841.89); cv.width = 0; } }
+    MF_F = new File([doc.output('blob')], name, {type:'application/pdf'}); mfDone(name); }
+  catch(e){ openModal(`<h3 style="margin:0 0 6px">ทำ PDF ไม่สำเร็จ</h3><p>${esc(e.message||e)}</p><button class="lww" onclick="closeModal()">ปิด</button>`); }
+  finally{ if (c) c.remove(); } }
 function msClose(){ $('modal').style.zIndex = ''; const v = $('msv'); if (v){ if (v.dataset.t) document.title = v.dataset.t; v.style.display = 'none'; v.innerHTML = ''; } }
 function rxMedLine(m, js){ return `<div class="rxm${m.low?' low':''}"${js?` style="cursor:pointer" onclick="${js}"`:''}><div class="rxh"><div style="flex:1;min-width:0"><div class="nm">${esc(m.name)}</div><div class="mt">${esc(m.dose||'')}${m.storage==='หัวเตียง'?' · <b>หัวเตียง</b>':''}${m.type==='PRN'?' · PRN':''}</div></div>${js?'<span style="font-size:24px;color:#98a2b3;align-self:center">›</span>':rxBalBox(m)}</div></div>`; }
 function renderRxAll(){ const w = work;
@@ -2218,12 +2249,14 @@ function mfPages(L, res, br, stamp){ const W = 595, H = 842, M = 38, K = 2.6, F 
   T('พยาบาลผู้ตรวจยอด ........................................', M, H-62, '400 12.5px'); T('ญาติผู้รับ ........................................', W-M, H-62, '400 12.5px', '', 'right');
   pages.forEach((cv, i) => { g = cv.getContext('2d'); if (pages.length > 1) T('หน้า ' + (i+1) + '/' + pages.length, W-M, H-26, '400 10px', '#8b88a0', 'right'); }); return pages; }
 let MF_F = null;
+async function mfLib(){ if (!window.jspdf) await new Promise((ok, no)=>{ const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'; s.onload = ok; s.onerror = ()=>no(new Error('โหลดตัวทำ PDF ไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่')); document.head.appendChild(s); }); }
+function mfDone(name){ let sh = false; try{ sh = !!(navigator.canShare && navigator.canShare({files:[MF_F]})); }catch(e){}
+    openModal(`<h3 style="margin:0 0 6px">✅ PDF พร้อมแล้ว</h3><p style="margin:0 0 4px">${esc(name)}</p><button class="lwb" id="mfop" onclick="mfShow(this)">${msInLine() ? 'เปิดไฟล์เพื่อพิมพ์หรือบันทึก' : 'เปิดเพื่อพิมพ์'}</button>${sh ? '<button class="lww" onclick="navigator.share({files:[MF_F]}).catch(()=>{})">ส่งต่อ / เลือกเครื่องพิมพ์</button>' : ''}${msInLine() ? '' : '<button class="lww" onclick="mfDl()">ดาวน์โหลด</button>'}<div class="err" id="mfer" style="display:none;margin:10px 0 0"></div><button class="lww" onclick="closeModal()">ปิด</button>`); }
 async function mfPdf(){ const w = work, L = mfOn(w.mfi); if (!L.length || mfMiss(L)) return; const t = mfNow(), stamp = mfD(t.slice(0,10)) + ' เวลา ' + t.slice(11,16).replace(':','.') + ' น.', name = 'ยอดยา ' + w.res.name + ' ' + t.slice(0,10) + '.pdf';
   openModal('<h3 style="margin:0">⏳ กำลังทำ PDF…</h3>');
-  try{ if (!window.jspdf) await new Promise((ok, no)=>{ const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'; s.onload = ok; s.onerror = ()=>no(new Error('โหลดตัวทำ PDF ไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่')); document.head.appendChild(s); });
+  try{ await mfLib();
     const doc = new window.jspdf.jsPDF({unit:'pt', format:'a4'}); mfPages(L, w.res, BTH(), stamp).forEach((cv, i)=>{ if (i) doc.addPage(); doc.addImage(cv.toDataURL('image/jpeg', .9), 'JPEG', 0, 0, 595.28, 841.89); });
-    MF_F = new File([doc.output('blob')], name, {type:'application/pdf'}); let sh = false; try{ sh = !!(navigator.canShare && navigator.canShare({files:[MF_F]})); }catch(e){}
-    openModal(`<h3 style="margin:0 0 6px">✅ PDF พร้อมแล้ว</h3><p style="margin:0 0 4px">${esc(name)}</p><button class="lwb" id="mfop" onclick="mfShow(this)">${msInLine() ? 'เปิดไฟล์เพื่อพิมพ์หรือบันทึก' : 'เปิดเพื่อพิมพ์'}</button>${sh ? '<button class="lww" onclick="navigator.share({files:[MF_F]}).catch(()=>{})">ส่งต่อ / เลือกเครื่องพิมพ์</button>' : ''}${msInLine() ? '' : '<button class="lww" onclick="mfDl()">ดาวน์โหลด</button>'}<div class="err" id="mfer" style="display:none;margin:10px 0 0"></div><button class="lww" onclick="closeModal()">ปิด</button>`); }
+    MF_F = new File([doc.output('blob')], name, {type:'application/pdf'}); mfDone(name); }
   catch(e){ openModal(`<h3 style="margin:0 0 6px">ทำ PDF ไม่สำเร็จ</h3><p>${esc(e.message||e)}</p><button class="lww" onclick="closeModal()">ปิด</button>`); } }
 function mfDl(){ const u = URL.createObjectURL(MF_F), a = document.createElement('a'); a.href = u; a.download = MF_F.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u), 60000); }
 /* ใน LINE เปิดไฟล์ที่หน้าเว็บสร้างเองไม่ได้ → ฝากไฟล์ที่เว็บเรา 30 นาที แล้วเปิดใน Safari/Chrome (ช่องเดียวกับหน้าอาหารและตารางเวร) */
