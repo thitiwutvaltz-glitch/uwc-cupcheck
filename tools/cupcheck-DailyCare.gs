@@ -68,7 +68,14 @@ function dcDaily_(req){
 var DC_LIM = {sys:[90, 160], dia:[50, 100], pr:[50, 110], o2:[94, 101], t:[35.5, 37.5], dtx:[70, 250]};
 function dcCare_(req){
   var k = 'dcc1:' + BRANCH; if (!req.fresh){ var hit = dvCGet_(k); if (hit) return hit; }
-  var T0 = Date.now(), ms = {}, ss = dvSS_();
+  var T = Date.now(), nd = dvCHas_('nr2:' + BRANCH) ? [{}, 0] : nrNeed_(), t = nd[0]; Object.keys(SB_CARE).forEach(function(x){ t[x] = SB_CARE[x]; });
+  if (!dvCHas_('dcn2:' + BRANCH)) t.Log_Daily_Report = 1500;
+  if (!dvCHas_('dvv2:' + BRANCH) && !dvCHas_('dvn1:' + BRANCH)) t.Vitals_Log = 1000;
+  var ok = sbLoad_(t, nd[1]), t1 = Date.now() - T;
+  try{ var r = dcCareRun_(k, ok); r.ms.pre = t1; return r; } finally { sbOff_(); }
+}
+function dcCareRun_(k, fast){
+  var T0 = Date.now(), ms = {fast:fast}, ss = dvSS_();
   var now = new Date(), nowS = Utilities.formatDate(now, TZ, 'yyyy-MM-dd HH:mm'), today = nowS.slice(0, 10), nowH = Number(nowS.slice(11, 13));
   var shiftNow = nowH >= 7 && nowH < 19 ? 'เช้า' : 'ดึก';
   var p0 = today.split('-'), dayStart = new Date(Number(p0[0]), Number(p0[1]) - 1, Number(p0[2])).getTime() - 86400e3;
