@@ -26,17 +26,6 @@ function dcLogAll_(fresh){
   var k = 'dcl1:' + BRANCH, hit = fresh ? null : dvCGet_(k); if (hit) return hit;
   var out = dcLogRead_(DC_DAYS, DV_TAIL); if (out.slots) dvCPutT_(k, out, DC_TTL); return out;
 }
-/* อ่านจากท้ายแท็บทีละ step แถว จนเจอก้อนที่ไม่มีแถวใหม่กว่า cut (แบบเดียวกับ dvTail_) */
-function dcTail_(sh, dateCol, cutMs, step){
-  var lc = sh.getLastColumn(), end = sh.getLastRow(), rows = [];
-  while (end >= 2 && rows.length < 20000){
-    var start = Math.max(2, end - step + 1), v = sh.getRange(start, 1, end - start + 1, lc).getValues();
-    rows = v.concat(rows);
-    if (!v.some(function(r){ var d = dvDate_(r[dateCol]); return d && d.getTime() >= cutMs; })) break;
-    end = start - 1;
-  }
-  return rows;
-}
 function dcLogRead_(days, step){
   var ss = dvSS_(), sh = ss.getSheetByName('Log_Daily_Report'); if (!sh || sh.getLastRow() < 2) return {rows:[], from:''};
   var h = dvHead_(sh), C = {n:dvIdx_(h, ['ชื่อคนไข้']), z:dvIdx_(h, ['Zone']), d:dvIdx_(h, ['Date']), w:dvIdx_(h, ['น้ำหนัก']), ev:dvIdx_(h, ['บันทึกเหตุการณ์']), pic:dvIdx_(h, ['รูปภาพแผล']),
@@ -49,7 +38,7 @@ function dcLogRead_(days, step){
   var cut = new Date(Number(p0[0]), Number(p0[1]) - 1, Number(p0[2])).getTime() - 86400e3, rows = [];
   var s = function(r, c, n){ if (c < 0) return ''; var v = r[c]; if (v instanceof Date) return dvYmd_(v); return String(v == null ? '' : v).trim().slice(0, n || 120); };
   var num = function(r, c){ return c >= 0 ? dvNum_(r[c]) : null; };
-  dcTail_(sh, C.d, cut, step).forEach(function(r){
+  nrTail_(sh, C.d, cut, step).forEach(function(r){
     var d = dvDate_(r[C.d]); if (!d) return; var ymd = dvYmd_(d); if (ymd < from || ymd > today) return;
     var nm = s(r, C.n); if (!nm) return;
     var o2 = num(r, C.o2), t = num(r, C.t), rp = s(r, C.rp);
@@ -102,7 +91,7 @@ function dcCare_(req){
     var sh = ss.getSheetByName(tab); if (!sh || sh.getLastRow() < 2) return [];
     var h = dvHead_(sh), ix = {}; Object.keys(cols).forEach(function(c){ ix[c] = dvIdx_(h, cols[c]); }); if (ix.at < 0) return [];
     var out = [];
-    dvTail_(sh, ix.at, cutMs, 4000).forEach(function(r){ var d = dvDate_(r[ix.at]); if (!d) return; var o = {at:Utilities.formatDate(d, DVTZ, 'yyyy-MM-dd HH:mm'), _r:r};
+    nrTail_(sh, ix.at, cutMs, 600).forEach(function(r){ var d = dvDate_(r[ix.at]); if (!d || d.getTime() < cutMs) return; var o = {at:dvAt_(d), _r:r};
       Object.keys(ix).forEach(function(c){ if (c !== 'at') o[c] = ix[c] >= 0 ? String(r[ix[c]] == null ? '' : r[ix[c]]).trim() : ''; }); out.push(o); });
     return out;
   };

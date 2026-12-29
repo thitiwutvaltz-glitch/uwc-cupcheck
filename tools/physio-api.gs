@@ -291,8 +291,12 @@ function setCells_(t, rowNum, obj) {
   Object.keys(obj).forEach(function (k) { t.sh.getRange(rowNum, colIdx_(t, k)).setValue(obj[k]); });
 }
 function today_() { return Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd'); }
+var DAYM_ = {};
 function dayOf_(v) {
-  if (v instanceof Date) return Utilities.formatDate(v, TZ, 'yyyy-MM-dd');
+  if (v instanceof Date) {   // 29/12/2569: หน้าแรกแปลงวันที่ ~11,000 ครั้งต่อคำขอ → จำผลต่อช่วง 15 นาที (ผลเท่าเดิม)
+    var q = Math.floor(v.getTime() / 900e3); if (isNaN(q)) return Utilities.formatDate(v, TZ, 'yyyy-MM-dd');
+    return DAYM_[q] || (DAYM_[q] = Utilities.formatDate(v, TZ, 'yyyy-MM-dd'));
+  }
   var s = String(v || '').trim(), m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
   if (m) return m[3] + '-' + ('0' + m[1]).slice(-2) + '-' + ('0' + m[2]).slice(-2);
   m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);

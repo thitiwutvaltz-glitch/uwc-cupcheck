@@ -17,6 +17,19 @@ var NR_VIT = [['รอบเช้า', 0, 5, 12], ['รอบบ่าย', 12,
 var NR_TURN = [120, 150];   // นาที: เกิน 120 = ถึงเวลา · เกิน 150 = เลยเวลา
 var NR_TTL = 900;   // 16/12/69 Note: เก็บผล 15 นาที (โหลดใหม่ = อ่านสด)
 
+/* 29/12/69 (เช็กเว็บเช้า 14 วิ): อ่านจากท้ายแท็บทีละ step แถว หยุดเมื่อ 100 แถวแรกของก้อนเก่ากว่า cut ทั้งหมด (แถวใหม่ต่อท้ายเสมอ)
+   เดิม dvTail_ อ่านอย่างน้อย 3,000 แถวทุกแท็บ แม้ใช้แค่วันนี้ · wide = จำนวนคอลัมน์ที่ใช้ (ไม่ใส่ = ทั้งแท็บ) */
+function nrTail_(sh, dateCol, cutMs, step, wide){
+  var lc = Math.min(wide || 1e9, sh.getLastColumn()), end = sh.getLastRow(), out = [];
+  while (end >= 2 && out.length < 20000){
+    var start = Math.max(2, end - step + 1), v = sh.getRange(start, 1, end - start + 1, lc).getValues();
+    out = v.concat(out);
+    if (!v.slice(0, 100).some(function(r){ var d = dvDate_(r[dateCol]); return d && d.getTime() >= cutMs; })) break;
+    end = start - 1;
+  }
+  return out;
+}
+
 function nrAll_(req){
   var k = 'nr1:' + BRANCH; if (!req.fresh){ var hit = dvCGet_(k); if (hit) return hit; }
   var T0 = Date.now(), ms = {};
@@ -36,8 +49,9 @@ function nrAll_(req){
     var h = dvHead_(sh), ix = {}; Object.keys(cols).forEach(function(c){ ix[c] = dvIdx_(h, cols[c]); });
     if (ix.at < 0 || ix.name < 0) return [];
     var out = [];
-    dvTail_(sh, ix.at, cutMs, 6000).forEach(function(r){
-      var d = dvDate_(r[ix.at]); if (!d) return; var o = {at:Utilities.formatDate(d, DVTZ, 'yyyy-MM-dd HH:mm')};
+    var wide = Math.max.apply(null, Object.keys(ix).map(function(c){ return ix[c]; })) + 1;
+    nrTail_(sh, ix.at, cutMs, 600, wide).forEach(function(r){
+      var d = dvDate_(r[ix.at]); if (!d || d.getTime() < cutMs) return; var o = {at:dvAt_(d)};
       Object.keys(ix).forEach(function(c){ if (c !== 'at') o[c] = ix[c] >= 0 ? (r[ix[c]] instanceof Date ? r[ix[c]] : String(r[ix[c]] == null ? '' : r[ix[c]]).trim()) : ''; });
       if (o.name) out.push(o);
     });

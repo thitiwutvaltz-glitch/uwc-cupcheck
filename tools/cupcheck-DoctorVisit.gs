@@ -52,7 +52,11 @@ function dvDate_(v, tz){   // ค่าในชีต → Date (รองรั
   var m = String(v || '').match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
   if (!m) return null; try{ return Utilities.parseDate(m[1] + '/' + m[2] + '/' + m[3] + ' ' + (m[4] || '0') + ':' + (m[5] || '00') + ':' + (m[6] || '00'), tz || DVTZ, 'M/d/yyyy H:mm:ss'); }catch(e){ return null; }
 }
-function dvYmd_(d){ return d ? Utilities.formatDate(d, DVTZ, 'yyyy-MM-dd') : ''; }
+/* 29/12/69 เช็กเว็บเช้าช้า: Utilities.formatDate ถูกเรียกหลายหมื่นครั้งต่อคำขอ → จำผลต่อช่วง 15 นาที (เขตเวลาทุกที่ห่างกันเป็นเท่าของ 15 นาที ผลจึงเท่าเดิม) */
+var DV_FM = {};
+function dvAt_(d){ var ms = d.getTime(), q = Math.floor(ms / 900e3), k = DVTZ + '|' + q, b = DV_FM[k] || (DV_FM[k] = Utilities.formatDate(new Date(q * 900e3), DVTZ, 'yyyy-MM-dd HH:mm'));
+  var m = Number(b.slice(14, 16)) + Math.floor((ms - q * 900e3) / 60e3); return b.slice(0, 14) + (m < 10 ? '0' : '') + m; }
+function dvYmd_(d){ return d ? dvAt_(d).slice(0, 10) : ''; }
 function dvHm_(d){ if (!d) return ''; var t = Utilities.formatDate(d, DVTZ, 'HH:mm'); return t === '00:00' ? '' : t; }
 function dvAddDay_(ymd, n){ var p = ymd.split('-'); var d = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]) + n); return Utilities.formatDate(d, TZ, 'yyyy-MM-dd'); }
 function dvNum_(v){ if (v === '' || v == null) return null; var n = Number(String(v).replace(/[^\d.\-]/g, '')); return isNaN(n) || String(v).trim() === '-' ? null : n; }
@@ -89,7 +93,7 @@ function dvVitalsAll_(){
     o2:dvIdx_(vh, ['ออกซิเจน']), tp:dvIdx_(vh, ['อุณหภูมิ']), dtx:dvIdx_(vh, ['น้ำตาล DTX', 'DTX']), by:dvIdx_(vh, ['ผู้วัด']), note:dvIdx_(vh, ['หมายเหตุ']), win:dvIdx_(vh, ['น้ำเข้า (ml)', 'น้ำเข้า']), wout:dvIdx_(vh, ['น้ำออก (ml)', 'น้ำออก'])};
   var from = dvAddDay_(today_(), -60), p0 = from.split('-'), cut = new Date(Number(p0[0]), Number(p0[1]) - 1, Number(p0[2])).getTime() - 86400e3, rows = [];
   dvTail_(vs, V.t, cut, 30000).forEach(function(r){
-    var d = dvDate_(r[V.t]); if (!d) return; var at = Utilities.formatDate(d, DVTZ, 'yyyy-MM-dd HH:mm'); if (at.slice(0, 10) < from) return;
+    var d = dvDate_(r[V.t]); if (!d) return; var at = dvAt_(d); if (at.slice(0, 10) < from) return;
     var nm = String(r[V.n] || '').trim(); if (!nm) return;
     var g = function(key){ return V[key] >= 0 ? dvNum_(r[V[key]]) : null; }, o2 = g('o2'), t = g('tp');
     rows.push([at, nm, g('sys'), g('dia'), g('pr'), g('rr'), o2 != null && o2 > 100 ? null : o2, t != null && (t < 30 || t > 43) ? null : t, g('dtx'), g('win'), g('wout'),
