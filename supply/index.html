@@ -99,6 +99,8 @@ header{background:linear-gradient(120deg,#8a6296,#6575b0 55%,#7fb6e3) !important
 .ckc{background:#fff;border-radius:14px;padding:11px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px}
 .ckc .nm{font-weight:600;font-size:15.5px}.ckc .ci{flex:none;width:92px}.ckc .ci input{text-align:center;font-weight:700;font-size:18px;padding:8px 4px}.ckc .ci input+input{margin-top:5px;font-size:15px}
 .ckl{display:flex;flex-direction:column;gap:8px}
+.trk{display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line,#e6e4f0)}.trk .n{flex:1;min-width:0}.trk.off .n b{text-decoration:line-through;opacity:.55}.trk.off .meta{color:var(--bad)}
+.trk .st{display:flex;align-items:center;gap:4px}.trk .st button{width:36px;height:40px;border-radius:10px;border:1px solid var(--line,#ddd);background:#fff;font-size:18px;color:inherit}.trk .st input{width:54px;padding:8px 2px;text-align:center}
 </style>
 <style id="uwcprem">
 /* ธีมพรีเมียมหน้าข้างใน (Note อนุมัติ mockup v4 19/12/2569): พื้นไล่สีโลโก้จาง หัวโปร่ง การ์ดกระจก ปุ่มสีทึบไล่สีประจำระบบ แถบล่างลอย
@@ -1531,10 +1533,14 @@ function drawTr(){
   const lab = t => t.status === 'ยกเลิก' ? ['ยกเลิกแล้ว',''] : t.status !== 'จ่ายแล้ว' ? ['รอจ่าย','warn'] : !t.recv ? ['จ่ายแล้ว รอรับ','pri'] : [t.recv, t.recv === 'รับครบ' ? 'ok' : 'bad'];
   $('app').innerHTML = head('ขอของจากส่วนกลาง', '', "go('more')") + `<main id="trv">${brBar()}
     ${!isCentral() ? `<button class="btn" onclick="newTr()">＋ ขอของจากพระราม 3</button>` : ''}
-    ${list.length ? `<div class="list">${list.map(t => { const l = lab(t), i = TR.indexOf(t); return `<div class="row" onclick="openTrOne(${i})"><div style="min-width:0"><div class="nm">${esc(BR_TH[t.store]||t.store)} · ${thDate(t.day)}${t.auto?' · เติมอัตโนมัติ':''}</div><div class="mt">${esc(t.lines.slice(0,4).map(x=>x.name+' ×'+fmtN(x.ask)).join(' · '))}${t.lines.length>4?' …':''}</div></div><span class="chip ${l[1]}">${esc(l[0])}</span></div>`; }).join('')}</div>` : '<div class="card meta">ไม่มีใบขอของใน 14 วัน</div>'}
+    ${list.length ? `<div class="list">${list.map(t => { const l = lab(t), i = TR.indexOf(t); return `<div class="row" onclick="openTrOne(${i})"><div style="min-width:0"><div class="nm">${esc(BR_TH[t.store]||t.store)} · ${thDate(t.day)}${t.auto?' · เติมอัตโนมัติ':''}</div><div class="mt">${esc(trLive(t).slice(0,4).map(x=>x.name+' ×'+fmtN(trNeed(x))).join(' · '))}${trLive(t).length>4?' …':''}</div>${trWait(t)&&trCut(t)?`<div class="mt" style="color:var(--bad)">${trCut(t)}</div>`:''}</div><span class="chip ${l[1]}">${esc(l[0])}</span></div>`; }).join('')}</div>` : '<div class="card meta">ไม่มีใบขอของใน 14 วัน</div>'}
   </main>`;
 }
 let TRPH = '';
+// จำนวนที่ยังต้องการของแต่ละรายการ (ลด/ยกเลิกบางรายการแล้ว = ช่อง จำนวนจ่าย มีค่าก่อนจ่ายจริง)
+const trNeed = l => l.paid === '' ? l.ask : l.paid;
+const trLive = t => trWait(t) ? t.lines.filter(l => trNeed(l) > 0) : t.lines.map(l => ({...l, paid:''}));
+const trCut = t => { const c = t.lines.filter(l => trNeed(l) <= 0).length, d = t.lines.filter(l => trNeed(l) > 0 && trNeed(l) < l.ask).length; return [c ? `ยกเลิก ${c} รายการ` : '', d ? `ลดจำนวน ${d} รายการ` : ''].filter(Boolean).join(' · '); };
 const trWait = t => t.status !== 'จ่ายแล้ว' && t.status !== 'ยกเลิก';
 function trPhHtml(i){
   const t = TR[i], canPay = isCentral() && ME.stores.includes(ME.central) && trWait(t);
@@ -1554,27 +1560,61 @@ function openTrOne(i){
   const t = TR[i], canPay = isCentral() && ME.stores.includes(ME.central) && trWait(t), canRecv = t.status === 'จ่ายแล้ว' && !t.recv && ME.stores.includes(t.store), mine = ME.stores.includes(t.store) || ME.stores.includes(ME.central);
   sheet(`<h3>${esc(BR_TH[t.store]||t.store)} · ${thDate(t.day)}<button class="chip" onclick="closeSheet()">ปิด</button></h3>
     <dl class="kv"><dt>ผู้ขอ</dt><dd>${esc(t.by)}</dd><dt>สถานะ</dt><dd>${esc(t.status)}${t.payBy?' · '+esc(t.payBy)+' '+thDate(t.payDay):''}</dd>${t.recv?`<dt>รับของ</dt><dd>${esc(t.recv)} · ${esc(t.recvBy)} ${thDate(t.recvDay)}</dd>`:''}${t.note?`<dt>หมายเหตุ</dt><dd>${esc(t.note)}</dd>`:''}</dl>
-    <table class="t" style="margin-top:10px"><tr><th>ของ</th><th>ขอ</th><th>${canPay?'จ่าย':'จ่าย'}</th><th>${canRecv?'ได้รับ':'ได้รับ'}</th></tr>
-    ${t.lines.map((l,k) => `<tr><td>${esc(l.name)}<div class="meta">${esc(l.unit)}</div></td><td>${fmtN(l.ask)}</td>
-      <td>${canPay?`<input type="number" inputmode="decimal" style="width:70px;padding:6px" id="tp${k}" value="${l.ask}">`:(l.paid===''?(t.status==='จ่ายแล้ว'?fmtN(l.ask):'—'):fmtN(l.paid))}</td>
+    <table class="t" style="margin-top:10px"><tr><th>ของ</th><th>ขอ</th><th>${!canPay&&trWait(t)?'ยังต้องการ':'จ่าย'}</th><th>${canRecv?'ได้รับ':'ได้รับ'}</th></tr>
+    ${t.lines.map((l,k) => `<tr><td>${trWait(t)&&trNeed(l)<=0?`<s>${esc(l.name)}</s><div class="meta" style="color:var(--bad)">สาขาไม่เอาแล้ว</div>`:`${esc(l.name)}<div class="meta">${esc(l.unit)}</div>`}</td><td>${fmtN(l.ask)}</td>
+      <td>${canPay?`<input type="number" inputmode="decimal" style="width:70px;padding:6px" id="tp${k}" value="${trNeed(l)}">`:(l.paid===''?(t.status!=='ยกเลิก'?fmtN(l.ask):'—'):fmtN(l.paid))}</td>
       <td>${canRecv?`<input type="number" inputmode="decimal" style="width:70px;padding:6px" id="tg${k}" value="${l.paid===''?l.ask:l.paid}">`:(l.got===''?'—':fmtN(l.got))}</td></tr>`).join('')}</table>
     <div id="trph">${trPhHtml(i)}</div>
     ${canPay?`<div style="height:10px"></div><button class="btn" onclick="trPay(${i},this)">บันทึกจ่ายของแล้ว</button>`:''}
     ${canRecv?`<div style="height:10px"></div><label class="f">หมายเหตุการรับ</label><input type="text" id="tgn"><div style="height:10px"></div><button class="btn" onclick="trRecv(${i},this)">บันทึกรับของ</button><div class="meta" style="margin-top:8px">พระราม 3 จ่ายแล้ว ยกเลิกใบไม่ได้ ถ้าไม่ได้ของ ใส่ช่องได้รับเป็น 0</div>`:''}
-    ${mine && trWait(t)?`<div style="height:10px"></div><button class="btn ghost" style="color:var(--bad)" onclick="trCancel('${esc(t.id)}')">ยกเลิกใบนี้</button>`:''}
+    ${mine && trWait(t)?`<div style="height:10px"></div><button class="btn ghost" style="color:var(--bad)" onclick="trCancel('${esc(t.id)}')">ยกเลิกบางรายการ / ทั้งใบ</button>`:''}
     ${mine && t.status==='ยกเลิก'?`<div style="height:10px"></div><button class="btn ghost" onclick="trCancelGo('${esc(t.id)}','reopen',this)">เปิดใบนี้ใหม่</button>`:''}`);
   phLoad();
 }
 const TR_WHY = ['ได้ของจากที่อื่นแล้ว', 'ขอซ้ำ', 'ไม่ใช้แล้ว'];
 // อ้างด้วยเลขใบ ไม่ใช่ลำดับ: รายการอาจโหลดใหม่ระหว่างที่แผ่นเปิดอยู่
+let TRK = null;   // {id, q:{Line_ID: จำนวนที่ยังต้องการ}}
 function trCancel(id){
   const i = TR.findIndex(x => x.id === id), t = TR[i]; if (!t) return closeSheet();
-  sheet(`<h3>ยกเลิกใบขอ<button class="chip" onclick="openTrOne(${i})">กลับ</button></h3>
-    <p style="margin:0 0 8px">${esc(BR_TH[t.store]||t.store)} · ${thDate(t.day)} · ${t.lines.length} รายการ</p>
-    <label class="f">ยกเลิกเพราะอะไร</label><div class="seg">${TR_WHY.map((w,k) => `<button onclick="$('trwhy').value=TR_WHY[${k}];[...this.parentNode.children].forEach(b=>b.classList.toggle('on',b===this))">${w}</button>`).join('')}</div>
-    <input type="text" id="trwhy" style="margin-top:8px" placeholder="หรือพิมพ์เหตุผลเอง">
-    <div class="meta" style="margin-top:8px">พระราม 3 จะไม่ต้องจ่ายใบนี้ สต็อกไม่เปลี่ยน กดผิดเปิดใบใหม่ได้</div>
-    <div style="height:10px"></div><button class="btn" style="background:var(--bad)" onclick="trCancelGo('${esc(t.id)}','cancel',this)">ยืนยันยกเลิก</button>`);
+  TRK = {id, q:{}}; t.lines.forEach(l => { TRK.q[l.line] = trNeed(l); });
+  sheet(`<h3>ยกเลิกของที่ขอ<button class="chip" onclick="openTrOne(${i})">กลับ</button></h3>
+    <p style="margin:0 0 4px">${esc(BR_TH[t.store]||t.store)} · ${thDate(t.day)}</p>
+    <div class="meta">รายการที่ไม่เอาแล้ว กด "ไม่เอา" ถ้าได้มาบางส่วน ลดตัวเลขให้เหลือเท่าที่ยังต้องการ</div>
+    <div id="trk"></div>
+    <div id="trkw"><label class="f">เพราะอะไร</label><div class="seg">${TR_WHY.map((w,k) => `<button onclick="$('trwhy').value=TR_WHY[${k}];[...this.parentNode.children].forEach(b=>b.classList.toggle('on',b===this))">${w}</button>`).join('')}</div>
+    <input type="text" id="trwhy" style="margin-top:8px" placeholder="หรือพิมพ์เหตุผลเอง"></div>
+    <div class="meta" style="margin-top:8px">สต็อกไม่เปลี่ยน แก้กลับได้จนกว่าพระราม 3 จะจ่าย</div>
+    <div style="height:10px"></div><button class="btn" id="trkb" onclick="trLinesGo(this)"></button>`);
+  trkDraw();
+}
+const trkT = () => TR.find(x => x.id === (TRK||{}).id);
+function trkSet(k, v){ const l = trkT().lines[k]; TRK.q[l.line] = Math.max(0, Math.min(l.ask, isNaN(v) ? 0 : v)); trkDraw(); }
+function trkDraw(){
+  const t = trkT(); if (!t || !$('trk')) return;
+  const all = t.lines.every(l => TRK.q[l.line] <= 0);
+  $('trk').innerHTML = t.lines.map((l,k) => { const q = TRK.q[l.line], off = q <= 0;
+    return `<div class="trk${off?' off':''}"><div class="n"><b>${esc(l.name)}</b><div class="meta">${off ? 'ไม่เอาแล้ว' : q < l.ask ? `ขอ ${fmtN(l.ask)} เหลือ ${fmtN(q)} ${esc(l.unit)}` : `ขอ ${fmtN(l.ask)} ${esc(l.unit)}`}</div></div>
+      ${off ? '' : `<div class="st"><button aria-label="ลด" onclick="trkSet(${k},${q}-1)">−</button><input type="number" inputmode="decimal" aria-label="ยังต้องการ" value="${q}" onchange="trkSet(${k},parseFloat(this.value))"><button aria-label="เพิ่ม" onclick="trkSet(${k},${q}+1)">+</button></div>`}
+      <button class="chip${off?'':' bad'}" onclick="trkSet(${k},${off?l.ask:0})">${off?'เอาคืน':'ไม่เอา'}</button></div>`; }).join('')
+    + (t.lines.length > 1 && !all ? `<button class="chip" style="margin-top:10px" onclick="trkT().lines.forEach(l=>{TRK.q[l.line]=0});trkDraw()">ไม่เอาทั้งใบ</button>` : '');
+  const less = t.lines.filter(l => TRK.q[l.line] < trNeed(l)), up = t.lines.filter(l => TRK.q[l.line] > trNeed(l)), b = $('trkb');
+  const c = less.filter(l => TRK.q[l.line] <= 0).length, d = less.length - c;
+  $('trkw').style.display = less.length ? '' : 'none';
+  b.disabled = !less.length && !up.length; b.style.background = less.length ? 'var(--bad)' : '';
+  b.textContent = all ? 'ยืนยันยกเลิกทั้งใบ' : less.length ? 'ยืนยัน ' + [c ? `ยกเลิก ${c} รายการ` : '', d ? `ลด ${d} รายการ` : ''].filter(Boolean).join(' ') : up.length ? 'บันทึกจำนวน' : 'ยังไม่ได้เลือกรายการ';
+}
+async function trLinesGo(btn){
+  const t = trkT(); if (!t) return closeSheet();
+  if (t.lines.every(l => TRK.q[l.line] <= 0)) return trCancelGo(t.id, 'cancel', btn);
+  const keep = {}, reason = $('trwhy').value.trim(); let less = false;
+  t.lines.forEach(l => { const q = TRK.q[l.line]; if (q !== trNeed(l)) keep[l.line] = q; if (q < trNeed(l)) less = true; });
+  if (less && !reason) return toast('เลือกหรือพิมพ์เหตุผลก่อน');
+  const id = t.id; busy(btn, true);
+  try{
+    const r = await api('trCancel', {id, act:'lines', keep, reason: less ? reason : ''}), x = TR.find(y => y.id === id);
+    if (x){ x.status = r.status; x.note = r.note; if (r.paid) x.lines.forEach(l => { if (l.line in r.paid) l.paid = r.paid[l.line]; }); }
+    viewPut('tr', TR); closeSheet(); toast('บันทึกแล้ว รายการที่เหลือยังรอจ่าย'); drawTr();
+  } catch(e){ busy(btn, false); toast(e.message); }
 }
 async function trCancelGo(id, act, btn){
   const reason = act === 'cancel' ? $('trwhy').value.trim() : '';
@@ -1583,7 +1623,7 @@ async function trCancelGo(id, act, btn){
   try{ const r = await api('trCancel', {id, act, reason}); const t = TR.find(x => x.id === id); if (t){ t.status = r.status; t.note = r.note; } viewPut('tr', TR); closeSheet(); toast(act === 'cancel' ? 'ยกเลิกใบขอแล้ว' : 'เปิดใบขอใหม่แล้ว'); drawTr(); } catch(e){ busy(btn, false); toast(e.message); }
 }
 async function trPay(i, btn){
-  const t = TR[i], paid = {}; t.lines.forEach((l,k) => { const v = $('tp'+k).value; if (v !== '' && +v !== l.ask) paid[l.line] = +v; });
+  const t = TR[i], paid = {}; t.lines.forEach((l,k) => { const v = $('tp'+k).value; paid[l.line] = v === '' ? trNeed(l) : +v; });
   if (!TRPH) return toast('ถ่ายรูปของที่จ่ายก่อน');
   busy(btn, true, 'กำลังส่งรูปและบันทึก…');
   try{ obAdd({action:'trPay', doneRe:'จ่ายแล้ว', label:'จ่ายของ ใบ ' + t.id, data:{id: t.id, paid, photo: TRPH}}); TRPH = ''; closeSheet(); toast('บันทึกจ่ายของแล้ว ⏳ กำลังส่งเบื้องหลัง'); t.status = 'จ่ายแล้ว'; openTr(); } catch(e){ busy(btn, false); toast(e.message); }
