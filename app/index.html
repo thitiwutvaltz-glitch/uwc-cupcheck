@@ -4668,7 +4668,7 @@ function auBrTx(k, u){ var b = auBrs(k, u); if (auOpen(k, u)) return AUALL + ' (
 function auPick(g){ AU.g = g; naDraw(); }
 function auChips(a, k){
   var n = {}, all = 0; a.forEach(function(u){ var g = auGrp(k, u), on = u.st === 'approved' ? 1 : 0; n[g] = (n[g] || 0) + on; all += on; });   // เลข = คนที่ใช้งานอยู่
-  var gs = AUG.filter(function(g){ return g in n; }); if (AU.g && !(AU.g in n)) AU.g = '';
+  var gs = AUG.filter(function(g){ return n[g]; }); if (AU.g && !n[AU.g]) AU.g = '';
   if (gs.length < 2) return '';
   return '<div class="auc">' + [''].concat(gs).map(function(g){ return '<button class="' + (g === AU.g ? 'on' : '') + '" onclick="auPick(\'' + g + '\')">' + (g || 'ทั้งหมด') + ' <i>' + (g ? n[g] : all) + '</i></button>'; }).join('') + '</div>';
 }
