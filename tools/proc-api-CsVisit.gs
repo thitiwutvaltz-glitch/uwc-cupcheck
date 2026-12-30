@@ -6,7 +6,7 @@
  * สิทธิ์: CS กับแอดมินเห็นทั้งหมด · พยาบาลเห็นเฉพาะเรื่องที่ต้องไปดูคนไข้ (ล้ม บาดเจ็บ ยา การรักษา) · NA ไม่มีสิทธิ์ระบบนี้เลย
  * ไม่ส่ง LINE เอง ไม่ส่งให้ญาติ · Web_Log ไม่เก็บเนื้อหาที่คนไข้เล่า
  */
-var CVT = 'Web_CSเยี่ยม', CVH = ['รหัส', 'วันที่', 'สาขา', 'Zone', 'ห้อง', 'ผู้ป่วย', 'ผู้เยี่ยม', 'บันทึกเมื่อ', 'คุยกับ', 'ความสุข (1-5)', 'คะแนนแต่ละเรื่อง', 'อยากให้ปรับหรือชม'];
+var CVT = 'Web_CSเยี่ยม', CVH = ['รหัส', 'วันที่', 'สาขา', 'Zone', 'ห้อง', 'ผู้ป่วย', 'ผู้เยี่ยม', 'บันทึกเมื่อ', 'คุยกับ', 'ความสุข (1-5)', 'คะแนนแต่ละเรื่อง', 'อยากให้ปรับหรือชม', 'พูดเองไม่ได้'];   // พูดเองไม่ได้ = ใช่ ติดไปกับแถวที่ถามญาติ คนนี้จะได้อยู่กลุ่มถามญาติต่อ
 var CCT = 'Web_CSเรื่อง', CCH = ['รหัส', 'วันที่', 'สาขา', 'Zone', 'ห้อง', 'ผู้ป่วย', 'หัวข้อ', 'รายละเอียด', 'ช่วงเวลา', 'คำพูดคนไข้', 'อยากให้ทำ', 'ไม่บอกชื่อ', 'ด่วน', 'สถานะ', 'ผู้รับเรื่อง', 'แจ้งเมื่อ', 'พยาบาลดูแล้ว', 'ปิดเมื่อ', 'ประวัติ'];
 var CV_WHO = ['คนไข้', 'ญาติ', 'สื่อสารไม่ได้', 'ไม่อยู่ศูนย์'];
 var CV_TOP = ['เรียกแล้วไม่มา', 'อาบน้ำ ผ้าอ้อม', 'ล้ม บาดเจ็บ', 'การพูดจาของน้อง', 'อาหาร', 'การนอน', 'ห้อง ของใช้', 'ของหาย', 'กายภาพ กิจกรรม', 'ยา การรักษา', 'จิตใจ ครอบครัว', 'อื่นๆ'];
@@ -23,6 +23,7 @@ function cvCs_(u) { if (u.role !== 'CS' && u.role !== 'แอดมิน') thro
 function cvTab_(name, head) {
   var s = ss_(), sh = s.getSheetByName(name);
   if (!sh) { sh = s.insertSheet(name); sh.getRange(1, 1, 1, head.length).setValues([head]); sh.setFrozenRows(1); sh.getRange(2, 1, sh.getMaxRows() - 1, head.length).setNumberFormat('@'); }
+  else if (sh.getLastColumn() < head.length) sh.getRange(1, 1, 1, head.length).setValues([head]);   // เพิ่มคอลัมน์ท้ายตารางเดิม
   return sh;
 }
 function cvReady_() { if (!cGet_('cvok')) { cvTab_(CVT, CVH); cvTab_(CCT, CCH); cPut_('cvok', 1, 21600); } }
@@ -30,7 +31,9 @@ function cvRows_(name) { cvReady_(); return ctable_(name).rows; }
 function cvNow_(ms) { return Utilities.formatDate(new Date(ms || Date.now()), TZ, 'yyyy-MM-dd HH:mm'); }
 /* ข้อความที่ขึ้นต้นด้วย = + - @ ไม่ให้ชีตอ่านเป็นสูตร (ช่องเป็นข้อความอยู่แล้ว กันไว้อีกชั้น) */
 function cvTxt_(v, n) { var s = nrTxt_(v, n); return /^[=+@]/.test(s) ? ' ' + s : s; }
-function cvVOut_(r) { return { id: String(r['รหัส']), day: String(r['วันที่']).slice(0, 10), k: ck_(r['ผู้ป่วย']), by: String(r['ผู้เยี่ยม'] || ''), at: String(r['บันทึกเมื่อ'] || ''), who: String(r['คุยกับ'] || ''), sc: cvSc_(r['ความสุข (1-5)']), q: cvQ_(String(r['คะแนนแต่ละเรื่อง'] || '')), x: String(r['อยากให้ปรับหรือชม'] || '').trim() }; }
+function cvPt_(b) { return patients_(b).filter(function (p) { return !/ส่วนกลาง|\bcenter\b/i.test(p.name); }); }   // ไม่รวม "ส่วนกลาง (Center)" ซึ่งไม่ใช่คนไข้
+function cvMu_(o) { return o.who === CV_WHO[0] ? 0 : o.who === CV_WHO[2] || o.mu ? 1 : -1; }   // 1 พูดเองไม่ได้ · 0 คุยได้ · -1 ไม่ได้ระบุ
+function cvVOut_(r) { return { id: String(r['รหัส']), day: String(r['วันที่']).slice(0, 10), k: ck_(r['ผู้ป่วย']), by: String(r['ผู้เยี่ยม'] || ''), at: String(r['บันทึกเมื่อ'] || ''), who: String(r['คุยกับ'] || ''), sc: cvSc_(r['ความสุข (1-5)']), q: cvQ_(String(r['คะแนนแต่ละเรื่อง'] || '')), mu: r['พูดเองไม่ได้'] === 'ใช่' ? 1 : 0, x: String(r['อยากให้ปรับหรือชม'] || '').trim() }; }
 function cvCOut_(r) {
   var h = []; try { h = JSON.parse(String(r['ประวัติ'] || '[]')) || []; } catch (e) {}
   return { id: String(r['รหัส']), day: String(r['วันที่']).slice(0, 10), br: String(r['สาขา']), z: String(r['Zone'] || ''), room: String(r['ห้อง'] || ''), k: ck_(r['ผู้ป่วย']), t: String(r['หัวข้อ'] || ''),
@@ -47,13 +50,13 @@ function cvGet_(b, u) {
   var cur = {}, last = {}, mute = {}, rel = {}, md = {};   // mute = สื่อสารไม่ได้ (ครั้งล่าสุดที่ CS ระบุ ไม่จำกัดวัน) · rel = ถามญาติครั้งล่าสุด
   cvRows_(CVT).forEach(function (r) {
     if (String(r['สาขา']) !== b.branch) return; var o = cvVOut_(r); if (o.day > day) return;
-    if ((o.who === CV_WHO[0] || o.who === CV_WHO[2]) && !(md[o.k] > o.day)) { md[o.k] = o.day; if (o.who === CV_WHO[2]) mute[o.k] = 1; else delete mute[o.k]; }
+    if (cvMu_(o) >= 0 && !(md[o.k] > o.day)) { md[o.k] = o.day; if (cvMu_(o)) mute[o.k] = 1; else delete mute[o.k]; }
     if (o.who === CV_WHO[1] && !(rel[o.k] && rel[o.k].day > o.day)) rel[o.k] = o;
     if (o.day < n30) return;
     var m = o.day === day ? cur : last; if (!m[o.k] || m[o.k].day <= o.day) m[o.k] = o;
   });
   out.cur = cur; out.last = last; out.mute = mute; out.rel = rel; out.cases = cases.filter(function (o) { return o.st !== CV_ST[3] || o.day >= n60; });
-  out.people = patients_(b.branch).map(function (p) { return { k: p.key, n: p.name, z: p.zone, u: p.uwc, ad: p.admit || '' }; });
+  out.people = cvPt_(b.branch).map(function (p) { return { k: p.key, n: p.name, z: p.zone, u: p.uwc, ad: p.admit || '' }; });
   return out;
 }
 function cvCaseIn_(c) {
@@ -81,7 +84,7 @@ function cvSave_(b, u) {
     var T = table_(CVT), cur = nrFind_(T, function (r) { return String(r['วันที่']).slice(0, 10) === day && String(r['สาขา']) === pt.branch && ck_(r['ผู้ป่วย']) === pt.key; });
     if (cur && (b.quick || String(cur['บันทึกเมื่อ']) > at) && !sameId_(cur['รหัส'], id)) { kept = true; rec = cvVOut_(cur); }
     else {
-      var o = { 'รหัส': cur ? String(cur['รหัส']) : id, 'วันที่': day, 'สาขา': pt.branch, 'Zone': nrTxt_(b.zone, 60), 'ห้อง': nrTxt_(b.room, 30), 'ผู้ป่วย': pt.key, 'ผู้เยี่ยม': u.name, 'บันทึกเมื่อ': at, 'คุยกับ': who, 'ความสุข (1-5)': talk && sc ? String(sc) : '', 'คะแนนแต่ละเรื่อง': talk ? JSON.stringify(cvQ_(b.q)) : '', 'อยากให้ปรับหรือชม': cvTxt_(b.x, 1500) };
+      var o = { 'รหัส': cur ? String(cur['รหัส']) : id, 'วันที่': day, 'สาขา': pt.branch, 'Zone': nrTxt_(b.zone, 60), 'ห้อง': nrTxt_(b.room, 30), 'ผู้ป่วย': pt.key, 'ผู้เยี่ยม': u.name, 'บันทึกเมื่อ': at, 'คุยกับ': who, 'ความสุข (1-5)': talk && sc ? String(sc) : '', 'คะแนนแต่ละเรื่อง': talk ? JSON.stringify(cvQ_(b.q)) : '', 'อยากให้ปรับหรือชม': cvTxt_(b.x, 1500), 'พูดเองไม่ได้': who === CV_WHO[2] || (who === CV_WHO[1] && b.mu) ? 'ใช่' : '' };
       cvWrite_(T, cur ? cur._row : T.sh.getLastRow() + 1, [o]); rec = cvVOut_(o);
     }
     SpreadsheetApp.flush();
@@ -136,16 +139,16 @@ function cvCase_(b, u) {
 function cvSum_(b, u) {
   needAdmin_(u); var m = /^\d{4}-\d\d$/.test(String(b.month)) ? b.month : nrDay_().slice(0, 7), pm = addDays_(m + '-01', -1).slice(0, 7), br = {}, lt = {};
   var add = function (o, k, v) { var a = o[k] = o[k] || [0, 0]; a[0] += v; a[1]++; };
-  BRANCHES.forEach(function (x) { br[x] = { n: patients_(x).length, v: 0, days: {}, c: 0, sc: [0, 0], ra: [0, 0], pv: [0, 0], mute: {}, md: {}, rl: {}, wk: {}, q: {} }; });
+  BRANCHES.forEach(function (x) { br[x] = { n: cvPt_(x).length, v: 0, days: {}, c: 0, sc: [0, 0], ra: [0, 0], pv: [0, 0], mute: {}, md: {}, rl: {}, wk: {}, q: {} }; });
   cvRows_(CVT).forEach(function (r) {
     var o = cvVOut_(r), x = String(r['สาขา']), q = br[x], mo = o.day.slice(0, 7); if (!q) return; if (!q.f || o.day < q.f) q.f = o.day; if (mo > m) return;
-    if ((o.who === CV_WHO[0] || o.who === CV_WHO[2]) && !(q.md[o.k] > o.day)) { q.md[o.k] = o.day; if (o.who === CV_WHO[2]) q.mute[o.k] = 1; else delete q.mute[o.k]; }
+    if (cvMu_(o) >= 0 && !(q.md[o.k] > o.day)) { q.md[o.k] = o.day; if (cvMu_(o)) q.mute[o.k] = 1; else delete q.mute[o.k]; }
     if (mo === pm && o.sc) add(q, 'pv', o.sc); if (mo !== m) return;
     if (o.who === CV_WHO[0]) q.v++; q.days[o.day] = 1; if (o.who === CV_WHO[1]) q.rl[o.k] = 1; if (!o.sc) return; if (o.who === CV_WHO[1]) add(q, 'ra', o.sc); add(q, 'sc', o.sc); add(q.wk, Math.ceil(Number(o.day.slice(8)) / 7), o.sc); Object.keys(o.q).forEach(function (k) { add(q.q, k, o.q[k]); });
     if (!lt[o.k] || lt[o.k].day <= o.day) lt[o.k] = { k: o.k, br: x, day: o.day, sc: o.sc, x: o.x };
   });
   var cs = cvRows_(CCT).map(cvCOut_).filter(function (o) { return o.day.slice(0, 7) === m && br[o.br]; }); cs.forEach(function (o) { br[o.br].c++; });
-  return { month: m, br: BRANCHES.map(function (x) { var q = br[x], on = {}; patients_(x).forEach(function (p) { on[p.key] = 1; }); var mu = Object.keys(q.mute).filter(function (k) { return on[k]; }); return { br: x, f: q.f || '', mu: mu.length, mr: mu.filter(function (k) { return q.rl[k]; }).length, ra: q.ra, n: q.n, v: q.v, d: Object.keys(q.days).length, c: q.c, sc: q.sc, pv: q.pv, wk: q.wk, q: q.q }; }), cases: cs,
+  return { month: m, br: BRANCHES.map(function (x) { var q = br[x], on = {}; cvPt_(x).forEach(function (p) { on[p.key] = 1; }); var mu = Object.keys(q.mute).filter(function (k) { return on[k]; }); return { br: x, f: q.f || '', mu: mu.length, mr: mu.filter(function (k) { return q.rl[k]; }).length, ra: q.ra, n: q.n, v: q.v, d: Object.keys(q.days).length, c: q.c, sc: q.sc, pv: q.pv, wk: q.wk, q: q.q }; }), cases: cs,
     low: Object.keys(lt).map(function (k) { return lt[k]; }).filter(function (o) { return o.sc <= 2; }).sort(function (a, c) { return a.sc - c.sc || (a.day < c.day ? 1 : -1); }).slice(0, 40) };
 }
 /* ตรวจแบบอ่านอย่างเดียวจากหน้าแก้สคริปต์ */
