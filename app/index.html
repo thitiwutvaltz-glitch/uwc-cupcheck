@@ -4660,9 +4660,11 @@ function auBrs(k, u){
   var a = k === 'na' ? String(u.br || '').split(/\s*,\s*/).map(function(b){ return BRS[b] ? BRS[b].th : b; }) : k === 'rn' ? String(u.br || '').split(/\s*,\s*/) : (u.brs || []).map(function(b){ return b === 'Victory' ? 'อนุสาวรีย์' : b; });
   return AUBR.map(function(b){ return b[1]; }).filter(function(n){ return a.indexOf(n) >= 0; });
 }
-function auGrp(k, u){ var b = auBrs(k, u); return b.length > 1 ? AUALL : b[0] || AUNO; }
+/* พยาบาล/กายภาพที่อนุมัติแล้วแต่ช่องสาขาว่าง = ระบบเปิดให้ทุกสาขา */
+function auOpen(k, u){ return k !== 'na' && u.st === 'approved' && !auBrs(k, u).length; }
+function auGrp(k, u){ var b = auBrs(k, u); return b.length > 1 || auOpen(k, u) ? AUALL : b[0] || AUNO; }
 /* หลายสาขาแต่ไม่ครบ 3 = บอกชื่อสาขาต่อท้าย จะได้ไม่เข้าใจผิดว่าเปิดได้ทุกที่ */
-function auBrTx(k, u){ var b = auBrs(k, u); return b.length > 1 ? AUALL + (b.length < AUBR.length ? ' (เฉพาะ ' + b.join(', ') + ')' : '') : b[0] || AUNO; }
+function auBrTx(k, u){ var b = auBrs(k, u); if (auOpen(k, u)) return AUALL + ' (' + AUNO + ')'; return b.length > 1 ? AUALL + (b.length < AUBR.length ? ' (เฉพาะ ' + b.join(', ') + ')' : '') : b[0] || AUNO; }
 function auPick(g){ AU.g = g; naDraw(); }
 function auChips(a, k){
   var n = {}, all = 0; a.forEach(function(u){ var g = auGrp(k, u), on = u.st === 'approved' ? 1 : 0; n[g] = (n[g] || 0) + on; all += on; });   // เลข = คนที่ใช้งานอยู่
