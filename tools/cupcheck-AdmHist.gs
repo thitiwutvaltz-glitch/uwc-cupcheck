@@ -4,7 +4,7 @@
  * สิทธิ์: อ่าน = คนที่เปิดระบบยาได้ · กรอก = พยาบาล/แอดมิน (pfCan_) · ค่าเดิมเก็บใน NA_EditLog (adWrite_)
  * ค่าตั้งต้นของแอปไม่ใช่ค่าที่วัดจริง จึงไม่ส่งออกไป: 0, 1, 0% · ชุด 114/60/80/90 และ 120/64/87/90 ที่ซ้ำกันหลายสิบคน · ออกซิเจน 99/90 ที่มาโดยไม่มีความดัน
  * ติดตั้ง: เพิ่มไฟล์นี้ในโปรเจกต์ "UWC CupCheck API" แล้วเพิ่มใน doctor_() (DoctorVisit.gs):
- *   if (op === 'admhist') return admHist_(u, req);   // req.sub = get | img | save
+ *   if (op === 'admhist') return admHist_(u, req);   // req.sub = get | img | imgbig | save
  */
 var AH_BODY = ['ปกติ', 'ติดสังคม', 'ติดเตียง'], AH_MIND = ['ปกติ', 'สมองเสื่อมเริ่มต้น', 'ฟื้นฟูหลังผ่าตัด', 'จิตเวช', 'palative'];   // ค่าเดียวกับที่ใช้ในแอปสาขา (palative สะกดตามแอป)
 var AH_TPL = ['114/60/80/90', '120/64/87/90'], AH_MAX = 5000;
@@ -15,6 +15,7 @@ function admHist_(u, req){
   var sub = String(req.sub || 'get');
   if (sub === 'get') return ahGet_(u, req);
   if (sub === 'img') return ahImg_(req);
+  if (sub === 'imgbig') return ahBig_(req);
   if (sub === 'save') return ahSave_(u, req);
   return {ok:false, error:'ไม่รู้จักคำสั่ง ' + sub};
 }
@@ -59,6 +60,18 @@ function ahImg_(req){
   var mime = b.getContentType() || 'image/jpeg'; if (!/^image\/(jpeg|png|webp|gif)$/.test(mime)) return {ok:true, missing:1};
   var s = Utilities.base64Encode(b.getBytes()); if (s.length < 95000 && mime === 'image/jpeg') try{ c.put(ck, s, 21600); }catch(e){}
   return {ok:true, b64:s, mime:mime};
+}
+/* 30/12/69 Note: "ต้องการดูรูปเป็นรูปใหญ่" → รูปเต็มจากไฟล์จริง ขอเมื่อแตะรูปเท่านั้น · สิทธิ์เดียวกับการ์ด · ไม่เก็บสำเนาไว้ที่ไหน */
+function ahBig_(req){
+  var R = ahRow_(req.name), f = R && ahPic_(R.o); if (!f) return {ok:true, missing:1};
+  NA_IMG[AD_CP] = ['Upload']; var fo = naImgFolder_(AD_CP), it = fo && fo.getFilesByName(f); if (!it || !it.hasNext()) return {ok:true, missing:1};
+  var file = it.next(), b = null, ok = function(x){ return x && /^image\/(jpeg|png|webp|gif)$/.test(x.getContentType() || ''); };
+  if (file.getSize() <= 3e6) b = file.getBlob();
+  if (!ok(b)) try{   // ไฟล์ใหญ่มากหรือ HEIC: ให้ Drive ย่อเป็นกว้าง 1600
+    var q = UrlFetchApp.fetch('https://drive.google.com/thumbnail?id=' + file.getId() + '&sz=w1600', {headers:{Authorization:'Bearer ' + ScriptApp.getOAuthToken()}, muteHttpExceptions:true});
+    b = q.getResponseCode() === 200 ? q.getBlob() : null;
+  }catch(e){ b = null; }
+  return ok(b) ? {ok:true, b64:Utilities.base64Encode(b.getBytes()), mime:b.getContentType()} : {ok:true, missing:1};
 }
 /* ส่งมาเฉพาะช่องที่แก้ · ช่องว่าง = ไม่แตะ · ข้อความแพ้ยา/แพ้อาหารเดิมหายไม่ได้ (หน้าอื่นอ่านจากข้อความนี้) */
 function ahSave_(u, req){
