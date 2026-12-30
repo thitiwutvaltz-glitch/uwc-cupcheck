@@ -297,6 +297,8 @@ body{background:radial-gradient(120% 50% at 0% 0%,rgba(138,98,150,.16),transpare
 .aup{padding-top:2px}.aut{display:flex;background:rgba(255,255,255,.65);border-radius:16px;padding:4px;margin:12px 12px 0}.aut button{flex:1;border:0;background:none;border-radius:13px;padding:10px 2px;font:inherit;font-size:15.5px;color:#6d6484}.aut button.on{background:#3b2a5c;color:#fff;font-weight:700}.aut em{font-style:normal;display:inline-block;min-width:20px;border-radius:10px;background:#c0362c;color:#fff;font-size:12.5px;font-weight:700;line-height:20px;margin-left:5px;padding:0 5px}
 .aur{border-top:1px solid #efecf5;padding:11px 0}.aur b{display:block;font-size:16.5px;color:#2a2140}.aur small{display:block;color:#756c8b;font-size:13.5px;line-height:1.45;overflow-wrap:anywhere}.aur.l{display:flex;align-items:center;gap:10px}.aur.l>div{flex:1;min-width:0}.auw{background:#fff4dc;color:#7c5200;border-radius:10px;padding:6px 10px;font-size:13.5px;margin-top:7px}
 .aub{display:flex;gap:8px;margin-top:10px}.aub button{flex:1;border:0;border-radius:13px;padding:12px 6px;font:inherit;font-size:16px;font-weight:700;background:#3b2a5c;color:#fff;margin:0;width:auto}.aub button.g{flex:.55;background:#eeeaf5;color:#5a4d78}.aub button:disabled{opacity:.5}.auq{flex:none;border:0;border-radius:10px;padding:9px 12px;font:inherit;font-size:14px;background:#eeeaf5;color:#5a4d78}
+.auc{display:flex;flex-wrap:wrap;gap:7px;margin:14px 12px 0}.auc button{border:0;border-radius:999px;padding:9px 13px;font:inherit;font-size:14.5px;background:#fff;color:#5a4d78;box-shadow:0 1px 4px rgba(59,42,92,.10)}.auc button.on{background:#3b2a5c;color:#fff;font-weight:700}.auc i{font-style:normal;opacity:.65;font-size:13px}
+.aug{display:flex;justify-content:space-between;align-items:baseline;background:#f4f0fb;color:#3b2a5c;font-weight:700;font-size:15.5px;border-radius:10px;padding:8px 12px;margin:14px 0 2px}.aug small{font-weight:400;font-size:13px;color:#756c8b}.aug+.aur{border-top:0}
 .auf .l{font-weight:700;font-size:15px;margin:14px 0 6px;color:#3b2a5c}.auf .s{display:flex;gap:7px}.sheet.auf .s button{flex:1;margin:0;padding:11px 2px;border:0;font-size:15px;background:#eeeaf5;color:#5a4d78}.sheet.auf .s button.on{background:#3b2a5c;color:#fff;font-weight:700}.auf input{width:100%;font:inherit;font-size:16px;border:1px solid #ddd6ea;border-radius:12px;padding:10px 12px;color:#2a2140}.auf .e{color:#c0362c;font-size:14px;min-height:20px;margin-top:8px}
 .nab{flex:none;border:0;border-radius:10px;padding:6px 11px;margin-left:5px;font:inherit;font-size:13px;font-weight:700}.nab.ok{background:#1f8a5b;color:#fff}.nab.er{background:#c8344a;color:#fff}.nab.in{background:#4f5fa3;color:#fff}
 /* 📈 เริ่มต่างจากปกติ (23/12/69) */
@@ -4609,7 +4611,7 @@ function naReq(){
   naPost({sub: 'request', branch: f.br || BR, name: f.name, phone: f.phone || ''}).then(function(j){ NA.me = Object.assign(NA.me || {}, {st: j.st}); NA.v = 'wait'; }, function(e){ NA.msg = (e && e.message) || 'ส่งไม่สำเร็จ'; NA.bad = true; }).then(function(){ NA.busy = false; naDraw(); });
 }
 /* 👤 อนุมัติผู้ใช้ใหม่ · 24/12/69 Note: แท็บ NA (พยาบาล/CS/แอดมิน เหมือนเดิม) + พยาบาล + กายภาพ (แอดมินและคุณดวงกมลเท่านั้น · เซิร์ฟเวอร์ตรวจซ้ำใน Approve.gs) */
-var AU = {t: 'na', d: null, err: '', busy: '', f: null};
+var AU = {t: 'na', d: null, err: '', busy: '', f: null, g: ''};
 var AUBR = [['Victory', 'อนุสาวรีย์'], ['ศรีนครินทร์', 'ศรีนครินทร์'], ['พระราม 3', 'พระราม 3']];
 function auN(me){ var a = (me && me.boss && me.au) || {}; return ((me && me.pending) || 0) + (a.rn || 0) + (a.pt || 0); }
 function auP(a){ return (a || []).filter(function(u){ return u.st === 'pending'; }).length; }
@@ -4620,7 +4622,7 @@ function naUsers(){
 }
 function auLoad(){ return naPost({sub: 'aulist'}).then(function(j){ AU.d = {rn: j.rn, pt: j.pt}; AU.err = ''; auSync(); }, function(e){ AU.err = (e && e.message) || 'ลองใหม่'; }).then(auShow); }
 function auSync(){ if (NA.me && AU.d) NA.me.au = {rn: auP(AU.d.rn), pt: auP(AU.d.pt)}; }
-function auTab(t){ AU.t = t; naDraw(); window.scrollTo(0, 0); }
+function auTab(t){ AU.t = t; AU.g = ''; naDraw(); window.scrollTo(0, 0); }
 function naDecide(id, act){ if (act === 'off' && !confirm('ปิดสิทธิ์ NA คนนี้?')) return; if (AU.busy) return; AU.busy = id; naDraw();
   naPost({sub: 'decide', id: id, act: act}).then(function(){ NA.users.forEach(function(u){ if (u.id === id) u.st = {approve: 'approved', deny: 'denied', off: 'inactive'}[act]; }); if (NA.me) NA.me.pending = auP(NA.users); }, function(e){ alert((e && e.message) || 'ไม่สำเร็จ'); }).then(function(){ AU.busy = ''; auShow(); }); }
 function auFind(k, id){ return ((AU.d || {})[k] || []).filter(function(u){ return u.id === id; })[0]; }
@@ -4652,15 +4654,37 @@ function auForm(u){
     auSend('pt', u, {act: 'approve', brs: f.brs.slice(), type: f.type, name: $('aunm').value.trim()}).then(function(){ d.remove(); }, function(x){ e.target.disabled = false; e.target.textContent = 'ยืนยันอนุมัติ'; $('auer').textContent = (x && x.message) || 'ไม่สำเร็จ'; }); };
 }
 function auDay(s){ var m = String(s || '').match(/^\d{4}-(\d\d)-(\d\d)(?: (\d\d:\d\d))?/); return m ? (+m[2]) + '/' + (+m[1]) + (m[3] ? ' ' + m[3] : '') : String(s || ''); }
+/* แยกตามสาขา · 30/12/69 Note: "แยกสาขาให้ด้วย และคนไหนที่อยู่หลายสาขา ก็ให้ขึ้นว่าทุกสาขา" (แสดงผลอย่างเดียว ไม่เปลี่ยนสิทธิ์ใคร) */
+var AUALL = 'ทุกสาขา', AUNO = 'ยังไม่ได้ระบุสาขา', AUG = AUBR.map(function(b){ return b[1]; }).concat(AUALL, AUNO);
+function auBrs(k, u){
+  var a = k === 'na' ? String(u.br || '').split(/\s*,\s*/).map(function(b){ return BRS[b] ? BRS[b].th : b; }) : k === 'rn' ? String(u.br || '').split(/\s*,\s*/) : (u.brs || []).map(function(b){ return b === 'Victory' ? 'อนุสาวรีย์' : b; });
+  return AUBR.map(function(b){ return b[1]; }).filter(function(n){ return a.indexOf(n) >= 0; });
+}
+function auGrp(k, u){ var b = auBrs(k, u); return b.length > 1 ? AUALL : b[0] || AUNO; }
+/* หลายสาขาแต่ไม่ครบ 3 = บอกชื่อสาขาต่อท้าย จะได้ไม่เข้าใจผิดว่าเปิดได้ทุกที่ */
+function auBrTx(k, u){ var b = auBrs(k, u); return b.length > 1 ? AUALL + (b.length < AUBR.length ? ' (เฉพาะ ' + b.join(', ') + ')' : '') : b[0] || AUNO; }
+function auPick(g){ AU.g = g; naDraw(); }
+function auChips(a, k){
+  var n = {}, all = 0; a.forEach(function(u){ var g = auGrp(k, u), on = u.st === 'approved' ? 1 : 0; n[g] = (n[g] || 0) + on; all += on; });   // เลข = คนที่ใช้งานอยู่
+  var gs = AUG.filter(function(g){ return g in n; }); if (AU.g && !(AU.g in n)) AU.g = '';
+  if (gs.length < 2) return '';
+  return '<div class="auc">' + [''].concat(gs).map(function(g){ return '<button class="' + (g === AU.g ? 'on' : '') + '" onclick="auPick(\'' + g + '\')">' + (g || 'ทั้งหมด') + ' <i>' + (g ? n[g] : all) + '</i></button>'; }).join('') + '</div>';
+}
 function auCard(title, a, k, st, empty){
+  if (st !== 'pending' && AU.g) a = a.filter(function(u){ return auGrp(k, u) === AU.g; });
   if (!a.length && !empty) return '';
   var fn = function(u, act){ return k === 'na' ? "naDecide('" + u.id + "','" + act + "')" : "auDo('" + k + "','" + u.id + "','" + act + "')"; };
-  return '<div class="card" style="margin-top:12px"><div class="ct">' + title + ' <small>' + a.length + ' คน</small></div>' + (a.length ? a.map(function(u){
-    var dis = AU.busy ? ' disabled' : '', br = k === 'na' ? u.brTh : k === 'rn' ? u.br : (u.brs || []).map(function(b){ return b === 'Victory' ? 'อนุสาวรีย์' : b; }).join(', ');
+  return '<div class="card" style="margin-top:12px"><div class="ct">' + title + ' <small>' + a.length + ' คน</small></div>' + (a.length ? auSplit(a, k, st, function(u){
+    var dis = AU.busy ? ' disabled' : '', br = auBrTx(k, u);
     var info = ['LINE: ' + u.line, br, u.type, u.phone].filter(Boolean).join(' · '), when = st === 'pending' ? 'ขอเมื่อ ' + auDay(u.at) : [u.by ? 'โดย ' + u.by : '', st === 'approved' && u.ok ? 'อนุมัติ ' + auDay(u.ok) : '', u.last ? 'ใช้ล่าสุด ' + auDay(u.last) : ''].filter(Boolean).join(' · ');
     var t = '<b>' + esc(u.name || u.line) + '</b><small>' + esc(info) + '</small>' + (when ? '<small>' + esc(when) + '</small>' : '');
     if (st === 'pending') return '<div class="aur">' + t + (u.dup ? '<div class="auw">ชื่อนี้มีบัญชี LINE อื่นใช้อยู่แล้ว</div>' : '') + '<div class="aub"><button' + dis + ' onclick="' + fn(u, 'approve') + '">' + (AU.busy === u.id ? 'กำลังบันทึก…' : 'อนุมัติ') + '</button><button class="g"' + dis + ' onclick="' + fn(u, 'deny') + '">ไม่ให้</button></div></div>';
-    return '<div class="aur l"><div>' + t + '</div><button class="auq"' + dis + ' onclick="' + (st === 'approved' ? fn(u, 'off') + '">ปิดสิทธิ์' : fn(u, 'approve') + '">อนุมัติใหม่') + '</button></div>'; }).join('') : '<p class="pm">' + empty + '</p>') + '</div>';
+    return '<div class="aur l"><div>' + t + '</div><button class="auq"' + dis + ' onclick="' + (st === 'approved' ? fn(u, 'off') + '">ปิดสิทธิ์' : fn(u, 'approve') + '">อนุมัติใหม่') + '</button></div>'; }) : '<p class="pm">' + empty + '</p>') + '</div>';
+}
+function auSplit(a, k, st, row){   // รออนุมัติไม่แยก จะได้เห็นคำขอครบในที่เดียว
+  if (st === 'pending') return a.map(row).join('');
+  var gs = AUG.map(function(g){ return [g, a.filter(function(u){ return auGrp(k, u) === g; })]; }).filter(function(x){ return x[1].length; });
+  return gs.map(function(x){ return (gs.length > 1 ? '<div class="aug">' + x[0] + '<small>' + x[1].length + ' คน</small></div>' : '') + x[1].map(row).join(''); }).join('');
 }
 function naDrawUsers(){
   var boss = !!(NA.me && NA.me.boss), t = boss ? AU.t : 'na', me = NA.me || {}, au = me.au || {};
@@ -4669,7 +4693,7 @@ function naDrawUsers(){
   var U = t === 'na' ? NA.users : AU.d && AU.d[t], er = t === 'na' ? NA.uerr : AU.err;
   if (!U) { $('root').innerHTML = h + '<div class="card" style="margin-top:12px"><p class="pm">' + (er ? esc(er) : '<span class="sk"></span> กำลังโหลด…') + '</p></div></div>'; return; }
   var by = function(s){ return U.filter(function(u){ return u.st === s; }); }, who = {na: 'NA', rn: 'พยาบาล', pt: 'นักกายภาพ'}[t];
-  h += auCard('รออนุมัติ', by('pending'), t, 'pending', 'ไม่มีคำขอใหม่') + auCard(who + (t === 'na' ? ' ' : '') + 'ที่ใช้งานอยู่', by('approved'), t, 'approved');
+  h += auCard('รออนุมัติ', by('pending'), t, 'pending', 'ไม่มีคำขอใหม่') + auChips(U.filter(function(u){ return u.st !== 'pending'; }), t) + auCard(who + (t === 'na' ? ' ' : '') + 'ที่ใช้งานอยู่', by('approved'), t, 'approved');
   if (t === 'na') h += auCard('Inactive (ไม่ได้ใช้เกิน 15 วัน / ปิดสิทธิ์)', by('inactive'), t, 'inactive') + auCard('ไม่อนุมัติ', by('denied'), t, 'denied');
   else h += auCard('ปิดสิทธิ์ / ไม่อนุมัติ', by('blocked'), t, 'blocked');
   h += '<p class="foot">' + (t === 'na' ? 'NA ที่ไม่ได้ใช้เว็บเกิน 15 วัน ย้ายไป Inactive เอง · ' : t === 'pt' ? 'หัวหน้า CS และแอดมินของกายภาพ จัดการในหน้ากายภาพ · ' : '') + (t === 'na' ? '' : 'อนุมัติแล้ว ปุ่มบนหน้าแรกของคนนั้นขึ้นครบในราว 15 นาที · ') + 'ใครอนุมัติหรือปิดสิทธิ์ บันทึกไว้ในชีท</p></div>';
