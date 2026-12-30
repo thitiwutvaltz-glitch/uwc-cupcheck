@@ -63,6 +63,7 @@ var ACTIONS = {
   saveVisit: saveVisit_, editItem: editItem_,
   rounds: rounds_, saveRound: saveRound_,
   nrGet: nrGet_, nrSave: nrSave_, nrDel: nrDel_, nrDone: nrDone_,   // 24/12/69 เยี่ยมไข้แบบแตะ อยู่ในไฟล์ NurseRound.gs
+  cvGet: cvGet_, cvSave: cvSave_, cvDel: cvDel_, cvCase: cvCase_, cvSum: cvSum_,   // 30/12/69 CS เยี่ยมคนไข้ อยู่ในไฟล์ CsVisit.gs
   docRounds: docRounds_, saveDocRound: saveDocRound_, saveDocPatient: saveDocPatient_,
   shifts: shifts_, saveShift: saveShift_,
   incidents: incidents_, saveIncident: saveIncident_, updIncident: updIncident_,
