@@ -2193,11 +2193,12 @@ function drawActP(){
   $('root').innerHTML = h + '</div><p class="foot">ในตารางไม่มีชื่อคนไข้และพนักงาน' + '</p></div>';
 }
 /* ---------- 🩺 เยี่ยมไข้ · 👨‍⚕️ แพทย์เยี่ยม (24/12/2569 · แบบที่ Note อนุมัติ: nurse-round-mockup-all / nurse-round-flow) ----------
-   พยาบาลเยี่ยมทุกคนทุกวัน วันละ 1 รอบ · วันของรอบ = 07:00 ถึง 07:00 (ตรงกับวันที่แบบ UTC พอดี)
+   พยาบาลเยี่ยมทุกคนทุกเวร วันละ 2 เวร (30/12/2569) เช้า 07:00-19:00 ดึก 19:00-07:00 = ครึ่งวันแบบ UTC พอดี · แพทย์นับเป็นวัน 07:00 ถึง 07:00
+   NV.ps 0 = เวรนี้ 1 = เวรที่เพิ่งจบ (ลงต่อหรือดูย้อนได้เวรเดียว)
    คนที่ไม่มีค่าผิดปกติ แตะ "เหมือนเดิม" จากรายชื่อครั้งเดียว · คนที่มีค่าผิดปกติต้องเปิดดูก่อน · เรื่องเดิมยกมาจากครั้งก่อน แก้เฉพาะที่เปลี่ยน
    บันทึกที่ Proc API (tools/proc-api-NurseRound.gs) · ค่าที่ NA ลงแล้วใช้ชุดเดียวกับหน้าส่งเวร (CARE) · แตะแล้วขึ้นทันที ส่งเบื้องหลังจากคิวในเครื่อง
    ไลน์: เว็บเขียนข้อความให้ พยาบาลกดส่งเอง ไม่ส่งให้ญาติ · ไม่แก้ระบบยา */
-var NV = {d: null, p: null, br: '', err: '', tab: 'left', f: null, un: null, msg: '', bad: 0, seq: 0, tm: 0, V: {}, M: {}, ap: null, off: 0, oth: 0, big: 0}, NVQ = [], NVB = false;
+var NV = {d: null, p: null, br: '', err: '', tab: 'left', f: null, un: null, msg: '', bad: 0, seq: 0, tm: 0, V: {}, M: {}, ap: null, off: 0, ps: 0, oth: 0, big: 0}, NVQ = [], NVB = false;
 try{ NVQ = JSON.parse(ls('uwc_nvq') || '[]') || []; }catch(e){ NVQ = []; }
 var NVS = ['หลับ', 'ตื่น รู้ตัวดี', 'ซึม', 'สับสน'], NVP = ['ปวด', 'ไข้', 'ไอ เสมหะ', 'เหนื่อย', 'บวม', 'ท้องอืด', 'กินน้อยลง', 'คลื่นไส้', 'ไม่ถ่าย', 'แผลเปลี่ยน', 'นอนไม่หลับ', 'ผื่น คัน'],
   NVC = ['จัดท่าศีรษะสูง', 'พลิกตัว', 'เช็ดตัวลดไข้', 'ดูดเสมหะ', 'ทำแผล', 'ให้ยาตามแผน', 'แจ้งแพทย์', 'แจ้งญาติ'], NVN = ['ไม่บวม', 'ไม่มีไข้', 'หายใจไม่เหนื่อย', 'แผลไม่ซึม', 'ไม่ปวด'],
@@ -2210,18 +2211,25 @@ var NVO = {'เพิ่มยา': ['รอญาติซื้อ', 'ขอ�
 function nvOn(){ return !!((TABS || {}).proc && PROC); }
 function nvRO(){ return !!(NV.d && NV.d.role === 'CS'); }
 function nvDay(off){ return new Date(Date.now() - (off || 0) * 864e5).toISOString().slice(0, 10); }
+/* เวร: เลขลำดับ (pi) เพิ่มทีละ 1 ทุก 12 ชม. เลขคู่ = เช้า เลขคี่ = ดึก */
+function nvPi(ps){ return Math.floor(Date.now() / 432e5) - (ps || 0); }
+function nvPiOf(o){ var s = o.sh || (o.d && o.d.sh), h = +String(o.at || (o.rec && o.rec.at) || '').slice(11, 13); if (!s) s = h >= 7 && h < 19 ? 'Day' : 'Night'; return Date.parse(o.day) / 432e5 + (s === 'Night' ? 1 : 0); }
+function nvPDay(pi){ return new Date(pi * 432e5).toISOString().slice(0, 10); }
+function nvPN(pi){ return pi % 2 ? 'เวรดึก' : 'เวรเช้า'; }
+function nvSi(){ return /^nv(p\||s$|$)/.test(CAREV) ? NV.ps : 0; }   // นอกหน้าเยี่ยมไข้ (หน้าแรก ส่งเวร) = เวรนี้เสมอ
+function nvShift(ps){ NV.ps = ps; NV.tab = 'left'; NV.un = null; NV.msg = ''; draw(); }
 function nvKept(){
-  if (NV.br === BR) return; NV.br = BR; NV.d = null; NV.p = null; NV.f = null; NV.un = null; NV.msg = ''; NV.err = ''; NV.ap = null; NVB = false;
-  try{ var c = JSON.parse(ls('uwc_nv_' + BR) || 'null'); if (c && c.day && c.sub === sub()) NV.d = c; }catch(e){}
+  if (NV.br === BR) return; NV.br = BR; NV.d = null; NV.p = null; NV.f = null; NV.un = null; NV.msg = ''; NV.err = ''; NV.ap = null; NV.ps = 0; NVB = false;
+  try{ var c = JSON.parse(ls('uwc_nv_' + BR) || 'null'); if (c && c.pi && c.cur && c.sub === sub()) NV.d = c; }catch(e){}
 }
-/* ข้ามวันแล้ว: บันทึกของวันก่อนกลายเป็น "ครั้งก่อน" */
-function nvD(){ nvKept(); var d = NV.d; if (d && d.day < nvDay()) { Object.keys(d.today).forEach(function(k){ d.prev[k] = d.today[k]; }); d.today = {}; d.day = nvDay(); NVB = false; } return d; }
+/* ข้ามเวรแล้ว: เวรนี้กลายเป็นเวรก่อน · กรอกค้างอยู่ตอนข้ามเวร ให้ลงเป็นของเวรที่เริ่มกรอก */
+function nvD(){ nvKept(); var d = NV.d, p = nvPi(); if (d && d.pi < p) { Object.assign(d.old, d.last); if (d.pi === p - 1) d.last = d.cur; else { Object.assign(d.old, d.cur); d.last = {}; } d.cur = {}; d.pi = p; d.day = nvDay(); NV.ps = NV.f && !NV.f.D ? 1 : 0; NVB = false; } return d; }
 function nvKeep(){ if (NV.d) { NV.d.sub = sub(); ls('uwc_nv_' + BR, JSON.stringify(NV.d)); } NVB = false; }
 function nvDraw(){ if (/^nv/.test(CAREV)) { var a = document.activeElement; if (a && /^(TEXTAREA|INPUT)$/.test(a.tagName) && a.closest('.nvx')) return; } else if (CAREV) return; draw(); }
 function nvLoad(force){
   if (!nvOn()) return; nvD(); if (NV.p || (force !== 'btn' && NV.d && Date.now() - (NV.d.got || 0) < 60000)) return;
   var br = BR, sq = NV.seq;
-  NV.p = post(PROC, {action: 'nrGet', branch: BRS[BR].proc}).then(function(j){ if (br !== BR) return; if (sq !== NV.seq) { NV.p = null; setTimeout(function(){ if (br === BR) nvLoad('btn'); }, 1500); return; } j.got = Date.now(); NV.d = j; NV.err = ''; nvKeep(); },
+  NV.p = post(PROC, {action: 'nrGet', branch: BRS[BR].proc, v: 2}).then(function(j){ if (br !== BR) return; if (sq !== NV.seq) { NV.p = null; setTimeout(function(){ if (br === BR) nvLoad('btn'); }, 1500); return; } j.got = Date.now(); NV.d = j; NV.err = ''; nvKeep(); },
     function(e){ if (br === BR) NV.err = (e && e.message) || 'ลองใหม่'; }).then(function(){ if (br !== BR) return; NV.p = null; nvDraw(); });
 }
 /* ใครบ้าง: รายชื่อ ห้อง และค่าผิดปกติจากหน้าส่งเวร (แอปสาขา) · ไม่มีสิทธิ์ระบบยา (CS) ใช้รายชื่อจากหน้าหัตถการ */
@@ -2239,14 +2247,14 @@ function nvPeople(){
   NVB = {C: C, D: D, E: decOpen().length, L: L}; return L;
 }
 function nvMine(q){ return q.br === BR && q.sub === sub(); }
-function nvRec(x, t){ // บันทึกของวันนี้ = ที่ระบบมี + ที่ยังอยู่ในคิวของเครื่องนี้
-  var D = nvD(), r = null, day = nvDay(t === 'D' ? NV.off : 0); t = t || 'N';
-  if (t === 'N') r = (D && D.today[x.k]) || null; else ((D && D.doc) || []).forEach(function(o){ if (o.k === x.k && o.day === day) r = o; });
-  NVQ.forEach(function(q){ if (!nvMine(q) || q.k !== x.k || q.t !== t || q.day !== day) return; r = q.a === 'nrDel' ? null : q.rec; }); return r; }
-function nvPrev(x){ var D = nvD(); return (D && D.prev[x.k]) || null; }
+function nvRec(x, t, ps){ // บันทึกของเวรที่เลือก (แพทย์ = ของวัน) = ที่ระบบมี + ที่ยังอยู่ในคิวของเครื่องนี้
+  var D = nvD(), r = null, day = nvDay(NV.off), pi; t = t || 'N'; if (ps == null) ps = nvSi(); pi = nvPi(ps);
+  if (t === 'N') r = (D && (ps ? D.last : D.cur)[x.k]) || null; else ((D && D.doc) || []).forEach(function(o){ if (o.k === x.k && o.day === day) r = o; });
+  NVQ.forEach(function(q){ if (!nvMine(q) || q.k !== x.k || q.t !== t || (t === 'D' ? q.day !== day : nvPiOf(q) !== pi)) return; r = q.a === 'nrDel' ? null : q.rec; }); return r; }
+function nvPrev(x){ var D = nvD(); return D ? (nvSi() ? null : nvRec(x, 'N', 1)) || D.old[x.k] || null : null; }
 function nvOpen(r){ return ((r && r.d && r.d.p) || []).filter(function(a){ return a.st !== 'หาย'; }); }
 function nvDays(f){ return Math.max(1, Math.round((Date.parse(nvDay()) - Date.parse(f)) / 864e5) + 1); }
-function nvCnt(L, t){ var a = L.filter(function(x){ return !x.aw; }), d = a.filter(function(x){ return nvRec(x, t); }).length; return {n: a.length, d: d, l: a.length - d}; }
+function nvCnt(L, t, ps){ var a = L.filter(function(x){ return !x.aw; }), d = a.filter(function(x){ return nvRec(x, t, ps); }).length; return {n: a.length, d: d, l: a.length - d}; }
 function nvZones(){ var by = {}; nvPeople().forEach(function(x){ var f = flOf(x.z), G = by[f.k] = by[f.k] || {k: f.k, t: f.t, s: f.s, n: 0, L: [], subs: {}}; G.n++; G.L.push(x); (G.subs[f.sub] = G.subs[f.sub] || []).push(x); });
   return Object.keys(by).sort(function(a, b){ return a.localeCompare(b, 'th', {numeric: true}); }).map(function(k){ return by[k]; }); }
 function nvZone(t){ var G = nvZones(), z = ls('uwc_nv_z_' + BR); return G.filter(function(g){ return g.k === z; })[0] || G.filter(function(g){ return nvCnt(g.L, t).l; })[0] || G[0]; }
@@ -2258,7 +2266,7 @@ function nvId(){ var a = new Uint8Array(4); (window.crypto || window.msCrypto).g
 function nvQK(){ ls('uwc_nvq', JSON.stringify(NVQ)); }
 function nvPush(q){ q.br = BR; q.sub = sub(); q.pb = BRS[BR].proc; NVQ.push(q); NV.seq++; nvQK(); nvFlush(); }
 function nvPut(q, r){ NV.seq++; if (q.br !== BR || !NV.d) return; var D = nvD();
-  if (q.t === 'N') { if (q.day !== D.day) return; if (r) { D.today[r.k] = r; D.today[q.k] = r; } else delete D.today[q.k]; } else { D.doc = D.doc.filter(function(o){ return !(o.id === (r ? r.id : q.id) || (r && o.k === r.k && o.day === r.day)); }); if (r) D.doc.push(r); }
+  if (q.t === 'N') { var pi = nvPiOf(r || q), m = pi === D.pi ? D.cur : pi === D.pi - 1 ? D.last : null; if (!m) return; if (r) { m[r.k] = r; m[q.k] = r; } else delete m[q.k]; } else { D.doc = D.doc.filter(function(o){ return !(o.id === (r ? r.id : q.id) || (r && o.k === r.k && o.day === r.day)); }); if (r) D.doc.push(r); }
   nvKeep(); }
 function nvFlush(){
   if (NV.go || (navigator.onLine === false)) return; var q = NVQ.filter(function(a){ return a.sub === sub() && !a.er; })[0]; if (!q) return; NV.go = 1; clearTimeout(NV.tm);
@@ -2279,14 +2287,14 @@ function nvSum(t, r, d, ph){
   return [d.v ? 'ค่าที่ลงไว้: ' + d.v : '', d.s ? 'ขณะเยี่ยม' + d.s : '', g('ยังมี') ? 'มี: ' + g('ยังมี') : '', g('ดีขึ้น') ? 'ดีขึ้น: ' + g('ดีขึ้น') : '', g('หาย') ? 'หายแล้ว: ' + g('หาย') : '', d.n.length ? 'ตรวจแล้ว: ' + d.n.join(' ') : '', d.c.length ? 'ดูแล: ' + d.c.join(' ') : '', d.ap ? 'พรุ่งนี้: ' + d.ap : '', d.pr.join(' '), d.x, d.re ? 'ดูอีกครั้ง ' + nvRe(d.re) : ''].filter(Boolean).join(' · ') || r; }
 function nvRe(s){ return s === 'พรุ่งนี้' ? s : String(s).slice(11) + ' น.'; }
 function nvSave(x, t, r, d, o){
-  o = o || {}; var cur = nvRec(x, t), off = t === 'D' ? NV.off : 0, ts = Date.now() - off * 864e5, day = nvDay(off), id = cur ? cur.id : nvId(), s = nvSum(t, r, d);
+  o = o || {}; var cur = nvRec(x, t), off = t === 'D' ? NV.off : 0, ts = Date.now() - off * 864e5, pi = nvPi(nvSi()), sh = pi % 2 ? 'Night' : 'Day', day = t === 'D' ? nvDay(off) : nvPDay(pi), id = cur ? cur.id : nvId(), s = nvSum(t, r, d); if (t === 'N') d.sh = sh;
   var at = new Date(ts + 7 * 36e5).toISOString().slice(0, 16).replace('T', ' ');
-  NVQ = NVQ.filter(function(q){ return !(nvMine(q) && q.k === x.k && q.t === t && q.day === day && q.a === 'nrSave' && !(NV.go && q === NVQ.filter(function(a){ return a.sub === sub() && !a.er; })[0])); });
-  nvPush({a: 'nrSave', id: id, k: x.k, t: t, day: day, rec: {id: id, day: day, t: t, k: x.k, z: x.z, by: (NV.d && NV.d.me) || nm(), at: at, r: r, s: s, ph: o.ph || '', d: d}, b: {t: t, patient: x.k, zone: x.z, room: x.room, r: r, d: d, s: s, ts: ts, photo: o.ph || '', quick: o.quick ? 1 : 0}});
+  NVQ = NVQ.filter(function(q){ return !(nvMine(q) && q.k === x.k && q.t === t && (t === 'D' ? q.day === day : nvPiOf(q) === pi) && q.a === 'nrSave' && !(NV.go && q === NVQ.filter(function(a){ return a.sub === sub() && !a.er; })[0])); });
+  nvPush({a: 'nrSave', id: id, k: x.k, t: t, day: day, sh: sh, rec: {id: id, day: day, sh: sh, t: t, k: x.k, z: x.z, by: (NV.d && NV.d.me) || nm(), at: at, r: r, s: s, ph: o.ph || '', d: d}, b: {t: t, patient: x.k, zone: x.z, room: x.room, r: r, d: d, s: s, ts: ts, day: day, photo: o.ph || '', quick: o.quick ? 1 : 0}});
   var un = NV.un = {k: x.k, n: x.n, t: t, id: id, was: cur}; NV.msg = ''; setTimeout(function(){ if (NV.un === un) { NV.un = null; nvDraw(); } }, 10000);
 }
 function nvUndo(){ var u = NV.un; if (!u) return; NV.un = null; var x = nvPeople().filter(function(a){ return a.k === u.k; })[0]; if (!x) return;
-  if (u.was) { nvSave(x, u.t, u.was.r, u.was.d, {ph: u.was.ph}); NV.un = null; } else { var r = nvRec(x, u.t); nvPush({a: 'nrDel', id: r ? r.id : u.id, k: u.k, t: u.t, day: nvDay(u.t === 'D' ? NV.off : 0)}); } draw(); }
+  if (u.was) { nvSave(x, u.t, u.was.r, u.was.d, {ph: u.was.ph}); NV.un = null; } else { var r = nvRec(x, u.t); nvPush({a: 'nrDel', id: r ? r.id : u.id, k: u.k, t: u.t, day: u.t === 'D' ? nvDay(NV.off) : nvPDay(nvPi(nvSi())), sh: nvPi(nvSi()) % 2 ? 'Night' : 'Day'}); } draw(); }
 function nvBlank(){ return {s: '', p: [], n: [], c: [], pr: [], ap: '', re: '', u: 0, v: '', x: ''}; }
 function nvCarry(x){ return nvOpen(nvPrev(x)).map(function(a){ return {t: a.t, f: a.f, st: a.st}; }); }
 function nvAt(k){ return nvPeople().filter(function(a){ return a.k === k; })[0]; }
@@ -2297,6 +2305,7 @@ function nvDrSet(v){ if (v === null) { v = prompt('ชื่อแพทย์',
 
 /* ---- เปิดหน้า ---- */
 function openNv(v, back){ // back 1 = มาจากปุ่มย้อนของเครื่อง · 2 = แทนหน้าปัจจุบัน (ไม่เพิ่มประวัติ)
+  if (v === 'nv' && !/^nv/.test(CAREV)) NV.ps = 0;   // เข้าใหม่จากหน้าอื่น เริ่มที่เวรนี้เสมอ
   CAREV = v || 'nv'; NV.f = null; NV.oth = 0; if (back !== 1) try{ history[back === 2 ? 'replaceState' : 'pushState']({care: CAREV, br: BR}, '', '?care=nv'); }catch(e){}
   window.scrollTo(0, 0); nvD(); draw(); nvLoad(); nvFlush(); if (careOn() && (!CARE || !CARE.at || Date.now() - Date.parse(CARE.at.replace(' ', 'T') + '+07:00') > 600e3)) careLoad(1); }
 function nvBack(){ if (history.state && history.state.care && history.length > 1) history.back(); else openNv('nv', 2); }
@@ -2316,6 +2325,7 @@ function drawNv(){
   $('root').innerHTML = h + '</div></div>';
   if (NV.sy != null && /^nvd?$/.test(v)) { var y = NV.sy; NV.sy = null; setTimeout(function(){ window.scrollTo(0, y); }, 0); }   // กลับจากรายคนมาอยู่ที่เดิมของรายชื่อ
 }
+function nvShB(ps){ var pi = nvPi(ps), c = nvCnt(nvPeople(), 'N', ps); return '<button class="' + (NV.ps === ps ? 'on' : '') + '" onclick="nvShift(' + ps + ')">' + nvPN(pi) + (ps ? (pi % 2 ? 'เมื่อคืน' : '') : 'ตอนนี้') + ' ' + c.d + '/' + c.n + '</button>'; }
 function nvTop(t){ // วงกลมโซน + นับทั้งสาขา
   var G = nvZones(), g = nvZone(t), A = nvCnt(nvPeople(), t), aw = nvPeople().filter(function(x){ return x.aw; }).length;
   return '<div class="amc nvtp"><div class="flp">' + flPie(G, g).replace(/flPick\(/g, 'nvPick(') + '<div><small>' + (t === 'D' ? 'ลงแล้วทั้งสาขา' : 'เยี่ยมแล้วทั้งสาขา') + '</small><b class="nvn">' + A.d + '/' + A.n + '</b>' + (t === 'D' ? '' : A.l ? '<strong>เหลือ ' + A.l + ' คน</strong>' : '<strong class="nvok">✓ ครบแล้ว</strong>') + (aw ? '<small>ไม่อยู่ศูนย์ ' + aw + ' คน ไม่นับ</small>' : '') + '</div></div>'
@@ -2324,7 +2334,7 @@ function nvTop(t){ // วงกลมโซน + นับทั้งสาข�
 function nvTabs(c, L, w){ return nvBar(c.d, c.n) + '<div class="nvsg">' + [['left', 'เหลือ ' + c.l], ['done', w + ' ' + c.d], ['all', 'ทั้งหมด']].map(function(a){ return '<button class="' + (NV.tab === a[0] ? 'on' : '') + '" onclick="NV.tab=\'' + a[0] + '\';draw()">' + a[1] + '</button>'; }).join('') + '</div>'; }
 function nvLi(x, r, t, js, end, sm){ return '<div class="amr" onclick="' + js + '">' + (r ? '<span class="nvck">✓</span>' : '') + '<div class="tx">' + esc(x.n) + '<small>' + (x.room ? 'ห้อง ' + esc(x.room) : esc(x.z)) + (r ? ' · ' + esc(r.at.slice(11)) + ' น. ' + esc(r.by) : '') + '</small>' + (sm ? '<small class="nvw">' + sm + '</small>' : '') + '</div>' + end + '</div>'; }
 function nvMain(){
-  var g = nvZone('N'), L = (g && g.L) || [], c = nvCnt(L, 'N'), G = nvZones(), ro = nvRO(), h = nvHead('เยี่ยมไข้', nvBr() + ' · ' + fmtD(nvDay()) + (NV.p || CAREP ? ' · กำลังโหลดใหม่…' : ''), 1) + nvUn() + nvSw('N') + nvTop('N');
+  var g = nvZone('N'), L = (g && g.L) || [], c = nvCnt(L, 'N'), G = nvZones(), ro = nvRO(), h = nvHead('เยี่ยมไข้', nvBr() + ' · ' + nvPN(nvPi(NV.ps)) + ' ' + fmtD(nvPDay(nvPi(NV.ps))) + (NV.p || CAREP ? ' · กำลังโหลดใหม่…' : ''), 1) + nvUn() + nvSw('N') + '<div class="nvsg">' + nvShB(1) + nvShB(0) + '</div>' + (NV.ps ? '<div class="amm">กำลังดู' + nvPN(nvPi(1)) + 'ที่จบแล้ว ลงเพิ่มได้ถ้ายังลงไม่ครบ</div>' : '') + nvTop('N');
   if (!g) return h + nvWait();
   NV.L = L; h += nvSt(esc(g.t), 'เยี่ยมแล้ว ' + c.d + ' จาก ' + c.n + ' คน') + nvTabs(c, L, 'เยี่ยมแล้ว');
   var must = [], ok = [], done = [], aw = []; L.forEach(function(x, i){ var r = nvRec(x, 'N'); if (r) done.push([x, i, r]); else if (x.aw) aw.push([x, i]); else (x.w.length ? must : ok).push([x, i]); });
@@ -2338,12 +2348,12 @@ function nvMain(){
   if (NV.tab !== 'done' && aw.length) h += nvSt('ไม่อยู่ศูนย์', 'ไม่นับ') + '<div class="amc">' + aw.map(function(a){ return nvLi(a[0], null, 'N', 'nvP(' + a[1] + ')', '', esc(a[0].aw)); }).join('') + '</div>';
   if (c.d) h += '<button class="dcb' + (c.l ? ' nvwh' : '') + '" onclick="openNv(\'nvs\')">สรุป' + esc(g.t) + ' ลงไลน์กลุ่ม RN</button>';
   var by = {}; nvPeople().forEach(function(x){ var r = nvRec(x, 'N'); if (r) by[r.by] = (by[r.by] || 0) + 1; });
-  return h + (Object.keys(by).length ? '<p class="dcn">วันนี้: ' + Object.keys(by).map(function(b){ return esc(b) + ' ' + by[b] + ' คน'; }).join(' · ') + '</p>' : '') + '<p class="dcn">วันละ 1 รอบ เริ่มนับใหม่ 07:00 ทุกวัน</p>';
+  return h + (Object.keys(by).length ? '<p class="dcn">' + nvPN(nvPi(NV.ps)) + ': ' + Object.keys(by).map(function(b){ return esc(b) + ' ' + by[b] + ' คน'; }).join(' · ') + '</p>' : '') + '<p class="dcn">วันละ 2 เวร เริ่มนับใหม่ 07:00 และ 19:00 ทุกวัน</p>';
 }
 
 /* ---- รายคน (พยาบาล) ---- */
 function nvForm0(x){ var r = nvRec(x, 'N'), d = r ? JSON.parse(JSON.stringify(r.d)) : nvBlank(), pv = nvCarry(x), b = nvBlank(); Object.keys(b).forEach(function(k){ if (d[k] == null) d[k] = b[k]; }); if (!r) d.p = JSON.parse(JSON.stringify(pv));
-  var ap = NV.ap && NV.ap.br === BR ? NV.ap.it.filter(function(a){ return a.date === ymd(new Date(Date.now() + 864e5)) && samePerson(a.name, x.n); }) : []; if (!r && ap.length) d.ap = ap.map(function(a){ return (a.time ? a.time + ' น. ' : '') + String(a.detail || 'มีนัด').replace(/^🤖\s*/, '').replace(/\s+/g, ' ').slice(0, 120); }).join(' / ');
+  var ap = NV.ap && NV.ap.br === BR ? NV.ap.it.filter(function(a){ return a.date === ymd(new Date(Date.now() + 17 * 36e5)) && samePerson(a.name, x.n); }) : []; if (!r && ap.length) d.ap = ap.map(function(a){ return (a.time ? a.time + ' น. ' : '') + String(a.detail || 'มีนัด').replace(/^🤖\s*/, '').replace(/\s+/g, ' ').slice(0, 120); }).join(' / ');
   NV.f = {k: x.k, d: d, pv: pv, ph: r ? r.ph : '', ed: !!r, more: !!(d.ap || d.pr.length || d.n.length || d.re || d.x || (r && r.ph)), re: d.re === 'พรุ่งนี้' ? d.re : d.re ? 'เดิม' : '', up: 0}; }
 function nvVit(x){ // สัญญาณชีพล่าสุด + อาหารของคนนี้ (ดูอย่างเดียว)
   var o = NV.V[BR + x.k]; if ((!o || Date.now() - o.t > 300e3) && careOn()) { o = NV.V[BR + x.k] = {t: Date.now(), v: o && o.v, p: 1}; post(MED, {action: 'doctor', op: 'daily', branch: BRS[BR].med, name: x.n, days: 2}).then(function(j){ o.p = 0; var v = (j.vitals || []).filter(function(a){ return a.sys != null || a.t != null || a.o2 != null; }).pop(), f = (j.rows || []).filter(function(a){ return a.food; }).pop(); o.v = {v: v, f: f}; }, function(){ o.p = 0; o.e = 1; }).then(function(){ if (CAREV === 'nvp|' + x.k) nvDraw(); }); }
@@ -2358,11 +2368,11 @@ function nvT(f, t){ var F = NV.f, d = F.d, a = d[f];
 function nvPs(i, s){ NV.f.d.p[i].st = s; draw(); }
 function nvOth(){ var v = prompt('อาการอื่น', ''); if (v && v.trim()) { v = v.trim().slice(0, 100); if (!NV.f.d.p.some(function(q){ return q.t === v; })) NV.f.d.p.push({t: v, f: nvDay(), st: 'ยังมี'}); draw(); } }
 function nvForm(x){
-  if (!NV.f || NV.f.k !== x.k || NV.f.D) nvForm0(x); var F = NV.f, d = F.d, ro = nvRO(), old = F.pv.map(function(p){ return p.t; }), h = nvHead(esc(x.n), esc([x.room ? 'ห้อง ' + x.room : '', flOf(x.z).t].filter(Boolean).join(' · ')) + (F.ed ? ' · แก้ของวันนี้' : ''));
+  if (!NV.f || NV.f.k !== x.k || NV.f.D) nvForm0(x); var F = NV.f, d = F.d, ro = nvRO(), old = F.pv.map(function(p){ return p.t; }), h = nvHead(esc(x.n), esc([x.room ? 'ห้อง ' + x.room : '', flOf(x.z).t].filter(Boolean).join(' · ')) + ' · ' + nvPN(nvPi(NV.ps)) + (F.ed ? ' · แก้ที่ลงไว้' : ''));
   h += nvUn(1) + (x.aw ? '<div class="amm bad">' + esc(x.aw) + '</div>' : '') + nvVit(x) + nvSt('ขณะเยี่ยม') + '<div class="amc nvpd">' + nvCh('s', NVS, [d.s]) + '</div>';
   if (old.length) h += nvSt('เรื่องเดิมที่ยังตามอยู่', 'ไม่เปลี่ยนก็ไม่ต้องแตะ') + '<div class="amc">' + d.p.map(function(p, i){ return old.indexOf(p.t) < 0 ? '' : '<div class="nvpr"><b>' + esc(p.t) + '<small>ตามมา ' + nvDays(p.f) + ' วัน</small></b><div class="nvsg">' + ['ยังมี', 'ดีขึ้น', 'หาย'].map(function(s){ return '<button class="' + (p.st === s ? 'on' : '') + '" onclick="nvPs(' + i + ',\'' + s + '\')">' + (s === 'หาย' ? 'หายแล้ว' : s) + '</button>'; }).join('') + '</div></div>'; }).join('') + '</div>';
   var nw = d.p.map(function(p){ return p.t; }).filter(function(t){ return old.indexOf(t) < 0; });
-  h += nvSt('วันนี้มีอะไรเพิ่ม', 'ไม่มีก็ข้ามได้') + '<div class="amc nvpd">' + nvCh('p', NVP.concat(nw.filter(function(t){ return NVP.indexOf(t) < 0; })).filter(function(t){ return old.indexOf(t) < 0; }), nw).replace(/<\/div>$/, '<button onclick="nvOth()">+ อื่นๆ</button></div>') + '</div>'
+  h += nvSt('เวรนี้มีอะไรเพิ่ม', 'ไม่มีก็ข้ามได้') + '<div class="amc nvpd">' + nvCh('p', NVP.concat(nw.filter(function(t){ return NVP.indexOf(t) < 0; })).filter(function(t){ return old.indexOf(t) < 0; }), nw).replace(/<\/div>$/, '<button onclick="nvOth()">+ อื่นๆ</button></div>') + '</div>'
     + nvSt('ดูแลไปแล้ว', 'แตะเฉพาะที่ทำ') + '<div class="amc nvpd">' + nvCh('c', NVC, d.c) + '</div>';
   if (d.ap) h += nvSt('พรุ่งนี้', 'ดึงจากนัดพบแพทย์') + '<div class="amc"><div class="nvhi n">' + esc(d.ap) + '</div></div>';
   if (F.more) h += nvSt('ต้องเตรียม') + '<div class="amc nvpd">' + nvCh('pr', NVR, d.pr) + '</div>' + nvSt('ตรวจแล้วไม่พบ') + '<div class="amc nvpd">' + nvCh('n', NVN, d.n) + '</div>' + nvSt('กลับมาดูอีกเมื่อไร') + '<div class="amc nvpd">' + nvCh('re', F.re === 'เดิม' ? [nvRe(d.re)].concat(NVE) : NVE, [F.re === 'เดิม' ? nvRe(d.re) : F.re]) + '</div>'
@@ -2388,9 +2398,9 @@ function nvNext(x, t, ed){ var L = nvZones().filter(function(g){ return g.k === 
 /* ---- จบรอบ + ข้อความไลน์ ---- */
 function nvLine(x){ return (x.room ? x.room + ' ' : '') + x.n; }
 function nvText(g){
-  var L = g.L, c = nvCnt(L, 'N'), T = ['เยี่ยมไข้ ' + g.t + ' · ' + BRS[BR].th + ' · ' + fmtD(nvDay()) + ' ' + (+nvDay().slice(0, 4) + 543), 'เยี่ยมแล้ว ' + c.d + ' จาก ' + c.n + ' คน'], ch = [], sm = [], no = [], aw = [], by = {}, ts = [];
+  var L = g.L, c = nvCnt(L, 'N'), pd = nvPDay(nvPi(NV.ps)), T = ['เยี่ยมไข้' + nvPN(nvPi(NV.ps)) + ' ' + g.t + ' · ' + BRS[BR].th + ' · ' + fmtD(pd) + ' ' + (+pd.slice(0, 4) + 543), 'เยี่ยมแล้ว ' + c.d + ' จาก ' + c.n + ' คน'], ch = [], sm = [], no = [], aw = [], by = {}, ts = [];
   L.forEach(function(x){ var r = nvRec(x, 'N'); if (!r) return (x.aw ? aw : no).push(x); by[r.by] = 1; ts.push(r.at.slice(11)); if (r.r === 'ด่วน' || r.r === 'ติดตาม') ch.push([x, r]); else sm.push([x, r]); });
-  ch.sort(function(a, b){ return (b[1].r === 'ด่วน') - (a[1].r === 'ด่วน'); }).forEach(function(a){ var d = a[1].d, p = function(s){ return (d.p || []).filter(function(q){ return q.st === s; }).map(function(q){ return q.t; }).join(' '); }, nw = (d.p || []).filter(function(q){ return q.f === nvDay() && q.st === 'ยังมี'; }).map(function(q){ return q.t; }), od = (d.p || []).filter(function(q){ return q.f !== nvDay() && q.st === 'ยังมี'; }).map(function(q){ return q.t; });
+  ch.sort(function(a, b){ return (b[1].r === 'ด่วน') - (a[1].r === 'ด่วน'); }).forEach(function(a){ var d = a[1].d, p = function(s){ return (d.p || []).filter(function(q){ return q.st === s; }).map(function(q){ return q.t; }).join(' '); }, was = nvCarry(a[0]).map(function(q){ return q.t; }), isOld = function(q){ return q.f < pd || was.indexOf(q.t) >= 0; }, nw = (d.p || []).filter(function(q){ return !isOld(q) && q.st === 'ยังมี'; }).map(function(q){ return q.t; }), od = (d.p || []).filter(function(q){ return isOld(q) && q.st === 'ยังมี'; }).map(function(q){ return q.t; });
     T.push('', (a[1].r === 'ด่วน' ? '🔴 ด่วน ' : '') + nvLine(a[0])); [d.v ? 'ค่าที่ลงไว้: ' + d.v : '', d.s ? 'ขณะเยี่ยม' + d.s : '', od.length ? 'ยังมี: ' + od.join(' ') : '', nw.length ? 'เพิ่ม: ' + nw.join(' ') : '', p('ดีขึ้น') ? 'ดีขึ้น: ' + p('ดีขึ้น') : '', p('หาย') ? 'หายแล้ว: ' + p('หาย') : '', (d.n || []).length ? 'ตรวจแล้ว: ' + d.n.join(' ') : '', (d.c || []).length ? 'ดูแล: ' + d.c.join(' ') : '', d.ap ? 'พรุ่งนี้: ' + d.ap : '', (d.pr || []).join(' '), d.x || '', d.re ? 'ดูอีกครั้ง ' + nvRe(d.re) : ''].filter(Boolean).forEach(function(s){ T.push(s); }); });
   if (sm.length) T.push('', 'ปกติหรือเหมือนเดิม ' + sm.length + ' คน', sm.map(function(a){ var o = nvOpen(a[1]); return nvLine(a[0]) + (o.length ? ' (' + o.map(function(q){ return q.t; }).join(' ') + ')' : ''); }).join(', '));
   if (no.length) T.push('', 'ยังไม่ได้เยี่ยม ' + no.length + ' คน', no.map(nvLine).join(', ')); if (aw.length) T.push('', 'ไม่อยู่ศูนย์ ' + aw.length + ' คน', aw.map(nvLine).join(', '));
@@ -2401,11 +2411,11 @@ function nvShare(text, key){
   var link = function(){ var u = 'https://line.me/R/share?text=' + encodeURIComponent(text); try{ if (liff.isInClient()) return liff.openWindow({url: u, external: false}); }catch(e){} location.href = u; }, copy = function(){ try{ navigator.clipboard.writeText(text).then(function(){ NV.msg = 'คัดลอกแล้ว วางในกลุ่ม RN ได้เลย'; NV.bad = 0; draw(); }, link); }catch(e){ link(); } };
   try{ if (liff.isApiAvailable('shareTargetPicker')) return liff.shareTargetPicker(P.slice(0, 5).map(function(t){ return {type: 'text', text: t}; })).then(function(r){ if (r) { ls('uwc_nv_sent_' + key, hm(Date.now())); NV.msg = 'ส่งลงไลน์แล้ว ' + hm(Date.now()) + ' น.'; NV.bad = 0; window.scrollTo(0, 0); draw(); } }, copy); }catch(e){}
   copy(); }
-function nvSentK(t){ var g = nvZone(t); return BR + t + (g ? g.k : '') + nvDay(t === 'D' ? NV.off : 0); }
+function nvSentK(t){ var g = nvZone(t); return BR + t + (g ? g.k : '') + (t === 'D' ? nvDay(NV.off) : nvPi(NV.ps)); }
 function nvEnd(){
   var g = nvZone('N'), L = g.L, c = nvCnt(L, 'N'), chg = 0, re = [], no = [], sent = ls('uwc_nv_sent_' + nvSentK('N')); NV.L = L;
   L.forEach(function(x, i){ var r = nvRec(x, 'N'); if (!r) { if (!x.aw) no.push([x, i]); return; } if (r.r === 'ด่วน' || r.r === 'ติดตาม') chg++; if (r.d.re) re.push([x, i, r]); }); re.sort(function(a, b){ return a[2].d.re < b[2].d.re ? -1 : 1; });
-  var h = nvHead('สรุป' + esc(g.t), fmtD(nvDay())) + nvUn() + '<div class="amc nv3"><div><b>' + c.d + '/' + c.n + '</b>เยี่ยมแล้ว</div><div><b>' + chg + '</b>มีเรื่อง</div><div><b>' + L.filter(function(x){ return x.aw; }).length + '</b>ไม่อยู่ศูนย์</div></div>';
+  var h = nvHead('สรุป' + esc(g.t), nvPN(nvPi(NV.ps)) + ' ' + fmtD(nvPDay(nvPi(NV.ps)))) + nvUn() + '<div class="amc nv3"><div><b>' + c.d + '/' + c.n + '</b>เยี่ยมแล้ว</div><div><b>' + chg + '</b>มีเรื่อง</div><div><b>' + L.filter(function(x){ return x.aw; }).length + '</b>ไม่อยู่ศูนย์</div></div>';
   if (no.length) h += nvSt('ยังไม่ได้เยี่ยม', no.length + ' คน') + '<div class="amc">' + no.map(function(a){ return nvLi(a[0], null, 'N', 'nvP(' + a[1] + ')', '<span class="ampl cal">ไปเยี่ยม</span>', ''); }).join('') + '</div>';
   if (re.length) h += nvSt('ต้องกลับไปดู') + '<div class="amc">' + re.map(function(a){ return nvLi(a[0], null, 'N', 'nvP(' + a[1] + ')', '<span class="ampl wa">' + esc(nvRe(a[2].d.re)) + '</span>', esc(nvOpen(a[2]).map(function(p){ return p.t; }).join(' · '))); }).join('') + '</div>';
   var nx = nvZones().filter(function(q){ return q.k !== g.k && nvCnt(q.L, 'N').l; })[0];
@@ -2449,11 +2459,11 @@ function nvOk(id, i, b){ var r = NV.d.doc.filter(function(o){ return o.id === id
 
 /* ---- หน้าแรก + หน้าส่งเวร ---- */
 function nvHome(){
-  if (!nvOn()) return ''; nvD(); var W = who(), P = nvPeople(), c = nvCnt(P, 'N'), n = nvPend(W.rn ? '' : 'cs').length, rd = !!(NV.d && NV.d.people);
+  if (!nvOn()) return ''; nvD(); var W = who(), P = nvPeople(), c = nvCnt(P, 'N', 0), c1 = nvCnt(P, 'N', 1), n = nvPend(W.rn ? '' : 'cs').length, rd = !!(NV.d && NV.d.people);
   if (!W.rn) return n ? '<div class="dchm"><div class="dcr" onclick="openNv(\'nvds\')"><div class="tx">งานที่ต้องตามหลังแพทย์เยี่ยม<small>รอญาติซื้อยา ขอเบิก หรือรออุปกรณ์</small></div><span class="dcp">' + n + ' เรื่อง</span><i>›</i></div></div>' : '';
-  return '<div class="nvhm"><div class="a" onclick="openNv(\'nv\')"><svg viewBox="0 0 24 24">' + FI.steth + '</svg><div><b>เยี่ยมไข้วันนี้</b><small>' + (!rd ? 'กำลังโหลด…' : c.l ? 'เหลืออีก ' + c.l + ' คน' : c.n ? '✓ ครบแล้ว' : '') + '</small></div><div class="nq">' + (rd ? c.d + '/' + c.n : '–') + '<small>เยี่ยมแล้ว</small></div></div>' + nvBar(c.d, c.n) + '<div class="bt"><button class="m" onclick="openNv(\'nv\')">พยาบาลเยี่ยม</button><button onclick="openNv(\'nvd\')">แพทย์เยี่ยม' + (n ? '<em>' + n + '</em>' : '') + '</button></div></div>'; }
-function nvHand(){ if (!nvOn() || !nvD()) return ''; var A = nvPeople().map(function(x){ return [x, nvRec(x, 'N')]; }).filter(function(a){ return a[1] && (a[1].r === 'ด่วน' || a[1].r === 'ติดตาม'); }); if (!A.length) return ''; A.sort(function(a, b){ return (b[1].r === 'ด่วน') - (a[1].r === 'ด่วน'); });
-  return '<div class="dchm" style="margin-bottom:12px"><div class="dcg"><div class="t">จากเยี่ยมไข้วันนี้<span>' + A.length + ' คน</span></div></div>' + A.map(function(a){ return '<div class="dcr" onclick="openP(\'' + naQ(a[0].n) + '\')"><div class="tx">' + esc(a[0].n) + '<small>' + decSub({zone: a[0].z, room: a[0].room}) + ' · ' + esc(a[1].at.slice(11)) + ' น. ' + esc(a[1].by) + '</small><span class="wy">' + esc(a[1].s) + '</span></div>' + (a[1].r === 'ด่วน' ? '<span class="dcp er">ด่วน</span>' : '') + '<i>›</i></div>'; }).join('') + '</div>'; }
+  return '<div class="nvhm"><div class="a" onclick="openNv(\'nv\')"><svg viewBox="0 0 24 24">' + FI.steth + '</svg><div><b>เยี่ยมไข้' + nvPN(nvPi()) + '</b><small>' + (!rd ? 'กำลังโหลด…' : (c.l ? 'เหลืออีก ' + c.l + ' คน' : c.n ? '✓ ครบแล้ว' : '') + (c1.d ? '<br>' + nvPN(nvPi(1)) + (nvPi(1) % 2 ? 'เมื่อคืน ' : ' ') + c1.d + '/' + c1.n : '')) + '</small></div><div class="nq">' + (rd ? c.d + '/' + c.n : '–') + '<small>เยี่ยมแล้ว</small></div></div>' + nvBar(c.d, c.n) + '<div class="bt"><button class="m" onclick="openNv(\'nv\')">พยาบาลเยี่ยม</button><button onclick="openNv(\'nvd\')">แพทย์เยี่ยม' + (n ? '<em>' + n + '</em>' : '') + '</button></div></div>'; }
+function nvHand(){ if (!nvOn() || !nvD()) return ''; var A = nvPeople().map(function(x){ return [x, nvRec(x, 'N', 0) || nvRec(x, 'N', 1)]; }).filter(function(a){ return a[1] && (a[1].r === 'ด่วน' || a[1].r === 'ติดตาม'); }); if (!A.length) return ''; A.sort(function(a, b){ return (b[1].r === 'ด่วน') - (a[1].r === 'ด่วน'); });
+  return '<div class="dchm" style="margin-bottom:12px"><div class="dcg"><div class="t">จากเยี่ยมไข้เวรนี้และเวรก่อน<span>' + A.length + ' คน</span></div></div>' + A.map(function(a){ return '<div class="dcr" onclick="openP(\'' + naQ(a[0].n) + '\')"><div class="tx">' + esc(a[0].n) + '<small>' + decSub({zone: a[0].z, room: a[0].room}) + ' · ' + nvPN(nvPiOf(a[1])) + ' ' + esc(a[1].at.slice(11)) + ' น. ' + esc(a[1].by) + '</small><span class="wy">' + esc(a[1].s) + '</span></div>' + (a[1].r === 'ด่วน' ? '<span class="dcp er">ด่วน</span>' : '') + '<i>›</i></div>'; }).join('') + '</div>'; }
 
 /* ---------- 🚽 ขับถ่าย (23/12/2569 Note "ญาติชอบถาม เป็นอีกไอคอนนึงก็ดี พยาบาลจะได้เห็น") ----------
    ระบบยา action doctor op bowel (Bowel.gs): จากช่อง "ถ่ายล่าสุด" ที่ NA กรอกทุกคืน · ดูอย่างเดียว ไม่ส่งข้อความเอง
