@@ -565,6 +565,7 @@ function featHtml(t, W){
                        ['นัดพบแพทย์', 'cal', "fGo('med','/app/med/?go=appt')", fN(['appt'])],
                        ['แบบประเมิน', 'clip', "fGo('med','/app/med/?go=assess')", fN(['assess','adl'])],
                        ['ค่าผิดปกติ', 'heart', "fGo('med','/app/med/?go=vit')", fN(['vit'])]);
+  if (!t.med && t.supply && (W.cs || W.admin)) care.push(['นัดพบแพทย์', 'cal', "fGo('med','/app/med/?go=appt')", 0]);   // 30/12/69 Note: CS เพิ่ม แก้ ยกเลิกนัดหมอของสาขาตัวเอง
   if (!t.med && t.supply && (W.cs || W.admin)) care.push(['พิมพ์ใบยา', 'med', "fGo('med','/app/med/')", 0]);   // 29/12/69 Note: CS เปิดระบบยาเพื่อพิมพ์ใบ (ดูและพิมพ์อย่างเดียว)
   if (W.rn && t.med) care.push(['ขับถ่าย', 'wc', 'openBow()', bowN()]);   // 23/12/69 Note: ญาติชอบถาม · เลขแดง = ไม่ถ่าย 3 วันขึ้นไป
   if (csAdm()) { care.push(['รับคนไข้<br>ใหม่', 'addp', "openAdm('home')", csAdmN()], ['แฟ้มคนไข้', 'folder', 'openAll()', 0]); csAdmWarm(); }   // 23/12/69 Note: CS รับคนไข้ แก้ข้อมูล แจ้งออก จากหน้าแรก

@@ -1,13 +1,14 @@
 /**
- * CsMed.gs — 🖨️ CS เปิดระบบยาได้ แบบดูและพิมพ์อย่างเดียว (29/12/2569 Note: "เพิ่ม cs ให้เปิดระบบยาได้ บางทีเค้าต้องปริ้นงาน")
+ * CsMed.gs — 🖨️ CS เปิดระบบยาได้ แบบดูและพิมพ์ + จัดการนัดพบแพทย์ (29/12/2569 Note: "เพิ่ม cs ให้เปิดระบบยาได้ บางทีเค้าต้องปริ้นงาน")
  * ใครได้: CS/แอดมินที่อนุมัติแล้วของหน้าเบิกของ (Web_Users) หรือของหน้าหัตถการถ้าไม่มีแถวในเบิกของ เหมือน userOf_ ใน supply-api · เฉพาะสาขาที่ตั้งไว้
  *         ผู้ใช้ระบบยาเดิม (พยาบาล) ใช้สิทธิ์เดิม · บัญชีที่ถูกปิดในระบบยา เปิดไม่ได้
- * ทำได้: เฉพาะคำสั่งอ่านใน CS_READ นอกนั้นปฏิเสธทั้งหมด (จัดยา ตรวจนับ รับยา เพิ่ม/เปลี่ยน/หยุดยา นัดหมอ แฟ้ม ตั้งค่า)
+ * ทำได้: เฉพาะคำสั่งอ่านใน CS_READ นอกนั้นปฏิเสธทั้งหมด (จัดยา ตรวจนับ รับยา เพิ่ม/เปลี่ยน/หยุดยา แฟ้ม ตั้งค่า)
+ * 30/12/2569 Note "ทำเลย": CS ดู เพิ่ม แก้ ยกเลิกนัดพบแพทย์ได้ เฉพาะสาขาตัวเอง (ชุดเดียวกับที่พยาบาลเห็น)
  * แอดมินระบบยาเปิดหน้าของ CS ดูได้ด้วย ?as=cs (หน้าเว็บส่ง cs:1)
  * ติดตั้ง: เพิ่มไฟล์นี้ในโปรเจกต์ "UWC CupCheck API" แล้วใน doPost (Code.gs) เพิ่มก่อนบรรทัด if (a === 'me'):
  *   var cs = csUser_(who, req); if (cs) return json_(csRun_(cs, req));
  */
-var CS_READ = {me:1, rxResidents:1, rxMeds:1, rxRecent:1, medSheet:1, doctor:'sum'};   // ค่าเป็นข้อความ = ต้องตรงกับ req.op
+var CS_READ = {me:1, rxResidents:1, rxMeds:1, rxRecent:1, medSheet:1, doctor:['sum', 'appts', 'people', 'save', 'del']};   // ค่าเป็นรายการ = req.op ต้องอยู่ในนั้น
 var CS_BR = {Srinakarin:/ศรีนครินทร์|Srinakarin|SRI/i, Victory:/Victory|อนุสาวรีย์|VIC/i, Rama3:/พระราม ?3|Rama ?3|RM3/i};
 
 function csUser_(who, req){
@@ -41,11 +42,17 @@ function csBrs_(t){
 function csRun_(u, req){
   var a = req.action, ok = CS_READ.hasOwnProperty(a) ? CS_READ[a] : 0;
   if (a === 'me') return {ok:true, status:'cs', name:u.StaffName, brs:u.brs};
-  if (!ok || (typeof ok === 'string' && String(req.op || '') !== ok)) return {ok:false, error:'บัญชี CS ดูและพิมพ์ได้อย่างเดียว'};
+  var op = String(req.op || '');
+  if (!ok || (Array.isArray(ok) && ok.indexOf(op) < 0)) return {ok:false, error:'บัญชี CS ทำรายการนี้ไม่ได้'};
   if (u.brs && u.brs.indexOf(BRANCH) < 0) return {ok:false, brs:u.brs, error:'บัญชีนี้เปิดได้เฉพาะสาขา' + u.brs.map(function(b){ return BRANCHES[b].th; }).join(', ')};
   if (a === 'rxResidents') return rxResidents_();
   if (a === 'rxMeds') return rxMeds_(req);
   if (a === 'rxRecent') return rxRecent_(req);
   if (a === 'medSheet') return medSheet_(u, req);
-  return doctor_(u, {op:'sum', name:req.name, days:req.days});
+  if (op === 'save' || op === 'del') ELOG_U = u;   // ประวัติการแก้ไขขึ้นชื่อ CS
+  if (op === 'sum') return doctor_(u, {op:op, name:req.name, days:req.days});
+  if (op === 'appts') return doctor_(u, {op:op, back:req.back, ahead:req.ahead, fresh:req.fresh});
+  if (op === 'people') return doctor_(u, {op:op});
+  if (op === 'save') return doctor_(u, {op:op, id:req.id, name:req.name, date:req.date, time:req.time, detail:req.detail});
+  return doctor_(u, {op:'del', id:req.id});
 }

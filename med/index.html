@@ -178,6 +178,19 @@ body.hasnav>div[style*="F59E0B"]{bottom:calc(78px + env(safe-area-inset-bottom))
 /* 19/12/69 ธีมโลโก้ U well care: แถบหัวไล่สีเดียวกับหน้าแรก (สีปุ่มของแต่ละระบบคงเดิม) */
 header{background:linear-gradient(120deg,#8a6296,#6575b0 55%,#7fb6e3) !important}
 </style>
+<style>/* 30/12/69 หน้านัดพบแพทย์ มุม CS */
+.csa{margin:10px 10px 30px;padding:12px 11px 14px;border-radius:22px;background:linear-gradient(165deg,#d3c2f5,#efc6e0 55%,#f5deb0)}
+.csa .cd{background:#fffffff5;border-radius:17px;overflow:hidden}.csa .r{display:flex;align-items:center;gap:10px;padding:12px 13px;border-top:1px solid #eef0f6;cursor:pointer}.csa .r:first-child{border:0}
+.csa .tm{flex:none;width:56px;font-weight:700;font-size:15.5px;color:#4b3f7a}.csa .tx{flex:1;min-width:0;font-size:16.5px;font-weight:700;line-height:1.4;color:#1f2a44}.csa .tx small{display:block;font-weight:400;font-size:14px;color:#5f6680;overflow-wrap:anywhere}
+.csa .cv{font-size:22px;color:#9a92b8}.csa .tg{flex:none;font-size:13px;font-weight:700;padding:3px 9px;border-radius:99px;color:#a04a06;background:#fff3d6}.csa .st{font-size:15px;font-weight:700;color:#4b3f7a;margin:14px 6px 6px}
+.csa .nt{font-size:14px;color:#4c4569;text-align:center;margin:12px 0 0;line-height:1.7}.csa .lnk,.csa .nt .lnk{color:#5b47a8;font-weight:700}
+.csa .in,.csa .fi{width:100%;box-sizing:border-box;font:inherit;font-size:16px;color:#1f2a44;background:#fff;border:1px solid #d9d2ea;border-radius:13px;padding:11px 13px}.csa .in{margin-top:10px}.csa input.fi{min-height:46px;-webkit-appearance:none;appearance:none}
+.csa .q{padding:12px 13px;border-top:1px solid #eef0f6}.csa .q label{display:block;font-size:15px;font-weight:700;color:#4b3f7a;margin-bottom:7px}.csa .q i{font-style:normal;font-weight:400;color:#5f6680}
+.csa .ch{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:8px}.csa #cachips{margin:0}.csa .ch button{font:inherit;font-size:15px;font-weight:600;padding:8px 13px;border:0;border-radius:99px;background:#f1eefa;color:#4b3f7a;cursor:pointer}.csa .ch button.on{background:#4b3f7a;color:#fff}
+.csa .pb,.csm .pb{display:block;width:100%;font:inherit;font-size:18px;font-weight:700;color:#fff;border:0;border-radius:15px;padding:13px;background:linear-gradient(135deg,#7c5cc4,#5b47a8);cursor:pointer}.csm{display:grid;gap:9px}.csm .pb.rd{background:#b3323a}
+.csm .wb{font:inherit;font-size:16.5px;font-weight:600;color:#4b3f7a;background:#fff;border:1px solid #d9d2ea;border-radius:15px;padding:12px;cursor:pointer}.csm .wb.rd{color:#b3323a}
+.csa .who{margin-top:10px}.csa .who .wvb{width:100%;margin:6px 0;gap:8px}.csa .who .wvb span{margin-left:auto}
+</style>
 <style id="uwcprem">
 /* ธีมพรีเมียมหน้าข้างใน (Note อนุมัติ mockup v4 19/12/2569): พื้นไล่สีโลโก้จาง หัวโปร่ง การ์ดกระจก ปุ่มสีทึบไล่สีประจำระบบ แถบล่างลอย
    สีสถานะ (แดง/ส้ม/เขียว) ไม่แตะ · แก้ที่ tools/prem-theme.css แล้วรัน tools/prem-apply.py ให้ทุกหน้าเหมือนกัน */
@@ -596,7 +609,7 @@ function obDrop(id){ const x = OB.items.find(i=>i.id===id); if (!x) return; OB.i
 obLoad().then(() => { obBadge(); if (OB.items.length) obKick(1500); });
 window.addEventListener('online', () => obKick(0));
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && obPend().length) obKick(500); });
-function loading(t){ $('app').innerHTML = (document.documentElement.classList.contains('prem') ? `<header><h1>ระบบยา<div class="sub">${t||'กำลังโหลด…'}</div></h1></header>` : '') + `<div class="center"><div class="spin"></div>${t||'กำลังโหลด…'}</div>` + (NAVT ? navMark(NAVT) : ''); }
+function loading(t){ $('app').innerHTML = (document.documentElement.classList.contains('prem') ? `<header><h1>${CSM && QS.get('go')==='appt' ? 'นัดพบแพทย์' : 'ระบบยา'}<div class="sub">${t||'กำลังโหลด…'}</div></h1></header>` : '') + `<div class="center"><div class="spin"></div>${t||'กำลังโหลด…'}</div>` + (NAVT ? navMark(NAVT) : ''); }
 function head(title, sub, back){ return `${back?'':'<div class="uwcbar">'+uwcSysBar('med')+'</div>'}<header>${back?'<button class="back" onclick="goList()" aria-label="กลับ">‹</button>':''}<h1>${title}<div class="sub">${sub||''}</div></h1>${ME?`<span class="me" ${RECV?'onclick="pickNA()" style="cursor:pointer"':''}>👤 ${esc(ME)}${RECV?' ▾':''}</span>`:''}</header>`; }
 function modeBar(){ if (WEB) return ''; const T = (on, m, n, t, c) => `<button class="${c||''} ${on?'on':''}" onclick="setMode('${m}')"><b>${n}</b>${t}</button>`;
   return `<div class="brrow"><div class="brbar" onclick="changeBranch()">📍 <b>${esc(BTH())}</b> <span>เปลี่ยนสาขา ▾</span></div><button class="rlb" onclick="loadList()">↻ โหลดใหม่</button></div>` + (RX ? '' : `<div class="mtabs">${T(PREP,'prep','①','จัดยา')}${T(!PREP&&!RECV,'check','②','ตรวจนับ')}${T(RECV,'recv','③','รับถ้วย')}</div>`); }
@@ -963,7 +976,9 @@ async function rxUp(p){ const w = work; w.up++; p.err = false;
   catch(e){ p.err = true; lastErr = 'ส่งรูปไม่สำเร็จ แตะถ่ายรูปใหม่อีกครั้ง'; w.photos = w.photos.filter(x=>x!==p); }
   w.up--; if (work===w) renderRx(); }
 /* ---------- ยกเลิกรายการรับยาที่บันทึกผิด ---------- */
-function csStart(me, kept){ CSM = true; ME = NURSE = me.name; if (!kept) brLock(me.brs); PREP = RECV = false; RX = true; document.title = 'พิมพ์ใบยา · U Well Care'; return rxLoad(); }
+function csStart(me, kept){ CSM = true; ME = NURSE = me.name; if (!kept) brLock(me.brs); PREP = RECV = false; RX = true;
+  if (QS.get('go')==='appt'){ RX = false; document.title = 'นัดพบแพทย์ · U Well Care'; return caOpen(); }
+  document.title = 'พิมพ์ใบยา · U Well Care'; return rxLoad(); }
 const csRow = (ic, t, sub, js) => `<div class="sec" style="cursor:pointer;display:flex;align-items:center;gap:12px" onclick="${js}"><span style="font-size:24px">${ic}</span><div style="flex:1;min-width:0"><b>${t}</b><div class="meta">${sub}</div></div><span style="font-size:24px;color:#98a2b3">›</span></div>`;
 function csMenu(w){ const low = w.meds.filter(m=>m.low).length;
   $('app').innerHTML = rxHead(esc(w.res.name), `ห้อง ${esc(w.res.room||'-')} · ยา ${w.meds.length} ตัว${low?` · ใกล้หมด ${low}`:''}`) + errBox() + `<p style="margin:14px 16px 0;font-weight:700;font-size:17px">เลือกใบที่จะพิมพ์</p>`
@@ -2595,7 +2610,7 @@ function apCard(x){ const i = AP.items.indexOf(x);
     + `<div class="nm">${esc(x.name)}</div>${x.back && x.back.slice(11)!=='00:00' ? `<div class="mt">กลับ ${esc(x.back.slice(11))} น. ${x.back.slice(0,10)!==x.date ? vDay(x.back.slice(0,10)) : ''}</div>` : ''}`
     + `<div class="apd">${esc(String(x.detail||'').replace(/^🤖\s*/, '')) || '<span class="meta">ไม่มีรายละเอียด</span>'}</div>`
     + `<div style="display:flex;gap:14px"><button class="lnk" onclick="apEdit(${i})">✏️ แก้ไข</button><button class="lnk" onclick="dvOpen(AP.items[${i}].name,'ap')">📄 ใบสรุปไปพบแพทย์</button></div></div>`; }
-function apRender(){ if (!AP) return; const q = APQ.trim().toLowerCase(), t = AP.today || ymdAdd(0);
+function apRender(){ if (!AP) return; if (CSM) return caRender(); const q = APQ.trim().toLowerCase(), t = AP.today || ymdAdd(0);
   const list = AP.items.filter(x=>!q || (x.name + ' ' + x.detail).toLowerCase().includes(q)), fut = list.filter(x=>x.date>=t), past = list.filter(x=>x.date<t);
   const by = {}; fut.forEach(x=>{ (by[x.date] = by[x.date] || []).push(x); });
   const nT = fut.filter(x=>x.date===t).length, nM = fut.filter(x=>x.date===ymdAdd(1)).length;
@@ -2616,7 +2631,7 @@ async function apEdit(i){ if (busy) return; const x = i>=0 ? AP.items[i] : null;
   if (!x){ loading('กำลังโหลดรายชื่อ…'); try{ people = await apPeople(); lastErr = ''; }catch(e){ lastErr = e.message; return apRender(); } }
   apw = x ? {id:x.id, name:x.name, date:x.date, time:x.time, detail:String(x.detail||''), people} : {id:'', name:'', date:ymdAdd(1), time:'', detail:'', people, q:''};
   apForm(); window.scrollTo(0,0); }
-function apForm(){ const w = apw, R = ' <b style="color:var(--bad)">*</b>';
+function apForm(){ if (CSM) return caForm(); const w = apw, R = ' <b style="color:var(--bad)">*</b>';
   const who = w.id ? `<div class="wvc" style="margin:4px 0 12px"><div class="nm">${esc(w.name)}</div></div>`
     : `<input class="rxn" style="margin:4px 0 6px" placeholder="🔍 พิมพ์ชื่อเพื่อค้น" value="${esc(w.q||'')}" oninput="apw.q=this.value;apWho()"><div id="apwho">${apWhoHtml()}</div>`;
   $('app').innerHTML = vHead(w.id ? '✏️ แก้ไขนัดหมอ' : '➕ เพิ่มนัดหมอ', BTH(), 'apRender()') + errBox()
@@ -2639,8 +2654,45 @@ async function apSave(){ const w = apw; if (busy) return;
   busy = true; loading('กำลังบันทึกนัด…');
   try{ await apApi('save', {id:w.id, name:w.name, date:w.date, time:w.time, detail:w.detail.trim()}, 45000); busy = false; lastErr = ''; AP = null; nfDone((w.id ? 'แก้นัดแล้ว · ' : 'เพิ่มนัดแล้ว · ') + w.name + ' · ' + vDay(w.date) + (w.time ? ' ' + w.time + ' น.' : ''), ()=>apList(true)); }
   catch(e){ busy = false; lastErr = e.message==='TIMEOUT' ? 'ระบบตอบช้า กดโหลดใหม่ในหน้านัดก่อน แล้วค่อยลองอีกครั้ง (อาจบันทึกไปแล้ว)' : e.message; apForm(); } }
-function apAskDel(){ const w = apw; openModal(`<h3>🗑️ ลบนัดนี้?</h3><p style="margin:4px 0">${esc(w.name)} · ${vDay(w.date)}${w.time ? ' ' + esc(w.time) + ' น.' : ''}</p><p class="meta">ลบออกจากตารางนัดของแอปสาขาด้วย (เก็บสำเนาไว้ในแท็บ Schedul_Patient_ลบแล้ว)</p><div id="nfmerr"></div><div class="acts"><button class="btn ghost" onclick="closeModal()">ยกเลิก</button><button class="btn main" style="background:var(--bad)" onclick="apDel()">ลบ</button></div>`); }
-async function apDel(){ if (busy) return; busy = true; nfMErr(''); try{ await apApi('del', {id:apw.id}); busy = false; closeModal(); AP = null; nfDone('ลบนัดแล้ว · ' + apw.name, ()=>apList(true)); }catch(e){ busy = false; nfMErr(e.message); } }
+function apAskDel(){ const w = apw; openModal(`<h3>🗑️ ลบนัดนี้?</h3><p style="margin:4px 0">${esc(w.name)} · ${vDay(w.date)}${w.time ? ' ' + esc(w.time) + ' น.' : ''}</p><p class="meta">ลบออกจากตารางนัดของสาขา พยาบาลจะไม่เห็นนัดนี้แล้ว (เก็บสำเนาไว้ในแท็บ Schedul_Patient_ลบแล้ว)</p><div id="nfmerr"></div><div class="acts"><button class="btn ghost" onclick="closeModal()">ยกเลิก</button><button class="btn main" style="background:var(--bad)" onclick="apDel()">ลบ</button></div>`); }
+async function apDel(){ if (busy) return; busy = true; nfMErr(''); try{ await apApi('del', {id:apw.id}); busy = false; closeModal(); AP = null; nfDone((CSM ? 'ยกเลิกนัดแล้ว · ' : 'ลบนัดแล้ว · ') + apw.name, ()=>apList(true)); }catch(e){ busy = false; nfMErr(e.message); } }
+
+/* ----- 📅 นัดพบแพทย์ มุม CS (30/12/2569 Note "ทำเลย" ตามแบบที่ 1) · /app/med/?go=appt · แอดมินดูตัวอย่างด้วย &as=cs
+   ใช้ข้อมูลและคำสั่งชุดเดียวกับหน้าพยาบาล (apList/apEdit/apSave/apDel) ต่างแค่หน้าตา: สีเดียว ปุ่มหลักปุ่มเดียวต่อหน้า */
+async function caOpen(){ if (!BRANCH){ const b = await pickBranch(); if (!b) return; BRANCH = b; lsSet('uwc_branch', b); } return apList(); }
+const caHome = "location.href='/app/'";
+function caRow(x){ const t = String(x.detail||'').replace(/^🤖\s*/, '').replace(/\s*\n\s*/g, ' · ');
+  return `<div class="r" role="button" tabindex="0" onclick="caView(${AP.items.indexOf(x)})"><div class="tm">${x.time ? esc(x.time) : 'ไม่ระบุ'}</div><div class="tx">${esc(x.name)}<small>${esc(t) || 'ไม่มีรายละเอียด'}</small></div>${x.bot ? '<span class="tg">จากแชทญาติ</span>' : '<span class="cv">›</span>'}</div>`; }
+function caRows(){ const q = APQ.trim().toLowerCase(), t = AP.today || ymdAdd(0), list = AP.items.filter(x=>!q || (x.name + ' ' + x.detail).toLowerCase().includes(q)), by = {};
+  list.forEach(x=>{ (by[x.date] = by[x.date] || []).push(x); }); const ds = Object.keys(by).sort(), G = d => `<div class="st">${esc(apDayName(d, t))} (${by[d].length})</div><div class="cd">${by[d].map(caRow).join('')}</div>`;
+  const f = ds.filter(d=>d>=t), p = ds.filter(d=>d<t);
+  return (f.length ? f.map(G).join('') : `<p class="nt">${q ? 'ไม่พบนัดที่ค้น' : 'ไม่มีนัดใน 60 วันข้างหน้า'}</p>`) + p.map(G).join(''); }
+function caFind(v){ APQ = v; const e = $('carows'); if (e) e.innerHTML = caRows(); }
+function caRender(){ const t = AP.today || ymdAdd(0), n = d => AP.items.filter(x=>x.date===d).length;
+  if (document.activeElement && document.activeElement.id==='apq'){ caFind(document.activeElement.value); return; }   // กำลังพิมพ์ค้นหา: เปลี่ยนแค่รายการ แป้นพิมพ์ไม่หุบ
+  $('app').innerHTML = vHead('📅 นัดพบแพทย์', esc(BTH()) + ' · วันนี้ ' + n(t) + ' · พรุ่งนี้ ' + n(ymdAdd(1)), caHome) + `<i data-ap hidden></i>` + (brKeys().length > 1 ? nfBr('apList') : '') + errBox()
+    + `<div class="csa"><button class="pb" onclick="apEdit(-1)">เพิ่มนัด</button><input id="apq" class="in" placeholder="ค้นชื่อหรือรายละเอียด" value="${esc(APQ)}" oninput="caFind(this.value)"><div id="carows">${caRows()}</div>`
+    + `<p class="nt">แตะนัดเพื่อแก้ไข ยกเลิก หรือพิมพ์ใบสรุปไปหาหมอ<br><button class="lnk" onclick="apList(true)">โหลดใหม่</button></p></div>`; }
+function caView(i){ const x = AP && AP.items[i]; if (!x) return;
+  openModal(`<h3>${esc(x.name)}</h3><p style="margin:4px 0"><b>${esc(apDayName(x.date, AP.today))}${x.time ? ' · ' + esc(x.time) + ' น.' : ' · ไม่ระบุเวลา'}</b></p><p style="white-space:pre-wrap;margin:6px 0 12px">${esc(String(x.detail||'').replace(/^🤖\s*/, '')) || 'ไม่มีรายละเอียด'}</p>`
+    + `<div class="csm"><button class="pb" onclick="closeModal();apEdit(${i})">แก้ไขนัด</button><button class="wb" onclick="closeModal();dvOpen(AP.items[${i}].name,'ap')">ใบสรุปไปหาหมอ</button><button class="wb rd" onclick="caDel(${i})">ยกเลิกนัด</button><button class="wb" onclick="closeModal()">ปิด</button></div>`); }
+function caDel(i){ const x = AP.items[i]; apw = {id:x.id, name:x.name, date:x.date, time:x.time, detail:x.detail}; 
+  openModal(`<h3>ยกเลิกนัดนี้?</h3><p style="margin:4px 0"><b>${esc(x.name)}</b><br>${esc(apDayName(x.date, AP.today))}${x.time ? ' · ' + esc(x.time) + ' น.' : ''}</p><p class="meta">พยาบาลจะไม่เห็นนัดนี้แล้ว (ระบบเก็บสำเนาไว้)</p><div id="nfmerr"></div><div class="csm"><button class="pb rd" onclick="apDel()">ยกเลิกนัด</button><button class="wb" onclick="closeModal()">ไม่ยกเลิก</button></div>`); }
+function caDay(d){ apw.date = d; caForm(); }
+function caLines(){ return String(apw.detail||'').split('\n').map(s=>s.trim()); }
+function caChip(k){ const c = AP_CHIPS[k], L = caLines(), on = L.includes(c); apw.detail = on ? String(apw.detail).split('\n').filter(s=>s.trim()!==c).join('\n') : (apw.detail.trim() ? apw.detail.replace(/\s+$/, '') + '\n' : '') + c; const e = $('apdet'); if (e) e.value = apw.detail; caChips(); }
+function caChips(){ const e = $('cachips'), L = caLines(); if (e) e.innerHTML = AP_CHIPS.map((c, k)=>`<button class="${L.includes(c) ? 'on' : ''}" aria-pressed="${L.includes(c)}" onclick="caChip(${k})">${esc(c)}</button>`).join(''); }
+function caBack(){ if (apw && !apw.id && apw.name){ apw.name = ''; lastErr = ''; return caForm(); } lastErr = ''; apRender(); window.scrollTo(0,0); }
+function caForm(){ const w = apw;
+  if (!w.name){ $('app').innerHTML = vHead('📅 เพิ่มนัด', 'ขั้นที่ 1 เลือกคนไข้ · ' + esc(BTH()), 'caBack()') + errBox() + `<div class="csa"><input class="in" style="margin-top:0" placeholder="พิมพ์ชื่อหรือห้องเพื่อค้น" value="${esc(w.q||'')}" oninput="apw.q=this.value;apWho()"><div id="apwho" class="who">${apWhoHtml()}</div></div>`; return; }
+  const p = (w.people||[]).find(x=>x.name===w.name), D = [[ymdAdd(0),'วันนี้'],[ymdAdd(1),'พรุ่งนี้']];
+  $('app').innerHTML = vHead(w.id ? '📅 แก้ไขนัด' : '📅 เพิ่มนัด', (w.id ? '' : 'ขั้นที่ 2 ใส่วัน เวลา รายละเอียด · ') + esc(BTH()), 'caBack()') + errBox()
+    + `<div class="csa"><div class="cd"><div class="r"><div class="tx">${esc(w.name)}${p && p.room ? `<small>ห้อง ${esc(p.room)}</small>` : ''}</div>${w.id ? '' : '<button class="lnk" onclick="caBack()">เปลี่ยน</button>'}</div>`
+    + `<div class="q"><label for="cadate">วันที่นัด</label><div class="ch">${D.map(d=>`<button class="${w.date===d[0] ? 'on' : ''}" onclick="caDay('${d[0]}')">${d[1]}</button>`).join('')}</div><input id="cadate" type="date" class="fi" value="${esc(w.date)}" onchange="caDay(this.value)"></div>`
+    + `<div class="q"><label for="catime">เวลา <i>ไม่รู้เวลา เว้นว่างได้</i></label><input id="catime" type="time" class="fi" value="${esc(w.time)}" onchange="apw.time=this.value"></div>`
+    + `<div class="q"><label>แตะเพื่อเติมในรายละเอียด</label><div class="ch" id="cachips"></div></div>`
+    + `<div class="q"><label for="apdet">รายละเอียด</label><textarea id="apdet" class="fi" rows="5" placeholder="เช่น โรงพยาบาล ตึก ชั้น · ญาติมารับกี่โมง" oninput="apw.detail=this.value;caChips()">${esc(w.detail)}</textarea></div></div>`
+    + `<button class="pb" style="margin-top:12px" onclick="apSave()">บันทึกนัด</button><p class="nt">พยาบาลเห็นนัดเดียวกันในหน้านัดพบแพทย์</p></div>`; caChips(); }
 
 /* ----- ⚠️ สัญญาณชีพผิดปกติ 24 ชม. (จาก Vitals_Log ของแอปสาขา · เกณฑ์เดียวกับหน้าแรก) · กดชื่อ = ใบสรุป + กราฟ ----- */
 let VIT = null;
