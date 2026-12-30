@@ -41,7 +41,7 @@ function doctor_(u, req){
 /* ---------- helpers ---------- */
 /* ชีตสาขาตั้งเขตเวลาไม่ใช่กรุงเทพ (เวลาในเซลล์คือเวลาไทยตามที่เห็น) → อ่าน/เขียนวันเวลาตามเขตเวลาของชีตนั้นเสมอ (16/12/69) */
 var DVTZ = TZ;
-function dvSS_(){ var ss = SpreadsheetApp.openById(BRANCHES[BRANCH].sheet); DVTZ = ss.getSpreadsheetTimeZone() || TZ; return ss; }
+function dvSS_(){ if (SB_ && SB_.b === BRANCH){ DVTZ = SB_.tz; return SB_.ss; } var ss = SpreadsheetApp.openById(BRANCHES[BRANCH].sheet); DVTZ = ss.getSpreadsheetTimeZone() || TZ; return ss; }
 function dvCell_(ymd, hm){ var p = ymd.split('-'); return Number(p[1]) + '/' + Number(p[2]) + '/' + p[0] + ' ' + (hm || '0:00') + ':00'; }   // ข้อความ M/d/yyyy H:mm:ss ชีตแปลงเป็นวันเวลาตามเขตของชีต
 function dvNorm_(s){ return String(s || '').replace(/\s+/g, '').replace(/^(คุณ|นางสาว|นาง|นาย|น\.ส\.)/, ''); }
 function dvKey_(s){ return uwcId_(BRANCH, s) || dvNorm_(s); }   // 24/12/69 คีย์รายคน: รหัส UWC ถ้ารู้ ไม่รู้ใช้ชื่อแบบเดิม (UwcId.gs)
@@ -53,10 +53,67 @@ function dvDate_(v, tz){   // ค่าในชีต → Date (รองรั
   var m = String(v || '').match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
   if (!m) return null; try{ return Utilities.parseDate(m[1] + '/' + m[2] + '/' + m[3] + ' ' + (m[4] || '0') + ':' + (m[5] || '00') + ':' + (m[6] || '00'), tz || DVTZ, 'M/d/yyyy H:mm:ss'); }catch(e){ return null; }
 }
-function dvYmd_(d){ return d ? Utilities.formatDate(d, DVTZ, 'yyyy-MM-dd') : ''; }
+/* 29/12/69 เช็กเว็บเช้าช้า: Utilities.formatDate ถูกเรียกหลายหมื่นครั้งต่อคำขอ → จำผลต่อช่วง 15 นาที (เขตเวลาทุกที่ห่างกันเป็นเท่าของ 15 นาที ผลจึงเท่าเดิม) */
+var DV_FM = {};
+function dvAt_(d){ var ms = d.getTime(), q = Math.floor(ms / 900e3), k = DVTZ + '|' + q, b = DV_FM[k] || (DV_FM[k] = Utilities.formatDate(new Date(q * 900e3), DVTZ, 'yyyy-MM-dd HH:mm'));
+  var m = Number(b.slice(14, 16)) + Math.floor((ms - q * 900e3) / 60e3); return b.slice(0, 14) + (m < 10 ? '0' : '') + m; }
+function dvYmd_(d){ return d ? dvAt_(d).slice(0, 10) : ''; }
 function dvHm_(d){ if (!d) return ''; var t = Utilities.formatDate(d, DVTZ, 'HH:mm'); return t === '00:00' ? '' : t; }
 function dvAddDay_(ymd, n){ var p = ymd.split('-'); var d = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]) + n); return Utilities.formatDate(d, TZ, 'yyyy-MM-dd'); }
 function dvNum_(v){ if (v === '' || v == null) return null; var n = Number(String(v).replace(/[^\d.\-]/g, '')); return isNaN(n) || String(v).trim() === '-' ? null : n; }
+/* ---------- อ่านหลายแท็บพร้อมกันผ่าน Sheets API (29/12/69 Note: "เปิด แล้วแก้ต่อ" · งานในเวรเปิดครั้งแรก 14 วิ เพราะอ่านทีละแท็บ) ----------
+   sbLoad_ อ่านท้ายแท็บที่ต้องใช้ทั้งหมดในคำขอเดียวต่อไฟล์ แล้ว dvSS_() คืน "ชีตจำลอง" ที่ตอบ getRange/getLastRow จากที่อ่านไว้
+   ช่วงที่ไม่ได้อ่านไว้ หรือ API ผิดพลาด = อ่านจากชีตจริงแบบเดิม · ใช้กับหน้าที่อ่านอย่างเดียวเท่านั้น ต้องล้าง SB_ เมื่อจบ */
+var SB_ = null, SB_DATE = /เวลา|วันที่|ล่าสุด|date/i;
+var SB_NR = {Patient_Out:3000, Med_Log:700, Meal_Log:700, Turning_Log:700}, SB_CARE = {Customer_Profile:1e6, Shift_Checkin:300, Hygiene_Checklist:300, Handover_Round:3000, Patient_Out:3000};
+function sbOff_(){ SB_ = null; }
+function sbTime_(serial, tz, memo){   // เลขวันของชีต (เวลาตามเขตเวลาของชีต) → Date
+  var wall = Math.round((serial - 25569) * 864e5);
+  var z15 = function(ms){ var q = Math.floor(ms / 900e3), k = 'q' + q; if (!(k in memo)){ var z = Utilities.formatDate(new Date(q * 900e3), tz, 'Z'); memo[k] = (z.charAt(0) === '-' ? -1 : 1) * (Number(z.slice(1, 3)) * 60 + Number(z.slice(3, 5))) * 60e3; } return memo[k]; };
+  var off = function(ms){ var w = Math.floor(ms / 6048e5); if (!(w in memo)){ var x = z15(w * 6048e5), y = z15((w + 1) * 6048e5); memo[w] = x === y ? x : null; } return memo[w] === null ? z15(ms) : memo[w]; };   // ทั้งสัปดาห์เวลาต่างเท่ากัน = ใช้ค่าเดียว
+  return new Date(wall - off(wall - off(wall)));
+}
+function sbSheet_(real, head, rows, start, tz, memo){
+  var w = rows.reduce(function(m, r){ return Math.max(m, r.length); }, head.length), last = start + rows.length - 1, isD = head.map(function(x){ return SB_DATE.test(String(x)); });
+  var fix = function(r){ var o = []; for (var c = 0; c < w; c++){ var v = r[c]; o.push(v == null ? '' : typeof v === 'number' && isD[c] && v > 20000 && v < 100000 ? sbTime_(v, tz, memo) : v); } return o; };
+  head = head.concat(); while (head.length < w) head.push('');
+  var cut = function(v, c, n){ return v.map(function(r){ var o = r.slice(c - 1, c - 1 + n); while (o.length < n) o.push(''); return o; }); }, done = {};
+  var row = function(i){ return (done[i] || (done[i] = fix(rows[i - start]))); };
+  return {getLastRow:function(){ return last; }, getLastColumn:function(){ return w; },
+    getRange:function(r, c, nr, nc){
+      if (r === 1 && nr === 1) return {getValues:function(){ return cut([head], c, nc); }};
+      if (r < start || r + nr - 1 > last) return real().getRange(r, c, nr, nc);
+      return {getValues:function(){ var v = []; for (var i = r; i < r + nr; i++) v.push(row(i)); return cut(v, c, nc); }};
+    },
+    getDataRange:function(){ if (start > 2) return real().getDataRange(); return {getValues:function(){ var v = [head.concat()]; for (var i = 2; i <= last; i++) v.push(row(i).concat()); return v; }}; }};
+}
+/* tabs = {แท็บ: จำนวนแถวท้ายที่ต้องใช้} ของชีตสาขา · cups = จำนวนแถวท้ายของ Med_Cup (0 = ไม่อ่าน) */
+function sbLoad_(tabs, cups){
+  SB_ = null; var P = PropertiesService.getScriptProperties(), pk = 'sbn:' + BRANCH, H = null;
+  try{
+    H = JSON.parse(P.getProperty(pk) || 'null') || {n:{}}; var before = JSON.stringify(H), id = BRANCHES[BRANCH].sheet, book = null, med = null;
+    var open = function(){ return book || (book = SpreadsheetApp.openById(id)); }, openMed = function(){ return med || (med = ss_()); };
+    if (!H.tz) H.tz = open().getSpreadsheetTimeZone() || TZ;
+    if (cups && !H.med){ H.med = openMed().getId(); H.mtz = openMed().getSpreadsheetTimeZone() || TZ; }
+    var names = Object.keys(tabs).filter(function(t){ if (!(t in H.n)){ var s = open().getSheetByName(t); H.n[t] = s ? s.getLastRow() : -1; } return H.n[t] >= 1; });
+    if (cups && !('Med_Cup' in H.n)) H.n.Med_Cup = openMed().getSheetByName('Med_Cup').getLastRow();
+    var from = function(t, need){ return Math.max(2, H.n[t] - need + 1); }, q = function(t, a){ return "'" + t + "'!" + a; };
+    var url = function(sid, list){ return {url:'https://sheets.googleapis.com/v4/spreadsheets/' + sid + '/values:batchGet?majorDimension=ROWS&valueRenderOption=UNFORMATTED_VALUE&dateTimeRenderOption=SERIAL_NUMBER&fields=valueRanges(values)&' +
+      list.map(function(r){ return 'ranges=' + encodeURIComponent(r); }).join('&'), headers:{Authorization:'Bearer ' + ScriptApp.getOAuthToken()}, muteHttpExceptions:true}; };
+    var ask = [], list = []; names.forEach(function(t){ list.push(q(t, '1:1'), q(t, 'A' + from(t, tabs[t]) + ':ZZ')); });
+    ask.push(url(id, list)); if (cups) ask.push(url(H.med, [q('Med_Cup', '1:1'), q('Med_Cup', 'A' + from('Med_Cup', cups) + ':ZZ')]));
+    var J = UrlFetchApp.fetchAll(ask).map(function(r){ if (r.getResponseCode() !== 200) throw new Error('Sheets API ' + r.getResponseCode() + ' ' + r.getContentText().slice(0, 160)); return JSON.parse(r.getContentText()).valueRanges; });
+    var memo = {}, mm = {}, S = {}, mk = function(vr, i, t, need, tz, m, bk){ var h = ((vr[i] || {}).values || [[]])[0].map(function(x){ return x == null ? '' : x; }), rows = (vr[i + 1] || {}).values || [], st = from(t, need);
+      if (!h.length || (!rows.length && st > 2)) { delete H.n[t]; return null; }   // แถวถูกลบไปมาก → รอบนี้อ่านแบบเดิม
+      var last = st + rows.length - 1; if (Math.abs(last - H.n[t]) > 200) H.n[t] = last;
+      return sbSheet_(function(){ return bk().getSheetByName(t); }, h, rows, st, tz, m); };
+    names.forEach(function(t, i){ S[t] = mk(J[0], i * 2, t, tabs[t], H.tz, memo, open); });
+    var cup = cups ? mk(J[1], 0, 'Med_Cup', cups, H.mtz, mm, openMed) : null;
+    SB_ = {b:BRANCH, tz:H.tz, cup:cup, ss:{getSpreadsheetTimeZone:function(){ return H.tz; }, getSheetByName:function(t){ return S[t] || open().getSheetByName(t); }}};
+    if (JSON.stringify(H) !== before) P.setProperty(pk, JSON.stringify(H));
+    return 1;
+  }catch(e){ SB_ = null; console.error('sbLoad ' + (e && e.message || e)); try{ P.deleteProperty(pk); }catch(x){} return 0; }
+}
 function dvHead_(sh){ return sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(function(x){ return String(x).trim(); }); }
 function dvIdx_(h, names){ for (var i = 0; i < names.length; i++){ var j = h.indexOf(names[i]); if (j >= 0) return j; }
   for (var k = 0; k < names.length; k++) for (var c = 0; c < h.length; c++) if (h[c].indexOf(names[k]) >= 0) return c; return -1; }
@@ -78,26 +135,37 @@ function dvTail_(sh, dateCol, cutMs, maxRows){
 var DV_TTL = 1500;   // 16/12/69 ตัวจับเวลา dvWarm เตรียมใหม่ทุก 10 นาที (ข้อมูลเก่าสุด ~10 นาที) · เก็บ 25 นาทีเผื่อรอบช้า
 function dvCGet_(k){ try{ var c = CacheService.getScriptCache(), n = Number(c.get(k + ':n') || 0); if (!n) return null; var keys = []; for (var i = 0; i < n; i++) keys.push(k + ':' + i);
   var got = c.getAll(keys); if (!keys.every(function(x){ return got[x] != null; })) return null; return JSON.parse(keys.map(function(x){ return got[x]; }).join('')); }catch(e){ return null; } }
+function dvCHas_(k){ try{ return !!CacheService.getScriptCache().get(k + ':n'); }catch(e){ return false; } }
 function dvCPut_(k, o){ try{ var c = CacheService.getScriptCache(), str = JSON.stringify(o), size = 30000, n = Math.ceil(str.length / size), parts = {}; if (n > 150) return;   // ก้อนละ 30,000 ตัวอักษร (ไทย 3 ไบต์ ยังไม่เกิน 100KB)
   for (var i = 0; i < n; i++) parts[k + ':' + i] = str.substr(i * size, size); c.putAll(parts, DV_TTL); c.put(k + ':n', String(n), DV_TTL); }catch(e){} }
-function dvCDel_(k){ try{ CacheService.getScriptCache().remove(k + ':n'); }catch(e){} }
+// ล้างชุดเต็ม = ล้างชุดสั้นของข้อมูลเดียวกันด้วย (29/12/69: dvn1 = สัญญาณชีพ 3 วัน · dcn2 = บันทึกประจำวัน 9 วัน)
+function dvCDel_(k){ try{ var c = CacheService.getScriptCache(); c.remove(k + ':n');
+  var m = k.match(/^(dvv2|dcl1):(.*)$/); if (m) c.remove((m[1] === 'dvv2' ? 'dvn1:' : 'dcn2:') + m[2] + ':n'); }catch(e){} }
 /* สัญญาณชีพย่อทั้งสาขา 61 วัน: [เวลา 'yyyy-MM-dd HH:mm', ชื่อ, sys, dia, pr, rr, o2, t, dtx, น้ำเข้า, น้ำออก, ผู้วัด, หมายเหตุ] เรียงตามเวลา */
 var DV_VK = ['at', 'name', 'sys', 'dia', 'pr', 'rr', 'o2', 't', 'dtx', 'win', 'wout', 'by', 'note'];
 function dvVitalsAll_(){
   var k = 'dvv2:' + BRANCH, hit = dvCGet_(k); if (hit) return hit;
+  var out = dvVitalsRead_(61); if (out.from) dvCPut_(k, out); return out;
+}
+/* 29/12/69 งานในเวร/ยังไม่ได้บันทึก ใช้แค่ 24 ชม. ล่าสุด: ไม่มีชุด 61 วันในแคช = อ่านแค่ 3 วัน */
+function dvVitalsNear_(){
+  var hit = dvCGet_('dvv2:' + BRANCH), k = 'dvn1:' + BRANCH; if (hit) return hit; hit = dvCGet_(k); if (hit) return hit;
+  var out = dvVitalsRead_(3); if (out.from) dvCPutT_(k, out, 600); return out;
+}
+function dvVitalsRead_(days){
   var ss = dvSS_(), vs = ss.getSheetByName('Vitals_Log'); if (!vs) return {rows:[], from:''};
   var vh = dvHead_(vs), V = {t:dvIdx_(vh, ['เวลาวัด']), n:dvIdx_(vh, ['ชื่อคนไข้']), sys:dvIdx_(vh, ['ความดันบน']), dia:dvIdx_(vh, ['ความดันล่าง']), pr:dvIdx_(vh, ['ชีพจร']), rr:dvIdx_(vh, ['หายใจ']),
     o2:dvIdx_(vh, ['ออกซิเจน']), tp:dvIdx_(vh, ['อุณหภูมิ']), dtx:dvIdx_(vh, ['น้ำตาล DTX', 'DTX']), by:dvIdx_(vh, ['ผู้วัด']), note:dvIdx_(vh, ['หมายเหตุ']), win:dvIdx_(vh, ['น้ำเข้า (ml)', 'น้ำเข้า']), wout:dvIdx_(vh, ['น้ำออก (ml)', 'น้ำออก'])};
-  var from = dvAddDay_(today_(), -60), p0 = from.split('-'), cut = new Date(Number(p0[0]), Number(p0[1]) - 1, Number(p0[2])).getTime() - 86400e3, rows = [];
-  dvTail_(vs, V.t, cut, 30000).forEach(function(r){
-    var d = dvDate_(r[V.t]); if (!d) return; var at = Utilities.formatDate(d, DVTZ, 'yyyy-MM-dd HH:mm'); if (at.slice(0, 10) < from) return;
+  var from = dvAddDay_(today_(), -(days - 1)), p0 = from.split('-'), cut = new Date(Number(p0[0]), Number(p0[1]) - 1, Number(p0[2])).getTime() - 86400e3, rows = [];
+  (days > 10 ? dvTail_(vs, V.t, cut, 30000) : nrTail_(vs, V.t, cut, 500)).forEach(function(r){
+    var d = dvDate_(r[V.t]); if (!d) return; var at = dvAt_(d); if (at.slice(0, 10) < from) return;
     var nm = String(r[V.n] || '').trim(); if (!nm) return;
     var g = function(key){ return V[key] >= 0 ? dvNum_(r[V[key]]) : null; }, o2 = g('o2'), t = g('tp');
     rows.push([at, nm, g('sys'), g('dia'), g('pr'), g('rr'), o2 != null && o2 > 100 ? null : o2, t != null && (t < 30 || t > 43) ? null : t, g('dtx'), g('win'), g('wout'),
       V.by >= 0 ? String(r[V.by] || '') : '', V.note >= 0 ? String(r[V.note] || '').slice(0, 160) : '']);
   });
   rows.sort(function(a, b){ return a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0; });
-  var out = {rows:rows, from:from}; dvCPut_(k, out); return out;
+  return {rows:rows, from:from};
 }
 function dvVRow_(a){ var o = {}; DV_VK.forEach(function(key, i){ o[key] = a[i]; }); return o; }
 /* ---------- แพ้ยา / แพ้อาหาร (22/12/69) ----------

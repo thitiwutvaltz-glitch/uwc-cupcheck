@@ -77,7 +77,7 @@ function saBuild_(quick){
   try{ rowsOf('Med_Log', {at:'เวลาบันทึก', n:'ชื่อคนไข้', m:'มื้อ'}).forEach(function(o){ var p = who(o.n); if (o.at < sh.from || !p || !isW[p.n]) return; p.src.push([o.at, 'ให้ยามื้อ' + o.m, 'ให้ยา']); }); }catch(e){ err.push('ให้ยา'); }
   // รายงานกลางคืนลงวันที่ของเช้าที่ส่งรายงาน จึงเป็นเรื่องของคืนก่อนหน้า ต้องบอกให้ชัด ไม่ให้ปนกับคืนนี้ · ช่องที่ 4 = ใช้เรียงเวลา
   var y1 = sh.from.slice(0, 10);
-  dcLogAll_(false).rows.forEach(function(o){ var p = who(o.n); if (o.d < y1 || !p || !isW[p.n]) return; var none = /^(ไม่มี|-|ปกติ)?$/;
+  dcLogNear_().rows.forEach(function(o){ var p = who(o.n); if (o.d < y1 || !p || !isW[p.n]) return; var none = /^(ไม่มี|-|ปกติ)?$/;
     var t = [none.test(o.imp) ? '' : 'เหตุการณ์สำคัญ: ' + o.imp, none.test(o.ev) ? '' : 'บันทึก: ' + o.ev, o.food ? 'อาหาร: ' + o.food : '', o.sleep ? 'การนอน: ' + o.sleep : '', o.mood ? 'อารมณ์: ' + o.mood : '', o.bowel ? 'ถ่ายล่าสุด: ' + o.bowel : ''].filter(String).join(' · ');
     if (t) p.src.push([o.d, t, 'รายงาน NA ' + (o.rp === 'N' ? 'คืนวันที่ ' + dm(dvAddDay_(o.d, -1)) + ' ถึงเช้าวันที่ ' + dm(o.d) : 'กลางวันวันที่ ' + dm(o.d)), o.d + (o.rp === 'N' ? ' 06:59' : ' 18:59')]); });
   }

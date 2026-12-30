@@ -15,9 +15,18 @@
 var DC_TTL = 600, DC_DAYS = 61, DC_FULL = 3;   // เก็บย่อ 61 วัน · ข้อความกิจกรรมรายช่วงเก็บ 3 วันล่าสุด
 var DC_SLOTS = ['07:00-10:00', '10:00-13:00', '13:00-16:00', '16:00-19:00', '19:00-22:00', '22:00-01:00', '01:00-04:00', '04:00-07:00'];
 
-/* บันทึกประจำวันทั้งสาขา (ย่อ) แคช 10 นาที */
+/* บันทึกประจำวันทั้งสาขา (ย่อ) แคช 10 นาที
+   29/12/69 (เช็กเว็บเช้า: งานในเวร 8-11 วิ) งานในเวร/ความครบท้ายเวร/AI สรุป ใช้แค่ 9 วันล่าสุด → dcLogNear_ อ่านเฉพาะท้ายแท็บ ไม่ต้องอ่าน 61 วันทุกครั้ง */
+var DC_NEAR = 9;
+function dcLogNear_(){
+  var k = 'dcn2:' + BRANCH, hit = dvCGet_(k); if (hit) return hit;
+  var out = dcLogRead_(DC_NEAR, 700); if (out.slots) dvCPutT_(k, out, DC_TTL); return out;
+}
 function dcLogAll_(fresh){
   var k = 'dcl1:' + BRANCH, hit = fresh ? null : dvCGet_(k); if (hit) return hit;
+  var out = dcLogRead_(DC_DAYS, DV_TAIL); if (out.slots) dvCPutT_(k, out, DC_TTL); return out;
+}
+function dcLogRead_(days, step){
   var ss = dvSS_(), sh = ss.getSheetByName('Log_Daily_Report'); if (!sh || sh.getLastRow() < 2) return {rows:[], from:''};
   var h = dvHead_(sh), C = {n:dvIdx_(h, ['ชื่อคนไข้']), z:dvIdx_(h, ['Zone']), d:dvIdx_(h, ['Date']), w:dvIdx_(h, ['น้ำหนัก']), ev:dvIdx_(h, ['บันทึกเหตุการณ์']), pic:dvIdx_(h, ['รูปภาพแผล']),
     rp:dvIdx_(h, ['รายงาน(Day/Night)', 'รายงาน']), pr:dvIdx_(h, ['ชีพจร']), t:dvIdx_(h, ['วัดไข้']), rr:dvIdx_(h, ['อัตราการหายใจ']), sys:dvIdx_(h, ['BP SYS']), dia:dvIdx_(h, ['BP DIA']), o2:dvIdx_(h, ['Blood O2']),
@@ -25,11 +34,12 @@ function dcLogAll_(fresh){
     nail:dvIdx_(h, ['ตัดเล็บล่าสุด']), dtx:dvIdx_(h, ['Blood Sugar']), by:dvIdx_(h, ['Submited By', 'Submitted By']), nom:dvIdx_(h, ['ไม่ได้วัด']), imp:dvIdx_(h, ['เหตุการณ์สำคัญ']), out:dvIdx_(h, ['คนไข้ไม่อยู่']),
     sleep:dvIdx_(h, ['การนอน']), mood:dvIdx_(h, ['อารมณ์'])};
   var sl = DC_SLOTS.map(function(s){ return dvIdx_(h, [s + ' น.', s]); });
-  var today = today_(), from = dvAddDay_(today, -(DC_DAYS - 1)), full = dvAddDay_(today, -(DC_FULL - 1)), p0 = from.split('-');
+  var today = today_(), from = dvAddDay_(today, -(days - 1)), full = dvAddDay_(today, -(DC_FULL - 1)), p0 = from.split('-');
   var cut = new Date(Number(p0[0]), Number(p0[1]) - 1, Number(p0[2])).getTime() - 86400e3, rows = [];
   var s = function(r, c, n){ if (c < 0) return ''; var v = r[c]; if (v instanceof Date) return dvYmd_(v); return String(v == null ? '' : v).trim().slice(0, n || 120); };
   var num = function(r, c){ return c >= 0 ? dvNum_(r[c]) : null; };
-  dvTail_(sh, C.d, cut, 20000).forEach(function(r){
+  var wide = Math.max.apply(null, sl.concat(Object.keys(C).map(function(c){ return C[c]; }))) + 1;
+  nrTail_(sh, C.d, cut, step, wide).forEach(function(r){
     var d = dvDate_(r[C.d]); if (!d) return; var ymd = dvYmd_(d); if (ymd < from || ymd > today) return;
     var nm = s(r, C.n); if (!nm) return;
     var o2 = num(r, C.o2), t = num(r, C.t), rp = s(r, C.rp);
@@ -42,7 +52,7 @@ function dcLogAll_(fresh){
     rows.push(o);
   });
   rows.sort(function(a, b){ return a.d < b.d ? -1 : a.d > b.d ? 1 : (a.rp < b.rp ? -1 : a.rp > b.rp ? 1 : 0); });
-  var out = {rows:rows, from:from, slots:DC_SLOTS}; dvCPutT_(k, out, DC_TTL); return out;
+  return {rows:rows, from:from, slots:DC_SLOTS};
 }
 
 /* ---------- แฟ้มรายคน: บันทึกประจำวัน + กราฟ ---------- */
@@ -58,7 +68,14 @@ function dcDaily_(req){
 var DC_LIM = {sys:[90, 160], dia:[50, 100], pr:[50, 110], o2:[94, 101], t:[35.5, 37.5], dtx:[70, 250]};
 function dcCare_(req){
   var k = 'dcc1:' + BRANCH; if (!req.fresh){ var hit = dvCGet_(k); if (hit) return hit; }
-  var T0 = Date.now(), ms = {}, ss = dvSS_();
+  var T = Date.now(), nd = dvCHas_('nr2:' + BRANCH) ? [{}, 0] : nrNeed_(), t = nd[0]; Object.keys(SB_CARE).forEach(function(x){ t[x] = SB_CARE[x]; });
+  if (!dvCHas_('dcn2:' + BRANCH)) t.Log_Daily_Report = 1500;
+  if (!dvCHas_('dvv2:' + BRANCH) && !dvCHas_('dvn1:' + BRANCH)) t.Vitals_Log = 1000;
+  var ok = sbLoad_(t, nd[1]), t1 = Date.now() - T;
+  try{ var r = dcCareRun_(k, ok); r.ms.pre = t1; return r; } finally { sbOff_(); }
+}
+function dcCareRun_(k, fast){
+  var T0 = Date.now(), ms = {fast:fast}, ss = dvSS_();
   var now = new Date(), nowS = Utilities.formatDate(now, TZ, 'yyyy-MM-dd HH:mm'), today = nowS.slice(0, 10), nowH = Number(nowS.slice(11, 13));
   var shiftNow = nowH >= 7 && nowH < 19 ? 'เช้า' : 'ดึก';
   var p0 = today.split('-'), dayStart = new Date(Number(p0[0]), Number(p0[1]) - 1, Number(p0[2])).getTime() - 86400e3;
@@ -82,7 +99,7 @@ function dcCare_(req){
     var sh = ss.getSheetByName(tab); if (!sh || sh.getLastRow() < 2) return [];
     var h = dvHead_(sh), ix = {}; Object.keys(cols).forEach(function(c){ ix[c] = dvIdx_(h, cols[c]); }); if (ix.at < 0) return [];
     var out = [];
-    dvTail_(sh, ix.at, cutMs, 4000).forEach(function(r){ var d = dvDate_(r[ix.at]); if (!d) return; var o = {at:Utilities.formatDate(d, DVTZ, 'yyyy-MM-dd HH:mm'), _r:r};
+    nrTail_(sh, ix.at, cutMs, 300).forEach(function(r){ var d = dvDate_(r[ix.at]); if (!d || d.getTime() < cutMs) return; var o = {at:dvAt_(d), _r:r};
       Object.keys(ix).forEach(function(c){ if (c !== 'at') o[c] = ix[c] >= 0 ? String(r[ix[c]] == null ? '' : r[ix[c]]).trim() : ''; }); out.push(o); });
     return out;
   };
@@ -105,7 +122,7 @@ function dcCare_(req){
   tasks.push(fromNr('vit', '2️⃣', 'วัดสัญญาณชีพ'));
   tasks.push(fromNr('turn', '3️⃣', 'พลิกตัวทั้งโซน'));
   // 4 DTX · 7 I/O จาก Vitals_Log วันนี้
-  var V = dvVitalsAll_(), vt = V.rows.filter(function(a){ return a[0].slice(0, 10) === today; });
+  var V = dvVitalsNear_(), vt = V.rows.filter(function(a){ return a[0].slice(0, 10) === today; });
   var dtx = vt.filter(function(a){ return a[8] != null; }), io = vt.filter(function(a){ return a[9] != null || a[10] != null; });
   tasks.push({k:'dtx', ic:'4️⃣', t:'DTX วันนี้', n:dtx.length, sub: dtx.length ? dtx.length + ' ครั้ง · ' + dcUniq_(dtx.map(function(a){ return a[1]; })).length + ' คน' : 'วันนี้ยังไม่มี DTX', st:'ok',
     items: dtx.map(function(a){ return [a[1], a[0].slice(11) + ' · ' + a[8] + ' mg/dL' + (a[11] ? ' · ' + a[11] : '')]; })});
@@ -122,7 +139,7 @@ function dcCare_(req){
       items: hy.map(function(o){ return [o.name, o.shift + ' · ' + jobs.filter(function(j){ var c = hh.indexOf(j); return c >= 0 && /true|✓|ทำ/i.test(String(o._r[c])); }).join(', ') + (o.by ? ' · ' + o.by : '')]; })});
   }catch(e){ tasks.push({k:'hyg', ic:'8️⃣', t:'งานสุขลักษณะ', err:String(e.message || e)}); }
   // บันทึกประจำวัน (Log_Daily_Report) วันนี้
-  var L = dcLogAll_(false), lt = L.rows.filter(function(o){ return o.d === today; }), done = {};
+  var L = dcLogNear_(), lt = L.rows.filter(function(o){ return o.d === today; }), done = {};
   lt.forEach(function(o){ done[o.n] = (done[o.n] || '') + o.rp; });
   var here = people.filter(function(p){ return !p.away; }), dD = here.filter(function(p){ return Object.keys(done).some(function(n){ return dvSame_(n, p.name) && done[n].indexOf('D') >= 0; }); }).length;
   var dN = here.filter(function(p){ return Object.keys(done).some(function(n){ return dvSame_(n, p.name) && done[n].indexOf('N') >= 0; }); }).length;
@@ -245,7 +262,7 @@ function dcShiftOk_(req){
   });
   // ขับถ่าย จากรายงาน NA กลางคืน (แถววันที่ D = คืน D-1)
   var BW = {};
-  dcLogAll_(false).rows.forEach(function(o){   // รายงานกลางคืนลงวันละครั้ง ใช้แคช 10 นาทีร่วมกับงานในเวร (ปุ่ม ↻ ไม่ต้องอ่านใหม่ทั้งแท็บ)
+  dcLogNear_().rows.forEach(function(o){   // รายงานกลางคืนลงวันละครั้ง ใช้แคช 10 นาทีร่วมกับงานในเวร (ปุ่ม ↻ ไม่ต้องอ่านใหม่ทั้งแท็บ)
     if (o.rp !== 'N' || o.d < from) return; var p = who(o.n); if (!p) return;
     var kk = dvAddDay_(o.d, -1) + '|N', b = BW[p.zone + '#' + kk] || (BW[p.zone + '#' + kk] = {got:{}, old:[], none:[]});
     if (b.got[p.name]) return; b.got[p.name] = 1;
