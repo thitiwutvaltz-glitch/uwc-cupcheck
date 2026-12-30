@@ -132,20 +132,20 @@ function cvCase_(b, u) {
   audit_(u, 'cvCase', id, op); return { rec: out ? (u.role === 'พยาบาล' ? cvForRn_(out) : out) : null, gone: !out };
 }
 /* คะแนนความสุขรายเดือนให้ผู้บริหาร (แอดมินเท่านั้น) ทุกสาขา · [ผลรวมคะแนน, จำนวนครั้ง] ให้หน้าเว็บเฉลี่ยเอง
-   sc รวม · pv เดือนก่อน · wk รายสัปดาห์ (วันที่ 1-7 = 1) · q แต่ละเรื่อง · low คนที่ครั้งล่าสุดในเดือนให้ 1-2 */
+   f วันแรกที่สาขาเริ่มใช้ · sc รวม · pv เดือนก่อน · wk รายสัปดาห์ (วันที่ 1-7 = 1) · q แต่ละเรื่อง · low คนที่ครั้งล่าสุดในเดือนให้ 1-2 */
 function cvSum_(b, u) {
   needAdmin_(u); var m = /^\d{4}-\d\d$/.test(String(b.month)) ? b.month : nrDay_().slice(0, 7), pm = addDays_(m + '-01', -1).slice(0, 7), br = {}, lt = {};
   var add = function (o, k, v) { var a = o[k] = o[k] || [0, 0]; a[0] += v; a[1]++; };
   BRANCHES.forEach(function (x) { br[x] = { n: patients_(x).length, v: 0, days: {}, c: 0, sc: [0, 0], ra: [0, 0], pv: [0, 0], mute: {}, md: {}, rl: {}, wk: {}, q: {} }; });
   cvRows_(CVT).forEach(function (r) {
-    var o = cvVOut_(r), x = String(r['สาขา']), q = br[x], mo = o.day.slice(0, 7); if (!q || mo > m) return;
+    var o = cvVOut_(r), x = String(r['สาขา']), q = br[x], mo = o.day.slice(0, 7); if (!q) return; if (!q.f || o.day < q.f) q.f = o.day; if (mo > m) return;
     if ((o.who === CV_WHO[0] || o.who === CV_WHO[2]) && !(q.md[o.k] > o.day)) { q.md[o.k] = o.day; if (o.who === CV_WHO[2]) q.mute[o.k] = 1; else delete q.mute[o.k]; }
     if (mo === pm && o.sc) add(q, 'pv', o.sc); if (mo !== m) return;
     if (o.who === CV_WHO[0]) q.v++; q.days[o.day] = 1; if (o.who === CV_WHO[1]) q.rl[o.k] = 1; if (!o.sc) return; if (o.who === CV_WHO[1]) add(q, 'ra', o.sc); add(q, 'sc', o.sc); add(q.wk, Math.ceil(Number(o.day.slice(8)) / 7), o.sc); Object.keys(o.q).forEach(function (k) { add(q.q, k, o.q[k]); });
     if (!lt[o.k] || lt[o.k].day <= o.day) lt[o.k] = { k: o.k, br: x, day: o.day, sc: o.sc, x: o.x };
   });
   var cs = cvRows_(CCT).map(cvCOut_).filter(function (o) { return o.day.slice(0, 7) === m && br[o.br]; }); cs.forEach(function (o) { br[o.br].c++; });
-  return { month: m, br: BRANCHES.map(function (x) { var q = br[x], on = {}; patients_(x).forEach(function (p) { on[p.key] = 1; }); var mu = Object.keys(q.mute).filter(function (k) { return on[k]; }); return { br: x, mu: mu.length, mr: mu.filter(function (k) { return q.rl[k]; }).length, ra: q.ra, n: q.n, v: q.v, d: Object.keys(q.days).length, c: q.c, sc: q.sc, pv: q.pv, wk: q.wk, q: q.q }; }), cases: cs,
+  return { month: m, br: BRANCHES.map(function (x) { var q = br[x], on = {}; patients_(x).forEach(function (p) { on[p.key] = 1; }); var mu = Object.keys(q.mute).filter(function (k) { return on[k]; }); return { br: x, f: q.f || '', mu: mu.length, mr: mu.filter(function (k) { return q.rl[k]; }).length, ra: q.ra, n: q.n, v: q.v, d: Object.keys(q.days).length, c: q.c, sc: q.sc, pv: q.pv, wk: q.wk, q: q.q }; }), cases: cs,
     low: Object.keys(lt).map(function (k) { return lt[k]; }).filter(function (o) { return o.sc <= 2; }).sort(function (a, c) { return a.sc - c.sc || (a.day < c.day ? 1 : -1); }).slice(0, 40) };
 }
 /* ตรวจแบบอ่านอย่างเดียวจากหน้าแก้สคริปต์ */
