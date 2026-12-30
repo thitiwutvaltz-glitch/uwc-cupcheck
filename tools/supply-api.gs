@@ -797,15 +797,40 @@ function trNew_(b, u) {
 }
 // ยกเลิก / เปิดใหม่ ใบที่ส่วนกลางยังไม่จ่าย (Note 29 ธ.ค.) — ไม่ลบแถว ไม่แตะสต็อก (สต็อกขยับเฉพาะใบ "จ่ายแล้ว")
 function trCancel_(b, u) {
-  var id = checkId_(b.id), act = pick_(b.act, ['cancel', 'reopen'], 'คำสั่ง'), why = str_(b.reason, 200);
+  var id = checkId_(b.id), act = pick_(b.act, ['cancel', 'reopen', 'lines'], 'คำสั่ง'), why = str_(b.reason, 200);
   if (act === 'cancel' && !why) throw new Error('ใส่เหตุผลที่ยกเลิก');
   return withLock_(function () {
     var t = wtable_(T.tr), h = findRow_(t, 'Transfer_ID', id); if (!h) throw new Error('ไม่พบใบขอของ');
     var st = storeOf_(h['สาขาที่ขอ']), s = String(h['สถานะ']).trim(), note = String(h['หมายเหตุ'] || '');
     if (u.stores.indexOf(CENTRAL) < 0 && u.stores.indexOf(st) < 0) throw new Error('ไม่มีสิทธิ์ใบนี้');
     if (s === 'จ่ายแล้ว') throw new Error('พระราม 3 จ่ายของใบนี้ไปแล้ว ยกเลิกไม่ได้');
-    if (act === 'cancel' && s === 'ยกเลิก') throw new Error('ใบนี้ยกเลิกไปแล้ว');
+    if (act !== 'reopen' && s === 'ยกเลิก') throw new Error('ใบนี้ยกเลิกไปแล้ว');
     if (act === 'reopen' && s !== 'ยกเลิก') throw new Error('เปิดใหม่ได้เฉพาะใบที่ยกเลิก');
+    var lt = null, chg = [], paid = {};
+    if (act === 'lines') {
+      // ยกเลิก/ลดบางรายการ: จำนวนที่ยังต้องการลงช่อง จำนวนจ่าย (จำนวนขอคงเดิม) · ว่าง = เอาครบตามที่ขอ
+      var keep = b.keep || {}, less = false, left = false; lt = wtable_(T.trl);
+      lt.rows.filter(function (r) { return String(r.Transfer_ID).trim() === id; }).forEach(function (r) {
+        var ask = num_(r['จำนวนขอ']), old = r['จำนวนจ่าย'] === '' ? ask : num_(r['จำนวนจ่าย']), v = keep[String(r.Line_ID)], q = old;
+        if (v !== undefined && v !== '' && v !== null) {
+          q = qty_(v); if (q > ask) throw new Error('ใส่ได้ไม่เกินจำนวนที่ขอ');
+          if (q !== old) { chg.push({ r: r, q: q === ask ? '' : q, t: old + '→' + q }); if (q < old) less = true; }
+        }
+        paid[String(r.Line_ID)] = q === ask ? '' : q; if (q > 0) left = true;
+      });
+      if (!chg.length) throw new Error('ยังไม่ได้เปลี่ยนรายการไหน');
+      if (less && !why) throw new Error('ใส่เหตุผลที่ยกเลิก');
+      if (!left) { act = 'cancel'; paid = null; }   // ไม่เหลือสักรายการ = ยกเลิกทั้งใบ
+    }
+    if (act === 'lines') {
+      var im = itemMap_();
+      chg.forEach(function (c) { setCells_(lt, c.r._row, { 'จำนวนจ่าย': c.q }); });
+      var what = chg.map(function (c) { return (im[String(c.r.Item_ID).trim()] || {}).name + ' ' + c.t; }).join(', ');
+      note = (note ? note + ' | ' : '') + 'แก้จำนวนโดย ' + u.name + ': ' + (why ? why + ' ' : '') + '(' + what + ')';
+      setCells_(t, h._row, { 'หมายเหตุ': note });
+      audit_(u, 'tr:lines', id, st + ' ' + what + (why ? ' ' + why : ''));
+      return { status: s, note: note, paid: paid };
+    }
     note = (note ? note + ' | ' : '') + (act === 'cancel' ? 'ยกเลิกโดย ' + u.name + ': ' + why : 'เปิดใหม่โดย ' + u.name);
     var o = { 'สถานะ': act === 'cancel' ? 'ยกเลิก' : 'รอจ่าย', 'หมายเหตุ': note };
     setCells_(t, h._row, o);
