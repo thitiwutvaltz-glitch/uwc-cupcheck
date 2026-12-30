@@ -182,7 +182,7 @@ header{background:linear-gradient(120deg,#8a6296,#6575b0 55%,#7fb6e3) !important
 .csa{margin:10px 10px 30px;padding:12px 11px 14px;border-radius:22px;background:linear-gradient(165deg,#d3c2f5,#efc6e0 55%,#f5deb0)}
 .csa .cd{background:#fffffff5;border-radius:17px;overflow:hidden}.csa .r{display:flex;align-items:center;gap:10px;padding:12px 13px;border-top:1px solid #eef0f6;cursor:pointer}.csa .r:first-child{border:0}
 .csa .tm{flex:none;width:56px;font-weight:700;font-size:15.5px;color:#4b3f7a}.csa .tx{flex:1;min-width:0;font-size:16.5px;font-weight:700;line-height:1.4;color:#1f2a44}.csa .tx small{display:block;font-weight:400;font-size:14px;color:#5f6680;overflow-wrap:anywhere}
-.csa .cv{font-size:22px;color:#9a92b8}.csa .tg{flex:none;font-size:13px;font-weight:700;padding:3px 9px;border-radius:99px;color:#a04a06;background:#fff3d6}.csa .st{font-size:15px;font-weight:700;color:#4b3f7a;margin:14px 6px 6px}
+.csa .cv{font-size:22px;color:#9a92b8}.csa .tx .c2{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.csa .tg{display:inline-block;margin-top:4px;font-size:13px;font-weight:700;padding:3px 9px;border-radius:99px;color:#a04a06;background:#fff3d6}.csa .st{font-size:15px;font-weight:700;color:#4b3f7a;margin:14px 6px 6px}
 .csa .nt{font-size:14px;color:#4c4569;text-align:center;margin:12px 0 0;line-height:1.7}.csa .lnk,.csa .nt .lnk{color:#5b47a8;font-weight:700}
 .csa .in,.csa .fi{width:100%;box-sizing:border-box;font:inherit;font-size:16px;color:#1f2a44;background:#fff;border:1px solid #d9d2ea;border-radius:13px;padding:11px 13px}.csa .in{margin-top:10px}.csa input.fi{min-height:46px;-webkit-appearance:none;appearance:none}
 .csa .q{padding:12px 13px;border-top:1px solid #eef0f6}.csa .q label{display:block;font-size:15px;font-weight:700;color:#4b3f7a;margin-bottom:7px}.csa .q i{font-style:normal;font-weight:400;color:#5f6680}
@@ -2662,7 +2662,7 @@ async function apDel(){ if (busy) return; busy = true; nfMErr(''); try{ await ap
 async function caOpen(){ if (!BRANCH){ const b = await pickBranch(); if (!b) return; BRANCH = b; lsSet('uwc_branch', b); } return apList(); }
 const caHome = "location.href='/app/'";
 function caRow(x){ const t = String(x.detail||'').replace(/^🤖\s*/, '').replace(/\s*\n\s*/g, ' · ');
-  return `<div class="r" role="button" tabindex="0" onclick="caView(${AP.items.indexOf(x)})"><div class="tm">${x.time ? esc(x.time) : 'ไม่ระบุ'}</div><div class="tx">${esc(x.name)}<small>${esc(t) || 'ไม่มีรายละเอียด'}</small></div>${x.bot ? '<span class="tg">จากแชทญาติ</span>' : '<span class="cv">›</span>'}</div>`; }
+  return `<div class="r" role="button" tabindex="0" onclick="caView(${AP.items.indexOf(x)})"><div class="tm">${x.time ? esc(x.time) : 'ไม่ระบุ'}</div><div class="tx">${esc(x.name)}<small class="c2">${esc(t) || 'ไม่มีรายละเอียด'}</small>${x.bot ? '<span class="tg">จากแชทญาติ เช็กเวลาก่อน</span>' : ''}</div><span class="cv">›</span></div>`; }
 function caRows(){ const q = APQ.trim().toLowerCase(), t = AP.today || ymdAdd(0), list = AP.items.filter(x=>!q || (x.name + ' ' + x.detail).toLowerCase().includes(q)), by = {};
   list.forEach(x=>{ (by[x.date] = by[x.date] || []).push(x); }); const ds = Object.keys(by).sort(), G = d => `<div class="st">${esc(apDayName(d, t))} (${by[d].length})</div><div class="cd">${by[d].map(caRow).join('')}</div>`;
   const f = ds.filter(d=>d>=t), p = ds.filter(d=>d<t);
