@@ -1,6 +1,8 @@
 /**
  * NaMealDel.gs — 🗑 ลบรายการอาหาร (Meal_Log) ที่ NA ลงผิด จากหน้าเว็บ · 27/12/2569 (Note: "ทำปุ่มลบต่อ")
  *
+ * 31/12/69 ใช้กับ Med_Log (ให้ยา) ด้วย: ส่ง tab:'Med_Log' มากับคำสั่งเดิม (ไม่ส่ง = Meal_Log) · คำตอบมี tab กลับไปให้หน้าเว็บตรวจว่าตรงกัน
+ *
  * ใช้ร่วมกับ app/index.html (naMDOpen / naMDDel) · ทุกสาขาใช้ไฟล์เดียวกัน (สาขามาจาก req.branch เหมือนคำสั่ง na อื่น)
  *   sub 'mealrows' {name}            → รายการอาหาร 3 วันล่าสุดของคนนี้ พร้อม can/why ต่อแถว
  *   sub 'delmeal'  {id, row, name}   → เก็บทั้งแถวไว้ในแท็บ NA_DelLog (ชีตระบบยา) ก่อน แล้วจึงลบแถวออกจาก Meal_Log ของสาขา
@@ -30,14 +32,16 @@ function naDelCan_(me, by, t){
   if (age > NA_DEL_HOURS * 3600e3) return 'เกิน ' + NA_DEL_HOURS + ' ชม. แล้ว ให้พยาบาลหรือ CS ลบแทน';
   return '';
 }
+/* แท็บที่ลบจากเว็บได้ */
+function naDelTab_(req){ var t = String(req.tab || 'Meal_Log'); if (t !== 'Meal_Log' && t !== 'Med_Log') throw new Error('ลบแท็บนี้จากเว็บไม่ได้'); return t; }
 function naMDSame_(a, b){ a = String(a || '').trim(); b = String(b || '').trim(); return !!a && !!b && (a === b || dvSame_(a, b)); }
 
 function naMealRows_(me, req){
-  var name = String(req.name || '').trim(); if (!name) throw new Error('เลือกผู้รับบริการก่อน');
-  var sh = dvSS_().getSheetByName('Meal_Log'); if (!sh) throw new Error('ไม่พบแท็บ Meal_Log');
-  var d = NA_EDIT.Meal_Log, h = dvHead_(sh), iA = dvIdx_(h, [d.at]), iK = h.indexOf(d.key), iB = h.indexOf(d.by), iI = h.indexOf('ID');
-  if (iA < 0 || iK < 0 || iI < 0) throw new Error('หัวตาราง Meal_Log ไม่ครบ');
-  var col = function(n){ return h.indexOf(n); }, iM = col('มื้อ'), iE = col('ทานได้'), iF = col('ฟีดได้'), iL = col('ปริมาณฟีด (ml)');
+  var tab = naDelTab_(req), name = String(req.name || '').trim(); if (!name) throw new Error('เลือกผู้รับบริการก่อน');
+  var sh = dvSS_().getSheetByName(tab); if (!sh) throw new Error('ไม่พบแท็บ ' + tab);
+  var d = NA_EDIT[tab], h = dvHead_(sh), iA = dvIdx_(h, [d.at]), iK = h.indexOf(d.key), iB = h.indexOf(d.by), iI = h.indexOf('ID');
+  if (iA < 0 || iK < 0 || iI < 0) throw new Error('หัวตาราง ' + tab + ' ไม่ครบ');
+  var col = function(n){ return h.indexOf(n); }, iM = col('มื้อ'), iE = col('ทานได้'), iF = col('ฟีดได้'), iL = col('ปริมาณฟีด (ml)'), iS = col('ช่วง');
   var val = function(r, i){ return i < 0 || r[i] == null || r[i] instanceof Date ? '' : String(r[i]); };
   var cut = Date.now() - NA_DEL_DAYS * 86400e3, out = [];
   dvTail_(sh, iA, cut, 3000).forEach(function(r){
@@ -45,20 +49,20 @@ function naMealRows_(me, req){
     var t = dvDate_(r[iA]); if (!t || t.getTime() < cut) return;
     var id = String(r[iI] || ''); if (!id) return;
     var by = String(iB >= 0 ? r[iB] || '' : ''), why = naDelCan_(me, by, t.getTime());
-    out.push({id: id, row: r._row, at: naWall_(t.getTime()), t: t.getTime(), meal: val(r, iM), eat: val(r, iE), feed: val(r, iF), ml: val(r, iL), by: by, can: !why, why: why});
+    out.push({id: id, row: r._row, at: naWall_(t.getTime()), t: t.getTime(), meal: val(r, iM), eat: val(r, iE), feed: val(r, iF), ml: val(r, iL), slots: tab === 'Med_Log' ? val(r, iS) : '', by: by, can: !why, why: why});
   });
   out.sort(function(a, b){ return b.t - a.t; });
   out.forEach(function(x){ delete x.t; });
-  return {ok: true, rows: out};
+  return {ok: true, tab: tab, rows: out};
 }
 
 function naMealDelRow_(me, req){
-  var id = String(req.id || '').trim(); if (!id) throw new Error('ไม่พบรายการ');
+  var tab = naDelTab_(req), id = String(req.id || '').trim(); if (!id) throw new Error('ไม่พบรายการ');
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
   try{
-    var sh = dvSS_().getSheetByName('Meal_Log'); if (!sh) throw new Error('ไม่พบแท็บ Meal_Log');
-    var d = NA_EDIT.Meal_Log, h = dvHead_(sh), idc = h.indexOf('ID'), iK = h.indexOf(d.key), row = Number(req.row) || 0;
-    if (idc < 0 || iK < 0) throw new Error('หัวตาราง Meal_Log ไม่ครบ');
+    var sh = dvSS_().getSheetByName(tab); if (!sh) throw new Error('ไม่พบแท็บ ' + tab);
+    var d = NA_EDIT[tab], h = dvHead_(sh), idc = h.indexOf('ID'), iK = h.indexOf(d.key), row = Number(req.row) || 0;
+    if (idc < 0 || iK < 0) throw new Error('หัวตาราง ' + tab + ' ไม่ครบ');
     if (!(row >= 2 && row <= sh.getLastRow() && String(sh.getRange(row, idc + 1).getValue()) === id)){   // แถวขยับ → หา ID จากท้ายตาราง
       var n = sh.getLastRow(), st = Math.max(2, n - 2999), ids = n >= 2 ? sh.getRange(st, idc + 1, n - st + 1, 1).getValues() : []; row = 0;
       for (var i = ids.length - 1; i >= 0; i--) if (String(ids[i][0]) === id){ row = st + i; break; }
@@ -69,10 +73,10 @@ function naMealDelRow_(me, req){
     var t = dvDate_(v[dvIdx_(h, [d.at])]), by = String(v[h.indexOf(d.by)] || '');
     var why = naDelCan_(me, by, t ? t.getTime() : 0); if (why) throw new Error(why);
     if (!t || Date.now() - t.getTime() > NA_DEL_DAYS * 86400e3) throw new Error('ลบจากเว็บได้เฉพาะรายการไม่เกิน ' + NA_DEL_DAYS + ' วัน ให้แจ้งแอดมิน');
-    naDelLog_(me, 'Meal_Log', id, key, h, v);   // ต้องเก็บสำเร็จก่อนจึงลบ (ถ้าเก็บไม่ได้ จะ throw และไม่ลบ)
+    naDelLog_(me, tab, id, key, h, v);   // ต้องเก็บสำเร็จก่อนจึงลบ (ถ้าเก็บไม่ได้ จะ throw และไม่ลบ)
     sh.deleteRow(row);
     var meal = h.indexOf('มื้อ') >= 0 ? String(v[h.indexOf('มื้อ')] || '') : '';
-    naEditLog_(me, 'Meal_Log', id, key, [['ลบทั้งแถว', -1, naWall_(t.getTime()) + ' ' + meal, 'ลบแล้ว (สำเนาอยู่ใน ' + NA_DEL_TAB + ')']]);
+    naEditLog_(me, tab, id, key, [['ลบทั้งแถว', -1, naWall_(t.getTime()) + ' ' + meal, 'ลบแล้ว (สำเนาอยู่ใน ' + NA_DEL_TAB + ')']]);
     naMealDelBust_();
     return {ok: true};
   } finally { lock.releaseLock(); }
@@ -82,7 +86,7 @@ function naMealDelRow_(me, req){
 function naMealDelBust_(){
   try{ dvCDel_('dvv2:' + BRANCH); dvCDel_('dcc1:' + BRANCH); }catch(e){}
   try{ naZoneStale_(); }catch(e){}
-  try{ CacheService.getScriptCache().removeAll(['nast1:' + BRANCH, 'nath1:' + BRANCH, 'namf1:' + BRANCH]); }catch(e){}   // namf1 = ประวัติให้อาหาร (naMealHist_)
+  try{ CacheService.getScriptCache().removeAll(['nast1:' + BRANCH, 'nath1:' + BRANCH, 'namf1:' + BRANCH, 'namh1:' + BRANCH]); }catch(e){}   // namf1 = ประวัติให้อาหาร (naMealHist_)
 }
 
 function naDelSheet_(){
