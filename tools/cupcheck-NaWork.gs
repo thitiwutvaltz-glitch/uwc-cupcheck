@@ -37,7 +37,7 @@ function na_(who, req){
   if (sub === 'zone') return naZone_(req);
   if (sub === 'pos') return naPos_();
   if (sub === 'photo') return naPhoto_(req);
-  if (sub === 'savevs') return naSaveVs_(me, req);
+  if (sub === 'savevs') return rpAfterVs_(me, req.name, naSaveVs_(me, req));   // 31/12/69 ค่าที่วัดหลังลงรายงานเข้ารายงานเอง (NaReport.gs)
   if (sub === 'saveturn') return naSaveTurn_(me, req);
   if (sub === 'stat') return naStat_();
   if (sub === 'savemeal') return naSaveMeal_(me, req);
