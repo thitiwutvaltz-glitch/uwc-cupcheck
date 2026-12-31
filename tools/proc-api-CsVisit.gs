@@ -6,7 +6,7 @@
  * สิทธิ์: CS กับแอดมินเห็นทั้งหมด · พยาบาลเห็นเฉพาะเรื่องที่ต้องไปดูคนไข้ (ล้ม บาดเจ็บ ยา การรักษา) · NA ไม่มีสิทธิ์ระบบนี้เลย
  * ไม่ส่ง LINE เอง ไม่ส่งให้ญาติ · Web_Log ไม่เก็บเนื้อหาที่คนไข้เล่า
  */
-var CVT = 'Web_CSเยี่ยม', CVH = ['รหัส', 'วันที่', 'สาขา', 'Zone', 'ห้อง', 'ผู้ป่วย', 'ผู้เยี่ยม', 'บันทึกเมื่อ', 'คุยกับ', 'ความสุข (1-5)', 'คะแนนแต่ละเรื่อง', 'อยากให้ปรับหรือชม', 'พูดเองไม่ได้'];   // พูดเองไม่ได้ = ใช่ ติดไปกับแถวที่ถามญาติ คนนี้จะได้อยู่กลุ่มถามญาติต่อ
+var CVT = 'Web_CSเยี่ยม', CVH = ['รหัส', 'วันที่', 'สาขา', 'Zone', 'ห้อง', 'ผู้ป่วย', 'ผู้เยี่ยม', 'บันทึกเมื่อ', 'คุยกับ', 'ความสุข (1-5)', 'คะแนนแต่ละเรื่อง', 'อยากให้ปรับหรือชม', 'พูดเองไม่ได้', 'รูป', 'รูป2', 'รูป3'];   // พูดเองไม่ได้ = ใช่ ติดไปกับแถวที่ถามญาติ คนนี้จะได้อยู่กลุ่มถามญาติต่อ
 var CCT = 'Web_CSเรื่อง', CCH = ['รหัส', 'วันที่', 'สาขา', 'Zone', 'ห้อง', 'ผู้ป่วย', 'หัวข้อ', 'รายละเอียด', 'ช่วงเวลา', 'คำพูดคนไข้', 'อยากให้ทำ', 'ไม่บอกชื่อ', 'ด่วน', 'สถานะ', 'ผู้รับเรื่อง', 'แจ้งเมื่อ', 'พยาบาลดูแล้ว', 'ปิดเมื่อ', 'ประวัติ'];
 var CV_WHO = ['คนไข้', 'ญาติ', 'สื่อสารไม่ได้', 'ไม่อยู่ศูนย์'];
 var CV_TOP = ['เรียกแล้วไม่มา', 'อาบน้ำ ผ้าอ้อม', 'ล้ม บาดเจ็บ', 'การพูดจาของน้อง', 'อาหาร', 'การนอน', 'ห้อง ของใช้', 'ของหาย', 'กายภาพ กิจกรรม', 'ยา การรักษา', 'จิตใจ ครอบครัว', 'อื่นๆ'];
@@ -33,7 +33,8 @@ function cvNow_(ms) { return Utilities.formatDate(new Date(ms || Date.now()), TZ
 function cvTxt_(v, n) { var s = nrTxt_(v, n); return /^[=+@]/.test(s) ? ' ' + s : s; }
 function cvPt_(b) { return patients_(b).filter(function (p) { return !/ส่วนกลาง|\bcenter\b/i.test(p.name); }); }   // ไม่รวม "ส่วนกลาง (Center)" ซึ่งไม่ใช่คนไข้
 function cvMu_(o) { return o.who === CV_WHO[0] ? 0 : o.who === CV_WHO[2] || o.mu ? 1 : -1; }   // 1 พูดเองไม่ได้ · 0 คุยได้ · -1 ไม่ได้ระบุ
-function cvVOut_(r) { return { id: String(r['รหัส']), day: String(r['วันที่']).slice(0, 10), k: ck_(r['ผู้ป่วย']), by: String(r['ผู้เยี่ยม'] || ''), at: String(r['บันทึกเมื่อ'] || ''), who: String(r['คุยกับ'] || ''), sc: cvSc_(r['ความสุข (1-5)']), q: cvQ_(String(r['คะแนนแต่ละเรื่อง'] || '')), mu: r['พูดเองไม่ได้'] === 'ใช่' ? 1 : 0, x: String(r['อยากให้ปรับหรือชม'] || '').trim() }; }
+function cvPh_(r) { return [r['รูป'], r['รูป2'], r['รูป3']].map(function (p) { return String(p || ''); }).filter(String); }   // รูปอยู่โฟลเดอร์เดียวกับเยี่ยมไข้ (upPhoto kind visit)
+function cvVOut_(r) { return { ph: cvPh_(r), id: String(r['รหัส']), day: String(r['วันที่']).slice(0, 10), k: ck_(r['ผู้ป่วย']), by: String(r['ผู้เยี่ยม'] || ''), at: String(r['บันทึกเมื่อ'] || ''), who: String(r['คุยกับ'] || ''), sc: cvSc_(r['ความสุข (1-5)']), q: cvQ_(String(r['คะแนนแต่ละเรื่อง'] || '')), mu: r['พูดเองไม่ได้'] === 'ใช่' ? 1 : 0, x: String(r['อยากให้ปรับหรือชม'] || '').trim() }; }
 function cvCOut_(r) {
   var h = []; try { h = JSON.parse(String(r['ประวัติ'] || '[]')) || []; } catch (e) {}
   return { id: String(r['รหัส']), day: String(r['วันที่']).slice(0, 10), br: String(r['สาขา']), z: String(r['Zone'] || ''), room: String(r['ห้อง'] || ''), k: ck_(r['ผู้ป่วย']), t: String(r['หัวข้อ'] || ''),
@@ -41,11 +42,13 @@ function cvCOut_(r) {
     st: String(r['สถานะ'] || CV_ST[0]), by: String(r['ผู้รับเรื่อง'] || ''), at: String(r['แจ้งเมื่อ'] || ''), rn: String(r['พยาบาลดูแล้ว'] || ''), cl: String(r['ปิดเมื่อ'] || ''), h: h };
 }
 /* พยาบาล: ได้เฉพาะเรื่องที่ต้องไปดู ไม่รวมประวัติการตามเรื่องของ CS */
-function cvForRn_(o) { return { id: o.id, day: o.day, br: o.br, z: o.z, room: o.room, k: o.k, t: o.t, w: o.w, tm: o.tm, say: o.say, u: o.u, by: o.by, at: o.at, rn: o.rn, st: o.st }; }
+function cvForRn_(o) { return { id: o.id, day: o.day, br: o.br, z: o.z, room: o.room, k: o.k, t: o.t, w: o.w, tm: o.tm, say: o.say, u: o.u, by: o.by, at: o.at, rn: o.rn, st: o.st, ph: o.ph || [] }; }
 function cvGet_(b, u) {
   needBranch_(u, b.branch);
   var day = nrDay_(), n30 = addDays_(day, -30), n60 = addDays_(day, -60), cs = u.role !== 'พยาบาล', out = { branch: b.branch, day: day, me: u.name, role: u.role };
   var cases = cvRows_(CCT).filter(function (r) { return String(r['สาขา']) === b.branch; }).map(cvCOut_);
+  /* รูปของการเยี่ยมครั้งที่แจ้งเรื่องนั้น (คนเดียวกัน วันเดียวกัน) */
+  var ph = {}; cvRows_(CVT).forEach(function (r) { if (String(r['สาขา']) === b.branch && cvPh_(r).length) ph[String(r['วันที่']).slice(0, 10) + ck_(r['ผู้ป่วย'])] = cvPh_(r); }); cases.forEach(function (o) { o.ph = ph[o.day + o.k] || []; });
   if (!cs) { out.cases = cases.filter(function (o) { return cvIsRn_(o.t, o.u) && !o.rn && o.st !== CV_ST[3]; }).map(cvForRn_); return out; }
   var cur = {}, last = {}, mute = {}, rel = {}, md = {};   // mute = สื่อสารไม่ได้ (ครั้งล่าสุดที่ CS ระบุ ไม่จำกัดวัน) · rel = ถามญาติครั้งล่าสุด
   cvRows_(CVT).forEach(function (r) {
@@ -70,6 +73,7 @@ function cvSave_(b, u) {
   cvCs_(u);
   var id = checkId_(b.id), pt = checkPatient_(u, b.patient), now = Date.now(), ts = Number(b.ts) || now; if (ts > now + 6e5 || ts < now - 3 * 864e5) ts = now;
   var who = CV_WHO.indexOf(b.who) >= 0 ? b.who : CV_WHO[0], day = nrDay_(ts), at = cvNow_(ts), cs = (Array.isArray(b.cases) ? b.cases : []).slice(0, 12).map(cvCaseIn_), kept = false, rec, add = [];
+  var pic = Array.isArray(b.ph) ? b.ph.slice(0, 3).map(function (p) { return cleanPath_(p, 'visit'); }).filter(String) : null;   // หน้าเก่าไม่ส่ง ph มา = คงรูปเดิม
   var sc = cvSc_(b.sc), talk = CV_WHO.indexOf(who) < 2; if (talk && !sc) throw new Error('แตะคะแนนความสุขก่อน');
   var lock = LockService.getScriptLock(); lock.waitLock(25000);
   try {
@@ -84,7 +88,8 @@ function cvSave_(b, u) {
     var T = table_(CVT), cur = nrFind_(T, function (r) { return String(r['วันที่']).slice(0, 10) === day && String(r['สาขา']) === pt.branch && ck_(r['ผู้ป่วย']) === pt.key; });
     if (cur && (b.quick || String(cur['บันทึกเมื่อ']) > at) && !sameId_(cur['รหัส'], id)) { kept = true; rec = cvVOut_(cur); }
     else {
-      var o = { 'รหัส': cur ? String(cur['รหัส']) : id, 'วันที่': day, 'สาขา': pt.branch, 'Zone': nrTxt_(b.zone, 60), 'ห้อง': nrTxt_(b.room, 30), 'ผู้ป่วย': pt.key, 'ผู้เยี่ยม': u.name, 'บันทึกเมื่อ': at, 'คุยกับ': who, 'ความสุข (1-5)': talk && sc ? String(sc) : '', 'คะแนนแต่ละเรื่อง': talk ? JSON.stringify(cvQ_(b.q)) : '', 'อยากให้ปรับหรือชม': cvTxt_(b.x, 1500), 'พูดเองไม่ได้': who === CV_WHO[2] || (who === CV_WHO[1] && b.mu) ? 'ใช่' : '' };
+      if (!pic) pic = cur ? cvPh_(cur) : [];
+      var o = { 'รูป': pic[0] || '', 'รูป2': pic[1] || '', 'รูป3': pic[2] || '', 'รหัส': cur ? String(cur['รหัส']) : id, 'วันที่': day, 'สาขา': pt.branch, 'Zone': nrTxt_(b.zone, 60), 'ห้อง': nrTxt_(b.room, 30), 'ผู้ป่วย': pt.key, 'ผู้เยี่ยม': u.name, 'บันทึกเมื่อ': at, 'คุยกับ': who, 'ความสุข (1-5)': talk && sc ? String(sc) : '', 'คะแนนแต่ละเรื่อง': talk ? JSON.stringify(cvQ_(b.q)) : '', 'อยากให้ปรับหรือชม': cvTxt_(b.x, 1500), 'พูดเองไม่ได้': who === CV_WHO[2] || (who === CV_WHO[1] && b.mu) ? 'ใช่' : '' };
       cvWrite_(T, cur ? cur._row : T.sh.getLastRow() + 1, [o]); rec = cvVOut_(o);
     }
     SpreadsheetApp.flush();
