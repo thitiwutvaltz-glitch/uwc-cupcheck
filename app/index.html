@@ -3969,6 +3969,7 @@ function naEditSave(name){
     NA.msg = L3('edited') + ' · ' + name; NA.bad = false; NA.edit = null; NA.form = {}; NA.ph = {}; NA.rid = ''; NA.open = ''; NA.z && naZone(1); naStatLoad(1); if (NA.vh) naVHLoad(1);
   }, function(er){ NA.msg = (er && er.message) || 'บันทึกไม่สำเร็จ'; NA.bad = true; }).then(function(){ NA.busy = false; naDraw(); });
 }
+/* 🗑 31/12/69 ใช้ในหน้า ให้ยา ด้วย (Med_Log) */
 /* 🗑 ลบรายการอาหารที่ลงผิด (27/12/69 Note "ทำปุ่มลบต่อ"): เลือกรายการ 3 วันล่าสุดของคนนี้ → แตะ ลบ 2 ครั้ง
    หลังบ้าน (NaMealDel.gs) เก็บทั้งแถวไว้ในแท็บ NA_DelLog ก่อน แล้วลบออกจาก Meal_Log · กู้คืนได้
    สิทธิ์: NA ลบเฉพาะที่ตัวเองลงภายใน 24 ชม. (Note 27/12/69) · พยาบาล/CS ลบได้ทุกรายการ (หลังบ้านตรวจซ้ำทุกครั้ง) */
@@ -3977,24 +3978,25 @@ var NATMD = {
   my: {b:'🗑 မှားထည့်ထားသည်ကို ဖျက်ရန်', t:'ဖျက်မည့်စာရင်းကို ရွေးပါ (နောက်ဆုံး ၃ ရက်)', del:'ဖျက်', sure:'ဖျက်ရန် ထပ်နှိပ်ပါ', done:'ဖျက်ပြီး', none:'ဒီ ၃ ရက်အတွင်း စာရင်းမရှိ', rule:'NA သည် ကိုယ်တိုင်ထည့်ထားသည်ကို ၂၄ နာရီအတွင်းသာ ဖျက်နိုင် · သူနာပြု/CS အားလုံးဖျက်နိုင်', close:'ပိတ်', by:'ထည့်သူ', busy:'ဖျက်နေသည်…'},
   en: {b:'🗑 Delete a wrong entry', t:'Pick the entry to delete (last 3 days)', del:'Delete', sure:'Tap again to delete', done:'Deleted', none:'No entries in the last 3 days', rule:'NA can delete only their own entries within 24 h · nurses/CS can delete any', close:'Close', by:'by', busy:'Deleting…'}};
 function LMD(k){ return (NATMD[NAL] || NATMD.th)[k] || NATMD.th[k] || k; }
-function naMDOpen(n){ NA.md = {n: n, rows: null, err: '', dk: '', busy: ''}; naDraw(); naMDLoad(); }
+function naMDTab(){ return NA.v === 'med' ? 'Med_Log' : 'Meal_Log'; }
+function naMDOpen(n){ NA.md = {n: n, tab: naMDTab(), rows: null, err: '', dk: '', busy: ''}; naDraw(); naMDLoad(); }
 function naMDLoad(){ var o = NA.md, br = BR; if (!o) return; o.err = '';
-  naPost({sub: 'mealrows', name: o.n}).then(function(j){ if (NA.md !== o || br !== BR) return; o.rows = j.rows || []; },
+  naPost({sub: 'mealrows', tab: o.tab, name: o.n}).then(function(j){ if (NA.md !== o || br !== BR) return; if ((j.tab || 'Meal_Log') !== o.tab) throw new Error('ระบบยังไม่พร้อม ลองใหม่ภายหลัง'); o.rows = j.rows || []; }).then(null,
     function(e){ if (NA.md === o) o.err = (e && e.message) || 'โหลดไม่สำเร็จ'; }).then(function(){ if (NA.md === o) naDraw(); }); }
 function naMDDel(i){ var o = NA.md, x = o && o.rows && o.rows[i]; if (!x || o.busy) return;
   if (o.dk !== x.id) { o.dk = x.id; return naDraw(); }   // แตะครั้งแรก = ถามยืนยัน
   o.dk = ''; o.busy = x.id; o.err = ''; naDraw(); var br = BR;
-  naPost({sub: 'delmeal', id: x.id, row: x.row, name: o.n}).then(function(){ if (NA.md !== o) return; o.rows.splice(o.rows.indexOf(x), 1);
+  naPost({sub: 'delmeal', tab: o.tab, id: x.id, row: x.row, name: o.n}).then(function(){ if (NA.md !== o) return; o.rows.splice(o.rows.indexOf(x), 1);
       NA.msg = LMD('done') + ' · ' + o.n + ' · ' + naE(x.meal) + ' ' + x.at.slice(11); NA.bad = false;
-      if (br === BR) { if (NA.z) naZone(1); naStatLoad(1); naFHLoad(1); } },
+      if (br === BR) { if (NA.z) naZone(1); naStatLoad(1); if (o.tab === 'Med_Log') naMHLoad(1); else naFHLoad(1); } },
     function(e){ if (NA.md === o) o.err = (e && e.message) || 'ลบไม่สำเร็จ'; }).then(function(){ if (NA.md === o) { o.busy = ''; naDraw(); } }); }
 function naMDHtml(p){
   if (NA.edit) return '';
-  var o = NA.md; if (!o || o.n !== p.n) return '<button class="b namdb" onclick="naMDOpen(\'' + esc(p.n) + '\')">' + esc(LMD('b')) + '</button>';
+  var o = NA.md; if (!o || o.n !== p.n || o.tab !== naMDTab()) return '<button class="b namdb" onclick="naMDOpen(\'' + esc(p.n) + '\')">' + esc(LMD('b')) + '</button>';
   var h = '<div class="namd"><div class="namdh"><b>' + esc(LMD('t')) + '</b><a href="#" onclick="NA.md=null;naDraw();return false">' + esc(LMD('close')) + '</a></div>';
   if (!o.rows) h += o.err ? '<p class="pm">' + esc(o.err) + ' · <a href="#" onclick="naMDLoad();naDraw();return false">↻</a></p>' : '<p class="pm"><span class="sk"></span> ' + esc(L('loading')) + '</p>';
   else if (!o.rows.length) h += '<p class="pm">' + esc(LMD('none')) + '</p>';
-  else o.rows.forEach(function(x, i){ var res = x.feed ? naE(x.feed) + (Number(x.ml) ? ' · ' + Number(x.ml) + ' ml' : '') : x.eat ? naE(x.eat) : '–';
+  else o.rows.forEach(function(x, i){ var res = o.tab === 'Med_Log' ? (x.slots || '').split(' , ').filter(Boolean).map(naE).join(' + ') || '–' : x.feed ? naE(x.feed) + (Number(x.ml) ? ' · ' + Number(x.ml) + ' ml' : '') : x.eat ? naE(x.eat) : '–';
     h += '<div class="namdr"><div><b>' + esc(naE(x.meal) || '?') + '</b> ' + esc(naDm(String(x.at).slice(0, 10)) + ' ' + String(x.at).slice(11))
       + '<small>' + esc(res + (x.by ? ' · ' + LMD('by') + ' ' + x.by : '')) + '</small>' + (x.can ? '' : '<small class="why">' + esc(x.why || '') + '</small>') + '</div>'
       + (x.can ? '<button class="b' + (o.dk === x.id ? ' sure' : '') + '"' + (o.busy ? ' disabled' : '') + ' onclick="naMDDel(' + i + ')">' + esc(o.busy === x.id ? LMD('busy') : o.dk === x.id ? LMD('sure') : LMD('del')) + '</button>' : '') + '</div>'; });
@@ -5141,7 +5143,7 @@ function naForm2(p, kind){
   var E = NA.z.E, f = NA.form, h = '<div class="naf" onclick="event.stopPropagation()">' + naEditBar();
   if (kind === 'meal' && !NA.edit && p.ba && naWaitA(p.n)) h += '<button class="b naeb wa" onclick="naEditLoad(\'meal\',\'' + esc(p.n) + '\',1)">' + esc(L3('addA')) + ' · ' + esc(naE(naWaitA(p.n)[0])) + '</button>';
   if (kind !== 'hyg') h += naEditBtn(kind, p.n);
-  if (kind === 'meal') h += naMDHtml(p);
+  if (kind === 'meal' || kind === 'med') h += naMDHtml(p);
   if (kind === 'meal') {
     naBsLoad(); h += naBsFood(p);
     var hr = naHr(); if (!f.meal) f.meal = hr < 10 ? 'เช้า' : hr < 14 ? 'กลางวัน' : hr < 16 ? 'ของว่าง' : hr < 20 ? 'เย็น' : 'ดึก';
