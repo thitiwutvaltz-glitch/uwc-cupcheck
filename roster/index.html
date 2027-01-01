@@ -1267,7 +1267,7 @@ function ptLN(x){return !x.adm&&!!(x.ln||(x.s==="คิว"&&!x.x&&!x.draft&&x.d
 function ptLNs(x){return x.ln?" (จากบันทึกกายภาพ)":" (เลยวันแล้ว ไม่มีบันทึกกายภาพ)"}
 function ptX(x){return !!(x.e||x.m>20)}
 /* 1/1/2570 Note: บันทึกไม่ตรงโปรแกรมที่วางไว้ → กรอบแดง + ≠ ในช่องนั้นเลย (x.mw = [ชนิด, รูปแบบ] ที่บันทึกจริง) */
-function ptMw(x){return !!(x.mw&&x.x==="ทำแล้ว")}
+function ptMw(x){return !!(x.mw&&x.x==="ทำแล้ว"&&x.d>=PT_NOLOG_FROM)}
 function ptMwF(f){const m=String(f).match(/Extra\s*\((\d+)/i);return m?"Extra "+m[1]+"′":/Standard/i.test(f)?"Std":String(f)}
 function ptMwT(x){return (x.mw[0]!==(x.k||"PT")?x.mw[0]+" ":"")+ptMwF(x.mw[1])}
 function ptMwB(x){return ptMw(x)?'<b class="ptmis">≠ ทำ '+esc(ptMwT(x))+'</b>':""}
