@@ -5,7 +5,7 @@ const src = h.slice(h.indexOf('const RQ = {}'), h.indexOf('function renderRecord
 const D = '2027-01-03', q = (n, t, k, m, e, s, lg) => ({d: D, t, p: 'A', n, k, m, e: e ? 1 : 0, s: s || 'คิว', lg: lg ? 1 : 0});
 const env = new Function('L', 'logs', 'ob', `
   let F = null, BRANCH = 'B', DATA = {today:'${D}', logs, patients:[{key:'คุณสมมติ หนึ่ง · 1'},{key:'คุณสมมติ สอง · 2'},{key:'คุณทดลอง ดี · 3'}]}, PCACHE = {}, GA_CF = null;
-  const BR_TH = {B:'สาขา'}, OB = {items: ob}, box = {}, $ = () => box, esc = x => String(x), nameOf = k => k.split(' · ').slice(0, -1).join(' · '), document = {querySelectorAll: () => []}, ymdLocal = () => '${D}';
+  const KIND_TH = ${h.match(/KIND_TH = (\{[^}]*\})/)[1]}, BR_TH = {B:'สาขา'}, OB = {items: ob}, box = {}, $ = () => box, esc = x => String(x), nameOf = k => k.split(' · ').slice(0, -1).join(' · '), document = {querySelectorAll: () => []}, ymdLocal = () => '${D}';
   ${src}
   RQ['สาขา|2027-01'] = {at: Date.now(), L};
   return (o) => { F = Object.assign({id:'n', mode:'new', date:'${D}', kind:'PT', fmt:'Standard'}, o); rqApply(); return F.kind + '|' + F.fmt + '|' + box.innerHTML; };`);
