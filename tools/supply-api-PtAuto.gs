@@ -11,7 +11,7 @@
    จำนวน = นาทีคงเหลือหลังหักคิวข้างหน้า ไม่เกินนาทีในบิลนั้น · วันละครั้ง กระจายราว 30 วัน · คนที่มีแพ็กเกจเฉพาะ = หัวหน้าลงเอง */
 var PTA_PAY = '2027-01-01', PTA_PAYD = 14;
 var PTA_TAB = 'กายภาพ_ออโต้', PTA_H = ['id', 'เมื่อ', 'สาขา', 'รหัส UWC', 'คนไข้', 'แบบ', 'วันเริ่ม', 'ลงแล้ว', 'ขาด', 'โดย', 'สถานะ', 'ชื่อในตาราง'];
-var PTA_WANT = 12, PTA_NEWD = 45, PTA_BACKD = 14, PTA_CK = 'ptauto2';
+var PTA_WANT = 12, PTA_NEWD = 45, PTA_BACKD = 14, PTA_CK = 'ptauto3';
 var PTA_SAT = { 'พระราม 3': 1 };   // full-time ทำ จ.–ศ. เสาร์เป็น OT จึงไม่ใช้เสาร์ที่ไม่มีคิวอยู่แล้ว
 var PTA_SL = ['09.00', '09.30', '10.00', '10.30', '11.00', '11.30', '13.00', '13.30', '14.00', '14.30', '15.00', '15.30', '16.00', '16.30'];
 /* 29/12/2569 Note: บางคนรับเคสได้มากกว่า 14 และเลิก 18.00 · cap = ช่องต่อวัน (1 ชม. = 2 ช่อง) · sl = เวลาที่เพิ่มจาก PTA_SL ใช้หลังเวลาปกติ · คนอื่นไม่เกิน 14 และไม่มีคิวหลัง 17.00 เหมือนเดิม */
@@ -152,7 +152,8 @@ function ptaTab_() {
   if (!sh) { sh = ss.insertSheet(PTA_TAB); sh.getRange('A:L').setNumberFormat('@'); sh.getRange(1, 1, 1, PTA_H.length).setValues([PTA_H]); sh.setFrozenRows(1); }
   return sh;
 }
-function ptaHist_() { var sh = rosSs_().getSheetByName(PTA_TAB); return sh ? sh.getDataRange().getDisplayValues().slice(1).map(function (r, i) { return { row: i + 2, id: r[0], at: r[1], br: r[2], uid: r[3], n: r[4], kind: r[5], start: r[6], add: +r[7] || 0, short: +r[8] || 0, by: r[9], st: r[10], name: r[11] }; }).filter(function (x) { return x.id; }) : []; }
+/* ช่องขาดของแบบ paid ขึ้นต้นด้วย E เพื่อไม่ให้ปนกับการเติม Standard */
+function ptaHist_() { var sh = rosSs_().getSheetByName(PTA_TAB); return sh ? sh.getDataRange().getDisplayValues().slice(1).map(function (r, i) { return { row: i + 2, id: r[0], at: r[1], br: r[2], uid: r[3], n: r[4], kind: r[5], start: r[6], add: +r[7] || 0, short: +String(r[8]).replace('E', '') || 0, by: r[9], st: r[10], name: r[11] }; }).filter(function (x) { return x.id; }) : []; }
 function ptaRead_() {
   var X = ptmRead_([[PT_RULE, 'A2:J'], [PT_ROUND, 'A2:I'], [PT_APT, 'A1:L']]), R = X.R, g = function (r, i) { return String(r[i] == null ? '' : r[i]).trim(); };
   R.rows = X.Q.filter(function (r) { return r[0]; }).map(function (r) { return { id: g(r, 0), d: ptmYmd_(r[1]), br: g(r, 2), t: ptT_(r[3]), p: g(r, 4), n: g(r, 5).normalize('NFC'), k: g(r, 6), m: +r[7] || 20, s: g(r, 8) || 'คิว', x: g(r, 9), tag: g(r, 10) }; });
@@ -202,7 +203,7 @@ function ptaWrite_(c, who) {
     });
     if (!rows.length) return 0;
     var h = ptaTab_(); old.forEach(function (x) { if (x.short > 0) h.getRange(x.row, 9).setValue('0'); });   // ยอดขาดอยู่ที่ชุดล่าสุดชุดเดียว
-    var v = [id, now, c.br, c.id, c.n, c.kind, c.start, String(rows.length), String(c.need - rows.length), me, 'ลงแล้ว', c.name];
+    var v = [id, now, c.br, c.id, c.n, c.kind, c.start, String(rows.length), (c.kind === 'paid' ? 'E' : '') + (c.need - rows.length), me, 'ลงแล้ว', c.name];
     if (h.getLastRow() + 1 > h.getMaxRows()) h.insertRowsAfter(h.getMaxRows(), 50); h.getRange(h.getLastRow() + 1, 1, 1, v.length).setNumberFormat('@').setValues([v]);
     ptRoom_(D.sh, rows.length); D.sh.getRange(D.sh.getLastRow() + 1, 1, rows.length, PT_H.length).setNumberFormat('@').setValues(rows); SpreadsheetApp.flush();
     rosLog_(who, 'จัดคิวกายภาพอัตโนมัติ', c.br + ' ' + c.name + ' เพิ่ม ' + rows.length + ' ขาด ' + (c.need - rows.length)); return rows.length;
