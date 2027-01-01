@@ -153,12 +153,15 @@ function ss_() { return SS_ || (SS_ = SpreadsheetApp.openById(SHEET_ID)); }
 function table_(name) {
   var sh = ss_().getSheetByName(name);
   if (!sh) throw new Error('ไม่พบแท็บ ' + name);
-  var v = sh.getDataRange().getValues(), h = v[0].map(function (x) { return String(x).trim(); }), rows = [];
+  var o = rowsOf_(sh.getDataRange().getValues()); o.sh = sh; return o;
+}
+function rowsOf_(v) {
+  var h = v[0].map(function (x) { return String(x).trim(); }), rows = [];
   for (var i = 1; i < v.length; i++) {
     if (v[i].every(function (x) { return x === '' || x === null; })) continue;
     var o = { _row: i + 1 }; h.forEach(function (k, j) { if (k) o[k] = v[i][j]; }); rows.push(o);
   }
-  return { sh: sh, h: h, rows: rows };
+  return { h: h, rows: rows };
 }
 /* fast reads of บันทึกกายภาพ: only the columns a call needs (ข้อความถึงญาติ is the heavy one) */
 var LOGS = 'บันทึกกายภาพ';
@@ -200,7 +203,7 @@ function cDrop_(key) { try { CacheService.getScriptCache().remove(key); } catch 
 // read-only copy of a tab (rows like table_); never use it to write
 function ctable_(name) {
   var k = 'tbl:' + name, c = cGet_(k); if (c && c.rows) return c;
-  var t = table_(name), o = { h: t.h, rows: t.rows }; cPut_(k, o, 60); return o;
+  var t = (PRE_ && PRE_.t[name]) ? rowsOf_(PRE_.t[name]) : table_(name), o = { h: t.h, rows: t.rows }; cPut_(k, o, 60); return o;
 }
 // log index from the shared copy when there is one (reads only; writes always use logIndex_)
 function logIndexC_() {
@@ -209,7 +212,7 @@ function logIndexC_() {
     return { sh: ss_().getSheetByName(LOGS), h: c.h, n: c.n, w: c.w, cached: true,
       v: c.v.map(function (r) { return [r[0], r[1], c.p[r[2]], c.b[r[3]]]; }) };
   }
-  var ix = logIndex_();
+  var ix = (PRE_ && PRE_.ix) || logIndex_();
   try {
     var p = [], pm = Object.create(null), bl = [], bm = Object.create(null);
     var v = ix.v.map(function (r) {
@@ -260,7 +263,9 @@ function groupsSince_(from) {
 function ixRows_(ix, rowNums, c1, c2) {
   if (!rowNums.length) return [];
   var lo = Math.min.apply(null, rowNums), hi = Math.max.apply(null, rowNums);
-  var blk = ix.sh.getRange(lo, c1, hi - lo + 1, c2 - c1 + 1).getValues();
+  var tl = PRE_ && PRE_.ix === ix && PRE_.tail, blk = tl && lo >= tl.r0 && hi < tl.r0 + tl.v.length
+    ? tl.v.slice(lo - tl.r0, hi - tl.r0 + 1).map(function (r) { return r.slice(c1 - 1, c2); })
+    : (ix.sh || ss_().getSheetByName(LOGS)).getRange(lo, c1, hi - lo + 1, c2 - c1 + 1).getValues();
   if (ix.cached && (c1 !== 1 || rowNums.some(function (rn) { return String(blk[rn - lo][0]) !== String(ix.v[rn - 2][0]); }))) throw new Error('IXSTALE');
   return rowNums.map(function (rn) {
     var a = ix.v[rn - 2], o = { _row: rn, ID: a[0], 'วันที่': a[1], 'ผู้ป่วย': a[2], 'สาขา': a[3] }, b = blk[rn - lo];
@@ -270,6 +275,53 @@ function ixRows_(ix, rowNums, c1, c2) {
 }
 function ixFind_(ix, id) { for (var i = ix.v.length - 1; i >= 0; i--) if (String(ix.v[i][0]) === id) return i + 2; return 0; }
 function ixHeadT_(ix) { return { sh: ix.sh, h: ix.h }; }
+
+/* 2/1/2570: หน้าแรกอ่านทุกแท็บที่ยังไม่มีสำเนาในคำขอเดียวพร้อมกัน (Sheets API) แทนการอ่านทีละแท็บ · อ่านอย่างเดียว ใช้เฉพาะ boot_
+   ผิดพลาดหรือหัวตารางไม่ตรง = PRE_ ว่าง อ่านแบบเดิมทุกอย่าง · ปิดได้ด้วย Script Property PHYSIO_FAST = off */
+var PRE_ = null, PRE_DATE = /เวลา|วันที่|ล่าสุด|เมื่อ|date/i, PRE_TAIL = 250;
+// เลขวันของชีต (เวลาตามเขตเวลาของชีต) → Date เหมือนที่ getValues คืน
+function preTime_(serial, tz, memo) {
+  var wall = Math.round((serial - 25569) * 864e5);
+  var off = function (ms) { var q = Math.floor(ms / 900e3); if (!(q in memo)) { var z = Utilities.formatDate(new Date(q * 900e3), tz, 'Z'); memo[q] = (z.charAt(0) === '-' ? -1 : 1) * (Number(z.slice(1, 3)) * 60 + Number(z.slice(3, 5))) * 60e3; } return memo[q]; };
+  return new Date(wall - off(wall - off(wall)));
+}
+function preGrid_(head, rows, tz, memo) {   // แถวกว้างเท่ากัน ช่องว่าง = '' วันที่ = Date
+  var w = head.length, d = head.map(function (x) { return PRE_DATE.test(String(x)); });
+  return rows.map(function (r) {
+    var o = []; for (var c = 0; c < w; c++) { var v = r[c]; o.push(v == null ? '' : typeof v === 'number' && d[c] && v > 20000 && v < 100000 ? preTime_(v, tz, memo) : v); } return o;
+  });
+}
+function preload_() {
+  PRE_ = null; var P = PropertiesService.getScriptProperties();
+  try {
+    if (/^off$/i.test(String(P.getProperty('PHYSIO_FAST') || ''))) return 0;
+    var H = JSON.parse(P.getProperty('preH') || 'null') || {}, was = JSON.stringify(H);
+    if (!H.tz) H.tz = ss_().getSpreadsheetTimeZone();
+    if (!H.rtz) H.rtz = SpreadsheetApp.openById(REG_ID).getSpreadsheetTimeZone();
+    if (!H.n) H.n = ss_().getSheetByName(LOGS).getLastRow();
+    var T = ['ผู้ป่วย', 'แผนกายภาพ', 'คอร์สใกล้หมด'], got = CacheService.getScriptCache().getAll(T.map(function (n) { return 'tbl:' + n; }).concat(['ix', 'reg:v1']));
+    var q = function (id, L) { return { url: 'https://sheets.googleapis.com/v4/spreadsheets/' + id + '/values:batchGet?majorDimension=ROWS&valueRenderOption=UNFORMATTED_VALUE&dateTimeRenderOption=SERIAL_NUMBER&fields=valueRanges(values)&' +
+      L.map(function (r) { return 'ranges=' + encodeURIComponent(r); }).join('&'), headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, muteHttpExceptions: true }; };
+    var need = T.filter(function (n) { return got['tbl:' + n] == null; }), L = need.map(function (n) { return "'" + n + "'!A:ZZ"; }), ix = got.ix == null, reg = got['reg:v1'] == null, r0 = Math.max(2, H.n - PRE_TAIL + 1);
+    if (ix) L.push("'" + LOGS + "'!1:1", "'" + LOGS + "'!A2:D", "'" + LOGS + "'!A" + r0 + ':ZZ');
+    var ask = []; if (L.length) ask.push(q(SHEET_ID, L)); if (reg) ask.push(q(REG_ID, ["'Residents'!A:ZZ"]));
+    if (!ask.length) return 1;
+    var J = UrlFetchApp.fetchAll(ask).map(function (r) { if (r.getResponseCode() !== 200) throw new Error('Sheets API ' + r.getResponseCode() + ' ' + r.getContentText().slice(0, 160)); return JSON.parse(r.getContentText()).valueRanges; });
+    var memo = {}, X = { t: {} }, full = function (v, tz, m) { if (!v || !v.length || !v[0].length) throw new Error('แท็บว่าง'); return [v[0].map(function (x) { return x == null ? '' : x; })].concat(preGrid_(v[0], v.slice(1), tz, m)); };
+    need.forEach(function (n, i) { X.t[n] = full(J[0][i].values, H.tz, memo); });
+    if (ix) {
+      var i = need.length, h = (J[0][i].values || [[]])[0].map(function (x) { return String(x).trim(); }), v = preGrid_(h.slice(0, 4), J[0][i + 1].values || [], H.tz, memo), tv = preGrid_(h, J[0][i + 2].values || [], H.tz, memo);
+      if (h[0] !== 'ID' || h[1] !== 'วันที่' || h[2] !== 'ผู้ป่วย' || h[3] !== 'สาขา') throw new Error('หัวคอลัมน์บันทึกกายภาพเปลี่ยน');
+      X.ix = { h: h, n: v.length + 1, w: h.length, v: v };
+      // ใช้ส่วนท้ายได้เฉพาะเมื่อรหัสแถวตรงกับดัชนีทุกแถว (เผื่อมีคนเพิ่ม/ลบแถวระหว่างอ่าน)
+      if (tv.length && r0 - 2 + tv.length === v.length && tv.every(function (r, k) { return String(r[0]) === String(v[r0 - 2 + k][0]); })) X.tail = { r0: r0, v: tv };
+      if (Math.abs(H.n - X.ix.n) > 50) H.n = X.ix.n;
+    }
+    if (reg) X.reg = full(J[J.length - 1][0].values, H.rtz, {});
+    if (JSON.stringify(H) !== was) P.setProperty('preH', JSON.stringify(H));
+    PRE_ = X; return 1;
+  } catch (e) { PRE_ = null; console.error('preload ' + (e && e.message || e)); return 0; }
+}
 
 /* short shared cache of the home screen per branch; cleared on every write from the web */
 function bootKey_(br) { return 'boot2:' + today_() + ':' + br; }
@@ -343,7 +395,7 @@ function boot_(b, u) {
   needBranch_(u, b.branch);
   var cache = CacheService.getScriptCache(), ck = bootKey_(b.branch), hit = cache.get(ck);
   if (hit) { var o = JSON.parse(hit); o.me = { sub: u.sub, role: u.role }; o.cached = true; return o; }
-  var today = today_(), pts = patients_(b.branch), lastLog = {};
+  var fast = preload_(), today = today_(), pts = patients_(b.branch), lastLog = {};
   var todays = withIx_(function (ix) {
     var todayRows = []; lastLog = {};
     ix.v.forEach(function (r, i) {
@@ -367,8 +419,9 @@ function boot_(b, u) {
   });
   var openCourses = ctable_('คอร์สใกล้หมด').rows.filter(function (r) { return String(r['สาขา']).trim() === b.branch && !truthy_(r['ต่อคอร์สแล้ว']); }).length;
   var out = { today: today, patients: pts, logs: todays, openCourses: openCourses };
+  PRE_ = null;
   try { cache.put(ck, JSON.stringify(out), 60); } catch (e) {}
-  out.me = { sub: u.sub, role: u.role };
+  out.me = { sub: u.sub, role: u.role }; out.fast = fast;
   return out;
 }
 
@@ -947,7 +1000,7 @@ function reg_() {
   if (s) { try { return JSON.parse(s); } catch (e) {} }
   var out = { act: {}, k: {} };
   try {
-    var v = SpreadsheetApp.openById(REG_ID).getSheetByName('Residents').getDataRange().getValues();
+    var v = (PRE_ && PRE_.reg) || SpreadsheetApp.openById(REG_ID).getSheetByName('Residents').getDataRange().getValues();
     var h = v[0].map(function (x) { return String(x).trim(); }), ix = function (n) { return h.indexOf(n); };
     var iI = ix('ResidentID'), iN = ix('ชื่อ-สกุล'), iA = ix('ชื่อในแอปสาขา'), iB = ix('Branch'), iZ = ix('Zone'), iS = ix('Status'), iD = ix('วันที่เข้าพัก');
     if (iA < 0 || iB < 0 || iS < 0) return null;
