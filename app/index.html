@@ -1791,10 +1791,10 @@ function ptaHome(){
 function openPta(){ CAREV = 'pta'; PTA.msg = PTA.ask = ''; try{ history.pushState({care: 'pta', br: BR}, '', '?care=pta'); }catch(e){} window.scrollTo(0, 0); draw(); ptaLoad(); }
 function ptaDt(d){ return gdD(d) + (d.slice(0, 4) === PTA.j.today.slice(0, 4) ? '' : ' ' + String(+d.slice(0, 4) + 543).slice(2)); }
 function ptaQ(W){ return '<div class="ptg">' + W.map(function(w){ var a = Array.isArray(w) ? w : [w.d, w.t, w.p]; return '<span><b>' + esc(ptaDt(a[0])) + '</b>' + esc(a[2] + ' ' + a[1]) + '</span>'; }).join('') + '</div>'; }
-function ptaKd(x){ return (x.kind === 'back' ? 'กลับจาก รพ. ' : 'คนไข้ใหม่ เข้าพัก ') + ptaDt(x.start); }
+function ptaKd(x){ return (x.kind === 'paid' ? 'จ่ายค่า Extra แล้ว ' : x.kind === 'back' ? 'กลับจาก รพ. ' : 'คนไข้ใหม่ เข้าพัก ') + ptaDt(x.start); }
 function ptaBtn(k, js, t, cls){ var b = PTA.busy; return '<button' + (cls ? ' class="' + cls + '"' : '') + (b ? ' disabled' : '') + ' onclick="' + js + '">' + (b && b === k ? 'กำลังบันทึก…' : t) + '</button>'; }
 function drawPta(){
-  var j = PTA.j, h = '<div class="wrap psub"><header class="ph">' + HOMEP + '<div style="flex:1;min-width:0"><h1>จัดคิวกายภาพอัตโนมัติ</h1><div class="sub">คนไข้ใหม่ และคนที่กลับจาก รพ.' + (j ? ' · ข้อมูล ' + esc(j.at.slice(11)) + ' น.' : '') + '</div></div><a class="me2" href="#" aria-label="โหลดใหม่" onclick="ptaLoad(1);draw();return false">↻</a></header><div class="amp">';
+  var j = PTA.j, h = '<div class="wrap psub"><header class="ph">' + HOMEP + '<div style="flex:1;min-width:0"><h1>จัดคิวกายภาพอัตโนมัติ</h1><div class="sub">คนไข้ใหม่ กลับจาก รพ. และจ่ายค่า Extra แล้ว' + (j ? ' · ข้อมูล ' + esc(j.at.slice(11)) + ' น.' : '') + '</div></div><a class="me2" href="#" aria-label="โหลดใหม่" onclick="ptaLoad(1);draw();return false">↻</a></header><div class="amp">';
   var er = PTA.err ? '<div class="amc"><p class="pm" role="alert" style="margin:0;padding:13px;color:#b91c1c">' + esc(PTA.err) + ' <a href="#" onclick="ptaLoad(1);draw();return false">โหลดใหม่</a></p></div>' : '';
   if (!j) { $('root').innerHTML = h + (er || '<div class="amc" style="margin:0"><p class="pm" style="margin:0;padding:13px"><span class="sk"></span> กำลังเช็กคนไข้และช่องว่าง 3 สาขา…</p></div>') + '</div></div>'; return; }
   if (PTA.msg) h += '<div class="amc" role="status"><p class="pm" style="margin:0;padding:13px;color:#24734f;font-weight:700">' + esc(PTA.msg) + '</p></div>';
@@ -1811,7 +1811,7 @@ function drawPta(){
     return '<div class="ptx"><div class="dcr"><div class="tx">' + esc(x.n) + '<small>' + esc(x.br + ' · ' + ptaKd(x)) + '</small><small>' + esc('ลงเมื่อ ' + ptaDt(x.at.slice(0, 10)) + ' ' + x.at.slice(11) + ' น. · โดย ' + x.by) + (x.short ? ' · ขาดอีก ' + x.short + ' ครั้ง' : '') + '</small></div><span class="dcp ok">' + x.w.length + ' ครั้ง</span></div>' + (op ? ptaQ(x.w) : '')
       + (PTA.ask === x.id ? '<p class="pm" style="margin:8px 0 0">ลบคิวชุดนี้ออกจากตารางจริง คิวที่ผ่านไปแล้วหรือมีคนแก้แล้วจะคงไว้</p>' : '')
       + '<div class="bbs">' + (PTA.ask === x.id ? ptaBtn(x.id, 'ptaUndo(' + i + ')', 'ยืนยันย้อนกลับ', 'p') + ptaBtn('', "PTA.ask='';draw()", 'ยกเลิก') : '<button onclick="PTA.open=' + (op ? "''" : 'PTA.j.rec[' + i + '].id') + ';draw()">' + (op ? 'ซ่อนคิว' : 'ดูคิว') + '</button>' + (j.edit ? ptaBtn('', 'PTA.ask=PTA.j.rec[' + i + '].id;draw()', 'ย้อนกลับ') : '')) + '</div></div>'; }).join('') : '<p class="pm" style="margin:0;padding:15px">ยังไม่มี</p>') + '</div>';
-  $('root').innerHTML = h + '</div><p class="foot">ใส่เฉพาะช่องว่างในเวรที่มีอยู่ ไม่เปลี่ยนวันทำงานหรือวันหยุด ไม่ย้ายคิวคนไข้เดิม ไม่เกิน 14 เคสต่อคน (แคร์ 17 นัชชา 16 เลิก 18.00) · Standard 12 ครั้งต่อรอบบิล เริ่มวันพรุ่งนี้</p></div>';
+  $('root').innerHTML = h + '</div><p class="foot">ใส่เฉพาะช่องว่างในเวรที่มีอยู่ ไม่เปลี่ยนวันทำงานหรือวันหยุด ไม่ย้ายคิวคนไข้เดิม ไม่เกิน 14 เคสต่อคน (แคร์ 17 นัชชา 16 เลิก 18.00) · Standard 12 ครั้งต่อรอบบิล · Extra ลงที่เหลือให้หลังออกใบเสร็จ · เริ่มวันพรุ่งนี้</p></div>';
 }
 function ptaSend(k, b){
   if (PTA.busy) return; PTA.busy = k; PTA.msg = PTA.err = ''; draw();
