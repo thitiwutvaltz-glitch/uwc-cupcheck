@@ -17,6 +17,10 @@ var PTA_SL = ['09.00', '09.30', '10.00', '10.30', '11.00', '11.30', '13.00', '13
 /* 29/12/2569 Note: บางคนรับเคสได้มากกว่า 14 และเลิก 18.00 · cap = ช่องต่อวัน (1 ชม. = 2 ช่อง) · sl = เวลาที่เพิ่มจาก PTA_SL ใช้หลังเวลาปกติ · คนอื่นไม่เกิน 14 และไม่มีคิวหลัง 17.00 เหมือนเดิม */
 var PTA_XT = { 'อนุสาวรีย์': { 'แคร์': { cap: 17, sl: ['12.30', '17.00', '17.30'] }, 'นัชชา': { cap: 16, sl: ['17.00', '17.30'] } } };
 
+/* 1/1/2570 Note: บางคนได้ Standard ต่อรอบบิลไม่เท่า 12 · ช่อง K ของแท็บ กายภาพ_เฉพาะคน (ว่าง = 12) */
+function ptaWant_(ru) { return ru && ru.cap > 0 ? ru.cap : PTA_WANT; }
+/* วันที่ทำแล้ว 1 วันนับกี่ครั้ง: บางคนทำ Standard รวมทีละ 2 ครั้ง (2 คิวติดกัน) · L = คิว Standard ของคนนั้น */
+function ptaCnt_(L, d) { return Math.max(1, L.filter(function (x) { return x.d === d; }).length); }
 function ptaAdd_(d, n) { var x = new Date(d + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); }
 /* รอบบิลที่มีวัน d อยู่ [วันแรก, วันสุดท้าย] · c = วันตัดรอบ (วันแรกของรอบ) เดือนที่ไม่มีวันนั้นใช้วันสุดท้ายของเดือน */
 function ptaRound_(d, c) {
@@ -115,7 +119,7 @@ function ptaCalc_(R, idOf) {
     }
     for (var d = from, turn = 0; d <= z && turn < 4; turn++) {
       var rd = ptaRound_(d, cut), a = rd[0] > p.adm ? rd[0] : p.adm, e = rd[1] < z ? rd[1] : z, lo = d;
-      var want = Math.round(PTA_WANT * (ptmDays_(a, e) + 1) / (ptmDays_(a, rd[1]) + 1)), have = std.filter(function (x) { return x.d >= T && x.d >= a && x.d <= e; }).length, did = Object.keys(doneD[pk(p)] || {}).filter(function (x) { return x >= a && x < T; }).length + (doneD[pk(p)] && doneD[pk(p)][T] && !fixed[T] && T >= a ? 1 : 0);
+      var want = Math.round(ptaWant_(ru) * (ptmDays_(a, e) + 1) / (ptmDays_(a, rd[1]) + 1)), have = std.filter(function (x) { return x.d >= T && x.d >= a && x.d <= e; }).length, did = Object.keys(doneD[pk(p)] || {}).filter(function (x) { return x >= a && x < T; }).reduce(function (n, x) { return n + ptaCnt_(std, x); }, 0) + (doneD[pk(p)] && doneD[pk(p)][T] && !fixed[T] && T >= a ? 1 : 0);
       var k = want - have - did, O = {}, left = 0;
       if (k > 0) {
         for (var y = lo; y <= e; y = ptaAdd_(y, 1)) { if (!fixed[y]) left++; if (fixed[y] || ru.off.indexOf((new Date(y + 'T00:00:00Z').getUTCDay() + 6) % 7) >= 0) continue; var bs = best(br, y, pf); if (bs) { if (res[y]) bs.w += .7; O[y] = bs; } }
@@ -143,7 +147,7 @@ function ptaCalc_(R, idOf) {
     /* ราว 30 วันแรกก่อน ไม่พอค่อยไปต่อถึงสิ้นเดือนที่จัดตารางไว้ (Extra ทดข้ามเดือนได้) */
     var end = p.out && p.out <= hor[x.br] ? ptaAdd_(p.out, -1) : hor[x.br], z = ptaAdd_(from, Math.max(30, Math.ceil(o.need * 1.25)) - 1), a0 = from; if (z > end) z = end;
     while (a0 <= z) {
-      var O = {}; for (var d = a0; d <= z; d = ptaAdd_(d, 1)) { if (has[d] || ru.off.indexOf((new Date(d + 'T00:00:00Z').getUTCDay() + 6) % 7) >= 0) continue; var bs = best(x.br, d, pf); if (bs) { if (std[d]) bs.w += .8; O[d] = bs; } }
+      var O = {}; for (var d = a0; d <= z; d = ptaAdd_(d, 1)) { if (has[d] || (ru.cap && std[d]) || ru.off.indexOf((new Date(d + 'T00:00:00Z').getUTCDay() + 6) % 7) >= 0) continue; var bs = best(x.br, d, pf); if (bs) { if (std[d]) bs.w += .8; O[d] = bs; } }
       pick(O, has, o.need - o.w.length, a0, z).forEach(function (y) { o.w.push({ d: y.d, t: y.t, p: y.p }); has[y.d] = 1; occ({ br: x.br, d: y.d, p: y.p, t: y.t, s: 'คิว', m: x.m }); });
       if (o.w.length >= o.need) break; a0 = ptaAdd_(z, 1); z = end;
     }
@@ -161,12 +165,12 @@ function ptaTab_() {
 /* ช่องขาดของแบบ paid ขึ้นต้นด้วย E เพื่อไม่ให้ปนกับการเติม Standard */
 function ptaHist_() { var sh = rosSs_().getSheetByName(PTA_TAB); return sh ? sh.getDataRange().getDisplayValues().slice(1).map(function (r, i) { return { row: i + 2, id: r[0], at: r[1], br: r[2], uid: r[3], n: r[4], kind: r[5], start: r[6], add: +r[7] || 0, short: +String(r[8]).replace('E', '') || 0, by: r[9], st: r[10], name: r[11] }; }).filter(function (x) { return x.id; }) : []; }
 function ptaRead_() {
-  var X = ptmRead_([[PT_RULE, 'A2:J'], [PT_ROUND, 'A2:I'], [PT_APT, 'A1:L'], [PT_COURSE, 'A1:H']]), R = X.R, g = function (r, i) { return String(r[i] == null ? '' : r[i]).trim(); };
+  var X = ptmRead_([[PT_RULE, 'A2:K'], [PT_ROUND, 'A2:I'], [PT_APT, 'A1:L'], [PT_COURSE, 'A1:H']]), R = X.R, g = function (r, i) { return String(r[i] == null ? '' : r[i]).trim(); };
   R.rows = X.Q.filter(function (r) { return r[0]; }).map(function (r) { return { id: g(r, 0), d: ptmYmd_(r[1]), br: g(r, 2), t: ptT_(r[3]), p: g(r, 4), n: g(r, 5).normalize('NFC'), k: g(r, 6), m: +r[7] || 20, s: g(r, 8) || 'คิว', x: g(r, 9), tag: g(r, 10) }; });
   R.plan = {}; ptfWant_().forEach(function (x) { R.plan[x.br + '|' + x.m] = 1; });   // เดือนที่จัดแล้วแต่รอวันของ part-time
   R.xt = PTA_XT; R.staff = {}; R.rules = {}; R.rounds = {}; R.sat = {};
   PTM_BR.forEach(function (b) { b = b[0]; R.staff[b] = ptStaffInfo_(b).map(function (z) { return { p: z.p, t: z.t, rank: +z.rank || 0, days: z.days || [], start: z.start || '', end: z.end || '', ot: z.ot || /^MAM/i.test(z.p) ? 1 : 0 }; }); if (PTA_SAT[b]) R.sat[b] = 1;
-    R.rules[b] = X.more[0].filter(function (r) { return g(r, 0) === b && g(r, 1); }).map(function (r) { return { n: g(r, 1).normalize('NFC'), p: g(r, 2), off: g(r, 5).split(/[\s,]+/).map(function (w) { return PT_WDN.indexOf(w.replace(/\./g, '')); }).filter(function (i) { return i >= 0; }), t: ptRuleT_(r[9]), nos: /แทน/.test(g(r, 8)) }; });
+    R.rules[b] = X.more[0].filter(function (r) { return g(r, 0) === b && g(r, 1); }).map(function (r) { return { n: g(r, 1).normalize('NFC'), p: g(r, 2), off: g(r, 5).split(/[\s,]+/).map(function (w) { return PT_WDN.indexOf(w.replace(/\./g, '')); }).filter(function (i) { return i >= 0; }), t: ptRuleT_(r[9]), nos: /แทน/.test(g(r, 8)), cap: +g(r, 10) || 0 }; });
     R.rounds[b] = X.more[1].filter(function (r) { return g(r, 0) === b && g(r, 2) && +r[5] >= 1 && +r[5] <= 31; }).map(function (r) { return { f: g(r, 2), l: g(r, 3), c: +r[5], a: ptmYmd_(r[6]), z: ptmYmd_(r[7]) }; }); });
   return X;
 }

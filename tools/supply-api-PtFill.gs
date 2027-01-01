@@ -23,7 +23,7 @@ function ptfCalc_(R, idOf) {
     q.forEach(function (y) { o.day[y.d] = 1; }); Object.keys(s.done).forEach(function (d) { o.day[d] = 1; });
     var ru = (R.rules[x.br] || []).filter(function (y) { return Z.one(x.br, y.n) === p; })[0] || { p: '', off: [], t: '' }, rb = (R.rounds[x.br] || []).filter(function (y) { return ptSame_(ptNm2_(y.f + ' ' + y.l), p.nm); }), rn = rb[rb.length - 1];
     o.ru = ru; o.only = ru.p ? ru.p.split(/[,/]+/).map(function (y) { return y.trim(); }).filter(String) : []; o.cut = rn ? rn.c : +String(p.adm || '').slice(8) || 1;
-    q.filter(function (y) { return !isE(y) && y.d >= T && !(y.d === T && s.std[T]); }).map(function (y) { return y.d; }).concat(Object.keys(s.std)).forEach(function (d) { var k = ptaRound_(d, o.cut)[0]; o.cnt[k] = (o.cnt[k] || 0) + 1; });
+    q.filter(function (y) { return !isE(y) && y.d >= T && !(y.d === T && s.std[T]); }).map(function (y) { return [y.d, 1]; }).concat(Object.keys(s.std).map(function (d) { return [d, ptaCnt_(q.filter(function (y) { return !isE(y); }), d)]; })).forEach(function (v) { var k = ptaRound_(v[0], o.cut)[0]; o.cnt[k] = (o.cnt[k] || 0) + v[1]; });
     var c = {}; q.forEach(function (y) { c[y.t] = (c[y.t] || 0) + 1; }); o.t = ru.t || Object.keys(c).sort(function (a, b) { return c[b] - c[a]; })[0] || '10.00';
     o.nm = q.length ? q[q.length - 1].n : x.n; o.tot = o.std + o.ext; W.push(o);
   });
@@ -37,7 +37,7 @@ function ptfCalc_(R, idOf) {
     var S = []; days[d].forEach(function (z) { var X = ((R.xt || {})[z.br] || {})[z.p] || { cap: 14, sl: [] }, o = SH[z.br + '|' + d + '|' + z.p] || { b: {}, n: 0 }; S.push({ br: z.br, p: z.p, free: X.cap - PTF_FREE - o.n, sl: PTA_SL.concat(X.sl).filter(function (t) { return !o.b[ptMin_(t)]; }) }); });
     var gap = function (o) { for (var i = 1; i < 15; i++) if (o.day[ptaAdd_(d, -i)] || o.day[ptaAdd_(d, i)]) break; return i; };
     W.filter(function (o) { return o.x.m === M && (o.std || o.ext) && !o.day[d] && !(o.p.out && o.p.out <= d) && o.ru.off.indexOf(wd) < 0; }).map(function (o) { return { o: o, v: gap(o) + 4 * (o.std + o.ext) / o.tot }; }).sort(function (a, b) { return b.v - a.v || (a.o.p.id < b.o.p.id ? -1 : 1); }).forEach(function (c) {
-      var o = c.o, rk = ptaRound_(d, o.cut)[0], std = o.std > 0 && (o.cnt[rk] || 0) < PTA_WANT; if (!std && !o.ext) return;
+      var o = c.o, rk = ptaRound_(d, o.cut)[0], std = o.std > 0 && (o.cnt[rk] || 0) < ptaWant_(o.ru); if (!std && !o.ext) return;
       var b = null; S.forEach(function (z) { if (z.br !== o.x.br || z.free <= 0 || (o.only.length && o.only.indexOf(z.p) < 0)) return; z.sl.forEach(function (t) { if (o.ru.t && t !== o.ru.t) return; var v = Math.abs(ptMin_(t) - ptMin_(o.t)) - z.free; if (!b || v < b.v) b = { v: v, z: z, t: t }; }); }); if (!b) return;
       b.z.free--; b.z.sl.splice(b.z.sl.indexOf(b.t), 1); o.day[d] = 1; if (std) { o.std--; o.cnt[rk] = (o.cnt[rk] || 0) + 1; } else o.ext--;
       out.push({ br: o.x.br, d: d, t: b.t, p: b.z.p, n: o.nm, k: std ? 'PT' : 'PT Extra', m: std ? 20 : 30, s: 'คิว' });

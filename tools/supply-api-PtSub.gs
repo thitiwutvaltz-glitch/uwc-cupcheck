@@ -50,8 +50,8 @@ function ptsCalc_(R, idOf) {
       var same = (R.people || []).filter(function (x) { return x !== p && x.br === p.br && ptSrt_(x.nm.f) === ptSrt_(p.nm.f); }).length, rb = (R.rounds[r.br] || []).filter(function (x) { return ptSame_(ptNm2_(x.f + ' ' + x.l), p.nm) && (!same || x.l); }), rn = rb[rb.length - 1];
       if ((p.out && ptmDays_(p.adm, p.out) < 21) || (rn && rn.a && rn.z && rn.a >= ptaAdd_(p.adm, -3) && ptmDays_(rn.a, rn.z) < 21)) return;
       var rd = ptaRound_(r.d, rn ? rn.c : +p.adm.slice(8)), a = rd[0] > p.adm ? rd[0] : p.adm, std = real.filter(function (x) { return x.m <= 20 && !/Extra/i.test(x.k); });
-      var fut = std.filter(function (x) { return x.d >= T && x.d >= a && x.d <= rd[1] && !(x.d === T && s.std[T]); }), cnt = Object.keys(s.std).filter(function (d) { return d >= a && d <= rd[1]; }).length + fut.length + (more[k + a] || 0);
-      var want = Math.round(PTA_WANT * (ptmDays_(a, rd[1]) + 1) / (ptmDays_(rd[0], rd[1]) + 1)), mv = null;
+      var fut = std.filter(function (x) { return x.d >= T && x.d >= a && x.d <= rd[1] && !(x.d === T && s.std[T]); }), cnt = Object.keys(s.std).filter(function (d) { return d >= a && d <= rd[1]; }).reduce(function (n, d) { return n + ptaCnt_(std, d); }, 0) + fut.length + (more[k + a] || 0);
+      var want = Math.round(ptaWant_(ru) * (ptmDays_(a, rd[1]) + 1) / (ptmDays_(rd[0], rd[1]) + 1)), mv = null;
       if (cnt >= want) { mv = fut.filter(function (x) { return x.d > ptaAdd_(r.d, 1) && !x.x && !/^(OT)/.test(x.k); }).sort(function (x, y) { return x.d < y.d ? 1 : -1; })[0]; if (!mv) return; }
       var days = {}; real.forEach(function (x) { days[x.d] = 1; }); Object.keys(s.done).forEach(function (d) { days[d] = 1; });
       var refs = Object.keys(s.ref).filter(function (d) { return d > s.last && ptmDays_(d, T) <= 14; }).length, res = q.filter(function (x) { return x.s === 'สำรอง' && x.d === r.d && !x.x; }).sort(function (x, y) { return (y.p === r.p) - (x.p === r.p); })[0];

@@ -21,6 +21,10 @@ r = run(one); ok(r); A.equal(r.w.length, 4); A.equal(run(Object.assign({}, one, 
 /* ครบ 12 ในรอบบิลแล้วไม่ลงเพิ่ม: รอบ 10 ก.พ.–9 มี.ค. มีแล้ว 12 → เหลือลงได้แค่ก่อน 10 ก.พ. */
 const have = Array.from({ length: 12 }, (_, i) => q(add('2027-03-01', i % 9), i < 9 ? '09.00' : '10.00', names[0])).slice(0, 9).concat(q('2027-02-27', '09.00', names[0]), q('2027-02-28', '09.00', names[0]), q('2027-02-25', '09.00', names[0]));
 r = run(Object.assign({}, one, { rows: have, want: [{ br: B, n: names[0], m: M, std: 9, ext: 0 }] })); ok(r); A.ok(r.w.length > 0 && r.w.every(w => w.d < '2027-02-10'));
+/* บางคนได้ Standard ต่อรอบไม่เท่า 12 (ช่อง K) · วันที่ทำรวม 2 ครั้งนับเป็น 2 */
+const cp = n => ({ rules: { [B]: [{ n: names[0], p: '', off: [], t: '', cap: n }] }, rounds: { [B]: [{ f: names[0], l: 'ท', c: 1 }] }, want: [{ br: B, n: names[0], m: M, std: 11, ext: 0 }] });
+A.equal(run(Object.assign({}, one, cp(8))).w.length, 8); A.equal(run(Object.assign({}, one, cp(0))).w.length, 11);
+A.equal(run(Object.assign({}, one, cp(8), { today: '2027-02-04', log: [['2027-02-02', B, names[0], 1, 0, 0]], rows: [q('2027-02-02', '09.00', names[0]), q('2027-02-02', '09.30', names[0])] })).w.length, 6);
 /* แอดมิท ออกไปแล้ว ไม่ต้องทำ = ไม่ลง */
 A.equal(run(Object.assign({}, one, { adm: { [B]: [[P[0].n, '2027-01-19', '', '']] } })).w.length, 0);
 A.ok(run(Object.assign({}, one, { people: [p('U10', P[0].n, { out: '2027-02-06' })] })).w.every(w => w.d < '2027-02-06'));
