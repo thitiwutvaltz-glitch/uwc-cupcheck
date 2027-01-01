@@ -6392,7 +6392,37 @@ function adLineH(k, n, bk){
 function adCopy(b){ var t = adInv(AD.invN), ok = function(){ b.textContent = '✓ คัดลอกแล้ว'; }, old = function(){ var x = document.createElement('textarea'); x.value = t; document.body.appendChild(x); x.select(); try{ document.execCommand('copy'); ok(); }catch(e){} x.remove(); }; if (navigator.clipboard) navigator.clipboard.writeText(t).then(ok, old); else old(); }
 function adSteps(L){ return (L || []).length ? '<div class="amst">' + (AD.v === 'done' ? (AD.res.mode === 'move' ? 'ที่สาขาเดิม' : 'ตรวจต่อ') : 'ผลในแต่ละระบบ') + '</div><div class="amc">' + L.map(function(x){ return '<div class="amr" style="cursor:default"><span class="ic">' + (x[2] ? '⚠️' : '✓') + '</span><div class="tx">' + esc(x[0]) + '<small>' + esc(x[1]) + '</small></div></div>'; }).join('') + '</div>' : ''; }
 /* ⑥ แก้ข้อมูล / แจ้งออก */
-function adGet(n){ var br = BR; AD.f = null; AD.was = null; AD.ph = ''; AD.gerr = ''; AD.ores = null; AD.o = {d: ambNow().slice(0, 10), why: '', note: '', sure: 0}; AD.id = adId();
+/* 🩸 เจาะน้ำตาล ในหน้าแก้ข้อมูล (1/1/2570) · อ่านจาก more ส่วน 1 และบันทึกด้วย dtxset = ช่องชุดเดียวกับ "ตั้งค่า DTX" ในหน้างาน NA
+   ส่งรูปให้ญาติ ใช้ปุ่ม "รูปเจาะน้ำตาล" ในหัวข้อญาติขอรับรูป (คอลัมน์เดียวกัน) · "ทุกวัน" เก็บเป็น ทุกสัปดาห์ + ทุกวัน เหมือนแอปเดิม */
+var ADX_DAY = 'ทุกวัน', ADX_WK = 'ทุกสัปดาห์', ADX_2W = '2 สัปดาห์ครั้ง', ADX_DOM = 'ตามวันที่ของเดือน';
+function adxLoad(n){ var br = BR; AD.x = AD.xw = null; AD.xerr = '';
+  naPost({sub: 'more', part: 1, fresh: 1}).then(function(j){ if (br !== BR || AD.n !== n) return; var k = j.p[n] ? n : Object.keys(j.p).filter(function(m){ return naK(m) === naK(n); })[0], c = k && j.p[k].dtx; if (!c) { AD.xerr = 'ไม่พบการตั้งค่าของคนนี้'; return; }
+    AD.xE = j.E; AD.xn = k; AD.x = {on: c.on ? 1 : 0, t: (c.t || []).slice(), f: c.f || '', d: (c.d || []).slice(), dd: (c.dd || []).slice(), s: c.s || '', e: c.e || ''}; AD.xw = JSON.stringify(AD.x); }, function(e){ if (br === BR && AD.n === n) AD.xerr = (e && e.message) || 'โหลดไม่สำเร็จ'; })
+    .then(function(){ if (br === BR && AD.n === n && AD.v === 'edit') adxD(); }); }
+function adxD(){ var e = $('adx'); if (e) e.innerHTML = adxH(); }   // วาดเฉพาะหัวข้อนี้ ช่องอื่นที่กำลังพิมพ์ไม่หลุด
+function adxCh(){ return !!AD.x && JSON.stringify(AD.x) !== AD.xw; }
+function adxOn(v){ AD.x.on = v; adxD(); }
+function adxTg(k, v){ var a = AD.x[k], all = k === 't' ? AD.xE.dtxt : k === 'd' ? AD.xE.dtxd : null; a = a.indexOf(v) >= 0 ? a.filter(function(x){ return x !== v; }) : a.concat([v]); a.sort(function(p, q){ return all ? all.indexOf(p) - all.indexOf(q) : p - q; }); AD.x[k] = a; adxD(); }
+function adxF(v){ var x = AD.x; if (v === ADX_DAY) { x.f = ADX_WK; x.d = [ADX_DAY]; } else { if (v === ADX_WK) x.d = x.d.filter(function(d){ return d !== ADX_DAY; }); if (v === ADX_2W) { x.d = [ADX_DAY]; x.s = x.s || ambNow().slice(0, 10); } x.f = v; } adxD(); }
+function adxS(v){ AD.x.s = v; AD.x.d = [ADX_DAY]; adxD(); }   // ทุก 14 วันนับจากวันเริ่ม ไม่ล็อกวันในสัปดาห์ กันวันไม่ตรงกันแล้วไม่ถึงกำหนดเลย
+function adxBad(){ var x = AD.x; if (!x || !x.on) return ''; return !x.t.length ? 'เจาะน้ำตาล: เลือกเวลาเจาะ' : !x.f ? 'เจาะน้ำตาล: เลือกความถี่' : /สัปดาห์/.test(x.f) && !x.d.length ? 'เจาะน้ำตาล: เลือกวันที่จะเจาะ' : x.f === ADX_2W && !x.s ? 'เจาะน้ำตาล: เลือกวันเริ่ม' : x.f === ADX_DOM && !x.dd.length ? 'เจาะน้ำตาล: เลือกวันที่ของเดือน' : ''; }
+function adxSave(fam){ var x = AD.x; return naPost({sub: 'dtxset', name: AD.xn, on: x.on, t: x.t, f: x.f, d: x.d, dd: x.dd, s: x.s, e: x.e, fam: fam ? 1 : 0}).then(function(j){ if (NA.mo) NA.mo.t = 0; return j; }); }
+function adxH(){
+  var x = AD.x, E = AD.xE, sub = function(t, b){ return '<small style="display:block;margin:12px 0 6px;color:#5f6680">' + t + '</small>' + b; }, row = function(a){ return '<div class="amh">' + a.join('') + '</div>'; };
+  if (!x) return adQ('🩸 เจาะน้ำตาล', '', '<small class="adb0">' + (AD.xerr ? esc(AD.xerr) + ' · <a href="#" onclick="adxLoad(AD.n);adxD();return false">โหลดใหม่</a>' : '<span class="sk"></span> กำลังโหลด…') + '</small>');
+  var h = row([ambBtn(!x.on, 'ไม่ต้องเจาะ', 'adxOn(0)'), ambBtn(x.on, 'ต้องเจาะ', 'adxOn(1)')]);
+  if (x.on) {
+    var day = x.f === ADX_WK && x.d.indexOf(ADX_DAY) >= 0, ds = []; for (var i = 1; i <= 31; i++) ds.push(String(i));
+    h += sub('เวลา แตะได้หลายเวลา', row(E.dtxt.map(function(t, i){ return ambBtn(x.t.indexOf(t) >= 0, esc(t), 'adxTg(\'t\',AD.xE.dtxt[' + i + '])'); })))
+      + sub('ความถี่', row([ambBtn(day, ADX_DAY, 'adxF(ADX_DAY)')].concat(E.dtxf.map(function(f, i){ return ambBtn(x.f === f && !day, f === ADX_WK ? 'เลือกวันในสัปดาห์' : esc(f), 'adxF(AD.xE.dtxf[' + i + '])'); }))));
+    if (x.f === ADX_WK && !day) h += sub('วัน แตะได้หลายวัน', row(E.dtxd.map(function(d, i){ return d === ADX_DAY ? '' : ambBtn(x.d.indexOf(d) >= 0, esc(d), 'adxTg(\'d\',AD.xE.dtxd[' + i + '])'); })));
+    if (x.f === ADX_2W) h += sub('วันเริ่ม แล้วเจาะทุก 14 วัน', '<input type="date" value="' + esc(x.s) + '" onchange="adxS(this.value)">');
+    if (x.f === ADX_DOM) h += sub('วันที่ของเดือน แตะได้หลายวัน', row(ds.map(function(d){ return ambBtn(x.dd.indexOf(d) >= 0, d, 'adxTg(\'dd\',\'' + d + '\')'); })));
+    h += sub('เครื่องเจาะ', row(E.dtxe.map(function(e, i){ return ambBtn(x.e === e, esc(e), 'AD.x.e=AD.x.e===AD.xE.dtxe[' + i + ']?\'\':AD.xE.dtxe[' + i + '];adxD()'); })));
+  }
+  return adQ('🩸 เจาะน้ำตาล', x.on ? 'ขึ้นในงาน NA ตามเวลาที่ตั้ง' : '', h);
+}
+function adGet(n){ var br = BR; AD.f = null; AD.was = null; AD.ph = ''; AD.gerr = ''; AD.ores = null; AD.x = AD.xw = null; if (AD.v === 'edit') adxLoad(n); AD.o = {d: ambNow().slice(0, 10), why: '', note: '', sure: 0}; AD.id = adId();
   adPost('get', {name: n}).then(function(j){ if (br !== BR || AD.n !== n) return; var p = j.p; p.bt = adBt(p.birth); if (p.birth) p.age = ''; p.memo = ''; AD.cur = p; AD.miss = j.miss; AD.held = j.held || []; AD.hs = {}; AD.f = JSON.parse(JSON.stringify(p)); AD.was = JSON.parse(JSON.stringify(p)); }, function(e){ AD.gerr = (e && e.message) || 'ลองใหม่'; }).then(function(){ if (AD.n === n && /^(edit|out)$/.test(AD.v)) adDraw(); }); }
 function adGetW(){ return '<div class="amc"><div class="amr" style="cursor:default"><div class="tx" style="font-weight:400">' + (AD.gerr ? esc(AD.gerr) + ' · <a href="#" onclick="adGet(AD.n);adDraw();return false">โหลดใหม่</a>' : '<span class="sk"></span> กำลังโหลดข้อมูล…') + '</div></div></div>'; }
 function adEditH(){
@@ -6400,7 +6430,7 @@ function adEditH(){
   if (!f.act) h += '<div class="amm" style="background:#fff3d6;color:#7a4a08">คนนี้แจ้งออกแล้ว ถ้ากลับมาพักให้กดรับคนไข้ใหม่ แล้วเลือก "รับกลับเข้าพัก"</div>';
   else if (AD.miss.length) h += '<div class="amm" style="background:#fff3d6;color:#7a4a08">' + adMissT(AD.miss) + '</div>';
   if (f.act && AD.held.length) h += adHeldH();
-  h += '<div class="amc">' + adSecRoom() + '</div><div class="amc">' + adSecAl() + '</div><div class="amc">' + adSecRel(0) + adSecFlag() + '</div><div class="amc">' + adSecBody() + '</div><div class="amc">' + adPhB(1) + adSecMore('เพิ่มบันทึกแรกรับ') + '</div>'
+  h += '<div class="amc">' + adSecRoom() + '</div><div class="amc">' + adSecAl() + '</div><div class="amc">' + adSecRel(0) + adSecFlag() + '</div><div class="amc">' + adSecBody() + (f.act ? '<div id="adx" style="border-top:1px solid #eef0f6">' + adxH() + '</div>' : '') + '</div><div class="amc">' + adPhB(1) + adSecMore('เพิ่มบันทึกแรกรับ') + '</div>'
     + '<button class="b2 pu" style="font-size:18px" onclick="adEditGo()"' + (AD.busy ? ' disabled' : '') + '>' + (AD.busy ? 'กำลังบันทึก…' : 'บันทึกที่แก้') + '</button>';
   if (f.act) h += AD.st && AD.stN === AD.n ? (AD.st.apt ? adAptH(AD.st.apt, AD.n) : '') + adLineH(AD.st.line, AD.n, 0) : '<button class="b2 wh" onclick="adLink(this)">ดูการเชื่อม apartmentery และ LINE ญาติ</button>';
   return h + adEnd(f.act && adBoss() ? '<button class="b2 wh" style="color:#a31616" onclick="openAdm(\'out\',AD.n)">' + (AD.was.d > ambNow().slice(0, 10) ? 'ยกเลิกการจอง' : 'แจ้งออก') + '</button>' : '');
@@ -6430,9 +6460,10 @@ function adEditGo(){
   if (AD.busy) return; var f = AD.f, w = AD.was, a = adP(f), b = adP(w), p = {}, e; Object.keys(a).forEach(function(k){ if (JSON.stringify(a[k] == null ? '' : a[k]) !== JSON.stringify(b[k] == null ? '' : b[k])) p[k] = a[k]; }); delete p.n;
   if (p.alw !== undefined) p.al = f.al; if (p.faw !== undefined) p.fa = f.fa; if (p.al === 'yes') p.alw = f.alw; if (p.fa === 'yes') p.faw = f.faw; if ('rn' in p || 'rr' in p) { p.rn = f.rn; p.rr = f.rr; } if (p.birth === '') delete p.birth;
   e = ('z' in p && !f.z ? 'เลือกโซนก่อน' : '') || ('d' in p && !f.d ? 'เลือกวันที่เข้าพัก' : '') || (String(f.bt || '').trim() && !adBirth(f.bt) ? 'วันเกิดไม่ถูกต้อง พิมพ์แบบ 5/8/2490' : '') || (p.al === 'yes' && !String(f.alw || '').trim() ? 'ใส่ชื่อยาที่แพ้' : '') || (p.fa === 'yes' && !String(f.faw || '').trim() ? 'ใส่อาหารที่แพ้' : '') || ('t1' in p || 't2' in p ? adTelBad(f) : '');
-  if (e) return adErr(e); if (!Object.keys(p).length && !AD.ph) return adErr('ยังไม่ได้แก้อะไร');
+  var dx = adxCh(), ok1 = 0; e = e || (dx ? adxBad() : '');
+  if (e) return adErr(e); if (!Object.keys(p).length && !AD.ph && !dx) return adErr('ยังไม่ได้แก้อะไร');
   var n = AD.n, ph = AD.ph, id = AD.id, br = BR; AD.busy = 'edit'; AD.msg = ''; adDraw();
-  (Object.keys(p).length ? adPost('edit', {id: id, name: n, p: p}) : Promise.resolve()).then(function(){ return ph ? adPost('photo', {id: id, name: n, photo: ph}) : null; }).then(function(){ AD.busy = ''; if (br !== BR || AD.v !== 'edit' || AD.n !== n) return; AD.ph = ''; AD.msg = 'บันทึกแล้ว'; AD.bad = 0; if (POS[br]) POS[br].t = 0; adGet(n); adLoad(1); adDraw(); window.scrollTo(0, 0); }, function(e){ AD.busy = ''; adErr((e && e.message) || 'บันทึกไม่สำเร็จ ลองใหม่'); });
+  (Object.keys(p).length ? adPost('edit', {id: id, name: n, p: p}) : Promise.resolve()).then(function(){ ok1 = dx && Object.keys(p).length ? 1 : 0; return dx ? adxSave(f.fDtx) : null; }).then(function(){ ok1 = 0; return ph ? adPost('photo', {id: id, name: n, photo: ph}) : null; }).then(function(){ AD.busy = ''; if (br !== BR || AD.v !== 'edit' || AD.n !== n) return; AD.ph = ''; AD.msg = 'บันทึกแล้ว'; AD.bad = 0; if (POS[br]) POS[br].t = 0; adGet(n); adLoad(1); adDraw(); window.scrollTo(0, 0); }, function(e){ AD.busy = ''; adErr((ok1 ? 'ข้อมูลอื่นบันทึกแล้ว แต่ตั้งเจาะน้ำตาลไม่สำเร็จ กดบันทึกอีกครั้ง · ' : '') + ((e && e.message) || 'บันทึกไม่สำเร็จ ลองใหม่')); });
 }
 function adOutH(){
   var c = AD.cur, o = AD.o || {}, t = ambNow().slice(0, 10), bk = c && c.d > t, W = ((adD() || {}).opt || {why: []}).why, h = adHead(esc(AD.n), (bk ? 'ยกเลิกการจอง' : 'แจ้งออก') + ' · ' + esc(BRS[BR].th));
