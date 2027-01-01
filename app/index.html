@@ -85,6 +85,8 @@ header.ph{display:flex;align-items:center;gap:8px;position:sticky;top:0;z-index:
 .pfb{flex:none;border:0;border-radius:11px;padding:7px 14px;font:inherit;font-size:14px;font-weight:700;background:#4f6aa8;color:#fff;text-decoration:none;cursor:pointer}.pfb.r{background:#c42d3a}.pfb.g{background:#e6eaf3;color:#3b4763;font-weight:400;padding:5px 10px}.pfn{display:inline-block;background:#fff1d6;color:#8a5200;border-radius:9px;padding:2px 9px;font-size:13px;font-weight:700}
 .pfr .pk{flex:none;width:92px;color:var(--mut);font-size:13.5px}.pfr .pv{flex:1;min-width:0;overflow-wrap:anywhere}.pfr .pv small{display:block}.pfcs{display:flex;flex-wrap:wrap;gap:7px;padding:2px 0 10px}.pfcs:empty{display:none}.pfc{background:#1f8a5b;color:#fff;border-radius:12px;padding:9px 14px;font-weight:700;font-size:15px;text-decoration:none}
 .prem .pemg,.pemg{border-left:6px solid #c0362c}.pft{font-size:15px;line-height:1.5;margin:4px 0 8px}.pfd{margin:8px 0;font-size:14px}.pfd summary{color:#4f6aa8;font-weight:700;cursor:pointer}.pfd p{line-height:1.5;margin:6px 0}
+.ahz{position:relative;flex:none;border:0;background:none;padding:0;cursor:pointer;line-height:0}.ahz span{position:absolute;right:4px;bottom:4px;width:26px;height:26px;border-radius:50%;background:rgba(40,30,80,.78);color:#fff;font-size:13px;line-height:26px;text-align:center}
+.ahb{position:fixed;inset:0;z-index:90;background:#17122b;display:flex;flex-direction:column}.ahb .v{flex:1;overflow:auto;display:flex;-webkit-overflow-scrolling:touch}.ahb .v img{margin:auto;display:block;flex:none}.ahb p{color:#fff;text-align:center;font-size:14px;margin:0;padding:10px 12px 0}.ahb .n{display:flex;gap:10px;padding:12px 14px calc(14px + env(safe-area-inset-bottom))}.ahb .n button{flex:1;min-height:48px;border:0;border-radius:14px;font:inherit;font-weight:700;font-size:16px;background:rgba(255,255,255,.16);color:#fff}.ahb .n button.x{background:#fff;color:#2b2350}
 .aht{display:flex;gap:13px;align-items:center;margin:8px 0}.aht img,.aht i{width:84px;height:84px;border-radius:16px;background:#ece8f6;flex:none;object-fit:cover}.aht i{display:flex;align-items:center;justify-content:center;font-style:normal;font-size:38px}.aht b{display:block;font-size:16px}.aht small{color:var(--mut);font-size:13.5px}
 .ahv{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid #eef1f3;padding:8px 0;text-align:center}.ahv b{display:block;font-size:16.5px}.ahv span{font-size:12.5px;color:var(--mut)}.ahx{border-top:1px solid #eef1f3;padding-top:8px;font-size:15px;line-height:1.55;white-space:pre-line;overflow-wrap:anywhere}.ahm{display:block;width:100%;margin:8px 0;border:1px solid #cfc8e6;border-radius:13px;background:#fff;padding:9px;font:inherit;font-weight:700;color:#4b3f7a;font-size:15px}
 .pfbar{display:flex;align-items:center;gap:10px;width:calc(100% - 28px);margin:0 14px 12px;border:0;border-radius:16px;padding:11px 14px;background:linear-gradient(120deg,#8a6296,#4f6aa8);color:#fff;font:inherit;font-size:15px;text-align:left;cursor:pointer}.pfbar span{flex:1}.pfbar em{font-style:normal;font-weight:700;font-size:14px;white-space:nowrap}.pfbar i,.pfp{display:block;height:7px;border-radius:4px;background:rgba(255,255,255,.3);margin-top:6px;overflow:hidden}.pfbar u,.pfp u{display:block;height:100%;background:#fff;border-radius:4px}.pfp{background:#e6eaf3}.pfp u{background:linear-gradient(120deg,#8a6296,#4f6aa8)}textarea.din{display:block;resize:vertical;line-height:1.45}
@@ -743,7 +745,7 @@ function openP(name, back){
   window.scrollTo(0, 0); drawP(); loadP(p);
 }
 function closeP(){ if (history.state && history.state.p) history.back(); else { PCUR = null; try{ history.replaceState(null, '', location.pathname); }catch(e){} draw(); } }
-window.addEventListener('popstate', function(e){ var st = e.state; BOT.v = st && st.bv || ''; if ($('btd')) $('btd').remove(); if ($('ambdoc')) { ambDocClose(); if (st && st.amb && st.amb === AMB.v) return; } if (st && st.amb && TABS) { if (st.br && st.br !== BR && brOk(st.br)) { BR = st.br; } return openAmb(st.amb === 'new' && !AMB.f ? 'home' : st.amb, st.id, true); } AMB.v = ''; if (st && st.adm && TABS) { if (st.br && st.br !== BR && brOk(st.br)) BR = st.br; return openAdm(st.adm, st.n, true); } AD.v = ''; if (st && st.p && TABS) { openP(st.p, true); } else { PCUR = null; PALL = !!(st && st.all && TABS); PSET = !!(st && st.set && TABS); CAREV = st && st.care && TABS ? st.care : ''; if (!NA.only) NA.v = st && st.na && TABS ? st.na : ''; else if (st && st.na) NA.v = st.na; draw(); if (PALL || CAREV) window.scrollTo(0, 0); } });
+window.addEventListener('popstate', function(e){ var st = e.state; if ($('ahbig')) return ahBigOff(); BOT.v = st && st.bv || ''; if ($('btd')) $('btd').remove(); if ($('ambdoc')) { ambDocClose(); if (st && st.amb && st.amb === AMB.v) return; } if (st && st.amb && TABS) { if (st.br && st.br !== BR && brOk(st.br)) { BR = st.br; } return openAmb(st.amb === 'new' && !AMB.f ? 'home' : st.amb, st.id, true); } AMB.v = ''; if (st && st.adm && TABS) { if (st.br && st.br !== BR && brOk(st.br)) BR = st.br; return openAdm(st.adm, st.n, true); } AD.v = ''; if (st && st.p && TABS) { openP(st.p, true); } else { PCUR = null; PALL = !!(st && st.all && TABS); PSET = !!(st && st.set && TABS); CAREV = st && st.care && TABS ? st.care : ''; if (!NA.only) NA.v = st && st.na && TABS ? st.na : ''; else if (st && st.na) NA.v = st.na; draw(); if (PALL || CAREV) window.scrollTo(0, 0); } });
 /* 👤 ดูรายชื่อทุกคน: รายชื่อทั้งสาขาจากทะเบียนกลาง แยกโซน + ป้ายเรื่องค้างจากแถว "ต้องทำวันนี้" · แตะชื่อ → แฟ้มรายคน */
 var PALL = false, PALLF = 'all', PALLQ = '';
 /* 19/12/69 (Note) ⚙️ ตั้งค่า: รวมทางลัดหน้าตั้งค่าที่ซ่อนอยู่ในแท็บ "เพิ่มเติม" ของแต่ละระบบ · ผู้บริหารเท่านั้น · แต่ละหน้ายังตรวจสิทธิ์เองอีกชั้น */
@@ -1120,14 +1122,42 @@ function ahLoad(p, force){
   D.p = ask('get').then(function(j){ D.d = j; D.at = Date.now(); D.err = '';
   }, function(e){ D.err = (e && e.message) || 'ลองใหม่'; }).then(function(){ D.p = null; draw(); });
 }
+/* 30/12/69 Note: "ต้องการดูรูปเป็นรูปใหญ่" · แตะรูป = เต็มจอ ขยาย/หมุนได้ · รูปในการ์ดส่วนใหญ่เป็นไฟล์เต็มอยู่แล้วจึงขึ้นทันที · ขอไฟล์เต็มเพิ่มเฉพาะรูปที่เล็กกว่า 500 จุด */
+var AHB = null;
+function ahBig(){
+  var p = PCUR, D = ahD(); if (!p || !/^data:/.test(D.img || '') || $('ahbig')) return;
+  var w = document.createElement('div'); w.id = 'ahbig'; w.className = 'ahb'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-label', 'รูปใหญ่');
+  w.innerHTML = '<p id="ahbs" role="status"></p><div class="v" id="ahbv"><img alt="รูปคนไข้"></div><div class="n"><button id="ahbz" onclick="ahBigZ()">ขยาย</button><button onclick="ahBigR()">หมุน</button><button class="x" onclick="ahBigX()">ปิด</button></div>';
+  document.body.appendChild(w); AHB = {D: D, z: 1, r: 0}; try{ history.pushState({p: p.app, br: BR, big: 1}, '', location.href); AHB.h = 1; }catch(e){}
+  var im = w.querySelector('img'); im.onload = function(){ ahBigFit(); if (!D.big && Math.max(im.naturalWidth, im.naturalHeight) < 500) ahBigLoad(p, D); }; im.onclick = ahBigZ; im.src = D.big || D.img;
+}
+function ahBigLoad(p, D){
+  var bm = BRS[BR].med, say = function(t){ if (AHB && AHB.D === D && $('ahbs')) { $('ahbs').innerHTML = t; ahBigFit(); } }; say('กำลังโหลดรูปคมชัด…');
+  if (D.bigp || D.bign) return D.bign && say(''); D.bigp = askTwice(function(){ return post(MED, {action:'doctor', op:'admhist', sub:'imgbig', name: p.app, branch: bm}); }).then(function(i){
+    if (!i.b64 || !/^image\/(jpeg|png|webp|gif)$/.test(i.mime)) { D.bign = 1; return say('รูปนี้มีแค่ขนาดเล็ก'); }
+    D.big = 'data:' + i.mime + ';base64,' + i.b64; say(''); if (AHB && AHB.D === D && $('ahbv')) $('ahbv').firstChild.src = D.big;
+  }, function(){ say('โหลดรูปคมชัดไม่ได้ <button style="font:inherit;font-weight:700;min-height:36px;padding:0 12px;border:0;border-radius:10px" onclick="ahBigLoad(PCUR,ahD())">ลองใหม่</button>'); }).then(function(){ D.bigp = null; });
+}
+/* พอดีจอก่อน แล้วค่อยคูณขยาย · หมุนแล้วคิดกว้างสูงสลับกัน และเผื่อที่ให้เลื่อนดูได้ครบทุกมุม */
+function ahBigFit(){
+  var v = $('ahbv'), im = v && v.firstChild; if (!im || !im.naturalWidth || !AHB) return; var W = im.naturalWidth, H = im.naturalHeight, t = AHB.r % 2, s = Math.min(v.clientWidth / (t ? H : W), v.clientHeight / (t ? W : H)) * AHB.z, w = W * s, h = H * s, m = t ? (h - w) / 2 : 0;
+  im.style.width = w + 'px'; im.style.height = h + 'px'; im.style.maxWidth = 'none'; im.style.transform = 'rotate(' + AHB.r * 90 + 'deg)';
+  var fx = Math.max(0, (v.clientWidth - (t ? h : w)) / 2), fy = Math.max(0, (v.clientHeight - (t ? w : h)) / 2); im.style.margin = (fy - m) + 'px ' + (fx + m) + 'px';
+  v.style.display = 'block'; v.scrollLeft = (v.scrollWidth - v.clientWidth) / 2; v.scrollTop = (v.scrollHeight - v.clientHeight) / 2; $('ahbz').textContent = AHB.z >= 4 ? 'พอดีจอ' : 'ขยาย';
+}
+function ahBigZ(){ AHB.z = AHB.z >= 4 ? 1 : AHB.z * 2; ahBigFit(); }
+function ahBigR(){ AHB.r = (AHB.r + 1) % 4; ahBigFit(); }
+function ahBigOff(){ var w = $('ahbig'); if (w) w.remove(); AHB = null; }
+function ahBigX(){ if (AHB && AHB.h && history.state && history.state.big) history.back(); else ahBigOff(); }
+window.addEventListener('resize', function(){ if (AHB) ahBigFit(); });
 function ahMore(){ AHO = AHO ? '' : ahKey(PCUR); drawP(); if (!AHO) { var e = $('padm'); if (e) e.scrollIntoView({block: 'nearest'}); } }
 function ahCard(){
   var D = ahD(), d = D.d, T = '📋 ประวัติแรกรับ'; if (!d) return pfCard('padm', T, '', D.err ? '<p class="pm">ดึงประวัติแรกรับไม่ได้: ' + esc(D.err) + ' · อย่าถือว่าไม่มีข้อมูล <button class="pfb" onclick="ahLoad(PCUR,1);drawP()">ลองใหม่</button></p>' : '<p class="pm"><span class="sk"></span> กำลังโหลด…</p>');
   if (d.none) return pfCard('padm', T, '', '<p class="pm">ไม่พบชื่อนี้ในแอปสาขา</p>');
   var open = AHO === ahKey(PCUR), long = d.text.length > 170 || d.text.split('\n').length > 4, cut = d.text.split('\n').slice(0, 4).join('\n').slice(0, 160).trim() + '…', n = function(v, u, t){ return '<div><b>' + (v == null ? '–' : esc(v) + u) + '</b><span>' + t + '</span></div>'; };
   var vit = d.sys || d.hr || d.o2 || d.w, miss = !d.sys || !d.body || !d.mind || !d.text, can = d.can && pfD().d, src = /^data:/.test(D.img || '');
-  return pfCard('padm', T, can && !miss ? '<button class="pfb g" onclick="pfEdit(\'adm\')">แก้ไข</button>' : '', '<div class="aht">' + (src ? '<img alt="รูปคนไข้" src="' + D.img + '">' : '<i>👤</i>')
-      + '<div><b>' + (d.admit ? 'เข้าพัก ' + fmtD(d.admit) + ' ' + (+d.admit.slice(0, 4) + 543) : 'ยังไม่มีวันเข้าพัก') + '</b><small>จากแอปสาขา' + (d.pic ? '' : ' · ยังไม่มีรูป') + '</small></div></div>'
+  return pfCard('padm', T, can && !miss ? '<button class="pfb g" onclick="pfEdit(\'adm\')">แก้ไข</button>' : '', '<div class="aht">' + (src ? '<button class="ahz" aria-label="ดูรูปใหญ่" onclick="ahBig()"><img alt="รูปคนไข้" src="' + D.img + '"><span>🔍</span></button>' : '<i>👤</i>')
+      + '<div><b>' + (d.admit ? 'เข้าพัก ' + fmtD(d.admit) + ' ' + (+d.admit.slice(0, 4) + 543) : 'ยังไม่มีวันเข้าพัก') + '</b><small>จากแอปสาขา' + (src ? ' · แตะรูปเพื่อดูใหญ่' : d.pic ? '' : ' · ยังไม่มีรูป') + '</small></div></div>'
     + (vit ? '<div class="ahv">' + n(d.sys ? d.sys + '/' + d.dia : null, '', 'ความดัน') + n(d.hr, '', 'ชีพจร') + n(d.o2, '%', 'ออกซิเจน') + n(d.w, ' กก.', 'น้ำหนัก') + '</div>' : pfRow('ค่าที่วัดไว้', pfNo()))
     + pfRow('ร่างกาย', d.body ? '<b>' + esc(d.body) + '</b>' : pfNo()) + pfRow('จิตใจ', d.mind ? '<b>' + esc(AH_MT[d.mind] || d.mind) + '</b>' : pfNo())
     + (d.text ? '<div class="ahx">' + esc(open || !long ? d.text : cut) + '</div>' + (long ? '<button class="ahm" onclick="ahMore()">' + (open ? 'ย่อ' : 'อ่านทั้งหมด') + '</button>' : '') : pfRow('อาการแรกรับ', pfNo()))
