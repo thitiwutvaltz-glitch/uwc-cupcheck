@@ -1168,13 +1168,13 @@ function ptFetchM(br,ms){const w=ms.filter(m=>!PTF[br+"|"+m]);
     w.forEach(m=>{const k=br+"|"+m,q=p.then(j=>(j.months||[j]).find(x=>x.ym===m)||api("rosterPt",{ym:m,br}));PTF[k]=q;q.then(()=>{delete PTF[k]},()=>{delete PTF[k]})})}
   return Promise.all(ms.map(m=>ptFetch(br,m)))}
 /* 22/12/2569: เดือนที่มาจากสำเนาในเครื่องต้องดึงใหม่ครั้งแรกที่เปิด ไม่งั้นเดือนหน้าค้างของเก่า (PTOK = ได้จากหลังบ้านแล้วในรอบนี้) */
-var PTOK={},PTPK={};
+var PTOK={},PTPK={},PTCP={};
 /* 22/12/2569 (Note): บางคนเห็นได้สาขาเดียว (หลังบ้านกำหนด) → สลับไปสาขานั้น ล้างสำเนาสาขาอื่นในเครื่อง ช่องสาขาเหลือชื่อเดียว */
 function ptOnlyOf(){return localStorage.getItem("pt_only")||""}
 function ptSetOnly(o){try{if(!o){localStorage.removeItem("pt_only");return}
   localStorage.setItem("pt_only",o);localStorage.setItem("pt_br",o);BR_ORDER.forEach(b=>{if(b!==o)localStorage.removeItem("pt_c_"+b)});
   Object.keys(PT).forEach(k=>{if(k.indexOf(o+"|")!==0)delete PT[k]})}catch(e){}}
-function ptApply(br,m,j){PTOK[br+"|"+m]=1;PT[br+"|"+m]=ptNorm(j.list);if(j.staff)PTS[br]=j.staff;if(j.staffInfo)PTI[br]=j.staffInfo;if(j.hrNew)PTH[br]=j.hrNew;if(j.auto)PTA[br]=j.auto;if(j.course)PTC[br]=j.course;if("adm" in j)PTAD[br]=j.adm;if(j.pkg)PTPK[br]=j.pkg;if(j.hol){Object.assign(PTHOL,j.hol);PTHU[br+"|"+m.slice(0,4)]=j.holUsed||{}}if(j.rounds){PTR[br]=j.rounds;PTR["_m"+br]=null}ME.ptEdit=!!j.canEdit;ME.ptRo=!!j.ro;if(j.imported)toast("ดึงจากชีตเดิมแล้ว "+j.imported+" รายการ");if($("ptSheet").classList.contains("open")&&br===ptBr)ptTimes()}
+function ptApply(br,m,j){PTOK[br+"|"+m]=1;PT[br+"|"+m]=ptNorm(j.list);if(j.staff)PTS[br]=j.staff;if(j.staffInfo)PTI[br]=j.staffInfo;if(j.hrNew)PTH[br]=j.hrNew;if(j.auto)PTA[br]=j.auto;if(j.course)PTC[br]=j.course;if("adm" in j)PTAD[br]=j.adm;if(j.pkg)PTPK[br]=j.pkg;if(j.caps)PTCP[br]=j.caps;if(j.hol){Object.assign(PTHOL,j.hol);PTHU[br+"|"+m.slice(0,4)]=j.holUsed||{}}if(j.rounds){PTR[br]=j.rounds;PTR["_m"+br]=null}ME.ptEdit=!!j.canEdit;ME.ptRo=!!j.ro;if(j.imported)toast("ดึงจากชีตเดิมแล้ว "+j.imported+" รายการ");if($("ptSheet").classList.contains("open")&&br===ptBr)ptTimes()}
 function ptNextYm(d){const y=+d.slice(0,4),m=+d.slice(5,7);return m===12?(y+1)+"-01":y+"-"+String(m+1).padStart(2,"0")}
 function ptPrefetch(){const br=ptBr,m=ptNextYm(ptDate);if(PTOK[br+"|"+m]||PTF[br+"|"+m])return;
   setTimeout(()=>{if(br!==ptBr||PTOK[br+"|"+m])return;ptFetch(br,m).then(j=>{if(PTOK[br+"|"+m])return;ptApply(br,m,j);ptCacheSave()},()=>{})},1500)}
@@ -1293,7 +1293,9 @@ function ptRound(n,d){const y=+d.slice(0,4),m=+d.slice(5,7),r=ptRoundDay(n);
 /* Standard 20′ แถม 12 ครั้ง/รอบบิล: นับคิว/สำรองที่ไม่ใช่ Extra ที่ติ๊กทำแล้ว ในรอบบิลของคนนั้นที่มีวัน d */
 function ptStdCnt(d,skipId){const o={},R={};ptAll().forEach(x=>{if(x.id===skipId||(x.s!=="คิว"&&x.s!=="สำรอง")||x.x!=="ทำแล้ว"||ptX(x))return;const k=uwcNm(x.n),r=R[k]=R[k]||ptRound(x.n,d);if(x.d>=r.s&&x.d<=r.e)o[k]=(o[k]||0)+1});return o}
 function ptRoundTxt(n,d){const r=ptRound(n,d);if(r.cal)return "นับตามเดือน (ไม่พบรอบบิลใน apartmentery)";return "รอบบิล "+ptDow(r.s)+" – "+ptDow(r.e)+(r.room?" · ห้อง "+r.room:"")}
-function ptStdTag(x,S){if(x.s==="กลุ่ม"||x.s==="ลา"||ptX(x))return "";const c=S[uwcNm(x.n)]||0;return c>=12?'<b class="pt12" title="Standard ครบ 12 ครั้งแล้วเดือนนี้">'+c+'/12</b>':""}
+/* Standard ต่อรอบบิลของคนนี้ (1/1/2570 Note: บางคนไม่ใช่ 12) · หลังบ้านส่งมาใน caps */
+function ptStdMax(n){const r=(PTCP[ptBr]||[]).find(z=>uwcNm(z[0])===uwcNm(n));return r?r[1]:12}
+function ptStdTag(x,S){if(x.s==="กลุ่ม"||x.s==="ลา"||ptX(x))return "";const c=S[uwcNm(x.n)]||0,w=ptStdMax(x.n);return c>=w?'<b class="pt12" title="Standard ครบ '+w+' ครั้งแล้วเดือนนี้">'+c+'/'+w+'</b>':""}
 function ptBadge(x){if(x.s==="กลุ่ม"||x.s==="ลา")return "";return (x.k==="OT"?'<span class="bdg ot">OT</span>':"")+(x.m==60?'<span class="bdg x60">1 ชม.</span>':x.m==30?'<span class="bdg x30">30′</span>':ptX(x)?'<span class="bdg x30">Ex 20′</span>':"")}
 function ptRow(x,showP,showD){const ad=ptAdX(x);if(ad)x=Object.assign({},x,{ln:0,adm:1});
   const cls=x.s==="กลุ่ม"?"grp":x.s==="สำรอง"?"sb":x.s==="ลา"?"lv":"",no=(x.x==="งด"?" no":"")+(ad?" ptrad":"");
@@ -1577,7 +1579,7 @@ function ptPlanTd(c){const ln=(k,n,dn,t)=>n?'<div class="'+k+'">'+(k==="ps"?"Std
    คิวที่เลยวันแล้วไม่มีบันทึก และคิวที่งด ไม่นับ · T = 24 สำหรับแพ็กเกจรายเดือน (หลังบ้านส่งชื่อมาใน pkg) */
 /* แพ็กเกจรายเดือน 24 ครั้ง: ใช้รายชื่อจากหลังบ้าน · หลังบ้านรุ่นเก่ายังไม่ส่งมา = ดูว่าเดือนก่อนและเดือนนี้มี Std ตั้งแต่ 20 คิวทั้งคู่ */
 function ptPkg24(L,n,d1){const P=PTPK[ptBr];if(P)return P.some(z=>uwcNm(z)===uwcNm(n));const c=ym=>L.filter(x=>x.s==="คิว"&&!ptX(x)&&x.x!=="งด"&&x.d.slice(0,7)===ym).length;return c(d1.slice(0,7))>=20&&c(ptPrevYm(d1))>=20}
-function ptCarry(L,n,d1){const r=ptRound(n,d1),o={b:0,bd:0,bw:0,c:0,nx:0,cal:!!r.cal,e:r.e,T:ptPkg24(L,n,d1)?24:12},td=ptToday(),ym=d1.slice(0,7);
+function ptCarry(L,n,d1){const r=ptRound(n,d1),o={b:0,bd:0,bw:0,c:0,nx:0,cal:!!r.cal,e:r.e,T:ptStdMax(n)!==12?ptStdMax(n):ptPkg24(L,n,d1)?24:12},td=ptToday(),ym=d1.slice(0,7);
   L.forEach(x=>{if((x.s!=="คิว"&&x.s!=="สำรอง")||ptX(x)||x.x==="งด")return;const dn=x.x==="ทำแล้ว";if(x.s==="สำรอง"&&!dn)return;
     if(!dn&&(x.d<td||ptLN(x)))return;
     if(x.d<d1){if(x.d>=r.s){o.b++;dn?o.bd++:o.bw++}}else if(x.d.slice(0,7)===ym){if(x.d<=r.e)o.c++;else o.nx++}});
@@ -1615,7 +1617,7 @@ function ptMonthView(all){const ym=ptDate.slice(0,7),[y,mo]=ym.split("-").map(Nu
   pats.forEach(k=>{const n=pk[k],c=ptCourseOf(n),rd=ptRoundDay(n),sc=S[k]||0,L=M.filter(x=>(x.s==="คิว"||x.s==="สำรอง")&&uwcNm(x.n)===k),AD=ptAdFor(n,(ZI[k]||{}).fn),an=AD.find(a=>!a[2]);
     const cutD=rd&&rd.day?ptYmd(y,mo,rd.day):""; /* วันแรกของรอบบิลใหม่ในเดือนนี้ */
     const zz=(ZI[k]||{}).z||"";if(zz!==zPrev){zPrev=zz;h+='<tr class="pzr"><td class="nm">'+esc(zz?(/^(ชั้น|โซน)/.test(zz)?zz:"โซน "+zz):"ออกแล้ว / ไม่พบในทะเบียน")+'</td><td class="sm"></td><td class="sm"></td><td class="sm"></td><td class="sm"></td><td colspan="'+nd+'"></td></tr>'}
-    h+='<tr'+(carry[k]?' class="pcar"':'')+'><td class="nm" data-pq="'+esc(n)+'"'+(carry[k]?' title="มีคิวเดือนก่อน"':'')+'>'+esc(n)+ptExCn(n)+(ptUnp().k[k]?' <b class="ptup">ยังไม่จ่าย</b>'+(ptUnpT(ptUnp().k[k])?'<small class="ptupn">'+ptUnpT(ptUnp().k[k])+'</small>':''):'')+ptFlagN(n)+(an?' <small class="ptadn">🏥 แอดมิท '+ptAdD(an[1])+'</small>':'')+(rd&&rd.day?' <small class="ptcut">(ตัดรอบ '+rd.day+')</small>':'')+(carry[k]?' <small style="color:#94a3b8;font-weight:400">เดือนก่อน</small>':'')+'</td>'+ptPlanTd(ptPlanCnt(L))+ptCarryTd(ptCarry(BY[k]||[],n,ds[0]),cok)+'<td class="sm">'+(sc>=12?'<b class="pt12">'+sc+'/12</b>':sc)+'</td><td class="sm">'+(c?(c.left<=PT_LOW?'⚠️ ':'')+ptHM(c.left):'')+'</td>'+
+    h+='<tr'+(carry[k]?' class="pcar"':'')+'><td class="nm" data-pq="'+esc(n)+'"'+(carry[k]?' title="มีคิวเดือนก่อน"':'')+'>'+esc(n)+ptExCn(n)+(ptUnp().k[k]?' <b class="ptup">ยังไม่จ่าย</b>'+(ptUnpT(ptUnp().k[k])?'<small class="ptupn">'+ptUnpT(ptUnp().k[k])+'</small>':''):'')+ptFlagN(n)+(an?' <small class="ptadn">🏥 แอดมิท '+ptAdD(an[1])+'</small>':'')+(rd&&rd.day?' <small class="ptcut">(ตัดรอบ '+rd.day+')</small>':'')+(carry[k]?' <small style="color:#94a3b8;font-weight:400">เดือนก่อน</small>':'')+'</td>'+ptPlanTd(ptPlanCnt(L))+ptCarryTd(ptCarry(BY[k]||[],n,ds[0]),cok)+'<td class="sm">'+(sc>=ptStdMax(n)?'<b class="pt12">'+sc+'/'+ptStdMax(n)+'</b>':ptStdMax(n)!==12?sc+'/'+ptStdMax(n):sc)+'</td><td class="sm">'+(c?(c.left<=PT_LOW?'⚠️ ':'')+ptHM(c.left):'')+'</td>'+
     ds.map(d=>{const D=L.filter(x=>x.d===d&&!ptSpare(x)).sort((a,b)=>(a.t||"99").localeCompare(b.t||"99"));const ad=AD.length?ptAdOn(AD,d,td):0,op=D.some(x=>x.x!=="ทำแล้ว"),on=ad===1||(ad===2&&op);const cut=d===cutD;return '<td class="wc'+(D.length?'':' we')+(cut?' cut':'')+(cutD>ds[0]&&d>=cutD?' nr':'')+(on?' adm'+(ad===2?' adf':''):'')+'"'+(on?' title="🏥 แอดมิท รพ."':'')+' data-mc="'+d+'|'+esc(n)+'">'+(cut?'<b class="cutf">รอบใหม่</b>':'')+(on?'<b class="adi">🏥</b>':'')+D.map(x=>ptSp(on&&x.x!=="ทำแล้ว"?Object.assign({},x,{ln:0,adm:1}):x,1)).join("")+'</td>'}).join("")+'</tr>'});
   if(!pats.length)h+='<tr><td class="nm">-</td><td colspan="'+(nd+4)+'" style="color:var(--muted)">ยังไม่มีคิวเดือนนี้'+(ed?' · กด ＋ ด้านบนเพื่อเพิ่ม':'')+'</td></tr>';
   h+='</tbody></table></div></div><div class="ptleg" style="padding:6px 12px;font-size:12px;display:flex;gap:10px;flex-wrap:wrap">'+ptPhyAll().map(p=>'<span><em style="display:inline-block;width:11px;height:11px;border-radius:3px;background:'+ptPC(p)+';vertical-align:-1px"></em> '+esc(p)+'</span>').join("")+
@@ -1742,7 +1744,7 @@ function ptSumPat(all){const ym=ptDate.slice(0,7),[y,mo]=ym.split("-").map(Numbe
   Object.values(P).sort((a,b)=>a.n.localeCompare(b.n,"th")).forEach((p,i)=>{const co=ptCourseOf(p.n),c=i%2?"#f6f9f8":"#fff";
       h+='<tr><td class="nm" style="background:'+c+'"><a href="#" data-pq="'+esc(p.n)+'">'+esc(p.n)+'</a>'+ptExCn(p.n)+'</td>';
       for(let d=1;d<=nd;d++){const ds=ym+"-"+String(d).padStart(2,"0");h+='<td class="'+(dw(d)===0?"sun":"")+(ds===td?" td":"")+'">'+cell(p,d)+'</td>'}
-      const sc=SR[uwcNm(p.n)]||0,rr=ptRound(p.n,ptDate);h+='<td class="sm'+(sc>=PT_STD_FREE?" out":"")+'" title="'+esc(ptRoundTxt(p.n,ptDate))+'">'+sc+(rr.cal?'<br><small style="font-weight:400">เดือน</small>':'<br><small style="font-weight:400">รอบ '+(+rr.s.slice(8))+'</small>')+'</td><td class="sm">'+(p.exm?ptHM(p.exm):"")+'</td><td class="sm '+(co?(co.left<=0?"out":co.left<=PT_LOW?"low":"ok"):"")+'">'+(co?(co.left<=0?"หมด":ptHM(co.left)):"-")+'</td></tr>'});
+      const sc=SR[uwcNm(p.n)]||0,rr=ptRound(p.n,ptDate);h+='<td class="sm'+(sc>=ptStdMax(p.n)?" out":"")+'" title="'+esc(ptRoundTxt(p.n,ptDate))+'">'+sc+(ptStdMax(p.n)!==12?'/'+ptStdMax(p.n):'')+(rr.cal?'<br><small style="font-weight:400">เดือน</small>':'<br><small style="font-weight:400">รอบ '+(+rr.s.slice(8))+'</small>')+'</td><td class="sm">'+(p.exm?ptHM(p.exm):"")+'</td><td class="sm '+(co?(co.left<=0?"out":co.left<=PT_LOW?"low":"ok"):"")+'">'+(co?(co.left<=0?"หมด":ptHM(co.left)):"-")+'</td></tr>'});
   h+='</tbody></table></div>';
   h+='<div class="ptleg"><u class="d"></u> ทำแล้ว <u class="d mw"></u> ไม่ตรงโปรแกรม <u class="e">30</u> Extra (เลข = นาที) <u class="c">ช</u> ชดเชย <u class="n">✕</u> งด <u class="x">✕</u> ไม่ได้ทำ (ลงว่าไม่ได้ทำ หรือเลยวันแล้วไม่มีบันทึก) <u class="x">✋</u> คนไข้ปฏิเสธ <u class="p"></u> นัดไว้ ยังไม่ถึงวัน · ช่องดำ = อาทิตย์ · Std = Standard 20′ ที่ทำแล้วในรอบบิลปัจจุบันของแต่ละคน (แถม '+PT_STD_FREE+' ครั้ง/รอบ · "รอบ 11" = รอบเริ่มวันที่ 11 ตาม apartmentery · "เดือน" = หาชื่อใน apartmentery ไม่เจอ นับ 1–สิ้นเดือน) · <b class="pt12">12/12</b> = Standard ครบแล้ว ทำเพิ่มควรเป็น Extra · แตะชื่อ = ดูรายคน</div>';
   h+=ptCourseTable();return h}
@@ -1891,7 +1893,7 @@ function ptFind(id){return ptAll().find(x=>x.id===id)}
 function ptPut(it){const k=ptBr+"|"+it.d.slice(0,7);Object.keys(PT).forEach(m=>{PT[m]=PT[m].filter(x=>x.id!==it.id)});(PT[k]=PT[k]||[]).push(it)}
 async function ptDone(id){if(ME.ptRo)return toast("👀 CS ดูตารางได้อย่างเดียว");const x=ptFind(id);if(!x)return;if(x.lg)return toast("✓ มีบันทึกในหน้าบันทึกกายภาพแล้ว · ถ้าไม่ได้ทำจริง ให้แก้ที่บันทึกกายภาพ");const old=x.x,nv=old==="ทำแล้ว"?"":"ทำแล้ว";
   if(old==="งด"&&!ME.ptEdit)return toast("หัวหน้ากายภาพงดคิวนี้ไว้");
-  if(nv==="ทำแล้ว"&&!ptX(x)&&x.s!=="กลุ่ม"){const c=(ptStdCnt(x.d)[uwcNm(x.n)]||0)+1;if(c>12)setTimeout(()=>toast("🔴 "+x.n+" Standard ครั้งที่ "+c+" เกิน 12 ของรอบบิลนี้ · ควรเป็น Extra"),400)}
+  if(nv==="ทำแล้ว"&&!ptX(x)&&x.s!=="กลุ่ม"){const c=(ptStdCnt(x.d)[uwcNm(x.n)]||0)+1;if(c>ptStdMax(x.n))setTimeout(()=>toast("🔴 "+x.n+" Standard ครั้งที่ "+c+" เกิน "+ptStdMax(x.n)+" ของรอบบิลนี้ · ควรเป็น Extra"),400)}
   x.x=nv;ptRender();toast(nv?"✓ "+x.n+" ทำแล้ว · กดผิด? แตะชื่อเดิม แล้วกด ↩️ ยกเลิก":"↩️ ยกเลิก ✓ "+x.n+" แล้ว");try{const j=await api("rosterPtDone",{id,v:nv});ptPut(j.item)}catch(e){x.x=old;ptRender();toast("⚠️ "+(e.message||e))}}
 /* แตะชื่อ = ดูรายละเอียดก่อน (ไม่ติ๊กทันที) · Note 18 Dec */
 function ptInfo(x){if(!x)return;if(ME.ptEdit)return ptEdit(x);ptEd=null;const done=x.x==="ทำแล้ว";
@@ -1973,7 +1975,7 @@ $("ptOk").onclick=()=>{if(ptEd&&ptEd.course)return ptCourseSave();if(ptEd&&ptEd.
   if(!f.d||!f.p||!f.n)return toast("ใส่ให้ครบ: วันที่ นักกายภาพ"+(lv?"":" คนไข้"));if(s==="คิว"&&!f.t)return toast("เลือกเวลา (หรือเปลี่ยนแบบเป็นสำรอง)");
   if(!f.id&&f.t&&f.x!=="งด"){const c=ptClash(f.p,f.d,f.t,f.m,f.s);if(c){ptTimes();return toast(f.p+" ไม่ว่าง "+f.t+" แล้ว · เลือกเวลาใหม่")}}
   if(!lv&&s!=="กลุ่ม"&&!f.e&&!e._stdOk){const c=ptStdCnt(f.d,f.id)[uwcNm(f.n)]||0;
-    if(c>=12){$("ptDup").innerHTML='🔴 <b>'+esc(f.n)+'</b> ใช้ Standard ครบ '+c+'/12 ครั้งของรอบบิลนี้แล้ว ('+esc(ptRoundTxt(f.n,f.d))+')<br>ถ้าจะทำเพิ่ม ควรเปลี่ยนเป็น <b>Extra</b> (หักชั่วโมงคอร์ส) · ถ้ายืนยันเป็น Standard กด "ยืนยัน" อีกครั้ง';$("ptDup").hidden=false;e._stdOk=1;$("ptOk").textContent="ยืนยัน";$("ptDup").scrollIntoView({block:"nearest"});return}}
+    if(c>=ptStdMax(f.n)){$("ptDup").innerHTML='🔴 <b>'+esc(f.n)+'</b> ใช้ Standard ครบ '+c+'/'+ptStdMax(f.n)+' ครั้งของรอบบิลนี้แล้ว ('+esc(ptRoundTxt(f.n,f.d))+')<br>ถ้าจะทำเพิ่ม ควรเปลี่ยนเป็น <b>Extra</b> (หักชั่วโมงคอร์ส) · ถ้ายืนยันเป็น Standard กด "ยืนยัน" อีกครั้ง';$("ptDup").hidden=false;e._stdOk=1;$("ptOk").textContent="ยืนยัน";$("ptDup").scrollIntoView({block:"nearest"});return}}
   if(s==="คิว"&&!e._upOk){const r=ptUnpOver(f,$("pfRep")&&$("pfRep").checked&&!f.id?ptRepDays(f).ok.length:1);
     if(r){$("ptDup").innerHTML='<b>'+esc(f.n)+' ยังไม่จ่ายค่า Extra</b><br>'+(r.used>=PT_WAITN?'ลงก่อนได้ '+PT_WAITN+' ครั้ง และใช้ครบแล้ว':'ลงก่อนได้อีก '+(PT_WAITN-r.used)+' ครั้ง')+' ที่เหลือระบบจะลงให้เองหลังออกใบเสร็จ<br>ถ้าตกลงกับญาติไว้แล้ว กด "ยืนยันลงคิวนี้"';$("ptDup").hidden=false;e._upOk=1;$("ptOk").textContent="ยืนยันลงคิวนี้";$("ptDup").scrollIntoView({block:"nearest"});return}}
   if(!lv&&s!=="กลุ่ม"&&!e._dupOk){const k=uwcNm(f.n),D=ptAll().filter(x=>x.id!==f.id&&x.d===f.d&&(x.s==="คิว"||x.s==="สำรอง")&&!(s==="คิว"&&ptSpare(x))&&uwcNm(x.n)===k);
