@@ -1299,7 +1299,7 @@ const DOWS=["อา","จ","อ","พ","พฤ","ศ","ส"];
 function ptInfoOf(p){return (PTI[ptBr]||[]).find(s=>s.p===p)}
 /* วันหยุดไม่ตายตัว (Mukan 18/12): หัวหน้าลง 🛌 วันหยุด รายวัน = แถว ลา ชนิด "วันหยุด" · มีคิวในวันหยุด = OT */
 function ptIsOff(p,d){return ptAll().some(x=>x.s==="ลา"&&x.n===PT_OFF&&x.p===p&&x.d===d)}
-function ptOffWhy(p,d){if(!p||!d)return "";if(ptIsOff(p,d))return "หยุด";const s=ptInfoOf(p);if(!s)return "";if(s.start&&d<s.start)return "ยังไม่เริ่มงาน";if(s.end&&d>s.end)return "ลาออกแล้ว";return ""}
+function ptOffWhy(p,d){if(!p||!d)return "";if(ptIsOff(p,d))return "หยุด";const s=ptInfoOf(p);if(!s)return "";if(s.start&&d<s.start)return "ยังไม่เริ่มงาน";if(s.end&&d>s.end&&(s.days||[]).indexOf(d)<0)return "ลาออกแล้ว";return ""}
 /* 21/12/2569 นักกายภาพขอ: ตอนลงคนไข้ ไม่ให้มีชื่อนักกายภาพที่หยุด/ลาวันนั้นในรายชื่อให้เลือก */
 /* 21/12/2569 Note: ขึ้นเสริมครึ่งวัน = OT ครึ่งวัน (นับ 0.5 วัน OT) · เก็บเป็นแถวแบบ "ลา" ชื่อ "OT ครึ่งวัน" (ไม่ใช่วันลา) */
 const PT_OTH="OT ครึ่งวัน";
