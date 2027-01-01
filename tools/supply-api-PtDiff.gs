@@ -25,13 +25,13 @@ function ptMatch_(S, L) {
   pass(0, function (s, l) { return !skip(l); });
   pass(1, function (s, l) { return skip(l); });
 }
-/* คิวของเดือนที่บันทึกไม่ตรง → { id: [ชนิด, รูปแบบ] ที่บันทึกจริง } */
+/* คิวของเดือนที่บันทึกไม่ตรง → { w: { id: [ชนิด, รูปแบบ] ที่บันทึกจริง }, g: { วัน|ชื่อ: [[id, มีบันทึกคู่กัน]] } } */
 function ptMis_(br, ym, rows) {
-  var sch = {}, any = false, out = {};
+  var sch = {}, any = false, out = { w: {}, g: {} };
   rows.forEach(function (x) {
     var r = x.r; if (r[2] !== br || r[1].slice(0, 7) !== ym || !r[5] || r[9] === 'งด') return;
     var o = ptObj_(r); if (o.s !== 'คิว' && o.s !== 'สำรอง') return;
-    any = true; (sch[o.d] = sch[o.d] || []).push({ id: o.id, t: o.s === 'สำรอง' ? '99' : o.t, sb: o.s === 'สำรอง', nm: ptNm2_(o.n), k: o.k, f: ptFmt_(o, r[6]) });
+    any = true; (sch[o.d] = sch[o.d] || []).push({ id: o.id, t: o.s === 'สำรอง' ? '99' : o.t, sb: o.s === 'สำรอง', nm: ptNm2_(o.n), k: o.k, f: ptFmt_(o, r[6]), g: o.x ? '' : o.d + '|' + o.n });
   });
   if (!any) return out;
   var G = ptLogCols_(), logs = {};
@@ -45,7 +45,17 @@ function ptMis_(br, ym, rows) {
     /* คิวที่มีเวลาก่อน แล้วค่อยสำรอง: คนที่มีทั้งสองแบบ บันทึกที่เหลือเท่านั้นถึงจะเป็นของสำรอง */
     var Q = sch[d].filter(function (s) { return !s.sb; }), B = sch[d].filter(function (s) { return s.sb; });
     ptMatch_(Q, logs[d]); if (B.length) ptMatch_(B, logs[d]);
-    Q.concat(B).forEach(function (s) { if (s.l && !s.ok) out[s.id] = [s.l.k, s.l.f]; });
+    Q.concat(B).forEach(function (s) { if (s.l && !s.ok) out.w[s.id] = [s.l.k, s.l.f]; if (s.g) (out.g[s.g] = out.g[s.g] || []).push([s.id, !!s.l && s.l.f !== 'ไม่ได้ทำ']); });
   });
   return out;
+}
+/* คนเดียวกันมีหลายคิวในวันเดียว: เดิม ✓ ให้คิวแรกเสมอ → ย้าย ✓ ไปคิวที่บันทึกนั้นคู่กันจริง (จำนวน ✓ ไม่ลดลง) · คืนสำเนา ไม่แก้ ld เดิม */
+function ptDoneFix_(ld, g) {
+  var o = {}; Object.keys(ld).forEach(function (k) { o[k] = ld[k]; });
+  Object.keys(g).forEach(function (k) {
+    var L = g[k], a = 0, b = 0; if (L.length < 2) return;
+    L.forEach(function (x) { if (ld[x[0]]) a++; if (x[1]) b++; }); if (!a || b < a) return;
+    L.forEach(function (x) { if (x[1]) { o[x[0]] = 1; delete o['nd:' + x[0]]; } else delete o[x[0]]; });
+  });
+  return o;
 }

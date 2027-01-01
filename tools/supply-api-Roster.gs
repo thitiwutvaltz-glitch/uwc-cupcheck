@@ -895,9 +895,9 @@ function ptMonth_(ym, br, who, edit, only, S) {
   var cs = ptVals_(PT_COURSE, ptCourseTab_).slice(1).reduce(function (a, r) { return r[1] === br && r[3] && r[3] < a ? r[3] : a; }, ym + '-01');
   var lf = Utilities.formatDate(new Date(new Date(ym + '-01T00:00:00Z').getTime() - 92 * 864e5), 'UTC', 'yyyy-MM-dd'), ld = {};
   try { ld = ptLogDone_(br, cs < lf ? lf : cs, ym + '-31', D.rows); } catch (e) {}
-  var mi = {}; try { mi = ptMis_(br, ym, D.rows); } catch (e) { console.error('ptMis ' + (e && e.message || e)); } // บันทึกไม่ตรงโปรแกรม (PtDiff.gs)
+  var mi = {}, ldm = ld; try { var mr = ptMis_(br, ym, D.rows); mi = mr.w; ldm = ptDoneFix_(ld, mr.g); } catch (e) { console.error('ptMis ' + (e && e.message || e)); } // บันทึกไม่ตรงโปรแกรม (PtDiff.gs)
   var SI = ptStaffInfo_(br);
-  return { ok: true, only: only, canEdit: edit, ro: ptRole_(who.sub) === 'CS', imported: imported, br: br, ym: ym, auto: ptAutoList_(br), staff: ptStaff_(br), staffInfo: SI, hrNew: ptHrNew_(br, SI), course: ptCourse_(br, D.rows, ld), rounds: ptRounds_(br), hol: PT_HOL, holUsed: ptHolUsed_(br, ym.slice(0, 4), D.rows), adm: PT_ADM, pkg: ptPkgN_(br, D.rows), list: list.map(function (x) { var o = ptObj_(x.r); if (!o.x && ld[o.id]) { o.x = 'ทำแล้ว'; o.lg = 1; } else if (!o.x && ld['nd:' + o.id]) { o.ln = 1; if (ld['nd:' + o.id] === 2) o.lr = 1; } if (o.x === 'ทำแล้ว' && mi[o.id]) o.mw = mi[o.id]; return o; }) };
+  return { ok: true, only: only, canEdit: edit, ro: ptRole_(who.sub) === 'CS', imported: imported, br: br, ym: ym, auto: ptAutoList_(br), staff: ptStaff_(br), staffInfo: SI, hrNew: ptHrNew_(br, SI), course: ptCourse_(br, D.rows, ld), rounds: ptRounds_(br), hol: PT_HOL, holUsed: ptHolUsed_(br, ym.slice(0, 4), D.rows), adm: PT_ADM, pkg: ptPkgN_(br, D.rows), list: list.map(function (x) { var o = ptObj_(x.r); if (!o.x && ldm[o.id]) { o.x = 'ทำแล้ว'; o.lg = 1; } else if (!o.x && ldm['nd:' + o.id]) { o.ln = 1; if (ldm['nd:' + o.id] === 2) o.lr = 1; } if (o.x === 'ทำแล้ว' && mi[o.id]) o.mw = mi[o.id]; return o; }) };
 }
 function pt_(b, who) {
   if (!ptCanView_(who.sub)) return { ok: false, error: 'ตารางกายภาพดูได้เฉพาะนักกายภาพ', code: 'denied' };
