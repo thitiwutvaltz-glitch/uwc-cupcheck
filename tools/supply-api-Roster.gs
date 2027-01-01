@@ -372,7 +372,7 @@ function ptPreload_(plan, abr) {
   PT_PRE = null; PT_ADM = null;
   try {
     var q = function (id, L) { return { url: 'https://sheets.googleapis.com/v4/spreadsheets/' + id + '/values:batchGet?majorDimension=ROWS&valueRenderOption=FORMATTED_VALUE&fields=valueRanges(values)&' + L.map(function (r) { return 'ranges=' + encodeURIComponent(r); }).join('&'), headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, muteHttpExceptions: true }; };
-    var tabs = [[PT_COURSE, 'A:H', 8], [PT_STAFF, 'A:K', 11], [PT_ROUND, 'A:I', 9], [PT_APT, 'A:L', 12], [PT_AUTO, 'A:H', 8]].concat(plan ? [[PT_RULE, 'A:J', 10], [PT_IMP, 'A:H', 8]] : []), pc = plan ? 13 : 10, qn = function (t) { return "'" + t + "'!"; };
+    var tabs = [[PT_COURSE, 'A:H', 8], [PT_STAFF, 'A:K', 11], [PT_ROUND, 'A:I', 9], [PT_APT, 'A:L', 12], [PT_AUTO, 'A:H', 8], [PT_RULE, 'A:K', 11]].concat(plan ? [[PT_IMP, 'A:H', 8]] : []), pc = plan ? 13 : 10, qn = function (t) { return "'" + t + "'!"; };
     /* รายชื่อจากชีต HR จำไว้ 10 นาที · หมดอายุ = อ่านพร้อมแท็บอื่นในรอบเดียว (เดิมเปิดไฟล์ HR แยก บางครั้งช้า 7–8 วินาที) · เฉพาะคอลัมน์ชื่อ D:G และ U:W */
     var hc = CacheService.getScriptCache().get('pthr1'), hrq = []; if (hc) PT_HRM = JSON.parse(hc); else hrq = [q(HR_ID, [qn(PT_HR_T) + 'D2:G', qn(PT_HR_T) + 'U2:W'])];
     PT_PRE_HR = hrq.length;
@@ -897,7 +897,7 @@ function ptMonth_(ym, br, who, edit, only, S) {
   try { ld = ptLogDone_(br, cs < lf ? lf : cs, ym + '-31', D.rows); } catch (e) {}
   var mi = {}, ldm = ld; try { var mr = ptMis_(br, ym, D.rows); mi = mr.w; ldm = ptDoneFix_(ld, mr.g); } catch (e) { console.error('ptMis ' + (e && e.message || e)); } // บันทึกไม่ตรงโปรแกรม (PtDiff.gs)
   var SI = ptStaffInfo_(br);
-  return { ok: true, only: only, canEdit: edit, ro: ptRole_(who.sub) === 'CS', imported: imported, br: br, ym: ym, auto: ptAutoList_(br), staff: ptStaff_(br), staffInfo: SI, hrNew: ptHrNew_(br, SI), course: ptCourse_(br, D.rows, ld), rounds: ptRounds_(br), hol: PT_HOL, holUsed: ptHolUsed_(br, ym.slice(0, 4), D.rows), adm: PT_ADM, pkg: ptPkgN_(br, D.rows), list: list.map(function (x) { var o = ptObj_(x.r); if (!o.x && ldm[o.id]) { o.x = 'ทำแล้ว'; o.lg = 1; } else if (!o.x && ldm['nd:' + o.id]) { o.ln = 1; if (ldm['nd:' + o.id] === 2) o.lr = 1; } if (o.x === 'ทำแล้ว' && mi[o.id]) o.mw = mi[o.id]; return o; }) };
+  return { ok: true, only: only, canEdit: edit, ro: ptRole_(who.sub) === 'CS', imported: imported, br: br, ym: ym, auto: ptAutoList_(br), staff: ptStaff_(br), staffInfo: SI, hrNew: ptHrNew_(br, SI), course: ptCourse_(br, D.rows, ld), rounds: ptRounds_(br), hol: PT_HOL, holUsed: ptHolUsed_(br, ym.slice(0, 4), D.rows), adm: PT_ADM, pkg: ptPkgN_(br, D.rows), caps: ptCaps_(br), list: list.map(function (x) { var o = ptObj_(x.r); if (!o.x && ldm[o.id]) { o.x = 'ทำแล้ว'; o.lg = 1; } else if (!o.x && ldm['nd:' + o.id]) { o.ln = 1; if (ldm['nd:' + o.id] === 2) o.lr = 1; } if (o.x === 'ทำแล้ว' && mi[o.id]) o.mw = mi[o.id]; return o; }) };
 }
 function pt_(b, who) {
   if (!ptCanView_(who.sub)) return { ok: false, error: 'ตารางกายภาพดูได้เฉพาะนักกายภาพ', code: 'denied' };
@@ -1190,12 +1190,14 @@ function ptWeeklySend() {
 var PT_WDN = ['จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส', 'อา'];
 var PT_RULE = 'กายภาพ_เฉพาะคน'; /* ช่อง I "Extra ต่อเดือน" เช่น 30x8 = ครั้งละ 30 นาที เดือนละ 8 ครั้ง (คนที่ซื้อทุกเดือน) จัดให้เสมอแม้ยอดคอร์สติดลบ · หลายแบบ เช่น 60x18+30x6 · เติมคำว่า "แทน Standard" = ไม่จัด Standard 12 ครั้งให้อีก · ช่อง J "เวลาประจำ" เช่น 10.00 = จัดให้เวลานี้เวลาเดียว */
 var ptRuleT_ = function (v) { var m = String(v == null ? '' : v).trim().match(/^(\d{1,2})(?:[.:](\d{1,2}))?$/); return m ? ('0' + m[1]).slice(-2) + '.' + ((m[2] || '') + '00').slice(0, 2) : ''; };
+/* ช่อง K "Standard ต่อรอบบิล" (1/1/2570 Note: บางคนไม่ใช่ 12) → [[ชื่อ, จำนวน]] ให้หน้าเว็บนับ x/จำนวน */
+function ptCaps_(br) { try { var sh = PT_PRE ? null : rosSs_().getSheetByName(PT_RULE); if (!PT_PRE && !sh) return []; return ptVals_(PT_RULE, function () { return sh; }).slice(1).filter(function (r) { return String(r[0]).trim() === br && r[1] && +r[10] > 0; }).map(function (r) { return [String(r[1]).normalize('NFC'), +r[10]]; }); } catch (e) { return []; } }
 function ptRules_(br) {
   var sh = PT_PRE ? null : rosSs_().getSheetByName(PT_RULE), o = {}; if (!PT_PRE && !sh) return o;
   ptVals_(PT_RULE, function () { return sh; }).slice(1).forEach(function (r) {
     if (String(r[0]).trim() !== br || !r[1]) return;
     var off = String(r[5] || '').split(/[\s,]+/).map(function (w) { return PT_WDN.indexOf(w.replace(/\./g, '')); }).filter(function (i) { return i >= 0; });
-    o[ptNk_(r[1])] = { p: String(r[2] || '').trim(), off: off, x: +r[6] || 0, t: ptRuleT_(r[9]), xm: (String(r[8] || '').match(/(20|30|60)\s*[xX×*]\s*\d{1,2}/g) || []).map(function (w) { return w.split(/[xX×*]/).map(Number); }).sort(function (a, z) { return z[0] - a[0]; }), nos: /แทน/.test(String(r[8] || '')), end: /^\d{4}-\d{2}-\d{2}$/.test(String(r[7] || '').trim()) ? String(r[7]).trim() : '' };
+    o[ptNk_(r[1])] = { p: String(r[2] || '').trim(), off: off, x: +r[6] || 0, t: ptRuleT_(r[9]), xm: (String(r[8] || '').match(/(20|30|60)\s*[xX×*]\s*\d{1,2}/g) || []).map(function (w) { return w.split(/[xX×*]/).map(Number); }).sort(function (a, z) { return z[0] - a[0]; }), nos: /แทน/.test(String(r[8] || '')), cap: +r[10] || 0, end: /^\d{4}-\d{2}-\d{2}$/.test(String(r[7] || '').trim()) ? String(r[7]).trim() : '' };
   });
   return o;
 }
@@ -1393,7 +1395,7 @@ function ptPlan_(b) {
   var tdy = Utilities.formatDate(new Date(), 'Asia/Bangkok', 'yyyy-MM-dd'), noLog = function (r) { return !!ld && r[8] === 'คิว' && !r[9] && !ld[r[0]] && r[1] >= '2026-12-01' && r[1] < tdy; };
   var isStd = function (r) { return !noLog(r) && (r[8] === 'คิว' || (r[8] === 'สำรอง' && (r[9] === 'ทำแล้ว' || (ld && ld[r[0]])))) && r[9] !== 'งด' && !(ld && ld['nd:' + r[0]]) && (+r[7] || 20) <= 20 && !/Extra/i.test(r[6]); };
   names.forEach(function (n) {
-    var p = P[n], big = pkg(n), T = big ? 24 : 12, ru = ruleOf(n), c = cutOf(n), eN = ru.end && ru.end < JN ? dn(ru.end) + 1 : 0, L = prev.filter(function (r) { return r[5] === n && isStd(r); }).map(function (r) { return r[1]; }).sort();
+    var p = P[n], big = pkg(n), ru = ruleOf(n), T = ru.cap || (big ? 24 : 12), c = cutOf(n), eN = ru.end && ru.end < JN ? dn(ru.end) + 1 : 0, L = prev.filter(function (r) { return r[5] === n && isStd(r); }).map(function (r) { return r[1]; }).sort();
     var fx = (fixStd[ptNk_(n)] || []).slice().sort(), cs = c > 1 ? ds(Math.min(c, nd)) : '', pcs = c > 1 ? pm + '-' + pad(Math.min(c, new Date(Date.UTC(Y, MO - 1, 0)).getUTCDate())) : '';
     if (eN) T = Math.min(T, Math.ceil((eN - dn(J1)) * (big ? 6 : 3) / 7));
     JOB.push({ n: n, JZ: eN || JZ, big: big, T: T, ph: ru.p || top(p.ph), t: ru.t || top(p.t) || '13.00', ft: ru.t, lock: ru.p, cs: cs, cap1: cs ? Math.max(0, T - L.filter(function (s) { return s >= pcs; }).length) : 99, last: L[L.length - 1] || '', fx: fx, sel: [], cut: c, prev: p.n, w: p.w,
