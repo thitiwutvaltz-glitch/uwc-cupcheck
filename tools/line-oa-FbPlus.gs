@@ -37,19 +37,19 @@ function fbTrue_(v) { return v === true || /^(true|y|yes)$/i.test(String(v)); }
 
 // ---------- 1) รูป ----------
 // คืน {d วันที่, note, pics:[path]} ของครั้งล่าสุดที่มีรูป · null = ไม่มี
-function fbFind_(kind, name) {
-  var k = norm_(name), today = fbAgo_(0), out = [], now = fbNow_(10 * 60000);
-  var add = function (d, at, note, pics) { pics = pics.map(function (p) { return String(p || '').trim(); }).filter(Boolean); if (d && d <= today && pics.length) out.push({ d: d, at: at, note: note, pics: pics }); };
+function fbFind_(kind, name, w) { // w = {m มื้อ, ph ก่อน/หลัง, d วันที่} ที่ญาติระบุ (fbAsk_)
+  var k = norm_(name), today = fbAgo_(0), out = [], now = fbNow_(10 * 60000), from = w && w.d && w.d < fbAgo_(2) ? w.d : fbAgo_(2), deep = from < fbAgo_(2) ? 4000 : 800;
+  var add = function (d, at, note, pics, m) { pics = pics.map(function (p) { return String(p || '').trim(); }).filter(Boolean); if (d && d <= today && pics.length) out.push({ d: d, at: at, note: note, pics: pics, m: m }); };
   if (kind === 'photo_food') {
-    fbTail_('Meal_Log', 600, ['ID', 'ชื่อคนไข้', 'เวลาบันทึก', 'มื้อ', 'รูป', 'รูปหลังทาน']).forEach(function (r) {
-      var at = fbWall_(r['เวลาบันทึก']);
-      if (norm_(r['ชื่อคนไข้']) === k && at && at <= now && at.slice(0, 10) >= fbAgo_(2)) add(at.slice(0, 10), at, 'มื้อ' + String(r['มื้อ'] || '').trim() + ' ' + at.slice(11) + ' น.', fbOwn_(r.ID, [r['รูป'], r['รูปหลังทาน']]));
+    fbTail_('Meal_Log', deep, ['ID', 'ชื่อคนไข้', 'เวลาบันทึก', 'มื้อ', 'รูป', 'รูปหลังทาน']).forEach(function (r) {
+      var at = fbWall_(r['เวลาบันทึก']), m = String(r['มื้อ'] || '').trim();
+      if (norm_(r['ชื่อคนไข้']) === k && at && at <= now && at.slice(0, 10) >= from) add(at.slice(0, 10), at, 'มื้อ' + m + ' ' + at.slice(11) + ' น.', fbOwn_(r.ID, [r['รูป'], r['รูปหลังทาน']]), m === 'ดึก' ? 'ก่อนนอน' : m);
     });
   } else if (kind === 'photo_med') {
-    var C = ['รูปก่อนอาหาร', 'รูปก่อนอาหาร2', 'รูปหลังอาหาร', 'รูปหลังอาหาร2', 'รูปพ่นยา/หยอดตา'];
-    fbTail_('Med_Log', 800, ['ID', 'ชื่อคนไข้', 'เวลาบันทึก', 'มื้อ'].concat(C.filter(function (c) { return fbHas_('Med_Log', c); }))).forEach(function (r) {
-      var at = fbWall_(r['เวลาบันทึก']);
-      if (norm_(r['ชื่อคนไข้']) === k && at && at <= now && at.slice(0, 10) >= fbAgo_(2)) add(at.slice(0, 10), at, 'มื้อ' + String(r['มื้อ'] || '').trim() + ' ' + at.slice(11) + ' น.', fbOwn_(r.ID, C.map(function (c) { return r[c]; })));
+    var C = ['รูปก่อนอาหาร', 'รูปก่อนอาหาร2', 'รูปหลังอาหาร', 'รูปหลังอาหาร2', 'รูปพ่นยา/หยอดตา'].filter(function (c) { return fbHas_('Med_Log', c); });
+    fbTail_('Med_Log', deep, ['ID', 'ชื่อคนไข้', 'เวลาบันทึก', 'มื้อ'].concat(C)).forEach(function (r) {
+      var at = fbWall_(r['เวลาบันทึก']), m = String(r['มื้อ'] || '').trim(), cs = w && w.ph ? C.filter(function (c) { return c.indexOf('รูป' + w.ph) === 0; }) : C;
+      if (norm_(r['ชื่อคนไข้']) === k && at && at <= now && at.slice(0, 10) >= from) add(at.slice(0, 10), at, 'มื้อ' + m + ' ' + at.slice(11) + ' น.', fbOwn_(r.ID, cs.map(function (c) { return r[c]; })), m);
     });
   } else if (kind === 'photo_wound') {
     fbFar_(FB_PROC_SS, 'บันทึกหัตถการ', 1500, ['วันที่', 'ผู้ป่วย', 'หัตถการ', 'รูป']).forEach(function (r, i) {
@@ -66,7 +66,7 @@ function fbFind_(kind, name) {
     });
   }
   out.sort(function (a, b) { return a.at < b.at ? 1 : -1; });
-  return out[0] || null;
+  return w ? fbPick_(out, w) : out[0] || null;
 }
 function fbHas_(tab, col) { var sh = fbSheet_(tab); return sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(function (x) { return String(x).trim(); }).indexOf(col) >= 0; }
 // ชื่อไฟล์ขึ้นต้นด้วยรหัสแถว · ถ้าเป็นรหัสของแถวอื่น อาจเป็นรูปของผู้พักคนอื่น ไม่ส่ง
@@ -94,21 +94,109 @@ function fbPicUrl_(path) {
   return '';
 }
 var FB_DRY_ = false; // ทดลองถาม/ตรวจ: นับรูปอย่างเดียว ไม่เปลี่ยนสิทธิ์ไฟล์
-function fbPhotos_(topics, name) {
-  var kinds = Object.keys(FB_KIND).filter(function (k) { return topics.indexOf(k) >= 0; }), any = !kinds.length;
+// ญาติระบุมื้อหรือวัน → ส่งเฉพาะรูปของมื้อและวันนั้น ไม่ใช่รูปล่าสุด (Note 1/1/2570)
+// คืน [{m, ph, d}] · [] = ไม่ได้ระบุ
+function fbAsk_(text) {
+  var t = String(text || '').replace(/[๐-๙]/g, function (c) { return c.charCodeAt(0) - 0x0E50; }), d = '', m, n, out = [];
+  var back = function (dd, mm) { for (var i = 0; i <= 30; i++) { var y = fbAgo_(i); if (Number(y.slice(8)) === dd && (!mm || Number(y.slice(5, 7)) === mm)) return y; } return ''; };
+  var MON = [/^ม\.?\s?ค|^มกรา/, /^ก\.?\s?พ|^กุมภา/, /^มี\.?\s?ค|^มีนา/, /^เม\.?\s?ย|^เมษา/, /^พ\.?\s?ค|^พฤษภา/, /^มิ\.?\s?ย|^มิถุนา/, /^ก\.?\s?ค|^กรกฎา/, /^ส\.?\s?ค|^สิงหา/, /^ก\.?\s?ย|^กันยา/, /^ต\.?\s?ค|^ตุลา/, /^พ\.?\s?ย|^พฤศจิกา/, /^ธ\.?\s?ค|^ธันวา/];
+  if ((m = t.match(/(?:^|[^\d\/])(\d{1,2})\/(\d{1,2})(?!\d)(?!\s*(?:เม็ด|ช้อน|ชิ้น|ซอง))/)) && Number(m[2]) >= 1 && Number(m[2]) <= 12) d = back(Number(m[1]), Number(m[2]));
+  if (!d && (m = t.match(/(\d{1,2})\s*([ก-ฮเ][ก-ฮะ-์.\s]{1,6})/))) for (n = 0; n < 12 && !d; n++) if (MON[n].test(m[2])) d = back(Number(m[1]), n + 1);
+  if (!d && (m = t.match(/วันที่\s*(\d{1,2})(?![\d\/])/))) d = back(Number(m[1]), 0);
+  if (!d && /วานซืน|เมื่?อวานก่อน/.test(t)) d = fbAgo_(2);
+  if (!d && /เมื่?อ\s*วาน|เมื่?อคืน/.test(t)) d = fbAgo_(1);
+  if (!d && /วันนี้|เมื่?อเช้า|เช้านี้|เที่ยงนี้|เย็นนี้|คืนนี้/.test(t)) d = fbAgo_(0);
+  var ph = (t.match(/(ก่อน|หลัง)\s*(?:รับประทาน|ทาน|กิน)?\s*(?:อาหาร|ข้าว|มื้อ)/) || [])[1] || '';
+  if (!/ทุกมื้อ|ทุกๆ\s*มื้อ|แต่ละมื้อ|ทุกครั้ง/.test(t)) {
+    var RE = /(?:(ก่อน|หลัง)\s*(?:รับประทาน|ทาน|กิน)?\s*(?:อาหาร|ข้าว)?\s*(?:มื้อ|ตอน)?\s*)?(เช้า|กลางวัน|เที่ยง|เย็น|ค่ำ)|ก่อน\s*(?:เข้า)?นอน|ดึก/g, seen = {};
+    while ((m = RE.exec(t))) {
+      var x = { m: m[2] ? { 'เที่ยง': 'กลางวัน', 'ค่ำ': 'เย็น' }[m[2]] || m[2] : 'ก่อนนอน', ph: m[2] ? m[1] || '' : '', d: d };
+      if (seen[x.m + x.ph]) continue;
+      seen[x.m + x.ph] = 1; out.push(x);
+    }
+    if (out.length === 1 && out[0].m !== 'ก่อนนอน') out[0].ph = out[0].ph || ph;
+    if (!out.length && ph) out.push({ m: '', ph: ph, d: d });
+  }
+  if (!out.length && d) out.push({ m: '', ph: '', d: d });
+  return out.slice(0, 4);
+}
+function fbAskDay_(w) { // วันที่ถามถึง · ไม่ได้บอกวัน = วันนี้ แต่ถ้ายังไม่ถึงมื้อนั้น = เมื่อวาน
+  return w.d || (Number(fbNow_().slice(11, 13)) < ({ 'กลางวัน': 10, 'เย็น': 14, 'ก่อนนอน': 18 }[w.m] || 0) ? fbAgo_(1) : fbAgo_(0));
+}
+function fbPick_(out, w) { // out เรียงใหม่สุดก่อน
+  var x = out.filter(function (o) { return !w.m || o.m === w.m; }), day = function (d) { return x.filter(function (o) { return o.d === d; }); };
+  if (!w.m && !w.d) return x[0] || null;
+  var g = w.d ? day(w.d) : day(fbAgo_(0));
+  if (!g.length && !w.d) g = day(fbAskDay_(w));
+  if (!g.length) return null;
+  return { d: g[0].d, at: g[0].at, note: g[0].note, m: g[0].m, pics: w.m ? g.slice().reverse().reduce(function (a, o) { return a.concat(o.pics); }, []) : g[0].pics };
+}
+function fbAskName_(k, w) { return 'รูป' + FB_KIND[k] + (w.m === 'ก่อนนอน' ? (k === 'photo_food' ? 'มื้อดึก' : 'ก่อนนอน') : k === 'photo_med' && w.ph ? w.ph + 'อาหาร' + w.m : w.m ? 'มื้อ' + w.m : ''); }
+function fbPhotos_(topics, name, text) {
+  var kinds = Object.keys(FB_KIND).filter(function (k) { return topics.indexOf(k) >= 0; }), any = !kinds.length, ask = fbAsk_(text), todo = [];
   if (any) kinds = ['photo_activity', 'photo_physio', 'photo_food'];
-  var got = [], none = [], room = 4;
-  kinds.forEach(function (k) {
-    var x = fbFind_(k, name), urls = [];
-    if (x && room > 0) x.pics.slice(0, Math.min(room, any ? 1 : kinds.length > 1 ? 2 : 4)).forEach(function (p) { var u = fbPicUrl_(p); if (u) urls.push(u); });
-    if (urls.length) { room -= urls.length; got.push({ t: 'รูป' + FB_KIND[k] + ' ' + fbDay_(x.d) + (x.note ? ' ' + x.note : ''), u: urls }); }
+  kinds.forEach(function (k) { if (!any && ask.length && (k === 'photo_med' || k === 'photo_food')) ask.forEach(function (w) { todo.push({ k: k, w: w }); }); else todo.push({ k: k }); });
+  var got = [], none = [], miss = [], nurse = false, room = 4;
+  todo.forEach(function (j) {
+    var k = j.k, w = j.w, x = room > 0 ? fbFind_(k, name, w) : null, urls = [];
+    if (room <= 0) return; // ส่งได้ครั้งละ 4 รูป
+    if (x) x.pics.slice(0, Math.min(room, any ? 1 : todo.length > 1 ? 2 : 4)).forEach(function (p) { var u = fbPicUrl_(p); if (u) urls.push(u); });
+    if (urls.length) { room -= urls.length; got.push({ t: (w && w.m ? fbAskName_(k, w) + ' ' + fbDay_(x.d) + ' ' + x.at.slice(11) + ' น.' : 'รูป' + FB_KIND[k] + ' ' + fbDay_(x.d) + (x.note ? ' ' + x.note : '')), u: urls }); }
+    else if (w) { var d = fbAskDay_(w); miss.push('ยังไม่มี' + fbAskName_(k, w) + (d === fbAgo_(0) ? 'วันนี้' : ' ' + fbDay_(d) + ' ') + 'ในระบบค่ะ'); if (k === 'photo_med') nurse = true; }
     else if (!any) none.push('รูป' + FB_KIND[k]);
   });
-  var L = got.map(function (g) { return (got.length > 1 ? '• ' : '') + g.t; });
+  var L = got.map(function (g) { return (got.length > 1 ? '• ' : '') + g.t; }).concat(miss), btn = 'ถ้าอยากให้เจ้าหน้าที่ช่วยหารูป กดปุ่มด้านล่างได้เลยค่ะ';
   if (none.length) L.push('ยังไม่มี' + none.join(' และ') + 'ล่าสุดในระบบค่ะ');
   if (!got.length && any) L.push('ยังไม่มีรูปล่าสุดในระบบค่ะ');
-  if (none.length || !got.length) L.push('ถ้าอยากให้เจ้าหน้าที่ช่วยหารูป กดปุ่มด้านล่างได้เลยค่ะ');
-  return { text: (got.length ? '📷 ' : '') + L.join('\n'), urls: got.reduce(function (a, g) { return a.concat(g.u); }, []) };
+  var cam = got.length ? '📷 ' : '', body = cam + L.join('\n');
+  if (!nurse && (none.length || miss.length || !got.length)) body += '\n' + btn;
+  return { text: nurse ? body + '\nแจ้งพยาบาลสาขาให้แล้ว จะส่งให้ในแชทนี้นะคะ' + fbLate_() : body, plain: body + '\nพิมพ์ "คุยกับเจ้าหน้าที่" ให้เจ้าหน้าที่ช่วยหารูปได้เลยค่ะ', nurse: nurse,
+    urls: got.reduce(function (a, g) { return a.concat(g.u); }, []) };
+}
+function fbNeed_(ph, r) { // ไม่มีรูปยาของมื้อที่ถาม → การ์ดเข้ากลุ่มพยาบาล (มีข้อความเต็ม จึงไม่ต้องแจ้งซ้ำ)
+  return ph && ph.nurse ? Object.assign(r, { full: true, nurse: true, quick: false, lq: '', replyNoPush: r.reply.replace(ph.text, function () { return ph.plain; }) }) : r;
+}
+
+// ---------- 1.4) ไม่ตอบซ้ำ ใน 10 นาที (Note 1/1/2570: "ทำไมขึ้นซ้ำสองครั้ง") ----------
+// เรียกในล็อกของ webhook · เรื่องด่วนไม่กัน · ปุ่มคุยกับเจ้าหน้าที่กันเฉพาะกดติดกัน เพราะส่งคำถามล่าสุดให้พยาบาล
+function fbDup_(id, text) {
+  var c = CacheService.getScriptCache(), k = 'fb_tx_' + id, x = String(text).trim().slice(0, 300), now = Date.now();
+  if (FB_URGENT_RE.test(x)) return false;
+  var a = JSON.parse(c.get(k) || '[]').filter(function (e) { return now - e.t < 600000; });
+  var hit = FB_STAFF_RE.test(x) ? a.length > 0 && a[a.length - 1].x === x : a.some(function (e) { return e.x === x; });
+  if (!hit) { a.push({ x: x, t: now }); c.put(k, JSON.stringify(a.slice(-10)), 600); }
+  return hit;
+}
+function fbForget_(job) { // รอบแรกตอบไม่ได้ → ญาติส่งซ้ำ บอตลองใหม่
+  try {
+    var c = CacheService.getScriptCache(), k = 'fb_tx_' + job.id, x = String(job.text).trim().slice(0, 300);
+    c.put(k, JSON.stringify(JSON.parse(c.get(k) || '[]').filter(function (e) { return e.x !== x; })), 600);
+    c.remove('fb_rp_' + job.id);
+  } catch (e) { console.error('fbForget ' + e); }
+}
+function fbSame_(job, r, text) { // คำตอบเดียวกับที่เพิ่งส่ง → ไม่ส่ง แต่ยังฝากให้เจ้าหน้าที่ดู
+  var c = CacheService.getScriptCache(), k = 'fb_rp_' + job.id, v = text + '|' + (r.pics || []).join('|') + (r.flex ? '|f' : ''), lock = LockService.getScriptLock(), held = lock.tryLock(3000), same;
+  try { same = c.get(k) === v; if (!same) c.put(k, v, 600); } finally { if (held) lock.releaseLock(); }
+  if (!same) return false;
+  if (r.cs || r.mute || r.patient === 'ลูกค้าใหม่') try { fbCsPut_(job.id, r.patient, r.cs || r.topic, job.text); } catch (e) { console.error('fbCs ' + e); }
+  if (r.full && r.patient) fbCover_(job.id, job.text);
+  fbLog_(job, r, 'ไม่ต้องตอบ (เพิ่งตอบแบบเดียวกัน)');
+  return true;
+}
+
+// ตรวจกับข้อมูลจริง: พิมพ์แต่จำนวนกับหัวข้อ ไม่มีชื่อ ไม่ส่ง LINE ไม่เขียนชีต
+function fbAskCheck() {
+  FB_DRY_ = true;
+  var Q = ['รบกวนแจ้งผู้ช่วยขอคลิปที่ให้คุณพ่อทานยาก่อนอาหารเย็นด้วยครับ', 'ขอคลิปทานยาหลังอาหารเช้าด้วยค่ะ', 'ขอรูปทานยาก่อนนอนเมื่อวานค่ะ', 'ขอรูปอาหารเย็นหน่อยค่ะ', 'ขอรูปทานยาหน่อยค่ะ'], t0 = Date.now(), names = fbActive_().slice(0, 12);
+  var out = Q.map(function (q) {
+    var tp = fbTopics_(q, []) || [], n = { got: 0, nurse: 0, bad: 0, err: 0 }, w = fbAsk_(q)[0];
+    names.forEach(function (p) {
+      if (Date.now() - t0 > 240000) return;
+      try { var r = fbPhotos_(tp, p, q); if (r.urls.length) n.got++; if (r.nurse) n.nurse++; if (w && r.urls.length && r.text.indexOf(w.m) < 0 && w.m !== 'ก่อนนอน') n.bad++; } catch (e) { n.err++; console.error(e); }
+    });
+    return q.slice(0, 60) + ' → ' + JSON.stringify(tp) + ' ' + JSON.stringify(w || null) + ' ' + JSON.stringify(n);
+  });
+  console.log(names.length + ' คน\n' + out.join('\n') + '\n' + Math.round((Date.now() - t0) / 1000) + ' วิ');
 }
 
 // ---------- 1.5) มื้ออาหาร (Note 26/12/2569: ถามเรื่องอาหารต้องตอบเรื่องอาหาร) ----------
