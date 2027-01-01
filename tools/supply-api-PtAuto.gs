@@ -165,14 +165,21 @@ function ptaRead_() {
 }
 /* นาทีต่อครั้งจากข้อความในบิล ไม่มี = แบบที่ทำบ่อยสุด ไม่มี = 30 */
 function ptaLen_(txt, rows, k) { var m = String(txt).match(/ครั้งละ\s*(20|30|60)/); if (m) return +m[1]; if (/ครั้งละ\s*1\s*ชั่วโมง/.test(txt)) return 60; var c = {}; rows.forEach(function (r) { if (r.s === 'คิว' && ptNk_(r.n) === k && (r.m > 20 || /Extra/i.test(r.k))) c[r.m] = (c[r.m] || 0) + 1; }); return +Object.keys(c).sort(function (a, b) { return c[b] - c[a]; })[0] || 30; }
+/* บิลของที่ทำไปแล้ว (วันสุดท้ายในข้อความ ไม่เกินวันที่ในบิล) = ไม่ต้องลงคิวเพิ่ม · มีแต่วันเริ่ม ("เริ่ม 19 ต.ค.") ไม่นับ */
+function ptaRetro_(txt, bill) {
+  var M = ['ม.ค', 'ก.พ', 'มี.ค', 'เม.ย', 'พ.ค', 'มิ.ย', 'ก.ค', 'ส.ค', 'ก.ย', 'ต.ค', 'พ.ย', 'ธ.ค'], re = /(\d{1,2})\s*(ม\.ค|ก\.พ|มี\.ค|เม\.ย|พ\.ค|มิ\.ย|ก\.ค|ส\.ค|ก\.ย|ต\.ค|พ\.ย|ธ\.ค)\.?\s*(25\d\d)?/g, L = [], m, t = String(txt);
+  while ((m = re.exec(t))) L.push({ i: m.index, d: +m[1], m: M.indexOf(m[2]), y: +m[3] || 0 }); if (!L.length) return false;
+  var z = L[L.length - 1], Y = +bill.slice(0, 4), BM = +bill.slice(5, 7) - 1; if (L.length === 1 && /เริ่ม(ทำ)?\s*(ตั้ง\S*)?\s*(วันที่)?\s*$/.test(t.slice(0, z.i))) return false;
+  var y = z.y ? z.y - 543 : Y + (z.m - BM > 6 ? -1 : BM - z.m > 6 ? 1 : 0); return y + '-' + ('0' + (z.m + 1)).slice(-2) + '-' + ('0' + z.d).slice(-2) <= bill;
+}
 function ptaPaid_(X) {
-  var R = X.R, T = R.today, out = [], A = X.more[2].slice(1).filter(function (r) { var f = String(r[11] || '').slice(0, 10); return r[0] && r[8] === 'Extra' && +r[7] > 0 && r[9] === 'paid' && f >= PTA_PAY && f <= T && ptmDays_(f, T) <= PTA_PAYD; }); if (!A.length) return out;
+  var R = X.R, T = R.today, out = [], A = X.more[2].slice(1).map(function (r) { r = r.slice(); r[4] = ptmYmd_(r[4]); r[11] = ptmYmd_(r[11]); return r; }).filter(function (r) { var f = r[11]; return !ptaRetro_(r[5], r[4]) && r[0] && r[8] === 'Extra' && +r[7] > 0 && r[9] === 'paid' && f >= PTA_PAY && f <= T && ptmDays_(f, T) <= PTA_PAYD; }); if (!A.length) return out;
   PTM_BR.forEach(function (b) {
     b = b[0]; var ev = {}; A.forEach(function (r) { if (r[1] === b) ev[r[0]] = r; }); if (!Object.keys(ev).length || X.bad.indexOf(b) >= 0) return;
     var mine = R.rows.filter(function (r) { return r.br === b; }), rows = mine.map(function (r) { return { r: [r.id, r.d, r.br, r.t, r.p, r.n, r.k, String(r.m), r.s, r.x] }; }), C = ptCourse_(b, rows, ptLogDone_(b, T, T, rows));
     Object.keys(C).forEach(function (k) { var c = C[k], P = c.paid.filter(function (p) { return ev[p.id]; }); if (!P.length) return;
       var F = P.map(function (p) { return ev[p.id]; }), ln = ptaLen_(F.map(function (r) { return r[5]; }).join(' '), mine, k);
-      out.push({ br: b, n: c.n, start: F.map(function (r) { return String(r[11]).slice(0, 10); }).sort().pop(), min: F.reduce(function (a, r) { return a + +r[7]; }, 0), left: c.left, sched: c.sched || 0, m: ln }); });
+      out.push({ br: b, n: c.n, start: F.map(function (r) { return r[11]; }).sort().pop(), min: F.reduce(function (a, r) { return a + +r[7]; }, 0), left: c.left, sched: c.sched || 0, m: ln }); });
   });
   return out;
 }
@@ -249,4 +256,10 @@ function ptAutoRun() {
   if (L.length) { var c = CacheService.getScriptCache(); c.remove(PTA_CK); c.remove(PTM_CK); console.log('ptAutoRun ' + L.length + ' คน ' + n + ' คิว'); }
 }
 /* ดูผลใน log ไม่เขียนอะไร */
+/* อ่านอย่างเดียว: ลองบิลที่จ่ายตั้งแต่ 20 ธ.ค. 69 ว่าระบบจะลงอะไร (ไม่เขียนชีต) · ชุดที่สอง = สมมติว่ายังไม่มีคิวข้างหน้า */
+function ptAutoPaidCheck() {
+  PTA_PAY = '2026-12-20'; var t = Date.now(), X = ptaRead_(), R = X.R, P = ptaPaid_(X), ms = Date.now() - t; R.done = {}; R.again = {}; R.people = R.people || [];
+  var go = function (L) { R.paid = L; return ptaCalc_(R, uwcId_).filter(function (x) { return x.kind === 'paid'; }).map(function (x) { return [x.br, x.start, x.m, x.need, x.w.length, x.short, x.why, x.w.slice(0, 4).map(function (w) { return w.d.slice(5) + ' ' + w.t + ' ' + w.p; }).join(',')]; }); };
+  console.log(JSON.stringify({ ms: ms, paid: P.map(function (x) { return [x.br, x.start, x.min, x.left, x.sched, x.m]; }), now: go(P), ifEmpty: go(P.map(function (x) { var y = {}; Object.keys(x).forEach(function (k) { y[k] = x[k]; }); y.left = y.min; y.sched = 0; return y; })) }));
+}
 function ptAutoCheck() { var t = Date.now(), o = ptaMake_(); console.log(JSON.stringify({ ms: Date.now() - t, bad: o.bad, list: o.list.map(function (x) { return [x.br, x.id, x.kind, x.start, x.need, x.w.length, x.short, x.why, x.w.map(function (w) { return w.d.slice(5) + ' ' + w.t + ' ' + w.p; }).join(',')]; }) })); }
