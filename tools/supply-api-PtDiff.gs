@@ -2,7 +2,8 @@
    จับคู่คิวกับบันทึกกายภาพของคนไข้คนเดียวกัน วันเดียวกัน · อ่านอย่างเดียว ไม่เขียนชีต
    S = คิว [{t, nm, k, f}] (f ว่าง = ประเมิน รับทุกรูปแบบ) · L = บันทึก [{nm, k, f}]
    ผล: s.l = บันทึกที่คู่กัน, s.ok = ตรง · l.u = ใช้แล้ว */
-function ptMin_(f) { var m = String(f || '').match(/Extra\s*\((\d+)/i); return m ? +m[1] : 0; }
+/* ชื่อฟังก์ชันต้องไม่ซ้ำกับไฟล์อื่น: Apps Script ใช้ชื่อร่วมกันทั้งโปรเจกต์ · เดิมชื่อ ptMin_ ไปทับตัวแปลงเวลาของ Roster.gs ทำให้ทุกเวลาเท่ากับ 0 */
+function ptExMin_(f) { var m = String(f || '').match(/Extra\s*\((\d+)/i); return m ? +m[1] : 0; }
 function ptMatch_(S, L) {
   S.sort(function (a, b) { return a.t < b.t ? -1 : a.t > b.t ? 1 : 0; });
   var skip = function (l) { return l.f === 'ไม่ได้ทำ'; };
@@ -10,17 +11,17 @@ function ptMatch_(S, L) {
   pass(1, function (s, l) { return !skip(l) && l.k === s.k && (!s.f || l.f === s.f); });
   /* Extra รวมนาทีเท่ากัน = ตรง: วาง 30 + 30 บันทึก 60 ครั้งเดียว หรือวาง 60 บันทึก 30 สองครั้ง */
   L.forEach(function (l) {
-    var m = l.u ? 0 : ptMin_(l.f), sum = 0, P = []; if (!m) return;
-    S.forEach(function (s) { var q = ptMin_(s.f); if (!s.l && q && s.k === l.k && sum + q <= m && ptSame_(s.nm, l.nm)) { sum += q; P.push(s); } });
+    var m = l.u ? 0 : ptExMin_(l.f), sum = 0, P = []; if (!m) return;
+    S.forEach(function (s) { var q = ptExMin_(s.f); if (!s.l && q && s.k === l.k && sum + q <= m && ptSame_(s.nm, l.nm)) { sum += q; P.push(s); } });
     if (P.length > 1 && sum === m) { l.u = 1; P.forEach(function (s) { s.l = l; s.ok = 1; }); }
   });
   S.forEach(function (s) {
-    var m = s.l ? 0 : ptMin_(s.f), sum = 0, P = []; if (!m) return;
-    L.forEach(function (l) { var q = ptMin_(l.f); if (!l.u && q && s.k === l.k && sum + q <= m && ptSame_(s.nm, l.nm)) { sum += q; P.push(l); } });
+    var m = s.l ? 0 : ptExMin_(s.f), sum = 0, P = []; if (!m) return;
+    L.forEach(function (l) { var q = ptExMin_(l.f); if (!l.u && q && s.k === l.k && sum + q <= m && ptSame_(s.nm, l.nm)) { sum += q; P.push(l); } });
     if (P.length > 1 && sum === m) { s.l = P[0]; s.ok = 1; P.forEach(function (l) { l.u = 1; }); }
   });
   /* ที่เหลือ = ไม่ตรง · จับคู่ที่ใกล้ที่สุดก่อน (Extra ต่างนาที, แล้วต่างชนิด) */
-  pass(0, function (s, l) { return !skip(l) && l.k === s.k && !!ptMin_(l.f) === !!ptMin_(s.f); });
+  pass(0, function (s, l) { return !skip(l) && l.k === s.k && !!ptExMin_(l.f) === !!ptExMin_(s.f); });
   pass(0, function (s, l) { return !skip(l) && l.f === s.f; });
   pass(0, function (s, l) { return !skip(l); });
   pass(1, function (s, l) { return skip(l); });
