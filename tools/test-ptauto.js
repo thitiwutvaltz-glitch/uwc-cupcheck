@@ -74,6 +74,7 @@ rows = fill(6); r = pay({ rows }, { m: 60, sched: 0 }); ok(r, rows); A.equal(r[0
 const pd = { key: B + '|U5|paid|2027-01-05', br: B, id: 'U5', n: 'คุณแก้ว ทดลอง', name: 'แก้ว', kind: 'paid', start: '2027-01-05', need: 3, k: 'PT Extra', m: 30, w: [['2027-01-20', '09.00'], ['2027-01-21', '09.00'], ['2027-01-22', '09.00']].map(x => ({ d: x[0], t: x[1], p: 'หนึ่ง' })) };
 const pr = (d, t, k, m) => ['z' + ++N, d, B, t, 'สอง', 'แก้ว', k, m, 'คิว', '', '', 'w', 'x']; TB['กายภาพ'].v.push(pr('2027-01-20', '14.00', 'PT', '20'), pr('2027-01-21', '14.00', 'PT Extra', '30'), pr('2027-01-22', '09.00', 'PT', '20'));
 A.equal(c.ptaWrite_(pd, { name: 'ระบบ' }), 1, 'มี Standard วันนั้นได้ มี Extra แล้วหรือเวลาชนไม่ได้'); A.equal(TB['กายภาพ'].v.slice(-1)[0].slice(1, 9).join(), '2027-01-20,' + B + ',09.00,หนึ่ง,แก้ว,PT Extra,30,คิว');
+r = c.ptaHist_().pop(); A.equal([r.kind, r.add, r.short, +TB['กายภาพ_ออโต้'].v.slice(-1)[0][8] || 0].join(), 'paid,1,2,0');
 A.equal([c.ptaLen_('Extra 12 ชม. ครั้งละ 60 นาที', [], 'ก'), c.ptaLen_('x', [{ s: 'คิว', n: 'ก', m: 60, k: 'PT' }], 'ก'), c.ptaLen_('x', [], 'ก')].join(), '60,60,30');
 /* คอร์สที่ยังไม่จ่าย ลงก่อนได้ 2 ครั้ง · ไม่มีบิลค้าง = ไม่จำกัด */
 ['PT_WAITN'].forEach(n => vm.runInContext(R.split('\n').find(x => x.startsWith('var ' + n)), c)); ['ptWaitRoom_', 'ptCourse_', 'ptCourseApt_', 'ptCourseEnd_', 'ptAddD_'].forEach(n => { const i = R.indexOf('function ' + n + '('), l = R.slice(i, R.indexOf('\n', i)); vm.runInContext(l.trim().endsWith('}') ? l : R.slice(i, R.indexOf('\n}', i) + 2), c); });
