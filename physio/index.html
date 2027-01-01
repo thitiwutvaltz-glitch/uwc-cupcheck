@@ -650,7 +650,7 @@ async function renderHome(force){
   }
   let err = '';
   try{ await loadBoot(true); }catch(e){ err = errHtml(e); if (!DATA || DATA.branch !== BRANCH){ $('app').innerHTML = head('กายภาพ U Well Care', esc(BR_TH[BRANCH])) + `<main>${brBar()}${err}<button class="btn ghost" onclick="renderHome(true)">ลองใหม่</button></main>`; return; } DATA.stale = false; }
-  if (!err) setTimeout(warmPatients, 300);
+  if (!err) setTimeout(warmPatients, 300); if (!err) setTimeout(rqLoad, 1500);
   if (TAB !== 'home' || !($('hl') || $('homeload'))) return;   // they moved on to another screen
   paintHome(err);
 }
@@ -840,6 +840,57 @@ function editLog(key, id){
     photos: l.photos.map(p=>p?{path:p}:null), videos: l.videos.map(p=>p?{path:p}:null)};
   renderRecord();
 }
+/* ===== 1/1/2570 Note "ควร default ตามที่เซตไว้ในหน้าตาราง": ชนิดและรูปแบบเวลาเลือกตามคิวในตารางกายภาพของคนนั้น วันนั้น
+   อ่านอย่างเดียว (Supply API rosterPt) · คนบันทึกแตะเลือกเองแล้ว (F.tk / F.tf) ไม่เปลี่ยนให้ · วันละหลายคิว = คิวแรกที่ยังไม่มีบันทึก
+   ตารางโหลดไม่ได้ก็ยังเลือกและบันทึกเองได้ตามเดิม */
+const RQ = {}, RQP = {}, RQE = {};
+const rqBr = () => BR_TH[BRANCH] || BRANCH, rqKey = () => rqBr() + '|' + (F ? F.date : DATA ? DATA.today : ymdLocal(new Date())).slice(0, 7);
+const rqFmt = x => x.m >= 60 ? 'Extra (60 นาที)' : x.m >= 30 ? 'Extra (30 นาที)' : x.e ? 'Extra (20 นาที)' : 'Standard'; // ตรงกับ ptFmt_ ใน Roster.gs
+function rqLoad(){
+  const k = rqKey(), br = rqBr(), ym = k.split('|')[1]; if (!/^\d{4}-\d{2}$/.test(ym) || RQP[k] || (RQ[k] && Date.now() - RQ[k].at < 3*60000)) return;
+  if (!RQ[k]) try{ const c = JSON.parse(lsGet('uwc_physio_rq') || 'null'); if (c && c.k === k && Date.now() - c.at < 12*3600e3) RQ[k] = {at: 0, L: c.L}; }catch(e){}
+  delete RQE[k];
+  RQP[k] = (async () => { try{
+    if (!window.SUPPLY_CONFIG) await (GA_CF = GA_CF || new Promise((ok, no) => { const s = document.createElement('script'); s.src = '/app/supply/config.js'; s.onload = ok; s.onerror = () => { GA_CF = null; no(new Error('config')); }; document.head.appendChild(s); }));
+    await freshToken();
+    const ac = window.AbortController ? new AbortController() : null, tm = ac ? setTimeout(() => ac.abort(), 30000) : 0;
+    const r = await fetch(window.SUPPLY_CONFIG.API_URL, {method:'POST', signal: ac ? ac.signal : undefined, body: JSON.stringify({action:'rosterPt', ym, br, idToken: liff.getIDToken()})}), j = await r.json(); clearTimeout(tm);
+    if (!j.ok || j.br !== br) throw new Error(j.error || 'branch');
+    RQ[k] = {at: Date.now(), L: j.list.filter(x => x.n && x.x !== 'งด' && (x.s === 'คิว' || x.s === 'สำรอง')).map(x => ({d:x.d, t:x.t, p:x.p, n:x.n, k:x.k, m:+x.m, e:x.e ? 1 : 0, s:x.s, lg:x.lg ? 1 : 0}))};
+    const td = DATA ? DATA.today : ymdLocal(new Date()); lsSet('uwc_physio_rq', JSON.stringify({k, at: Date.now(), L: RQ[k].L.filter(x => x.d >= addDays(td, -7) && x.d <= td)}));
+  }catch(e){ RQE[k] = 1; }
+  delete RQP[k]; rqApply(); })();
+  rqApply();
+}
+/* ชื่อ: ตัดคำนำหน้าและเว้นวรรค · ตรงทั้งชื่อก่อน ถ้าไม่มีค่อยเทียบแบบไม่มีนามสกุล และต้องชี้ไปคนเดียวเท่านั้น */
+function rqNm(n){ const s = String(n || '').split(' · ')[0].replace(/[\u200b-\u200d\u2060\ufeff]/g, '').replace(/([\u0e48-\u0e4c]+)([\u0e31\u0e34-\u0e3a\u0e47]+)/g, '$2$1').replace(/\s+/g, ' ').trim().toLowerCase().replace(/^(คุ+ณ|นางสาว|นาง|นาย|น\.ส\.|ด\.ญ\.|ด\.ช\.|mrs?\.?|ms\.?|miss)\s*/, '').trim(), i = s.indexOf(' '); return i < 0 ? {f: s, l: ''} : {f: s.slice(0, i), l: s.slice(i + 1).replace(/\s+/g, '')}; }
+function rqOf(key, date){
+  const c = RQ[rqBr() + '|' + date.slice(0, 7)]; if (!c || !key) return [];
+  const a = rqNm(nameOf(key)), D = c.L.filter(x => x.d === date), same = (x, y) => x.f === y.f && x.l === y.l, loose = (x, y) => x.f === y.f && (!x.l || !y.l || x.l.indexOf(y.l) === 0 || y.l.indexOf(x.l) === 0);
+  let L = D.filter(x => same(a, rqNm(x.n)));
+  if (!L.length){ L = D.filter(x => loose(a, rqNm(x.n))); const one = new Set(L.map(x => x.n)).size === 1 && (DATA ? DATA.patients : []).filter(p => loose(rqNm(nameOf(p.key)), rqNm(L[0].n))).length <= 1; if (!one) L = []; }
+  const q = L.filter(x => x.s === 'คิว'); return (q.length ? q : L).sort((x, y) => String(x.t) < String(y.t) ? -1 : 1);
+}
+/* บันทึกที่มีแล้วของคนนี้วันนี้ (รวมที่ยังส่งไม่เสร็จ) หักออกจากคิว: แบบเดียวกันก่อน แล้วค่อยหักคิวแรก */
+function rqLeft(key, date){
+  const L = rqOf(key, date).slice(), seen = {}, logs = [];
+  ((PCACHE[key] || {}).logs || []).concat(DATA ? DATA.logs.filter(l => l.patient === key).map(l => Object.assign({date: DATA.today}, l)) : [], OB.items.filter(x => x.action === 'saveLog' && x.data && x.data.patient === key).map(x => x.data))
+    .forEach(l => { if (l.date === date && l.id !== F.id && !seen[l.id]){ seen[l.id] = 1; logs.push(l); } });
+  if (!logs.length) return L.filter(x => !x.lg);
+  const rest = logs.filter(l => { const i = L.findIndex(x => x.k === (l.kind || 'PT') && rqFmt(x) === l.fmt); if (i < 0) return true; L.splice(i, 1); });
+  rest.forEach(() => L.shift()); return L;
+}
+function rqApply(){
+  if (!F || F.kind2 || F.mode !== 'new' || !$('fq')) return;
+  const k = rqKey(), all = rqOf(F.patient, F.date), left = rqLeft(F.patient, F.date), x = left.find(q => !F.tk || q.k === F.kind);
+  if (F.patient && RQ[k]){ if (!F.tk) F.kind = x ? x.k : 'PT'; if (!F.tf) F.fmt = x ? rqFmt(x) : 'Standard'; }
+  /* Note 1/1/2570 "ให้ระบบทำสีแยกตอนกดเลือกเป็นสีแดง": เลือกไม่ตรงกับคิวในตาราง = ปุ่มที่เลือกเป็นสีแดง · "ไม่ได้ทำ" ไม่นับว่าผิด */
+  const no = F.fmt === 'ไม่ได้ทำ', badK = !no && left.length > 0 && !left.some(q => q.k === F.kind), badF = !no && left.length > 0 && !left.some(q => (badK || q.k === F.kind) && rqFmt(q) === F.fmt), off = badK || badF;
+  const mark = (id, v, bad) => document.querySelectorAll('#' + id + ' .seg button').forEach(b => { const on = b.textContent === v; b.classList.toggle('on', on); ['background', 'border-color', 'color'].forEach((c, n) => on && bad ? b.style.setProperty(c, ['#dc2626', '#dc2626', '#fff'][n], 'important') : b.style.removeProperty(c)); });
+  mark('fkw', F.kind, badK); mark('ffw', F.fmt, badF);
+  const t = q => `${q.k} · ${q.m >= 30 || q.e ? 'Extra ' + q.m + ' นาที' : 'Standard'}${q.s === 'สำรอง' ? ' (สำรอง)' : ' ' + esc(q.t) + ' น.'}`;
+  $('fq').innerHTML = !F.patient ? '' : !RQ[k] ? (RQE[k] ? 'ดูตารางไม่ได้ เลือกเองได้เลย' : 'กำลังดูตาราง…') : !all.length ? 'ไม่มีคิวในตารางของวันที่เลือก' : !left.length ? 'คิวในตารางของวันที่เลือก บันทึกครบแล้ว' : (off ? '<span style="color:#dc2626;font-weight:700">⚠️ ไม่ตรงกับตาราง · ' : '<span>') + 'ตารางลงไว้: ' + left.map(t).join(' , ') + '</span>';
+}
 function renderRecord(){
   $('nav').innerHTML = '';
   const back = F.patient ? `leaveForm('${esc(F.patient)}')` : `leaveForm()`;
@@ -849,9 +900,9 @@ function renderRecord(){
   $('app').innerHTML = head(F.mode==='edit'?'แก้ไขบันทึก':'บันทึกกายภาพ', esc(BR_TH[BRANCH]||''), back) + `<main>
     <div><label class="f">ผู้ป่วย</label>${F.mode==='edit' ? `<div class="card" style="padding:10px 12px">${esc(nameOf(F.patient))}</div>` :
       `<button class="btn ghost" style="justify-content:space-between;padding:0 14px;font-weight:500" onclick="pickPatient()">${F.patient?esc(nameOf(F.patient)):'<span class="meta">แตะเพื่อเลือกผู้ป่วย</span>'}<span>▾</span></button>`}</div>
-    <div><label class="f">วันที่</label>${F.mode==='edit'?`<div class="meta">${thDate(F.date)}</div>`:`<input type="date" id="fd" value="${esc(F.date)}" min="${minD}" max="${maxD}" onchange="F.date=this.value;saveDraft()">`}</div>
-    <div><label class="f">ชนิดกายภาพ</label>${seg(KINDS, F.kind, 'setKind')}</div>
-    <div><label class="f">รูปแบบเวลา</label>${seg(FMTS, F.fmt, 'setFmt')}</div>
+    <div><label class="f">วันที่</label>${F.mode==='edit'?`<div class="meta">${thDate(F.date)}</div>`:`<input type="date" id="fd" value="${esc(F.date)}" min="${minD}" max="${maxD}" onchange="F.date=this.value;saveDraft();rqApply();rqLoad()">`}</div>
+    <div id="fkw"><label class="f">ชนิดกายภาพ</label>${seg(KINDS, F.kind, 'setKind')}</div>
+    <div id="ffw"><label class="f">รูปแบบเวลา</label>${seg(FMTS, F.fmt, 'setFmt')}<div id="fq" class="meta" style="margin-top:6px;line-height:1.5"></div></div>
     <div><label class="f">${F.fmt==='ไม่ได้ทำ'?'เหตุผลที่ไม่ได้ทำ':'ข้อความถึงญาติ'}</label><textarea id="fm" oninput="F.msg=this.value;saveDraft()" placeholder="${F.fmt==='ไม่ได้ทำ'?'เช่น ไปพบแพทย์ / admit':'วันนี้ทำอะไร ผลเป็นอย่างไร (ญาติจะเห็นข้อความนี้)'}">${esc(F.msg)}</textarea></div>
     <div><label class="f">รูป (สูงสุด 3)</label><div class="media">${ph}</div></div>
     <div><label class="f">วิดีโอ (สูงสุด 3)</label><div class="media">${vd}</div><div class="meta" style="margin-top:4px">วิดีโอเริ่มส่งทันทีที่เลือก กดบันทึกแล้วทำคนถัดไปได้เลย</div></div>
@@ -860,7 +911,7 @@ function renderRecord(){
     <button class="btn" id="fsave" onclick="submitRecord()">${F.mode==='edit'?'บันทึกการแก้ไข':'บันทึก'}</button>
     <input type="file" id="fileP" accept="image/*" hidden onchange="gotFile(this,'p')"><input type="file" id="fileV" accept="video/*" hidden onchange="gotFile(this,'v')">
   </main>`;
-  window.scrollTo(0,0);
+  window.scrollTo(0,0); rqApply(); rqLoad();
 }
 /* 24/12/69 Note: แตะรูปที่เลือกไว้ = ดูรูปใหญ่ก่อนเซฟ (ลบด้วย ✕ เหมือนเดิม) */
 function pvU(i){ const x = F && F.photos[i]; if (!x) return; if (!x.url && x.path) return viewImg(x.path); if (!x.url) return; const v = document.createElement('div'); v.className = 'viewer'; v.onclick = () => v.remove(); v.innerHTML = `<img src="${x.url}" alt="">`; document.body.appendChild(v); }
@@ -918,8 +969,8 @@ function pickPhotoFile(cb, gallery){ // cb(File) · gallery() = เปิดค�
 function addMedia(t, i){ SLOT = {t, i}; const el = $(t==='p'?'fileP':'fileV'); el.value=''; if (t==='p') pickPhotoFile(f => gotFile({files:[f]}, 'p'), () => el.click()); else el.click(); }
 function rerender(){ F && F.kind2 === 'group' ? renderGroupForm() : renderRecord(); }
 function delMedia(t, i){ if (t==='v' && F.videos[i]) F.videos[i].gone = 1; (t==='p'?F.photos:F.videos)[i] = null; saveDraft(); rerender(); }
-function setKind(v){ F.kind = v; saveDraft(); renderRecord(); }
-function setFmt(v){ F.fmt = v; saveDraft(); renderRecord(); }
+function setKind(v){ F.kind = v; F.tk = 1; saveDraft(); renderRecord(); }
+function setFmt(v){ F.fmt = v; F.tf = 1; saveDraft(); renderRecord(); }
 async function gotFile(inp, t){
   const f = inp.files && inp.files[0]; if (!f || !SLOT) return;
   if (t==='p'){ try{ const b = await resizeImg(f); const x = F.photos[SLOT.i] = {blob:b, url: URL.createObjectURL(b)}; upEarly(x, SLOT.i); }catch(e){ toast('อ่านรูปไม่ได้'); } }
@@ -940,7 +991,7 @@ function pickPatient(){
   sh.innerHTML = `<div class="in"><h3>เลือกผู้ป่วย</h3><input class="search" placeholder="ค้นหาชื่อหรือเลขห้อง" id="pps"><div id="ppl" style="margin-top:6px">${rows('')}</div></div>`;
   document.body.appendChild(sh);
   sh.querySelector('#pps').oninput = e => { sh.querySelector('#ppl').innerHTML = rows(e.target.value); };
-  sh.querySelector('#ppl').onclick = e => { const d = e.target.closest('.pick'); if (!d) return; F.patient = d.dataset.k; sh.remove(); saveDraft(); renderRecord(); };
+  sh.querySelector('#ppl').onclick = e => { const d = e.target.closest('.pick'); if (!d) return; if (F.patient && F.patient !== d.dataset.k) F.tk = F.tf = 0; F.patient = d.dataset.k; sh.remove(); saveDraft(); renderRecord(); };
 }
 function leaveForm(key){
   const dirty = F && (F.msg || F.photos.some(x=>x&&!x.path) || F.videos.some(x=>x&&!x.path));
@@ -1104,6 +1155,9 @@ async function submitRecord(){
   if (!F.patient) return $('ferr').innerHTML = errHtml('เลือกผู้ป่วยก่อน');
   if (F.fmt !== 'ไม่ได้ทำ' && !F.msg.trim()) return $('ferr').innerHTML = errHtml('เขียนข้อความถึงญาติก่อน');
   btn.disabled = true; btn.textContent = 'กำลังบันทึก…';
+  /* กดบันทึกก่อนตารางโหลดเสร็จ: รอสั้นๆ ถ้าตารางลงไว้คนละแบบกับที่เห็นอยู่ ให้ดูก่อนแล้วกดอีกครั้ง */
+  if (F.mode === 'new' && !F.tf && RQP[rqKey()]){ const f0 = F, was = F.kind + F.fmt; await Promise.race([RQP[rqKey()], vidSleep(5000)]); if (F !== f0) return;
+    if (F.kind + F.fmt !== was){ btn.disabled = false; btn.textContent = 'บันทึก'; return $('ferr').innerHTML = errHtml('ในตารางลงไว้เป็น ' + F.kind + ' · ' + F.fmt + ' เปลี่ยนให้แล้ว ตรวจแล้วกดบันทึกอีกครั้ง'); } }
   /* บันทึกทันที ส่งเบื้องหลัง · มีวิดีโอค้างส่ง: ส่งข้อความกับรูปก่อน วิดีโอส่งเสร็จแล้วเติมเข้ารายการเดิม
      (นักกายภาพแก้รายการย้อนหลังไม่ได้ ถ้าลงย้อนหลังให้รอวิดีโอแล้วส่งครั้งเดียว) */
   try{
