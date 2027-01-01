@@ -379,7 +379,7 @@ function ptPreload_(plan, abr) {
     var ack = 'ptadm1_' + (abr || ''), ac = abr ? CacheService.getScriptCache().get(ack) : null, aq = []; if (ac) PT_ADM = JSON.parse(ac); else if (PT_OUT_SS[abr]) aq = [q(PT_OUT_SS[abr], [qn('Patient_Out') + 'B2:F'])];
     var res = UrlFetchApp.fetchAll([
       q(ROSTER_ID, [qn(PT_TAB) + (plan ? 'A:M' : 'A:J')].concat(tabs.map(function (t) { return qn(t[0]) + t[1]; }))),
-      q(PT_USERS_ID, [qn(PT_LOG_T) + 'B2:D', qn(PT_LOG_T) + 'S2:S', qn(PT_LOG_T) + 'J2:K'])].concat(hrq, aq)); // โควตา Sheets API 60 คำขอ/นาที → 1 คำขอต่อไฟล์
+      q(PT_USERS_ID, [qn(PT_LOG_T) + 'B2:D', qn(PT_LOG_T) + 'S2:S', qn(PT_LOG_T) + 'J2:K', qn(PT_LOG_T) + 'R2:R'])].concat(hrq, aq)); // โควตา Sheets API 60 คำขอ/นาที → 1 คำขอต่อไฟล์
     var ex = res.splice(2), hres = hrq.length ? ex[0] : null, ares = aq.length ? ex[ex.length - 1] : null;
     if (ares) try { if (ares.getResponseCode() !== 200) throw new Error('Sheets API ' + ares.getResponseCode()); PT_ADM = ptAdmCalc_(JSON.parse(ares.getContentText()).valueRanges[0].values || [], Utilities.formatDate(new Date(), 'Asia/Bangkok', 'yyyy-MM-dd')); CacheService.getScriptCache().put(ack, JSON.stringify(PT_ADM), 120); } catch (e) { PT_ADM = null; console.error('ptAdm ' + (e && e.message || e)); }
     var J = res.map(function (r) { if (r.getResponseCode() !== 200) throw new Error('Sheets API ' + r.getResponseCode() + ' ' + r.getContentText().slice(0, 200)); return JSON.parse(r.getContentText()).valueRanges; });
@@ -387,7 +387,7 @@ function ptPreload_(plan, abr) {
     var P = {}; P[PT_TAB] = pad(J[0][0], pc); tabs.forEach(function (t, i) { P[t[0]] = pad(J[0][i + 1], t[2]); });
     if (P[PT_TAB].length < 2) throw new Error('แท็บ กายภาพ ว่าง');
     var n = Math.max(((J[1][0] || {}).values || []).length, ((J[1][1] || {}).values || []).length);
-    PT_LGC = { A: pad(J[1][0], 3, n), F: pad(J[1][1], 1, n), JK: pad(J[1][2], 2, n) };
+    PT_LGC = { A: pad(J[1][0], 3, n), F: pad(J[1][1], 1, n), JK: pad(J[1][2], 2, n), K: pad(J[1][3], 1, n) };
     PT_PRE = P;
     if (hres && hres.getResponseCode() === 200) try { var hv = JSON.parse(hres.getContentText()).valueRanges, hn = Math.max(((hv[0] || {}).values || []).length, ((hv[1] || {}).values || []).length); if (hn) ptHrPhys_({ A: pad(hv[0], 4, hn), B: pad(hv[1], 3, hn) }); } catch (e) { PT_HRM = null; }
   } catch (e) { PT_PRE = null; PT_LGC = null; console.error('ptPreload ' + (e && e.message || e)); }
@@ -827,16 +827,14 @@ function ptCheck_(b) {
     (logs[d] = logs[d] || []).push({ id: r[0], d: d, n: String(r[2]).split(' · ')[0].trim(), nm: ptNm2_(r[2]), k: String(r[17]).trim() || 'PT', f: String(r[18]).trim() || 'Standard', at: String(r[16]).slice(-8, -3) });
   });
   Object.keys(sch).forEach(function (d) {
-    var L = logs[d] || [], used = {};
-    var pick = function (s, strict) { for (var i = 0; i < L.length; i++) { var l = L[i]; if (used[i] || !ptSame_(s.nm, l.nm)) continue; if (strict && !(l.f === 'ไม่ได้ทำ' || (l.k === s.k && (!s.f || l.f === s.f)))) continue; used[i] = 1; return l; } return null; };
-    var S = sch[d].slice().sort(function (a, b) { return a.t < b.t ? -1 : 1; }), rest = [];
-    S.forEach(function (s) { var l = pick(s, true); if (!l) rest.push(s); });
-    rest.forEach(function (s) {
-      var l = pick(s, false);
+    var L = logs[d] || [];
+    ptMatch_(sch[d], L); // PtDiff.gs · กติกาเดียวกับเครื่องหมาย ≠ ในตาราง
+    sch[d].forEach(function (s) {
+      var l = s.l; if (l && s.ok) return;
       if (l) out.diff.push({ d: d, t: s.t, p: s.p, n: s.n, want: s.k + ' ' + s.f, got: l.k + ' ' + l.f });
       else if (!(d === today && s.t > hhmm)) out.missing.push({ d: d, t: s.t, p: s.p, n: s.n, want: s.k + (s.f ? ' ' + s.f : ' ประเมิน') });
     });
-    L.forEach(function (l, i) { if (!used[i] && l.f !== 'ไม่ได้ทำ') out.extra.push({ d: d, n: l.n, got: l.k + ' ' + l.f, at: l.at }); });
+    L.forEach(function (l) { if (!l.u && l.f !== 'ไม่ได้ทำ') out.extra.push({ d: d, n: l.n, got: l.k + ' ' + l.f, at: l.at }); });
   });
   var srt = function (a, b) { return a.d === b.d ? String(a.t || a.at || '').localeCompare(String(b.t || b.at || '')) : (a.d < b.d ? 1 : -1); };
   out.missing.sort(srt); out.extra.sort(srt); out.diff.sort(srt);
@@ -897,8 +895,9 @@ function ptMonth_(ym, br, who, edit, only, S) {
   var cs = ptVals_(PT_COURSE, ptCourseTab_).slice(1).reduce(function (a, r) { return r[1] === br && r[3] && r[3] < a ? r[3] : a; }, ym + '-01');
   var lf = Utilities.formatDate(new Date(new Date(ym + '-01T00:00:00Z').getTime() - 92 * 864e5), 'UTC', 'yyyy-MM-dd'), ld = {};
   try { ld = ptLogDone_(br, cs < lf ? lf : cs, ym + '-31', D.rows); } catch (e) {}
+  var mi = {}; try { mi = ptMis_(br, ym, D.rows); } catch (e) { console.error('ptMis ' + (e && e.message || e)); } // บันทึกไม่ตรงโปรแกรม (PtDiff.gs)
   var SI = ptStaffInfo_(br);
-  return { ok: true, only: only, canEdit: edit, ro: ptRole_(who.sub) === 'CS', imported: imported, br: br, ym: ym, auto: ptAutoList_(br), staff: ptStaff_(br), staffInfo: SI, hrNew: ptHrNew_(br, SI), course: ptCourse_(br, D.rows, ld), rounds: ptRounds_(br), hol: PT_HOL, holUsed: ptHolUsed_(br, ym.slice(0, 4), D.rows), adm: PT_ADM, pkg: ptPkgN_(br, D.rows), list: list.map(function (x) { var o = ptObj_(x.r); if (!o.x && ld[o.id]) { o.x = 'ทำแล้ว'; o.lg = 1; } else if (!o.x && ld['nd:' + o.id]) { o.ln = 1; if (ld['nd:' + o.id] === 2) o.lr = 1; } return o; }) };
+  return { ok: true, only: only, canEdit: edit, ro: ptRole_(who.sub) === 'CS', imported: imported, br: br, ym: ym, auto: ptAutoList_(br), staff: ptStaff_(br), staffInfo: SI, hrNew: ptHrNew_(br, SI), course: ptCourse_(br, D.rows, ld), rounds: ptRounds_(br), hol: PT_HOL, holUsed: ptHolUsed_(br, ym.slice(0, 4), D.rows), adm: PT_ADM, pkg: ptPkgN_(br, D.rows), list: list.map(function (x) { var o = ptObj_(x.r); if (!o.x && ld[o.id]) { o.x = 'ทำแล้ว'; o.lg = 1; } else if (!o.x && ld['nd:' + o.id]) { o.ln = 1; if (ld['nd:' + o.id] === 2) o.lr = 1; } if (o.x === 'ทำแล้ว' && mi[o.id]) o.mw = mi[o.id]; return o; }) };
 }
 function pt_(b, who) {
   if (!ptCanView_(who.sub)) return { ok: false, error: 'ตารางกายภาพดูได้เฉพาะนักกายภาพ', code: 'denied' };
