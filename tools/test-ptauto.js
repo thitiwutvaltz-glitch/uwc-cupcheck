@@ -63,4 +63,26 @@ const cd = { key: B + '|U1|new|2027-01-04', br: B, id: 'U1', n: 'คุณสม
 A.equal(c.ptaWrite_(cd, { name: 'ระบบ' }), 2, 'ข้ามช่องที่ชนและวันหยุด'); A.equal(c.ptaWrite_(cd, { name: 'ระบบ' }), 0, 'ไม่ลงซ้ำ'); let hs = c.ptaHist_(); A.equal([hs.length, hs[0].add, hs[0].short, hs[0].st].join(), '1,2,2,ลงแล้ว');
 A.equal(c.ptaWrite_(Object.assign({}, cd, { more: 1, need: 2, w: [{ d: '2027-01-14', t: '10.00', p: 'หนึ่ง' }] }), { name: 'ระบบ' }), 1); hs = c.ptaHist_(); A.equal(hs.map(h => h.short).join(), '0,1');
 TB['กายภาพ'].v.find(r => r[1] === '2027-01-12')[12] = 'มีคนแก้'; r = c.ptaUndo_(hs[0].id, { name: 'ก' }, ''); A.equal([r.removed, r.kept, TB['กายภาพ'].v.length].join(), '1,1,5'); A.throws(() => c.ptaUndo_(hs[0].id, { name: 'ก' }, '')); A.throws(() => c.ptaUndo_(hs[1].id, { name: 'ก' }, 'พระราม 3'));
+/* จ่ายค่า Extra แล้ว: ลงเท่านาทีที่เหลือ วันละครั้ง ใช้คนเดิม ไม่ชนคิวตัวเอง · 60 นาทีใช้ 2 ช่อง */
+const pay = (o, x) => run(Object.assign({ people: [p('U5', 'คุณแก้ว ทดลอง')], paid: [Object.assign({ br: B, n: 'แก้ว ทดลอง', start: '2027-01-05', min: 300, left: 300, sched: 60, m: 30 }, x)] }, o));
+const mine = [q('2027-01-07', '10.00', 'สอง', 'แก้ว ทดลอง', { m: 30, k: 'PT Extra' }), q('2027-01-08', '10.00', 'สอง', 'แก้ว ทดลอง', { m: 30, k: 'PT Extra' }), q('2027-01-09', '15.00', 'หนึ่ง', 'แก้ว ทดลอง')];
+rows = fill(9).concat(mine); r = pay({ rows }); ok(r, rows); A.equal([r.length, r[0].kind, r[0].need, r[0].w.length, r[0].k, r[0].m, r[0].name].join(), '1,paid,8,8,PT Extra,30,แก้ว ทดลอง');
+A.ok(!r[0].w.some(w => w.d <= T || w.d === '2027-01-07' || w.d === '2027-01-08')); A.ok(r[0].w.filter(w => w.p === 'สอง').length >= 5, 'คนเดิมก่อน');
+A.equal(pay({ rows }, { left: 60 }).length + pay({ rows, done: { [B + '|U5|paid|2027-01-05']: 1 } }).length + pay({ rows, adm: { [B]: [['คุณแก้ว ทดลอง', '2027-01-03', '', '']] } }).length, 0, 'คิวครบ / ทำแล้ว / ยังอยู่ รพ.');
+A.equal(pay({ rows }, { min: 60 })[0].w.length, 2, 'ไม่เกินนาทีในบิล'); A.equal(pay({ rows, people: [] })[0].hand, 1);
+rows = fill(6); r = pay({ rows }, { m: 60, sched: 0 }); ok(r, rows); A.equal(r[0].w.length, 5); r[0].w.forEach(w => { const a = c.ptMin_(w.t); A.ok(!rows.some(x => x.d === w.d && x.p === w.p && x.s === 'คิว' && c.ptMin_(x.t) === a + 30), 'ช่องที่สองว่าง'); A.ok(!['11.30', '16.30'].includes(w.t)); });
+const pd = { key: B + '|U5|paid|2027-01-05', br: B, id: 'U5', n: 'คุณแก้ว ทดลอง', name: 'แก้ว', kind: 'paid', start: '2027-01-05', need: 3, k: 'PT Extra', m: 30, w: [['2027-01-20', '09.00'], ['2027-01-21', '09.00'], ['2027-01-22', '09.00']].map(x => ({ d: x[0], t: x[1], p: 'หนึ่ง' })) };
+const pr = (d, t, k, m) => ['z' + ++N, d, B, t, 'สอง', 'แก้ว', k, m, 'คิว', '', '', 'w', 'x']; TB['กายภาพ'].v.push(pr('2027-01-20', '14.00', 'PT', '20'), pr('2027-01-21', '14.00', 'PT Extra', '30'), pr('2027-01-22', '09.00', 'PT', '20'));
+A.equal(c.ptaWrite_(pd, { name: 'ระบบ' }), 1, 'มี Standard วันนั้นได้ มี Extra แล้วหรือเวลาชนไม่ได้'); A.equal(TB['กายภาพ'].v.slice(-1)[0].slice(1, 9).join(), '2027-01-20,' + B + ',09.00,หนึ่ง,แก้ว,PT Extra,30,คิว');
+A.equal([c.ptaLen_('Extra 12 ชม. ครั้งละ 60 นาที', [], 'ก'), c.ptaLen_('x', [{ s: 'คิว', n: 'ก', m: 60, k: 'PT' }], 'ก'), c.ptaLen_('x', [], 'ก')].join(), '60,60,30');
+/* คอร์สที่ยังไม่จ่าย ลงก่อนได้ 2 ครั้ง · ไม่มีบิลค้าง = ไม่จำกัด */
+['PT_WAITN'].forEach(n => vm.runInContext(R.split('\n').find(x => x.startsWith('var ' + n)), c)); ['ptWaitRoom_', 'ptCourse_', 'ptCourseApt_', 'ptCourseEnd_', 'ptAddD_'].forEach(n => { const i = R.indexOf('function ' + n + '('), l = R.slice(i, R.indexOf('\n', i)); vm.runInContext(l.trim().endsWith('}') ? l : R.slice(i, R.indexOf('\n}', i) + 2), c); });
+const wr = (o, m) => c.ptWaitRoom_(Object.assign({ wait: 720, left: 0, sched: 0, wd: 0 }, o), m || 30);
+A.equal([wr({}), wr({ wd: 1 }), wr({ wd: 3 }), wr({ sched: 60 }), wr({ left: 90 }), wr({ left: 90, sched: 120 }), wr({ left: -60, sched: 30 }), wr({}, 60)].join(), '2,1,0,0,5,1,1,2'); A.ok(wr({ wait: 0 }) > 1e6 && c.ptWaitRoom_(null, 30) > 1e6);
+let AP = [], LG = []; Object.assign(c, { PT_COURSE: 'x', ptCourseTab_() {}, ptVals_: () => [[]], ptAptRows_: () => AP, ptExtraLog_: () => LG });
+AP = [['i1', B, 'คุณแก้ว ทดลอง', '', '2026-12-01', 't', '900', '60', 'Extra', 'paid'], ['i2', B, 'คุณแก้ว ทดลอง', '', '2026-12-31', 't', '9000', '720', 'Extra', 'unpaid']];
+LG = [['2026-12-05', 'แก้ว', 30], ['2027-01-01', 'แก้ว', 30], ['2027-01-02', 'แก้ว', 30]]; const CR = [{ r: ['1', '2027-01-07', B, '10.00', 'สอง', 'แก้ว', 'PT Extra', '30', 'คิว', ''] }];
+let co = c.ptCourse_(B, CR, null)['แก้ว']; A.equal([co.left, co.wait, co.wd, co.wm, co.sched, c.ptWaitRoom_(co, 30)].join(), '-30,720,1,30,30,0'); AP[1][9] = 'paid'; co = c.ptCourse_(B, CR, null)['แก้ว']; A.equal([co.left, !!co.wait].join(), '690,false');
+Object.assign(c, { PTM_BR: [[B]], ptLogDone_: () => ({}) }); const ap = [[]].concat(AP.map((x, i) => x.concat('IV', i ? '2027-01-05 06:41' : '2026-12-20 06:41'))), pv = c.ptaPaid_({ R: { today: T, rows: [q('2027-01-07', '10.00', 'สอง', 'แก้ว', { m: 30 })] }, more: [[], [], ap], bad: [] });
+A.equal(pv.map(x => [x.n, x.start, x.min, x.left, x.sched, x.m].join()).join('|'), 'แก้ว,2027-01-05,720,690,30,30');
 console.log('ผ่านทั้งหมด');
