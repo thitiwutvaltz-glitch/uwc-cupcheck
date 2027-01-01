@@ -637,6 +637,8 @@ function statusOf(p, logs){
   if (p.waiting) return {c:'warn', t:'รอเกิน 3 วัน', sub:'เข้าพัก '+thDate(p.admit)+' ยังไม่เคยทำ'};
   return {c:'', t:'ยังไม่ทำ', sub: p.lastLog ? 'ครั้งล่าสุด '+thDate(p.lastLog) : (p.isNew ? 'ผู้ป่วยใหม่ เข้าพัก '+thDate(p.admit) : 'ยังไม่เคยทำ')};
 }
+/* 1/1/2570 ปุ่มไปตารางกายภาพ (มุมมองรายวัน) ลิงก์เดียวกับช่อง "ตารางกายภาพ" ในหน้าแรก */
+function openRoster(){ location.href = (location.pathname.indexOf('/app/') === 0 ? '/app' : '') + '/roster/?pt=1&ptv=d'; }
 async function renderHome(force){
   if (!DATA || DATA.branch !== BRANCH){ const c = bootLocal(); if (c) DATA = c; }
   const fresh = DATA && DATA.branch === BRANCH && Date.now() - DATA.at < 60000;
@@ -665,6 +667,7 @@ function paintHome(err){
   $('app').innerHTML = head('กายภาพ U Well Care', `${esc(ME.role)} · ${thDate(d.today)}`) + `<main>${brBar()}${err}
     <div class="stats"><div class="stat" onclick="Q='';renderHome()"><b style="color:var(--ok)">${done}</b><small>ทำแล้ววันนี้</small></div><div class="stat"><b>${notYet}</b><small>ยังไม่ได้ทำ</small></div><div class="stat" onclick="go('check')"><b style="color:var(--warn)">${chk}</b><small>ต้องตรวจสอบ</small></div></div>
     <button class="btn" onclick="openRecord()">＋ บันทึกกายภาพ</button>
+    <button class="btn" id="rosBtn" style="background:#2f5480 !important" onclick="openRoster()">🗓️ ตารางกายภาพ</button>
     <input class="search" id="q" placeholder="ค้นหาชื่อผู้ป่วย (${d.patients.length} คน)" value="${esc(Q)}" oninput="Q=this.value;renderHomeList()">
     <div id="hz"></div><div class="list" id="hl"></div>
     ${d.openCourses ? `<div class="note" onclick="openCourses()" style="cursor:pointer">📋 คอร์สใกล้หมดที่ยังไม่ต่อ ${d.openCourses} รายการ ›</div>` : ''}
