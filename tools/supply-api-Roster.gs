@@ -417,6 +417,12 @@ function ptObj_(r) { var m = +r[7] || 20; return { id: r[0], d: r[1], br: r[2], 
 
 /* คอร์ส Extra (17/12/2569, Note): จ่าย 10,000 บาท = 12 ชั่วโมง · หักนาทีเมื่อติ๊ก ✓ คิว Extra (20/30/60) · แท็บ "กายภาพ_คอร์ส"
    นับการใช้เฉพาะวันที่ ≥ วันที่ของรายการคอร์สแรกของคนนั้น (ยอดตั้งต้นที่หัวหน้ากรอก) */
+var PT_WAITN = 2;
+/* คอร์สที่ยังไม่จ่าย: ลง Extra ขนาด m นาทีเพิ่มได้อีกกี่ครั้ง (ชั่วโมงที่จ่ายแล้วและยังไม่มีคิว + ลงก่อนได้ PT_WAITN ครั้ง) · ไม่มีบิลค้าง = ไม่จำกัด */
+function ptWaitRoom_(c, m) {
+  if (!c || !c.wait) return 1e9; var pool = Math.max(0, c.left) - (c.sched || 0);
+  return pool >= 0 ? Math.floor(pool / m) + Math.max(0, PT_WAITN - (c.wd || 0)) : Math.max(0, PT_WAITN - (c.wd || 0) - Math.ceil(-pool / m));
+}
 var PT_COURSE = 'กายภาพ_คอร์ส', PT_CH = ['id', 'สาขา', 'คนไข้', 'วันที่จ่าย', 'นาที', 'หมายเหตุ', 'บันทึกโดย', 'บันทึกเมื่อ'];
 function ptCourseTab_() {
   var ss = rosSs_(), sh = ss.getSheetByName(PT_COURSE);
@@ -452,6 +458,13 @@ function ptCourse_(br, rows, ld) {
     var k = ptNk_(r[5]), c = o[k]; if (c && r[1] >= c.start && !seen[k + '|' + r[1]]) { c.used += m; if (r[1] > c.last) c.last = r[1]; }
   });
   Object.keys(o).forEach(function (k) { o[k].left = o[k].min - o[k].used; o[k].paid.sort(function (a, b) { return a.d < b.d ? -1 : 1; }); });
+  /* 1/1/2570 (Note เลือก "ลงก่อนได้ 2 ครั้ง"): บิลที่ยังไม่จ่าย · wd/wm = ครั้ง/นาทีที่ทำไปแล้วตั้งแต่วันที่ในบิล ส่วนที่เกินชั่วโมงที่จ่ายแล้ว */
+  Object.keys(o).forEach(function (k) {
+    var c = o[k], nm, L, pool; if (!c.wait) return; nm = ptNm2_(c.n); c.wd = c.wm = 0;
+    L = XL.filter(function (l) { return l[0] >= c.ws && ptSame_(nm, ptNm2_(l[1])); }).sort(function (a, b) { return a[0] < b[0] ? -1 : 1; });
+    pool = Math.max(0, c.left + L.reduce(function (a, l) { return a + l[2]; }, 0));
+    L.forEach(function (l) { if (pool >= l[2]) pool -= l[2]; else { c.wd++; c.wm += l[2]; } });
+  });
   ptCourseEnd_(br, rows, o, ld, XL);
   return o;
 }
@@ -506,7 +519,7 @@ function ptCourseApt_(br, rows, o) {
     if (c.paid.some(function (p) { return p.id === r[0]; })) return;
     /* 22/12/2569 (Note: มีใบเสร็จแล้วค่อยเพิ่มชั่วโมง): บิลที่ยังไม่จ่ายครบแสดงไว้ แต่ยังไม่นับนาที */
     var ok = r[9] === 'paid', mn = ok ? +r[7] : 0;
-    c.paid.push({ id: r[0], d: r[4], min: mn, note: r[5] + ' (' + r[6] + ' บาท, apartmentery' + (ok ? '' : ' ยังไม่จ่าย รอใบเสร็จ ' + (+r[7] / 60) + ' ชม. ยังไม่นับ') + ')' }); c.min += mn; if (!ok) c.wait = (c.wait || 0) + +r[7];
+    c.paid.push({ id: r[0], d: r[4], min: mn, note: r[5] + ' (' + r[6] + ' บาท, apartmentery' + (ok ? '' : ' ยังไม่จ่าย รอใบเสร็จ ' + (+r[7] / 60) + ' ชม. ยังไม่นับ') + ')' }); c.min += mn; if (!ok) { c.wait = (c.wait || 0) + +r[7]; if (!c.ws || r[4] < c.ws) c.ws = r[4]; }
     if (r[4] < c.start) c.start = r[4];
     c.apt = 1; if (hit.length !== 1) c.nomatch = 1;
   });
@@ -948,14 +961,16 @@ function pt_(b, who) {
       var src = {}, have = {}, add2 = [], skip = [];
       for (var k2 = 0; k2 < 7; k2++) { src[day(fr, k2)] = day(to, k2); }
       D2.rows.forEach(function (x) { if (x.r[2] === cb && x.r[8] === 'คิว') have[x.r[1]] = 1; });
+      var cw = {}, cu = {}, cut = {}; try { cw = ptCourse_(cb, D2.rows, null); } catch (e) { console.error('ptCopy ' + e); }
       D2.rows.forEach(function (x) {
         var nd = src[x.r[1]]; if (!nd || x.r[2] !== cb || !(['คิว', 'สำรอง', 'กลุ่ม'].indexOf(x.r[8]) >= 0 || (x.r[8] === 'ลา' && x.r[5] === 'วันหยุด'))) return;
         if (have[nd]) { if (skip.indexOf(nd) < 0) skip.push(nd); return; }
+        if (x.r[8] === 'คิว' && ((+x.r[7] || 20) > 20 || /Extra/i.test(x.r[6]))) { var ck = ptNk_(x.r[5]), c1 = cw[ck]; if (c1 && c1.wait) { if (ptWaitRoom_(c1, +x.r[7] || 20) - (cu[ck] || 0) <= 0) { cut[x.r[5]] = 1; return; } cu[ck] = (cu[ck] || 0) + 1; } } /* ยังไม่จ่ายค่า Extra = ไม่คัดลอกเกิน 2 ครั้ง */
         add2.push([Utilities.getUuid().slice(0, 8), nd, cb, x.r[3], x.r[4], x.r[5], x.r[6], x.r[7], x.r[8], '', 'คัดลอกจาก ' + x.r[1], who.name || who.sub, Utilities.formatDate(new Date(), 'Asia/Bangkok', 'yyyy-MM-dd HH:mm')]);
       });
       if (add2.length) ptRoom_(D2.sh, add2.length); if (add2.length) D2.sh.getRange(D2.sh.getLastRow() + 1, 1, add2.length, PT_H.length).setNumberFormat('@').setValues(add2);
       rosLog_(who, 'คัดลอกตารางกายภาพ', cb + ' ' + fr + ' → ' + to + ' ' + add2.length + ' แถว' + (skip.length ? ' ข้าม ' + skip.join(',') : ''));
-      return { ok: true, added: add2.length, skipped: skip, list: add2.map(function (r) { return ptObj_(r); }) };
+      return { ok: true, added: add2.length, skipped: skip, unpaid: Object.keys(cut), list: add2.map(function (r) { return ptObj_(r); }) };
     }
     if (b.action === 'rosterPtImport') return ptImport_(b, who, D2);
     if (b.action === 'rosterPtDel') {
@@ -1320,13 +1335,16 @@ function ptPlan_(b) {
   var avail = function (s) { var L = leave[s] || {}, f = FT.filter(function (p) { return !L[p] && inJob(p, s) && turn(p, s, wd(s) < 5 || (STY.off && wd(s) < 6) || sat[s] === p || (satOn[s] || []).indexOf(p) >= 0 || (otDay[s] && (wasOn[s] || {})[p])); }), q = PP.filter(function (p) { return !L[p] && inJob(p, s) && turn(p, s, wd(s) < 5 || (ov[p] && (wd(s) < 6 || STY.wkend))); }); var R = byRk(f.concat(q)), C = R.filter(function (p) { return !ov[p]; }); return useOv || !C.length ? R : C; /* วันที่ไม่มีใครเข้าเลย = คนสำรองรับทุกงานรวม Extra */ };
   // กิจกรรมกลุ่ม 10.30–11.30 สองคน (ถ้าวันนั้นยังไม่มี)
   days.forEach(function (s, i) { if (wd(s) > 4) return; var A = avail(s).filter(core); if (!A.length) A = avail(s); /* วันที่ไม่มีคนหลัก/รอง = ให้คนที่เข้าวันนั้นนำกลุ่ม */ if (cur.some(function (r) { return r[1] === s && r[8] === 'กลุ่ม'; })) return; var g = ranked ? A.slice(0, 1) : A.slice(i % Math.max(1, A.length)).concat(A).slice(0, 2); g.forEach(function (p) { if (free(s, p, '10.30', 2)) put(s, p, '10.30', { n: 'กิจกรรมกลุ่ม', s: 'กลุ่ม', m: 60, k: 'PT', e: false, x: '' }, 2); }); });
+  /* 1/1/2570 คอร์สที่ยังไม่จ่าย: ร่างลง Extra ได้ไม่เกินสิทธิ์ (ptWaitRoom_) · หัวหน้ากด "จะต่อคอร์ส จัดต่อ" (b.cont) = ตกลงกับญาติแล้ว ไม่จำกัด */
+  var wUse = {}, wRoom = function (n, m) { var c = CK[ptNk_(n)]; return !c || !c.wait || has(b.cont, n) ? 1e9 : ptWaitRoom_(c, m) - (wUse[n] || 0); }, wHit = {};
   var place = function (s, pp, pt, it, n) {
+    if (it.e && wRoom(it.n, it.m) <= 0) { wHit[it.n] = 1; return false; }
     var ru = ruleOf(it.n), A = avail(s), lk = ru.p; if (ru.off.indexOf(wd(s)) >= 0 || (ru.end && s > ru.end)) return false; if (lk) { pp = lk; A = A.filter(function (p) { return p === lk; }); } if (ru.t) pt = ru.t;
     var order = (A.indexOf(pp) >= 0 ? [pp] : []).concat(A.filter(function (p) { return p !== pp; }));
     var pi = SL.indexOf(pt), times = ru.t ? [ru.t] : SL.slice().sort(function (a, c) { return Math.abs(SL.indexOf(a) - pi) - Math.abs(SL.indexOf(c) - pi); });
     for (var a = 0; a < order.length; a++) for (var t = 0; t < times.length; t++) if (free(s, order[a], times[t], n, it.n)) {
       if (order[a] !== pp) it.why = (leave[s] || {})[pp] ? pp + ' ' + leave[s][pp] : A.indexOf(pp) < 0 ? pp + ' ไม่ได้ขึ้นวันนี้' : pp + ' เต็ม'; else if (times[t] !== pt) it.why = 'เวลาเดิม ' + pt;
-      put(s, order[a], times[t], it, n); return true; }
+      put(s, order[a], times[t], it, n); if (it.e) wUse[it.n] = (wUse[it.n] || 0) + 1; return true; }
     return false;
   };
   // โปรไฟล์คนไข้จากเดือนก่อน
@@ -1335,7 +1353,7 @@ function ptPlan_(b) {
     p.ph[r[4]] = (p.ph[r[4]] || 0) + 1; if (r[3]) p.t[r[3]] = (p.t[r[3]] || 0) + 1; p.w[wd(r[1])] = (p.w[wd(r[1])] || 0) + 1; p.n++; });
   var top = function (o) { /* ค่าที่พบบ่อยสุด */ var b = '', v = -1; Object.keys(o).forEach(function (k) { if (o[k] > v) { v = o[k]; b = k; } }); return b; };
   var ld = null; try { ld = ptLogDone_(br, Utilities.formatDate(new Date(Date.UTC(Y, MO - 4, 1)), 'UTC', 'yyyy-MM-dd'), pm + '-31', D.rows); } catch (e) {}
-  var C = ptCourse_(br, D.rows, ld), CK = {}; Object.keys(C).forEach(function (k) { CK[k] = C[k]; });
+  var C = ptCourse_(br, dropIds.length ? D.rows.filter(function (x) { return dropIds.indexOf(x.r[0]) < 0; }) : D.rows, ld), CK = {}; Object.keys(C).forEach(function (k) { CK[k] = C[k]; });
   var apt = []; try { var sh = PT_PRE ? null : rosSs_().getSheetByName(PT_APT); if (PT_PRE || sh) apt = ptVals_(PT_APT, function () { return sh; }).slice(1).filter(function (r) { return r[1] === br && r[8] === 'แพ็กเกจรายเดือน'; }); } catch (e) {}
   var R = ptRounds_(br), cutOf = function (n) { var nm = ptNm2_(n), h = R.filter(function (r) { return ptSame_(nm, ptNm2_(r[0] + ' ' + r[1])); }); return h.length === 1 ? h[0][2] : 0; };
   var pkg = function (n) { var nm = ptNm2_(n); return apt.some(function (r) { return ptSame_(nm, ptNm2_(r[2])); }); };
@@ -1361,7 +1379,7 @@ function ptPlan_(b) {
     var tot = Object.keys(mine).length;
     days.forEach(function (s) {
       if (mine[s]) { ls = s; return; } if (stop || wdN(ls, s) < gap || Object.keys(mine).some(function (x) { return x > s && wdN(s, x) < gap; }) || (!rx && left === null && tot >= E.length)) return;
-      if (left !== null && !cont && left < m) { stop = s; return; }
+      if (left !== null && !cont && left < m && !(c.wait && wRoom(n, m) > 0)) { stop = s; if (c.wait) wHit[n] = 1; return; }
       if (place(s, top(cP) || top(p.ph), top(cT) || top(p.t) || '09.00', { n: n, s: 'คิว', m: m, k: 'PT Extra', e: true, x: '' }, m >= 60 ? 2 : 1)) { cnt++; tot++; ls = s; if (left !== null) left -= m; }
     });
     exOut[n] = { n: cnt, left: left, stop: stop, course: !!c, cont: cont };
@@ -1395,6 +1413,7 @@ function ptPlan_(b) {
     } });
     if (cnt < needN) warn.push(n + ' Extra รายเดือนลงได้ ' + cnt + ' จาก ' + needN + ' ครั้ง'); exOut[n] = { n: cnt, left: c ? c.left - (c.sched || 0) : null, stop: '', course: !!c, cont: true };
   });
+  Object.keys(wHit).forEach(function (n) { if (exOut[n]) exOut[n].wait = 1; warn.push(n + ' ยังไม่จ่ายค่า Extra จึงลงไว้ ' + (wUse[n] || 0) + ' ครั้ง จ่ายแล้วระบบลงที่เหลือให้'); });
   var xmD = {}; Object.keys(P).filter(xmN).forEach(function (n) { var o = xmD[n] = {}; items.forEach(function (x) { if (x.n === n && x.e) o[x.d] = 1; }); });
   /* กฎ Note 22/12/2569 21:32-21:42 (แทนกฎเว้นวันเดิม): นักกายภาพที่ขึ้นเวรได้ 13-14 เคสต่อวันทุกคน · Standard ครบ 12 ครั้งในรอบบิล · เว้นวันเป็นเรื่องรอง
      คนเสริม (part-time ที่ไม่ได้ตั้งลำดับ / คนสำรอง) เรียกเฉพาะวันที่คนประจำไม่ครบทีมและรับไม่พอ วันที่เหลือ = เผื่อคนไข้ใหม่ราว 10% ต่อเดือน */

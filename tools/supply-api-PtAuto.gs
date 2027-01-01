@@ -7,6 +7,9 @@
  * แท็บ "กายภาพ_ออโต้" = ประวัติชุดที่ลง · 1 เหตุการณ์ (คน + วันที่เข้า/กลับ) ลงเองครั้งเดียว ย้อนแล้วไม่ลงซ้ำเอง · แถวคิวมีป้าย "ออโต้ <id>" ในช่องต้นฉบับ
  * สวิตช์ PTA_ON = วันที่เปิด: ลงเองเฉพาะคนที่เข้า/กลับตั้งแต่วันนั้น คนก่อนหน้าขึ้นรายการให้กดเอง · ค่าเริ่มต้น = ปิด
  */
+/* 1/1/2570 (Note "ถ้าจ่ายแล้วต้องลงให้เค้า"): บิล Extra ที่เพิ่งขึ้นว่าจ่ายแล้ว → ลงคิว Extra ที่เหลือให้ (แบบ 'paid') · นับบิลที่รู้ว่าจ่ายตั้งแต่ PTA_PAY และไม่เกิน PTA_PAYD วัน
+   จำนวน = นาทีคงเหลือหลังหักคิวข้างหน้า ไม่เกินนาทีในบิลนั้น · วันละครั้ง กระจายราว 30 วัน · คนที่มีแพ็กเกจเฉพาะ = หัวหน้าลงเอง */
+var PTA_PAY = '2027-01-01', PTA_PAYD = 14;
 var PTA_TAB = 'กายภาพ_ออโต้', PTA_H = ['id', 'เมื่อ', 'สาขา', 'รหัส UWC', 'คนไข้', 'แบบ', 'วันเริ่ม', 'ลงแล้ว', 'ขาด', 'โดย', 'สถานะ', 'ชื่อในตาราง'];
 var PTA_WANT = 12, PTA_NEWD = 45, PTA_BACKD = 14, PTA_CK = 'ptauto2';
 var PTA_SAT = { 'พระราม 3': 1 };   // full-time ทำ จ.–ศ. เสาร์เป็น OT จึงไม่ใช้เสาร์ที่ไม่มีคิวอยู่แล้ว
@@ -40,7 +43,7 @@ function ptaCalc_(R, idOf) {
   R.rows.forEach(function (r) {
     if (r.s === 'ลา') { if (/ครึ่งวัน/.test(r.n)) half[sk3(r.br, r.d, r.p)] = 1; else { lv[sk3(r.br, r.d, r.p)] = 1; var a = r.br + '|' + r.p + '|' + r.d.slice(0, 7); lvM[a] = (lvM[a] || 0) + 1; } return; }
     if (r.x === 'งด') return;
-    if (r.s !== 'กลุ่ม') find(r.br, r.n).forEach(function (p, i, H) { (Q[pk(p)] = Q[pk(p)] || []).push({ d: r.d, t: r.t, p: r.p, n: r.n, s: r.s, e: r.m > 20 || /Extra/i.test(r.k), dup: H.length > 1 }); });
+    if (r.s !== 'กลุ่ม') find(r.br, r.n).forEach(function (p, i, H) { (Q[pk(p)] = Q[pk(p)] || []).push({ d: r.d, t: r.t, p: r.p, n: r.n, s: r.s, m: r.m, e: r.m > 20 || /Extra/i.test(r.k), dup: H.length > 1 }); });
     if (r.s === 'คิว' || r.s === 'กลุ่ม') occ(r);
     if (r.s === 'คิว') { var k = r.br + '|' + r.d.slice(0, 7); mon[k] = (mon[k] || 0) + 1; }
   });
@@ -65,7 +68,7 @@ function ptaCalc_(R, idOf) {
       if (pf.only.length && pf.only.indexOf(z.p) < 0) return; var o = works(br, z, d); var X = xt(br, z.p); if (!o || o.n >= X.cap) return;
       var lim = z.t !== 'f' || half[sk3(br, d, z.p)];
       PTA_SL.concat(X.sl).forEach(function (t, i) {
-        var a = ptMin_(t); if (o.b[a] || (pf.fix && t !== pf.fix) || (lim && !(a < 720 ? o.am : o.pm))) return;
+        var a = ptMin_(t); if (pf.no && pf.no[d + a]) return; if (pf.two && (o.n + 2 > X.cap || o.b[a + 30] || PTA_SL.concat(X.sl).every(function (y) { return ptMin_(y) !== a + 30; }) || pf.no[d + (a + 30)])) return; if (o.b[a] || (pf.fix && t !== pf.fix) || (lim && !(a < 720 ? o.am : o.pm))) return;
         var w = (z.rank >= 99 ? 8 : z.t === 'f' ? 0 : 4) + (pf.p && z.p !== pf.p ? 1.5 : 0) + o.n / X.cap + (i >= PTA_SL.length ? .5 : 0) + (pf.t ? Math.min(2, Math.abs(a - ptMin_(pf.t)) / 120) : 0);
         if (!b || w < b.w) b = { d: d, p: z.p, t: t, w: w };
       });
@@ -121,6 +124,25 @@ function ptaCalc_(R, idOf) {
     }
     o.to = z; if (o.need > 0 || c.kind === 'new') { if (!o.w.length) { if (c.more) return; o.why = o.few != null ? 'เวรเต็มทุกวันในรอบบิลนี้ ซึ่งเหลือ ' + o.few + ' วัน' : 'เวรเต็มทุกวัน'; } out.push(o); }
   });
+  /* จ่ายค่า Extra แล้ว: เติมครั้งที่เหลือ */
+  (R.paid || []).forEach(function (x) {
+    var H = find(x.br, x.n), p = H[0], o = { key: [x.br, p && H.length === 1 ? p.id : x.n, 'paid', x.start].join('|'), br: x.br, id: p && H.length === 1 ? p.id : '', n: p && H.length === 1 ? p.n : x.n, room: p ? p.room : '', kind: 'paid', start: x.start, w: [], short: 0, why: '', name: x.n, k: 'PT Extra', m: x.m };
+    o.need = Math.floor(Math.min(x.min, x.left - x.sched) / x.m); if (o.need <= 0) return;
+    if ((R.againP || {})[o.key]) o.more = 1; else if (R.done[o.key]) return;
+    if (H.length !== 1) { o.hand = 1; o.short = o.need; o.why = 'จับคู่ชื่อในบิลกับทะเบียนไม่ได้'; out.push(o); return; }
+    var k = pk(p); if (hos[k] || skip[k] || (p.out && p.out <= T)) return;   // กลับจาก รพ. แล้วค่อยลง
+    var ru = (R.rules[x.br] || []).filter(function (z) { return find(x.br, z.n).indexOf(p) >= 0; })[0] || { p: '', off: [], t: '' };
+    if (ru.nos) { o.hand = 1; o.short = o.need; o.why = 'มีแพ็กเกจเฉพาะ'; out.push(o); return; }
+    var q = (Q[k] || []).filter(function (y) { return y.s === 'คิว'; }), ex = q.filter(function (y) { return y.e; }), L = ex.length ? ex : q, has = {}, std = {}, no = {};
+    out.forEach(function (y) { if (y.br === x.br && y.id === p.id) y.w.forEach(function (w) { q.push({ d: w.d, t: w.t, m: 20 }); }); });
+    q.forEach(function (y) { if (y.e) has[y.d] = 1; else std[y.d] = 1; var a = ptMin_(y.t); if (a >= 0) { no[y.d + a] = 1; if (y.m >= 60) no[y.d + (a + 30)] = 1; } });
+    var top = function (f) { var m = {}; L.forEach(function (y) { var v = f(y); if (v) m[v] = (m[v] || 0) + 1; }); return Object.keys(m).sort(function (a, b) { return m[b] - m[a]; })[0] || ''; };
+    var pf = { only: ru.p ? ru.p.split(/[,/]+/).map(function (y) { return y.trim(); }).filter(String) : [], fix: ru.t, p: top(function (y) { return y.p; }), t: ru.t || top(function (y) { return y.t; }) || '10.00', no: no, two: x.m >= 60 };
+    var z = ptaAdd_(from, Math.max(30, Math.ceil(o.need * 1.25)) - 1), O = {}; if (z > hor[x.br]) z = hor[x.br]; if (p.out && p.out <= z) z = ptaAdd_(p.out, -1);
+    for (var d = from; d <= z; d = ptaAdd_(d, 1)) { if (has[d] || ru.off.indexOf((new Date(d + 'T00:00:00Z').getUTCDay() + 6) % 7) >= 0) continue; var bs = best(x.br, d, pf); if (bs) { if (std[d]) bs.w += .8; O[d] = bs; } }
+    pick(O, has, o.need, from, z).forEach(function (y) { o.w.push({ d: y.d, t: y.t, p: y.p }); occ({ br: x.br, d: y.d, p: y.p, t: y.t, s: 'คิว', m: x.m }); });
+    o.short = o.need - o.w.length; o.to = z; if (!o.w.length) { if (o.more) return; o.why = 'เวรเต็มทุกวัน'; } out.push(o);
+  });
   return out;
 }
 
@@ -132,7 +154,7 @@ function ptaTab_() {
 }
 function ptaHist_() { var sh = rosSs_().getSheetByName(PTA_TAB); return sh ? sh.getDataRange().getDisplayValues().slice(1).map(function (r, i) { return { row: i + 2, id: r[0], at: r[1], br: r[2], uid: r[3], n: r[4], kind: r[5], start: r[6], add: +r[7] || 0, short: +r[8] || 0, by: r[9], st: r[10], name: r[11] }; }).filter(function (x) { return x.id; }) : []; }
 function ptaRead_() {
-  var X = ptmRead_([[PT_RULE, 'A2:J'], [PT_ROUND, 'A2:I']]), R = X.R, g = function (r, i) { return String(r[i] == null ? '' : r[i]).trim(); };
+  var X = ptmRead_([[PT_RULE, 'A2:J'], [PT_ROUND, 'A2:I'], [PT_APT, 'A1:L']]), R = X.R, g = function (r, i) { return String(r[i] == null ? '' : r[i]).trim(); };
   R.rows = X.Q.filter(function (r) { return r[0]; }).map(function (r) { return { id: g(r, 0), d: ptmYmd_(r[1]), br: g(r, 2), t: ptT_(r[3]), p: g(r, 4), n: g(r, 5).normalize('NFC'), k: g(r, 6), m: +r[7] || 20, s: g(r, 8) || 'คิว', x: g(r, 9), tag: g(r, 10) }; });
   R.xt = PTA_XT; R.staff = {}; R.rules = {}; R.rounds = {}; R.sat = {};
   PTM_BR.forEach(function (b) { b = b[0]; R.staff[b] = ptStaffInfo_(b).map(function (z) { return { p: z.p, t: z.t, rank: +z.rank || 0, days: z.days || [], start: z.start || '', end: z.end || '', ot: z.ot || /^MAM/i.test(z.p) ? 1 : 0 }; }); if (PTA_SAT[b]) R.sat[b] = 1;
@@ -140,11 +162,25 @@ function ptaRead_() {
     R.rounds[b] = X.more[1].filter(function (r) { return g(r, 0) === b && g(r, 2) && +r[5] >= 1 && +r[5] <= 31; }).map(function (r) { return { f: g(r, 2), l: g(r, 3), c: +r[5], a: ptmYmd_(r[6]), z: ptmYmd_(r[7]) }; }); });
   return X;
 }
+/* นาทีต่อครั้งจากข้อความในบิล ไม่มี = แบบที่ทำบ่อยสุด ไม่มี = 30 */
+function ptaLen_(txt, rows, k) { var m = String(txt).match(/ครั้งละ\s*(20|30|60)/); if (m) return +m[1]; if (/ครั้งละ\s*1\s*ชั่วโมง/.test(txt)) return 60; var c = {}; rows.forEach(function (r) { if (r.s === 'คิว' && ptNk_(r.n) === k && (r.m > 20 || /Extra/i.test(r.k))) c[r.m] = (c[r.m] || 0) + 1; }); return +Object.keys(c).sort(function (a, b) { return c[b] - c[a]; })[0] || 30; }
+function ptaPaid_(X) {
+  var R = X.R, T = R.today, out = [], A = X.more[2].slice(1).filter(function (r) { var f = String(r[11] || '').slice(0, 10); return r[0] && r[8] === 'Extra' && +r[7] > 0 && r[9] === 'paid' && f >= PTA_PAY && f <= T && ptmDays_(f, T) <= PTA_PAYD; }); if (!A.length) return out;
+  PTM_BR.forEach(function (b) {
+    b = b[0]; var ev = {}; A.forEach(function (r) { if (r[1] === b) ev[r[0]] = r; }); if (!Object.keys(ev).length || X.bad.indexOf(b) >= 0) return;
+    var mine = R.rows.filter(function (r) { return r.br === b; }), rows = mine.map(function (r) { return { r: [r.id, r.d, r.br, r.t, r.p, r.n, r.k, String(r.m), r.s, r.x] }; }), C = ptCourse_(b, rows, ptLogDone_(b, T, T, rows));
+    Object.keys(C).forEach(function (k) { var c = C[k], P = c.paid.filter(function (p) { return ev[p.id]; }); if (!P.length) return;
+      var F = P.map(function (p) { return ev[p.id]; }), ln = ptaLen_(F.map(function (r) { return r[5]; }).join(' '), mine, k);
+      out.push({ br: b, n: c.n, start: F.map(function (r) { return String(r[11]).slice(0, 10); }).sort().pop(), min: F.reduce(function (a, r) { return a + +r[7]; }, 0), left: c.left, sched: c.sched || 0, m: ln }); });
+  });
+  return out;
+}
 function ptaOn_() { return PropertiesService.getScriptProperties().getProperty('PTA_ON') || ''; }
 function ptaMake_() {
-  var X = ptaRead_(), H = ptaHist_(), R = X.R, T = R.today; R.done = {}; R.again = {}; H.forEach(function (h) { if (h.st !== 'ย้อนแล้ว') { R.done[h.br + '|' + h.uid + '|' + h.kind + '|' + h.start] = 1; if (h.short > 0) R.again[h.br + '|' + h.uid] = { kind: h.kind, start: h.start }; else delete R.again[h.br + '|' + h.uid]; } });
+  var X = ptaRead_(), H = ptaHist_(), R = X.R, T = R.today; R.done = {}; R.again = {}; R.againP = {}; H.forEach(function (h) { if (h.st !== 'ย้อนแล้ว' && h.kind === 'paid') { var kp = h.br + '|' + h.uid + '|paid|' + h.start; R.done[kp] = 1; if (h.short > 0) R.againP[kp] = 1; else delete R.againP[kp]; } else if (h.st !== 'ย้อนแล้ว') { R.done[h.br + '|' + h.uid + '|' + h.kind + '|' + h.start] = 1; if (h.short > 0) R.again[h.br + '|' + h.uid] = { kind: h.kind, start: h.start }; else delete R.again[h.br + '|' + h.uid]; } });
   /* อ่านรายชื่อคนอยู่ รพ. ของสาขาไหนไม่ได้ = ไม่จัดให้สาขานั้นรอบนี้ (อาจลงให้คนที่ยังอยู่ รพ.) */
   R.people = R.people.filter(function (p) { return X.bad.indexOf(p.br) < 0; });
+  try { R.paid = ptaPaid_(X); } catch (e) { console.error('ptaPaid ' + e); R.paid = []; }
   var L = ptaCalc_(R, uwcId_), un = {}; H.forEach(function (h) { if (h.st === 'ย้อนแล้ว') un[h.br + '|' + h.uid + '|' + h.kind + '|' + h.start] = 1; }); L.forEach(function (x) { if (un[x.key]) x.undone = 1; });
   var q = {}; R.rows.forEach(function (r) { if (/^ออโต้ /.test(r.tag)) (q[r.tag.slice(6)] = q[r.tag.slice(6)] || []).push([r.d, r.t, r.p]); });
   var rec = H.filter(function (h) { return h.st !== 'ย้อนแล้ว' && ptmDays_(h.at.slice(0, 10), T) <= 14; }).reverse().slice(0, 40).map(function (h) { return { id: h.id, at: h.at, br: h.br, n: h.n, kind: h.kind, start: h.start, short: h.short, by: h.by, w: (q[h.id] || []).sort() }; });
@@ -161,8 +197,8 @@ function ptaWrite_(c, who) {
     var old = ptaHist_().filter(function (h) { return h.st !== 'ย้อนแล้ว' && h.br + '|' + h.uid + '|' + h.kind + '|' + h.start === c.key; }); if (c.more ? !old.some(function (h) { return h.short > 0; }) : old.length) return 0;
     var D = ptRows_(), id = Utilities.getUuid().slice(0, 8), now = Utilities.formatDate(new Date(), 'Asia/Bangkok', 'yyyy-MM-dd HH:mm'), me = who.name || who.sub, nk = ptNk_(c.name), rows = [];
     c.w.forEach(function (w) {
-      var a = ptMin_(w.t), bad = D.rows.some(function (x) { var r = x.r; if (r[1] !== w.d || r[2] !== c.br || r[9] === 'งด') return false; if (r[8] === 'ลา') return r[4] === w.p && !/ครึ่งวัน/.test(r[5]); if (r[8] === 'สำรอง') return false; if (r[8] === 'คิว' && ptNk_(r[5]) === nk) return true; var b = ptMin_(r[3]); return r[4] === w.p && b >= 0 && b < a + 30 && a < b + ptDur_(r[8], r[7]); });
-      if (!bad) rows.push([Utilities.getUuid().slice(0, 8), w.d, c.br, w.t, w.p, c.name, 'PT', '20', 'คิว', '', 'ออโต้ ' + id, me, now]);
+      var a = ptMin_(w.t), bad = D.rows.some(function (x) { var r = x.r; if (r[1] !== w.d || r[2] !== c.br || r[9] === 'งด') return false; if (r[8] === 'ลา') return r[4] === w.p && !/ครึ่งวัน/.test(r[5]); if (r[8] === 'สำรอง') return false; var b = ptMin_(r[3]), len = ptDur_('คิว', c.m || 20); if (r[8] === 'คิว' && ptNk_(r[5]) === nk && (c.kind !== 'paid' || +r[7] > 20 || /Extra/i.test(r[6]) || (b >= 0 && b < a + len && a < b + ptDur_(r[8], r[7])))) return true; return r[4] === w.p && b >= 0 && b < a + len && a < b + ptDur_(r[8], r[7]); });
+      if (!bad) rows.push([Utilities.getUuid().slice(0, 8), w.d, c.br, w.t, w.p, c.name, c.k || 'PT', String(c.m || 20), 'คิว', '', 'ออโต้ ' + id, me, now]);
     });
     if (!rows.length) return 0;
     var h = ptaTab_(); old.forEach(function (x) { if (x.short > 0) h.getRange(x.row, 9).setValue('0'); });   // ยอดขาดอยู่ที่ชุดล่าสุดชุดเดียว
