@@ -25,7 +25,9 @@ is(run(two, {}, [{id: 'a', patient: K1, kind: 'OT', fmt: 'Standard'}]), 'PT|Extr
 is(run(two, {}, [{id: 'a', patient: K1, kind: 'PT', fmt: 'Extra (30 นาที)'}]), 'OT|Standard'); // ทำคิวหลังก่อน
 is(run(two, {}, [], [{action: 'saveLog', data: {id: 'b', patient: K1, date: D, kind: 'OT', fmt: 'Standard'}}]), 'PT|Extra (30');
 is(run(two, {kind: 'PT', tk: 1}), 'PT|Extra (30');                                       // เลือกชนิดเอง เวลาตามคิวชนิดนั้น
-assert(/#b45309/.test(run(two, {fmt: 'Extra (60 นาที)', tf: 1})));                       // เลือกเอง ไม่ทับ แค่เตือน
+assert(/ไม่ตรงกับตาราง/.test(run(two, {fmt: 'Extra (60 นาที)', tf: 1})));
+assert(/ไม่ตรงกับตาราง/.test(run([two[1]], {kind: 'PT', tk: 1})));
+assert(!/ไม่ตรง/.test(run(two, {kind: 'PT', tk: 1}) + run(two, {fmt: 'ไม่ได้ทำ', tf: 1}) + run(two)));                       // เลือกเอง ไม่ทับ แค่เตือน
 is(run(two, {fmt: 'ไม่ได้ทำ', tf: 1}), 'OT|ไม่ได้ทำ');
 is(run([q('คุณสมมติ หนึ่ง', '', 'PT', 20, 0, 'สำรอง'), q('คุณสมมติ หนึ่ง', '10.00', 'PT', 30, 1)]), 'PT|Extra (30');
 is(run([q('คุณสมมติ หนึ่ง', '10.00', 'PT', 30, 1, 'คิว', 1)]), 'PT|Standard|คิวใน');

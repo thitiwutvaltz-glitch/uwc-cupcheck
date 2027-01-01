@@ -884,9 +884,12 @@ function rqApply(){
   if (!F || F.kind2 || F.mode !== 'new' || !$('fq')) return;
   const k = rqKey(), all = rqOf(F.patient, F.date), left = rqLeft(F.patient, F.date), x = left.find(q => !F.tk || q.k === F.kind);
   if (F.patient && RQ[k]){ if (!F.tk) F.kind = x ? x.k : 'PT'; if (!F.tf) F.fmt = x ? rqFmt(x) : 'Standard'; }
-  const mark = (id, v) => document.querySelectorAll('#' + id + ' .seg button').forEach(b => b.classList.toggle('on', b.textContent === v)); mark('fkw', F.kind); mark('ffw', F.fmt);
-  const t = q => `${q.k} · ${q.m >= 30 || q.e ? 'Extra ' + q.m + ' นาที' : 'Standard'}${q.s === 'สำรอง' ? ' (สำรอง)' : ' ' + esc(q.t) + ' น.'}`, off = x && (x.k !== F.kind || rqFmt(x) !== F.fmt) && F.fmt !== 'ไม่ได้ทำ';
-  $('fq').innerHTML = !F.patient ? '' : !RQ[k] ? (RQE[k] ? 'ดูตารางไม่ได้ เลือกเองได้เลย' : 'กำลังดูตาราง…') : !all.length ? 'ไม่มีคิวในตารางของวันที่เลือก' : !left.length ? 'คิวในตารางของวันที่เลือก บันทึกครบแล้ว' : (off ? '<span style="color:#b45309;font-weight:600">' : '<span>') + 'ตามตาราง: ' + left.map(t).join(' , ') + '</span>';
+  /* Note 1/1/2570 "ให้ระบบทำสีแยกตอนกดเลือกเป็นสีแดง": เลือกไม่ตรงกับคิวในตาราง = ปุ่มที่เลือกเป็นสีแดง · "ไม่ได้ทำ" ไม่นับว่าผิด */
+  const no = F.fmt === 'ไม่ได้ทำ', badK = !no && left.length > 0 && !left.some(q => q.k === F.kind), badF = !no && left.length > 0 && !left.some(q => (badK || q.k === F.kind) && rqFmt(q) === F.fmt), off = badK || badF;
+  const mark = (id, v, bad) => document.querySelectorAll('#' + id + ' .seg button').forEach(b => { const on = b.textContent === v; b.classList.toggle('on', on); ['background', 'border-color', 'color'].forEach((c, n) => on && bad ? b.style.setProperty(c, ['#dc2626', '#dc2626', '#fff'][n], 'important') : b.style.removeProperty(c)); });
+  mark('fkw', F.kind, badK); mark('ffw', F.fmt, badF);
+  const t = q => `${q.k} · ${q.m >= 30 || q.e ? 'Extra ' + q.m + ' นาที' : 'Standard'}${q.s === 'สำรอง' ? ' (สำรอง)' : ' ' + esc(q.t) + ' น.'}`;
+  $('fq').innerHTML = !F.patient ? '' : !RQ[k] ? (RQE[k] ? 'ดูตารางไม่ได้ เลือกเองได้เลย' : 'กำลังดูตาราง…') : !all.length ? 'ไม่มีคิวในตารางของวันที่เลือก' : !left.length ? 'คิวในตารางของวันที่เลือก บันทึกครบแล้ว' : (off ? '<span style="color:#dc2626;font-weight:700">⚠️ ไม่ตรงกับตาราง · ' : '<span>') + 'ตารางลงไว้: ' + left.map(t).join(' , ') + '</span>';
 }
 function renderRecord(){
   $('nav').innerHTML = '';
