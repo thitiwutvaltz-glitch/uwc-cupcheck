@@ -2998,7 +2998,32 @@ function relogin(body){
   location.reload();
   return new Promise(function(){});
 }
+/* 1/1/70 คิวข้อมูลหน้าแรก: เดิมยิงเกือบ 30 คำขอพร้อมกัน แย่งกันเองจนช้า และทำให้สิ่งที่คนกดเปิดช้าไปด้วย
+   เฉพาะคำขอ "อ่าน" ที่หน้าแรกเรียกเอง (HQ.on) เข้าคิวทีละ HQ.max เรื่องด่วนก่อน · การบันทึกและสิ่งที่คนกดไม่เข้าคิว ส่งทันที
+   คำขอเดิมที่ยังรอคำตอบอยู่ไม่ขอซ้ำ · หน้าที่เปิดอยู่รอข้อมูลไหน ข้อมูลนั้นแซงคิว */
+var HQ = {on: 0, max: 8, run: 0, q: [], fly: {}};
+var HQP = {vitals:1, care:1, rounds:1, incidents:1, appts:1, nrGet:1, cvGet:1, low:2, recon:2, mismatch:2, shiftok:2, boot:2, notrec:2, decline:3, bowel:3, rosterMiss:3, rosterAuto:3, rosterPtCheck:3, assess:3, adl:3, stock:4, repairs:4, finSlips:4, bdList:5, me:5};
+var HQV = {rosterMiss:/^ptm/, rosterAuto:/^pta/, shiftok:/^ok/, decline:/^(dec|hand)/, bowel:/^bow/, nrGet:/^nv/, cvGet:/^cv/, care:/./};
+function hqK(b){ return b.action === 'doctor' ? b.op : b.action === 'webView' ? b.view : b.action; }
+function hqNow(x){ var v = HQV[x.k]; return !!(v && CAREV && v.test(CAREV)); }
+function hqRun(f){ HQ.on++; try{ return f(); } finally { HQ.on--; } }
+function hqPump(){
+  HQ.q = HQ.q.filter(function(x){ if (x.br === BR || !(x.b.branch || x.b.br || x.b.store)) return true; delete HQ.fly[x.id]; x.no(new Error('เปลี่ยนสาขาแล้ว')); return false; });
+  HQ.q.sort(function(a, b){ return (hqNow(a) ? 0 : HQP[a.k]) - (hqNow(b) ? 0 : HQP[b.k]) || a.n - b.n; });
+  while (HQ.q.length && (HQ.run < HQ.max || hqNow(HQ.q[0]))) hqGo(HQ.q.shift());
+}
+function hqGo(x){
+  var free = 0, done = function(){ if (free) return; free = 1; clearTimeout(tm); HQ.run--; hqPump(); }, tm = setTimeout(done, 20000);   // คำขอที่ค้างเกิน 20 วิ ไม่ให้กันคิวคนอื่น
+  HQ.run++; postGo(x.u, x.b).then(function(j){ delete HQ.fly[x.id]; x.ok(j); done(); }, function(e){ delete HQ.fly[x.id]; x.no(e); done(); });
+}
 function post(url, body){
+  var k = hqK(body); if (!HQ.on || !HQP[k]) return postGo(url, body);
+  var id = url + JSON.stringify(body); if (HQ.fly[id]) return HQ.fly[id];
+  var p = HQ.fly[id] = new Promise(function(ok, no){ HQ.q.push({u: url, b: body, k: k, id: id, br: BR, n: HQ.n = (HQ.n || 0) + 1, ok: ok, no: no}); });
+  clearTimeout(HQ.t); HQ.t = setTimeout(hqPump, 0); return p;
+}
+document.addEventListener('click', function(){ if (HQ.q.length) setTimeout(hqPump, 0); });
+function postGo(url, body){
   return (tokLeft() > 90000 ? Promise.resolve() : relogin(body)).then(function(){
     return fetch(url, {method:'POST', body: JSON.stringify(Object.assign({idToken: liff.getIDToken()}, body))});
   }).then(function(r){ return r.json(); }).then(function(j){
@@ -3046,7 +3071,8 @@ function nrPut(j){
   NRDEFS.forEach(function(d){ AT[d[0]] = Date.now(); });
 }
 var lastAsk = 0;
-function refresh(force){
+function refresh(force){ return hqRun(function(){ refresh0(force); }); }
+function refresh0(force){
   if (!TABS || (!force && Date.now() - lastAsk < 60000)) return;
   if (NA.v && force !== 'btn') { start.rfWait = 1; start.rf = 0; return; }   // อยู่หน้างาน NA: เลื่อนไปโหลดตอนออก (closeNa) ไม่ให้แย่งคิวข้อมูล NA
   lastAsk = Date.now();
@@ -3138,8 +3164,8 @@ function start(tabs){
   /* 23/12/69: อยู่หน้างาน NA ไม่ต้องโหลดหน้าแรกพยาบาล (20+ คำขอแย่งคิวกับข้อมูล NA) · โหลดตอนออกจากหน้างาน NA (closeNa) */
   if (naFirst && !start.rf) start.rfWait = 1;
   else { refresh(); setTimeout(pWarm, 1500); }
-  if (!start.asked) { start.asked = 1; askRole(); }
-  if (tabs.bill) billPeek();
+  if (!start.asked) { start.asked = 1; hqRun(askRole); }
+  if (tabs.bill) hqRun(billPeek);
   if (location.hash === '#fin' && tabs.fin) openFin();
   if (location.hash === '#bill') openBill();
   if (tabs.bill) bResend();
@@ -3179,7 +3205,8 @@ function billCard(){
     + '</div>';
 }
 function billPeek(){
-  post(SUP, {action: 'bdList'}).then(function(j){ if (j.status !== 'approved') return; BILL.list = j.drafts || []; bKeep(); if (BILL.on) billDraw(); else if (TABS) draw(); }).catch(function(){});
+  if (Date.now() - (billPeek.t || 0) < 60000) return; billPeek.t = Date.now();   // start() ถูกเรียก 2 ครั้งตอนเปิดหน้า ขอรายการร่างบิลครั้งเดียวพอ
+  post(SUP, {action: 'bdList'}).then(function(j){ if (j.status !== 'approved') return; BILL.list = j.drafts || []; bKeep(); if (BILL.on) billDraw(); else if (TABS) draw(); }).catch(function(){ billPeek.t = 0; });
 }
 function openBill(){
   if (!SUP) return;
