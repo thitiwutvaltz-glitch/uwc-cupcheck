@@ -28,7 +28,7 @@ function ptfCalc_(R, idOf) {
     o.nm = q.length ? q[q.length - 1].n : x.n; o.tot = o.std + o.ext; W.push(o);
   });
   /* วันที่ลงไว้ว่ามา */
-  var days = {}; Object.keys(R.staff).forEach(function (br) { R.staff[br].forEach(function (z) { if (z.ot || z.rank >= 99) return; (z.days || []).forEach(function (d) { if (d > T && !lv[br + '|' + d + '|' + z.p] && !(z.start && d < z.start)) (days[d] = days[d] || []).push({ br: br, p: z.p }); }); }); });
+  var days = {}; Object.keys(R.staff).forEach(function (br) { R.staff[br].forEach(function (z) { if (z.ot || z.t !== 'p' || z.rank >= 99) return; (z.days || []).forEach(function (d) { if (d > T && !lv[br + '|' + d + '|' + z.p] && !(z.start && d < z.start)) (days[d] = days[d] || []).push({ br: br, p: z.p }); }); }); });
   Object.keys(days).sort().forEach(function (d) {
     var M = d.slice(0, 7), wd = (new Date(d + 'T00:00:00Z').getUTCDay() + 6) % 7;
     Object.keys(PTF_GRP).forEach(function (br) { if (wd > 4 || grp[br + '|' + d] || !R.want.some(function (x) { return x.br === br && x.m === M; })) return;
@@ -71,7 +71,7 @@ function ptfWrite_(L) {
 }
 function ptfRun_() {
   var W = ptfWant_(); if (!W.length) return; var T = Utilities.formatDate(new Date(), 'Asia/Bangkok', 'yyyy-MM-dd');
-  if (!PTM_BR.some(function (b) { return ptStaffInfo_(b[0]).some(function (z) { return (z.days || []).some(function (d) { return d > T && W.some(function (x) { return x.br === b[0] && x.m === d.slice(0, 7); }); }); }); })) return;
+  if (!PTM_BR.some(function (b) { return ptStaffInfo_(b[0]).some(function (z) { return z.t === 'p' && (z.days || []).some(function (d) { return d > T && W.some(function (x) { return x.br === b[0] && x.m === d.slice(0, 7); }); }); }); })) return;
   PT_MEMO = {}; var n = ptfWrite_(ptfMake_(W).o.w); if (n) { var c = CacheService.getScriptCache(); [PTS_CK, PTA_CK, PTM_CK].forEach(function (k) { c.remove(k); }); } console.log('ptfRun ' + n);
 }
 /* แทนวันของเดือน m ในข้อความคอลัมน์ J คงเดือนอื่นและคำอื่นไว้ */
