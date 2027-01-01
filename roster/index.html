@@ -174,6 +174,7 @@ body.sum .view,body.sum .brush,body.sum #seg{display:none!important}
 .ptg .c2{display:block;border-radius:8px;padding:5px 2px;line-height:1.2;cursor:pointer;word-break:break-word}
 .ptg .c2 i{display:block;font-style:normal;font-size:10px;font-weight:700;color:#c2410c}
 .ptg .c2.ot i{color:#6d28d9}
+.ptg .c2 u.rm{display:block;text-decoration:none;font-size:11px;font-weight:700;color:#2f5480}.ptr .nm small.rm{font-size:13.5px;font-weight:600;color:#2f5480}
 .ptg .c2.y{background:#dcfce7;color:#166534}.ptg .c2.y:after{content:" ✓";font-weight:700}.c2.xn{background:#fee2e2;color:#b91c1c}.c2.xn:after{content:" ✕";font-weight:800;color:#dc2626}.c2.xr:after{content:" ✋ ปฏิเสธ"}
 .ptg .c2.no{background:#f1f5f9;color:#94a3b8;text-decoration:line-through}
 .ptg .c2.g{background:#eef7f1;color:#166534;font-size:12px}
@@ -1290,7 +1291,7 @@ function ptRow(x,showP,showD){const ad=ptAdX(x);if(ad)x=Object.assign({},x,{ln:0
   if(x.s==="ลา")return '<div class="ptr lv" data-id="'+x.id+'"><span class="tm">🏖️</span><span class="nm">'+esc(x.p)+' <small>'+esc(x.n)+(showD?" · "+ptDow(x.d):"")+'</small></span></div>';
   /* 21/12/2569 Note "เอาออกเลย": ไม่ต้องติ๊กเอง ✓ ขึ้นจากบันทึกกายภาพจริง → วงกลมเป็นแค่สถานะ กดไม่ได้ */
   const ck=x.s==="กลุ่ม"||!(x.x==="ทำแล้ว"||x.x==="งด"||ptLN(x))?"":'<span class="ck'+(x.x==="ทำแล้ว"?" y":x.x==="งด"?" n":" x")+'" title="'+(x.x==="ทำแล้ว"?(x.lg?"ทำแล้ว (จากบันทึกกายภาพ)":"ทำแล้ว"):x.x==="งด"?"งด":(x.lr?"คนไข้ปฏิเสธ":"ไม่ได้ทำ")+ptLNs(x))+'">'+(x.x==="ทำแล้ว"?"✓":x.x==="งด"?"งด":x.lr?"✋":"✕")+'</span>';
-  return '<div class="ptr '+cls+no+'" data-id="'+x.id+'"><span class="tm">'+(x.s==="สำรอง"?"🔄":esc(x.t))+'</span><span class="nm">'+(x.s==="กลุ่ม"?"👥 ":"")+esc(x.n)+ptStdTag(x,ptStdCnt(x.d))+(sub?'<small>'+esc(sub)+'</small>':"")+'</span>'+ptBadge(x)+ck+'</div>'}
+  return '<div class="ptr '+cls+no+'" data-id="'+x.id+'"><span class="tm">'+(x.s==="สำรอง"?"🔄":esc(x.t))+'</span><span class="nm">'+(x.s==="กลุ่ม"?"👥 ":"")+esc(x.n)+ptStdTag(x,ptStdCnt(x.d))+(ptWh(x)?'<small class="rm">📍 '+esc(ptWh(x))+'</small>':'')+(sub?'<small>'+esc(sub)+'</small>':"")+'</span>'+ptBadge(x)+ck+'</div>'}
 /* 👥 นักกายภาพ (18/12/2569 Note "ทำเลย" · mockup physio-staff-v1) */
 const DOWS=["อา","จ","อ","พ","พฤ","ศ","ส"];
 function ptInfoOf(p){return (PTI[ptBr]||[]).find(s=>s.p===p)}
@@ -1402,7 +1403,13 @@ async function ptStaffSave(){const e=ptEd,f=$("ptForm"),nn=$("psP").value.replac
     ptRender();toast("บันทึกแล้ว"+(j.moved?" · เปลี่ยนชื่อ "+j.moved+" คิว":""))}catch(er){toast("⚠️ "+(er.message||er))}}
 function ptFP(p){const v=(PTS[ptBr]||{})[p];return v?" ("+v+")":""}
 function ptDow(s){const d=ptD(s);return DOWL[d.getUTCDay()]+" "+d.getUTCDate()+" "+TH[d.getUTCMonth()]}
-function ptRender(){PTADC=null;
+/* 1/1/2570 Note: part-time หาห้องไม่เจอ → ชั้น/ห้องใต้ชื่อคนไข้ในหน้ารายวัน · ที่มาเดียวกับหน้าบันทึกกายภาพ (uwcZ.where: ทะเบียนกลาง) */
+var PTWHC=null;
+function ptWh(x,short){if(x.s!=="คิว"&&x.s!=="สำรอง")return "";
+  if(!PTWHC){PTWHC={};ptPatList().forEach(r=>{const k=uwcNm(r.n);if(!(k in PTWHC))PTWHC[k]=r.room||r.z?uwcZ.where(ptBr,{name:r.fn||r.n,zone:r.z,room:r.room}):""})}
+  const w=PTWHC[uwcNm(x.n)]||"";return short?w.split(" · ").pop():w}
+window.addEventListener("uwc-core",()=>{if(document.body.classList.contains("ptmode")&&ptView==="d"&&!ptSum&&$("ptv").querySelector(".ptg,.ptr"))ptRenderKeep()});
+function ptRender(){PTADC=null;PTWHC=null;
   const all=ptAll(),wk=ptWeek(ptDate),td=ptToday(),ed=ME.ptEdit;
   let h='<div class="ptbar"><select id="ptBr">'+BR_ORDER.filter(b=>!ptOnlyOf()||b===ptOnlyOf()).map(b=>'<option'+(b===ptBr?" selected":"")+'>'+esc(b)+'</option>').join("")+'</select><input id="ptQ" type="search" placeholder="🔍 ค้นชื่อคนไข้" value="'+esc(ptQ)+'">'+
     '<button id="ptSumB" class="'+(ptSum?"pri":"")+'">📊</button>'+(ed?'<button class="pri" id="ptAddB">＋</button>':'')+'</div>';
@@ -1447,7 +1454,7 @@ function ptGrid(day){
   const sub=x=>{const a=x.s==="คิว"&&cnt[nk(x)];return a&&a.length>1?'<sub class="ptn">'+(a.indexOf(x.id)+1)+'/'+a.length+'</sub>':''};
   const cell=L=>L.length?L.map(x=>{if(x.s==="กลุ่ม")return '<span class="c2 g" data-g2="'+x.id+'">👥 '+esc(x.n)+'</span>';
     const ad=ptAdX(x);if(ad)x=Object.assign({},x,{ln:0,adm:1});const tag=(x.k==="OT"?"OT ":"")+(x.m==60?"1 ชม.":x.m==30?"30′":ptX(x)?"Ex20′":"");
-    return '<span class="c2'+(ad?" cad":"")+(x.k==="OT"?" ot":"")+(x.x==="ทำแล้ว"?" y":x.x==="งด"?" no":ptLN(x)?(x.lr?" xn xr":" xn"):"")+'" data-c2="'+x.id+'"'+(ptLN(x)&&!x.x?' title="'+(x.lr?'คนไข้ปฏิเสธ':'ไม่ได้ทำ')+ptLNs(x)+'"':x.draft&&x.why?' title="'+esc(x.why)+'"':'')+'>'+(ad?'🏥 ':'')+(x.draft&&x.why?'✳️':'')+esc(x.n)+sub(x)+ptStdTag(x,S12)+(tag?'<i>'+tag+'</i>':'')+'</span>'}).join(""):'<span class="c2 e">·</span>';
+    return '<span class="c2'+(ad?" cad":"")+(x.k==="OT"?" ot":"")+(x.x==="ทำแล้ว"?" y":x.x==="งด"?" no":ptLN(x)?(x.lr?" xn xr":" xn"):"")+'" data-c2="'+x.id+'"'+(ptLN(x)&&!x.x?' title="'+(x.lr?'คนไข้ปฏิเสธ':'ไม่ได้ทำ')+ptLNs(x)+'"':x.draft&&x.why?' title="'+esc(x.why)+'"':'')+'>'+(ad?'🏥 ':'')+(x.draft&&x.why?'✳️':'')+esc(x.n)+sub(x)+ptStdTag(x,S12)+(tag?'<i>'+tag+'</i>':'')+(ptWh(x,1)?'<u class="rm">'+esc(ptWh(x,1))+'</u>':'')+'</span>'}).join(""):'<span class="c2 e">·</span>';
   let h='<div class="ptg"><table><thead><tr><th style="width:44px"></th>'+ppl.map(p=>{const nn=day.filter(x=>x.p===p&&((x.s==="คิว"&&x.x!=="งด")||(x.s==="สำรอง"&&x.x==="ทำแล้ว"))).length;return '<th class="'+(lv[p]?(/OT/.test(lv[p])?"lv ot":/หยุด/.test(lv[p])?"lv off":"lv"):"")+'"'+(ME.ptEdit?' data-hp="'+(day.length?day[0].d:ptDate)+'|'+esc(p)+'"':'')+'>'+esc(p+ptFP(p))+(lv[p]?'<small>'+esc(lv[p])+'</small>':'')+(nn?'<small style="display:block;font-weight:600;color:'+(nn>PT_CAP?'#ea580c':'#64748B')+'">'+nn+'/'+PT_CAP+'</small>':'')+'</th>'}).join("")+'</tr></thead><tbody>';
   const T=ME.ptEdit?[...new Set(times.concat(PT_SLOTS))].sort():times;
   T.forEach(t=>{h+='<tr><td class="tm">'+esc(t)+'</td>'+ppl.map(p=>{const L=q.filter(x=>x.t===t&&x.p===p),C=ptCont(q,q.length?q[0].d:ptDate,p,t);return '<td'+(L.length||C.length?'':' data-new="'+esc(p)+'|'+esc(t)+'"')+'>'+ptContSp(C)+(L.length||!C.length?cell(L):'')+'</td>'}).join("")+'</tr>'});

@@ -682,9 +682,12 @@ const zStat = L => { if (DATA.old) return ''; const n = L.filter(p => DATA.logs.
 function fillHome(list){ const el = $('hl'), z = $('hz'); if (!el || !z) return;
   const v = uwcZ.view('home', BRANCH, list, {name:zName, q:Q, redraw:renderHomeList, stat:zStat});
   z.innerHTML = v.bar; el.innerHTML = v.empty || homeRows(v.list, v.head); }
+/* 1/1/2570 Note: part-time หาห้องไม่เจอ → ชั้น/ห้องใต้ชื่อ จากทะเบียนกลาง (ไม่มีข้อมูล = ไม่แสดงบรรทัดนี้) */
+const homeWh = p => { const w = uwcZ.where(BRANCH, p, {name:zName}); return w ? `<div class="mt" style="color:#2f5480;font-weight:600;font-size:15px">📍 ${esc(w)}</div>` : ''; };
+window.addEventListener('uwc-core', () => { if (TAB === 'home' && DATA && $('hl')) renderHomeList(); });
 function homeRows(list, head){
   if (!list.length) return `<div class="row"><span class="meta">ไม่พบผู้ป่วย</span></div>`;
-  return list.map((p, i) => { const s = DATA.old ? {c:'', t:'…', sub: p.lastLog ? 'ครั้งล่าสุด '+thDate(p.lastLog) : ''} : statusOf(p, DATA.logs); return (head ? head(i) : '') + `<div class="row" onclick="openPatient('${esc(p.key)}')"><div><div class="nm">${esc(p.name||nameOf(p.key))}</div><div class="mt">${esc(s.sub)}</div></div><span class="chip ${s.c}">${s.t}</span></div>`; }).join('');
+  return list.map((p, i) => { const s = DATA.old ? {c:'', t:'…', sub: p.lastLog ? 'ครั้งล่าสุด '+thDate(p.lastLog) : ''} : statusOf(p, DATA.logs); return (head ? head(i) : '') + `<div class="row" onclick="openPatient('${esc(p.key)}')"><div><div class="nm">${esc(p.name||nameOf(p.key))}</div>${homeWh(p)}<div class="mt">${esc(s.sub)}</div></div><span class="chip ${s.c}">${s.t}</span></div>`; }).join('');
 }
 function renderHomeList(){ const q = Q.trim().toLowerCase(); const el = $('hl'); if (!el) return;
   fillHome(DATA.patients.filter(p => ptHit(p, q)).sort((a,b)=>a.name.localeCompare(b.name,'th'))); }
