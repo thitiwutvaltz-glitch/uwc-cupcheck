@@ -3808,6 +3808,7 @@ function naDm(at){ var m = String(at || '').match(/^\d{4}-(\d\d)-(\d\d)(.*)$/); 
 function naAgo(at){ if (!at) return ''; var d = new Date(at.replace(' ', 'T') + ':00+07:00'), m = Math.round((Date.now() - d) / 60000); return m < 60 ? m + ' นาที' : Math.floor(m / 60) + ' ชม. ' + (m % 60) + ' นาที'; }
 function naDraw(){ if (/^(act|gd)/.test(CAREV)) return; NA.pvo = [];
   if (!NA.v) return;
+  if (NA.z) cmLoad();   // สัญลักษณ์ก่อนเข้าดูแล: ทุกหน้า NA รวมตอนเปิดลิงก์ตรงหรือสลับสาขา (ถามซ้ำไม่เกินนาทีละครั้ง)
   if (/^pk/.test(NA.v)) return pkDraw();
   if (NA.v === 'req' || NA.v === 'wait') return naDrawReq();
   if (NA.v === 'users') return naDrawUsers();
