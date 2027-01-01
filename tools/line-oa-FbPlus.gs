@@ -153,8 +153,8 @@ function fbPhotos_(topics, name, text) {
   return { text: nurse ? body + '\nแจ้งพยาบาลสาขาให้แล้ว จะส่งให้ในแชทนี้นะคะ' + fbLate_() : body, plain: body + '\nพิมพ์ "คุยกับเจ้าหน้าที่" ให้เจ้าหน้าที่ช่วยหารูปได้เลยค่ะ', nurse: nurse,
     urls: got.reduce(function (a, g) { return a.concat(g.u); }, []) };
 }
-function fbNeed_(ph, r) { // ไม่มีรูปยาของมื้อที่ถาม → การ์ดเข้ากลุ่มพยาบาล
-  return ph && ph.nurse ? Object.assign(r, { nurse: true, quick: false, lq: '', replyNoPush: r.reply.replace(ph.text, function () { return ph.plain; }) }) : r;
+function fbNeed_(ph, r) { // ไม่มีรูปยาของมื้อที่ถาม → การ์ดเข้ากลุ่มพยาบาล (มีข้อความเต็ม จึงไม่ต้องแจ้งซ้ำ)
+  return ph && ph.nurse ? Object.assign(r, { full: true, nurse: true, quick: false, lq: '', replyNoPush: r.reply.replace(ph.text, function () { return ph.plain; }) }) : r;
 }
 
 // ---------- 1.4) ไม่ตอบซ้ำ ใน 10 นาที (Note 1/1/2570: "ทำไมขึ้นซ้ำสองครั้ง") ----------
