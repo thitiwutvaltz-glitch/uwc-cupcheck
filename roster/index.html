@@ -1387,10 +1387,10 @@ function ptStaffSheet(p,isNew){if(!ME.ptEdit)return;const s=Object.assign({},(p&
   if(isNew&&p){const z=(PTH[ptBr]||[]).find(x=>x.nick===p);if(z){s.hrFull=z.full;s.hrStart=z.start}}
   const hF=!s.full&&s.hrFull,hS=!s.start&&s.hrStart;if(hF)s.full=s.hrFull;if(hS)s.start=s.hrStart;
   $("ptsT").textContent=p&&!isNew?"แก้ไข · "+p:"เพิ่มนักกายภาพ";$("ptsS").textContent=ptBr;
-  let h='<label>ชื่อที่ใช้ในตาราง</label><input id="psP" value="'+esc(s.p)+'" maxlength="30" autocomplete="off">';
+  let h=(p&&!isNew?'<div id="psD"'+(s.t!=="p"?' hidden':'')+'></div>':'')+'<label>ชื่อที่ใช้ในตาราง</label><input id="psP" value="'+esc(s.p)+'" maxlength="30" autocomplete="off">';
   if(p&&!isNew)h+='<div class="ptnote">เปลี่ยนชื่อ = เปลี่ยนให้ทุกคิวของคนนี้ในสาขานี้ทุกเดือน (เช่น แก้ชื่อที่พิมพ์ผิด)</div>';
   h+='<label>ชื่อจริง (ไม่บังคับ)</label><input id="psF" value="'+esc(s.full)+'" maxlength="80">'+(hF?'<div class="ptnote" style="color:#0e6b62;background:#ecfdf5">เติมจากทะเบียนพนักงาน (/join)</div>':'');
-  h+='<label>ประเภท</label><div class="ptseg" id="psT"><button data-v="f" class="'+(s.t!=="p"?"on":"")+'">Full-time</button><button data-v="p" class="'+(s.t==="p"?"on":"")+'">Part-time</button></div>'+(p&&!isNew?'<div id="psD"'+(s.t!=="p"?' hidden':'')+'></div>':'');
+  h+='<label>ประเภท</label><div class="ptseg" id="psT"><button data-v="f" class="'+(s.t!=="p"?"on":"")+'">Full-time</button><button data-v="p" class="'+(s.t==="p"?"on":"")+'">Part-time</button></div>';
   h+='<label>ตำแหน่ง</label><div class="ptseg" id="psH"><button data-v="0" class="'+(!s.head?"on":"")+'">นักกายภาพ</button><button data-v="1" class="'+(s.head?"on":"")+'">หัวหน้า</button></div>';
   h+='<label>วันเริ่มงาน</label><input type="date" id="psS" value="'+esc(s.start)+'">'+(hS?'<div class="ptnote" style="color:#0e6b62;background:#ecfdf5">เติมจากทะเบียนพนักงาน (/join)</div>':'');
   h+='<label>หยุดได้กี่วันต่อสัปดาห์</label><div class="ptseg" id="psO">'+[[1,"1 วัน"],[2,"2 วัน"],[0,"ไม่กำหนด"]].map(o=>'<button data-v="'+o[0]+'" class="'+((s.offN||0)===o[0]?"on":"")+'">'+o[1]+'</button>').join("")+'</div><div class="ptnote" style="color:#0e6b62;background:#ecfdf5">วันหยุดไม่ตายตัว → ลงที่หน้า "สัปดาห์" แตะชื่อที่หัวคอลัมน์ของวันนั้น › 🛌 วันหยุด · ลงไม่ตรงจำนวนนี้จะเตือนเหลือง</div>';
@@ -1411,7 +1411,7 @@ function ptDaysDraw(){const o=PTDY,el=$("psD");if(!o||!el)return;const td=ptToda
   if($("psDq"))$("psDq").onclick=()=>{Object.keys(Q).forEach(d=>{if(d>td)o.on.add(d)});o.ch[o.m]=1;ptDaysDraw()};
   if(!(o.m in o.q)){const m=o.m;o.q[m]=null;api("rosterAutoDays",{br:o.br,p:o.p,m}).then(j=>{o.q[m]=j.q||{};if(PTDY===o&&o.m===m)ptDaysDraw()}).catch(()=>{})}}
 async function ptDaysSave(o,nn){const M=Object.keys(o.ch);if(!M.length)return "";let j;for(const m of M){j=await api("rosterAutoDays",{br:o.br,p:nn,m,days:[...o.on].filter(d=>d.slice(0,7)===m)});if(j.staffInfo)PTI[o.br]=j.staffInfo}
-  for(const m of M){const f=await api("rosterAutoFill",{br:o.br,m}).catch(()=>null);if(f&&f.n)return " · ระบบจะลงคิวให้ "+f.n+" คิว"+(f.left?" ยังขาดอีก "+f.left+" คิว":"")}return ""}
+  (async()=>{for(const m of M){const f=await api("rosterAutoFill",{br:o.br,m}).catch(()=>null);if(f&&f.n){toast("ระบบจะลงคิว "+TH[+m.slice(5)-1]+" ให้ "+f.n+" คิว"+(f.left?" ยังขาดอีก "+f.left+" คิว":""));const t=$("toast");clearTimeout(t._t);t._t=setTimeout(()=>t.style.display="none",7000);return}}})();return ""}
 async function ptStaffSave(){const e=ptEd,dy=$("psD")&&!$("psD").hidden?PTDY:null,f=$("ptForm"),nn=$("psP").value.replace(/\s+/g," ").trim();if(!nn)return toast("ใส่ชื่อนักกายภาพ");
   const b={br:ptBr,old:e.old,p:nn,full:$("psF").value.trim(),t:f.querySelector("#psT .on").dataset.v,head:f.querySelector("#psH .on").dataset.v==="1",start:$("psS").value,end:$("psE").value,offN:+f.querySelector("#psO .on").dataset.v};
   if(b.start&&b.end&&b.end<b.start)return toast("วันสิ้นสุดต้องหลังวันเริ่มงาน");
@@ -1419,7 +1419,7 @@ async function ptStaffSave(){const e=ptEd,dy=$("psD")&&!$("psD").hidden?PTDY:nul
   ptShut();toast("กำลังบันทึก…");
   try{const j=await api("rosterPtStaffSave",b);PTS[ptBr]=j.staff;PTI[ptBr]=j.staffInfo;if(j.hrNew)PTH[ptBr]=j.hrNew;
     if(e.old&&e.old!==nn)Object.keys(PT).forEach(k=>{if(k.indexOf(ptBr+"|")===0)PT[k].forEach(x=>{if(x.p===e.old)x.p=nn})});
-    const fx=dy?await ptDaysSave(dy,nn):"";ptRender();toast("บันทึกแล้ว"+(j.moved?" · เปลี่ยนชื่อ "+j.moved+" คิว":"")+fx);if(fx){const t=$("toast");clearTimeout(t._t);t._t=setTimeout(()=>t.style.display="none",6500)}}catch(er){toast("⚠️ "+(er.message||er))}}
+    const fx=dy?await ptDaysSave(dy,nn):"";ptRender();toast("บันทึกแล้ว"+(j.moved?" · เปลี่ยนชื่อ "+j.moved+" คิว":"")+fx)}catch(er){toast("⚠️ "+(er.message||er))}}
 function ptFP(p){const v=(PTS[ptBr]||{})[p];return v?" ("+v+")":""}
 function ptDow(s){const d=ptD(s);return DOWL[d.getUTCDay()]+" "+d.getUTCDate()+" "+TH[d.getUTCMonth()]}
 /* 1/1/2570 Note: part-time หาห้องไม่เจอ → ชั้น/ห้องใต้ชื่อคนไข้ในหน้ารายวัน · ที่มาเดียวกับหน้าบันทึกกายภาพ (uwcZ.where: ทะเบียนกลาง) */

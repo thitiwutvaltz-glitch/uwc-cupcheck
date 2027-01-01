@@ -34,6 +34,7 @@ A.equal(run(Object.assign({}, one, { staff: { [B]: [st('บำบัด', D(5), 
 /* กิจกรรมกลุ่ม: วันธรรมดาที่ยังไม่มี และคนนำได้ · เสาร์ไม่มี */
 const G = 'อนุสาวรีย์', gp = Object.keys(c.PTF_GRP).includes(G) && c.PTF_GRP[G][1], gr = d => c.ptfCalc_({ today: T, log: [], adm: {}, skip: [], people: [p('U1', 'คุณมานีสมมติ ท', { br: G })], staff: { [G]: [st(gp, d)] }, rules: {}, rounds: {}, rows: [], want: [{ br: G, n: 'มานีสมมติ', m: M, std: 1, ext: 0 }], room: {}, xt: {} }, () => '').w;
 let g = gr(D(5)); A.equal(g.map(w => w.s + w.t + w.m).sort().join(), 'กลุ่ม10.3060,คิว10.0020'); A.equal(gr(D(6)).filter(w => w.s === 'กลุ่ม').length, 0);
+A.equal(run(Object.assign({}, one, { staff: { [B]: [st('ประจำ', D(5), { t: 'f' })] } })).w.length, 0, 'full-time ไม่ใช้ทางนี้');
 /* ข้อความวันในคอลัมน์ J */
 A.equal(c.ptfDays_('2027-01: 2,3', M, D(12, 5)), '2027-01: 2,3; 2027-02: 5,12'); A.equal(c.ptfDays_('2027-01: 2,3; 2027-02: 5', M, []), '2027-01: 2,3'); A.equal(c.ptWorkDays_(c.ptfDays_('', M, D(5, 12))).join(), D(5, 12).join());
 /* คนไข้ใหม่ใช้วันที่ part-time ลงไว้แม้ยังไม่มีคิว */
