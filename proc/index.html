@@ -815,8 +815,9 @@ function b64Url(mime, b64){
 }
 /* 14/12/2569 12:3x: บันทึกจาก iPhone ค้าง 8 ใน 9 ครั้งระหว่างรอรูปย่อ (img) → ไม่โหลดรูปย่อในรายการเองแล้ว
    ปุ่ม "📷 ดูรูป" แตะแล้วค่อยเปิดรูป ส่วนช่องรูปในฟอร์มแก้ไข (.slot) ยังโหลดตามเดิม */
+/* 2/1/2570: ข้าม <img> ด้วย เพราะเครื่องโหลดเองจาก /proc/thumb อยู่แล้ว (เดิมโหลดซ้ำทีละรูป 16 รูป ราว 2.4 วิต่อรูป) */
 async function loadThumbs(){
-  const bs = [...document.querySelectorAll('[data-img]')].filter(b=>!b.dataset.done && b.tagName !== 'BUTTON').slice(0, 16);
+  const bs = [...document.querySelectorAll('[data-img]')].filter(b=>!b.dataset.done && b.tagName !== 'BUTTON' && b.tagName !== 'IMG').slice(0, 16);
   for (const b of bs){ if (!b.isConnected) return; b.dataset.done = 1; const p = b.dataset.img; if (/^@@ph:/.test(p) && !IMGC[p]) continue;
     try{ if (IMGC[p] === undefined){ const r = await api('img', {path:p}); IMGC[p] = r.missing ? '' : b64Url(r.mime, r.b64); if (!b.isConnected) return; }
       if (IMGC[p]){ b.style.backgroundImage = `url(${IMGC[p]})`; if (b.tagName === 'BUTTON') b.textContent = ''; } else if (b.tagName === 'BUTTON') b.textContent = 'ไม่พบรูป'; }catch(e){ if (b.tagName === 'BUTTON') b.textContent = 'โหลดไม่ได้'; } }
@@ -1394,12 +1395,12 @@ async function saveInc(){
 /* ---------------- รูปแผล / รายชื่อพยาบาล ---------------- */
 async function openPhotos(){
   $('app').innerHTML = head('รูปแผล', '30 วันล่าสุด', `go('more')`) + `<main>${brBar()}<div id="phl"><div class="center"><div class="spin"></div></div></div></main>`;
-  try{
-    const r = await api('photos', {branch: BRANCH, days: 30}), by = {};
+  const br0 = BRANCH;
+  /* 2/1/2570: วาดจากครั้งก่อนทันที แล้วค่อยอัปเดต (เดิมรอราว 3 วิทุกครั้ง) */
+  await swr('ph_' + br0, () => api('photos', {branch: br0, days: 30}), r => { const by = {};
     r.items.forEach(x => (by[x.patient] = by[x.patient] || []).push(x));
     $('phl').innerHTML = Object.keys(by).length ? Object.keys(by).map(k=>`<div class="card"><h2 onclick="openPatient('${attr(k)}')" style="cursor:pointer">${esc(ptOf(k).name)}</h2>${by[k].map(x=>`<div class="it"><div class="meta">${thDate(x.date)} · ${esc(x.item)} · ${esc(x.nurse)}</div>${thumbsHtml(x.photos)}</div>`).join('')}</div>`).join('') : '<div class="card meta">ไม่มีรูปใน 30 วันนี้</div>';
-    loadThumbs();
-  }catch(e){ $('phl').innerHTML = errHtml(e); }
+  }, () => $('phl') && BRANCH === br0, e => { $('phl').innerHTML = errHtml(e); });
 }
 async function openNurses(){
   try{ await ensureBoot(); }catch(e){}
