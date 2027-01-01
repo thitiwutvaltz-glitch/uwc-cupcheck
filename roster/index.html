@@ -179,6 +179,8 @@ body.sum .view,body.sum .brush,body.sum #seg{display:none!important}
 .ptg .c2.no{background:#f1f5f9;color:#94a3b8;text-decoration:line-through}
 .ptg .c2.g{background:#eef7f1;color:#166534;font-size:12px}
 .ptg .c2.e{color:#cbd5e1}
+.ptmis{display:inline-block;background:#dc2626;color:#fff;border-radius:5px;padding:0 6px;font-size:10.5px;font-weight:700;line-height:1.6;font-style:normal;white-space:nowrap}.ptg .ptmis{display:block;width:max-content;max-width:100%;margin:2px auto 0}.ptw .wc .ptmis{display:block;width:max-content;margin:1px auto 0}.ptw.ptm .wc .ptmis{display:inline-block;margin:0 3px 0 0;padding:0 4px}
+.ptg .c2.ptmx,.ptw td.wc span.ptmx{box-shadow:inset 0 0 0 2px #dc2626}.ptpm u.mw,.ptleg u.mw{box-shadow:0 0 0 2px #dc2626}.ptmwb{margin:8px 0;padding:8px 12px;border:2px solid #dc2626;border-radius:10px;background:#fef2f2;color:#7f1d1d;font-size:14px;line-height:1.7}.ptmwb b{color:#dc2626}
 .ptg tr.sbh td{background:#fff7ed;color:#c2410c;font-weight:700;font-size:12px;height:auto;padding:5px}
 .ptg tr.sb td{background:#fffbf5}
 .ptg th.lv{background:#fef3c7;color:#92400e}
@@ -1261,6 +1263,12 @@ const PT_NOLOG_FROM="2026-12-01";
 function ptLN(x){return !x.adm&&!!(x.ln||(x.s==="คิว"&&!x.x&&!x.draft&&x.d>=PT_NOLOG_FROM&&x.d<ptToday()&&PTOK[(x.br||ptBr)+"|"+x.d.slice(0,7)]))}
 function ptLNs(x){return x.ln?" (จากบันทึกกายภาพ)":" (เลยวันแล้ว ไม่มีบันทึกกายภาพ)"}
 function ptX(x){return !!(x.e||x.m>20)}
+/* 1/1/2570 Note: บันทึกไม่ตรงโปรแกรมที่วางไว้ → กรอบแดง + ≠ ในช่องนั้นเลย (x.mw = [ชนิด, รูปแบบ] ที่บันทึกจริง) */
+function ptMw(x){return !!(x.mw&&x.x==="ทำแล้ว"&&x.d>=PT_NOLOG_FROM)}
+function ptMwF(f){const m=String(f).match(/Extra\s*\((\d+)/i);return m?"Extra "+m[1]+"′":/Standard/i.test(f)?"Std":String(f)}
+function ptMwT(x){return (x.mw[0]!==(x.k||"PT")?x.mw[0]+" ":"")+ptMwF(x.mw[1])}
+function ptMwB(x){return ptMw(x)?'<b class="ptmis">≠ ทำ '+esc(ptMwT(x))+'</b>':""}
+function ptMwBox(x){return ptMw(x)?'<div class="ptmwb"><b>≠ บันทึกไม่ตรงโปรแกรม</b><br>วางไว้: '+esc((x.k||"PT")+" "+(ptX(x)?"Extra "+(x.m||20)+"′":"Standard"))+'<br>บันทึกจริง: '+esc(x.mw[0]+" "+ptMwF(x.mw[1]).replace("Std","Standard"))+'</div>':""}
 /* 20/12/2569: เวลาในชีตบางแถวกลายเป็น "14" "14.3" "9.3" → แถวเวลาโผล่ซ้ำ/เรียงผิด · จัดรูปเป็น HH.MM ทุกครั้งที่รับข้อมูล */
 function ptTn(t){t=String(t||"").trim().replace(":",".");const m=t.match(/^(\d{1,2})(?:\.(\d{1,2}))?$/);if(!m)return t;let mm=m[2]||"00";if(mm.length===1)mm+="0";return ("0"+m[1]).slice(-2)+"."+mm}
 function ptNorm(L){(L||[]).forEach(x=>{if(x&&x.t)x.t=ptTn(x.t)});return L||[]}
@@ -1293,7 +1301,7 @@ function ptRow(x,showP,showD){const ad=ptAdX(x);if(ad)x=Object.assign({},x,{ln:0
   if(x.s==="ลา")return '<div class="ptr lv" data-id="'+x.id+'"><span class="tm">🏖️</span><span class="nm">'+esc(x.p)+' <small>'+esc(x.n)+(showD?" · "+ptDow(x.d):"")+'</small></span></div>';
   /* 21/12/2569 Note "เอาออกเลย": ไม่ต้องติ๊กเอง ✓ ขึ้นจากบันทึกกายภาพจริง → วงกลมเป็นแค่สถานะ กดไม่ได้ */
   const ck=x.s==="กลุ่ม"||!(x.x==="ทำแล้ว"||x.x==="งด"||ptLN(x))?"":'<span class="ck'+(x.x==="ทำแล้ว"?" y":x.x==="งด"?" n":" x")+'" title="'+(x.x==="ทำแล้ว"?(x.lg?"ทำแล้ว (จากบันทึกกายภาพ)":"ทำแล้ว"):x.x==="งด"?"งด":(x.lr?"คนไข้ปฏิเสธ":"ไม่ได้ทำ")+ptLNs(x))+'">'+(x.x==="ทำแล้ว"?"✓":x.x==="งด"?"งด":x.lr?"✋":"✕")+'</span>';
-  return '<div class="ptr '+cls+no+'" data-id="'+x.id+'"><span class="tm">'+(x.s==="สำรอง"?"🔄":esc(x.t))+'</span><span class="nm">'+(x.s==="กลุ่ม"?"👥 ":"")+esc(x.n)+ptExC(x)+ptStdTag(x,ptStdCnt(x.d))+(ptUnp().id[x.id]?' <b class="ptup">ยังไม่จ่าย</b>':'')+ptFlag(x)+(ptWh(x)?'<small class="rm">📍 '+esc(ptWh(x))+'</small>':'')+(sub?'<small>'+esc(sub)+'</small>':"")+'</span>'+ptBadge(x)+ck+'</div>'}
+  return '<div class="ptr '+cls+no+'" data-id="'+x.id+'"><span class="tm">'+(x.s==="สำรอง"?"🔄":esc(x.t))+'</span><span class="nm">'+(x.s==="กลุ่ม"?"👥 ":"")+esc(x.n)+ptExC(x)+ptStdTag(x,ptStdCnt(x.d))+(ptUnp().id[x.id]?' <b class="ptup">ยังไม่จ่าย</b>':'')+ptFlag(x)+(ptMw(x)?' '+ptMwB(x):'')+(ptWh(x)?'<small class="rm">📍 '+esc(ptWh(x))+'</small>':'')+(sub?'<small>'+esc(sub)+'</small>':"")+'</span>'+ptBadge(x)+ck+'</div>'}
 /* 👥 นักกายภาพ (18/12/2569 Note "ทำเลย" · mockup physio-staff-v1) */
 const DOWS=["อา","จ","อ","พ","พฤ","ศ","ส"];
 function ptInfoOf(p){return (PTI[ptBr]||[]).find(s=>s.p===p)}
@@ -1470,7 +1478,7 @@ function ptGrid(day){
   const sub=x=>{const a=x.s==="คิว"&&cnt[nk(x)];return a&&a.length>1?'<sub class="ptn">'+(a.indexOf(x.id)+1)+'/'+a.length+'</sub>':''};
   const cell=L=>L.length?L.map(x=>{if(x.s==="กลุ่ม")return '<span class="c2 g" data-g2="'+x.id+'">👥 '+esc(x.n)+'</span>';
     const ad=ptAdX(x);if(ad)x=Object.assign({},x,{ln:0,adm:1});const tag=(x.k==="OT"?"OT ":"")+(x.m==60?"1 ชม.":x.m==30?"30′":ptX(x)?"Ex20′":"");
-    return '<span class="c2'+(ad?" cad":"")+(x.k==="OT"?" ot":"")+(x.x==="ทำแล้ว"?" y":x.x==="งด"?" no":ptLN(x)?(x.lr?" xn xr":" xn"):"")+'" data-c2="'+x.id+'"'+(ptLN(x)&&!x.x?' title="'+(x.lr?'คนไข้ปฏิเสธ':'ไม่ได้ทำ')+ptLNs(x)+'"':x.draft&&x.why?' title="'+esc(x.why)+'"':'')+'>'+(ad?'🏥 ':'')+(x.draft&&x.why?'✳️':'')+esc(x.n)+ptExC(x)+sub(x)+ptStdTag(x,S12)+(tag?'<i>'+tag+'</i>':'')+(ptUnp().id[x.id]?'<b class="ptup">ยังไม่จ่าย</b>':'')+ptFlag(x)+(ptWh(x,1)?'<u class="rm">'+esc(ptWh(x,1))+'</u>':'')+'</span>'}).join(""):'<span class="c2 e">·</span>';
+    return '<span class="c2'+(ad?" cad":"")+(x.k==="OT"?" ot":"")+(x.x==="ทำแล้ว"?" y":x.x==="งด"?" no":ptLN(x)?(x.lr?" xn xr":" xn"):"")+(ptMw(x)?" ptmx":"")+'" data-c2="'+x.id+'"'+(ptLN(x)&&!x.x?' title="'+(x.lr?'คนไข้ปฏิเสธ':'ไม่ได้ทำ')+ptLNs(x)+'"':x.draft&&x.why?' title="'+esc(x.why)+'"':'')+'>'+(ad?'🏥 ':'')+(x.draft&&x.why?'✳️':'')+esc(x.n)+ptExC(x)+sub(x)+ptStdTag(x,S12)+(tag?'<i>'+tag+'</i>':'')+(ptUnp().id[x.id]?'<b class="ptup">ยังไม่จ่าย</b>':'')+ptFlag(x)+ptMwB(x)+(ptWh(x,1)?'<u class="rm">'+esc(ptWh(x,1))+'</u>':'')+'</span>'}).join(""):'<span class="c2 e">·</span>';
   let h='<div class="ptg"><table><thead><tr><th style="width:44px"></th>'+ppl.map(p=>{const nn=day.filter(x=>x.p===p&&((x.s==="คิว"&&x.x!=="งด")||(x.s==="สำรอง"&&x.x==="ทำแล้ว"))).length;return '<th class="'+(lv[p]?(/OT/.test(lv[p])?"lv ot":/หยุด/.test(lv[p])?"lv off":"lv"):"")+'"'+(ME.ptEdit?' data-hp="'+(day.length?day[0].d:ptDate)+'|'+esc(p)+'"':'')+'>'+esc(p+ptFP(p))+(lv[p]?'<small>'+esc(lv[p])+'</small>':'')+(nn?'<small style="display:block;font-weight:600;color:'+(nn>ptXt(p).cap?'#ea580c':'#64748B')+'">'+nn+'/'+ptXt(p).cap+'</small>':'')+'</th>'}).join("")+'</tr></thead><tbody>';
   const T=ME.ptEdit?[...new Set(times.concat(ptSlots(ppl)))].sort():times;
   T.forEach(t=>{h+='<tr><td class="tm">'+esc(t)+'</td>'+ppl.map(p=>{const L=q.filter(x=>x.t===t&&x.p===p),C=ptCont(q,q.length?q[0].d:ptDate,p,t);return '<td'+(L.length||C.length?'':' data-new="'+esc(p)+'|'+esc(t)+'"')+'>'+ptContSp(C)+(L.length||!C.length?cell(L):'')+'</td>'}).join("")+'</tr>'});
@@ -1486,7 +1494,7 @@ function ptPC(p){const i=ptPhyAll().indexOf(p);return PT_PC[(i<0?6:i)%PT_PC.leng
 function ptSp(x,short){if(x.s==="กลุ่ม")return '<span class="wg" data-wi="'+x.id+'">👥'+(short?"":" "+esc(x.n))+'</span>';
   const tag=x.m==60?"1ชม.":x.m==30?"30′":ptX(x)?"Ex20":"";
   const ad=!short&&ptAdX(x);if(ad)x=Object.assign({},x,{ln:0,adm:1});
-  return '<span data-wi="'+x.id+'" class="'+(ad?"wad ":"")+(short&&ptUnp().id[x.id]?"wup ":"")+(ptX(x)?"wx ":"")+(x.x==="ทำแล้ว"?"wy":x.x==="งด"?"wno":ptLN(x)?"wn":"")+'"'+(ptLN(x)&&!x.x?' title="'+(x.lr?'คนไข้ปฏิเสธ':'ไม่ได้ทำ')+ptLNs(x)+'"':'')+'>'+(short?(ptLN(x)&&!x.x?'<b class="wnx">'+(x.lr?'✋':'✕')+'</b>':'')+esc(x.t||(x.x==="ทำแล้ว"?"ชดเชย":"สำรอง"))+'<em style="background:'+ptPC(x.p)+'">'+esc(x.p)+(ptOtTag(x.p,x.d)?'<sup class="pot">'+ptOtTag(x.p,x.d)+'</sup>':'')+'</em>':(ad?'🏥 ':'')+ptExC(x)+esc(x.n)+(tag?'<i>'+tag+'</i>':'')+(ptUnp().id[x.id]?'<b class="ptup">ยังไม่จ่าย</b>':'')+ptFlag(x)+(x.x==="ทำแล้ว"?" ✓":ptLN(x)&&!x.x?' <b class="wnx">'+(x.lr?'✋ ปฏิเสธ':'✕')+'</b>':""))+'</span>'}
+  return '<span data-wi="'+x.id+'" class="'+(ad?"wad ":"")+(short&&ptUnp().id[x.id]?"wup ":"")+(ptX(x)?"wx ":"")+(x.x==="ทำแล้ว"?"wy":x.x==="งด"?"wno":ptLN(x)?"wn":"")+(ptMw(x)?" ptmx":"")+'"'+(ptMw(x)?' title="บันทึกไม่ตรงโปรแกรม: ทำ '+esc(ptMwT(x))+'"':'')+(ptLN(x)&&!x.x?' title="'+(x.lr?'คนไข้ปฏิเสธ':'ไม่ได้ทำ')+ptLNs(x)+'"':'')+'>'+(short?(ptLN(x)&&!x.x?'<b class="wnx">'+(x.lr?'✋':'✕')+'</b>':'')+(ptMw(x)?'<b class="ptmis">≠</b>':'')+esc(x.t||(x.x==="ทำแล้ว"?"ชดเชย":"สำรอง"))+'<em style="background:'+ptPC(x.p)+'">'+esc(x.p)+(ptOtTag(x.p,x.d)?'<sup class="pot">'+ptOtTag(x.p,x.d)+'</sup>':'')+'</em>':(ad?'🏥 ':'')+ptExC(x)+esc(x.n)+(tag?'<i>'+tag+'</i>':'')+(ptUnp().id[x.id]?'<b class="ptup">ยังไม่จ่าย</b>':'')+ptFlag(x)+(x.x==="ทำแล้ว"?" ✓"+ptMwB(x):ptLN(x)&&!x.x?' <b class="wnx">'+(x.lr?'✋ ปฏิเสธ':'✕')+'</b>':""))+'</span>'}
 function ptWeekView(all){const wk=ptWeek(ptDate),td=ptToday(),ed=ME.ptEdit,W=all.filter(x=>wk.indexOf(x.d)>=0);
   const used=[...new Set(W.filter(x=>x.s!=="ลา").map(x=>x.p))],fts=ed?Object.keys(PTS[ptBr]||{}).filter(p=>(PTS[ptBr]||{})[p]==="f"):[];
   const cols=[];wk.forEach(d=>{const lv={};W.filter(x=>x.d===d&&x.s==="ลา").forEach(x=>lv[x.p]=x.n);
@@ -1611,7 +1619,7 @@ function ptMonthView(all){const ym=ptDate.slice(0,7),[y,mo]=ym.split("-").map(Nu
     ds.map(d=>{const D=L.filter(x=>x.d===d&&!ptSpare(x)).sort((a,b)=>(a.t||"99").localeCompare(b.t||"99"));const ad=AD.length?ptAdOn(AD,d,td):0,op=D.some(x=>x.x!=="ทำแล้ว"),on=ad===1||(ad===2&&op);const cut=d===cutD;return '<td class="wc'+(D.length?'':' we')+(cut?' cut':'')+(cutD>ds[0]&&d>=cutD?' nr':'')+(on?' adm'+(ad===2?' adf':''):'')+'"'+(on?' title="🏥 แอดมิท รพ."':'')+' data-mc="'+d+'|'+esc(n)+'">'+(cut?'<b class="cutf">รอบใหม่</b>':'')+(on?'<b class="adi">🏥</b>':'')+D.map(x=>ptSp(on&&x.x!=="ทำแล้ว"?Object.assign({},x,{ln:0,adm:1}):x,1)).join("")+'</td>'}).join("")+'</tr>'});
   if(!pats.length)h+='<tr><td class="nm">-</td><td colspan="'+(nd+4)+'" style="color:var(--muted)">ยังไม่มีคิวเดือนนี้'+(ed?' · กด ＋ ด้านบนเพื่อเพิ่ม':'')+'</td></tr>';
   h+='</tbody></table></div></div><div class="ptleg" style="padding:6px 12px;font-size:12px;display:flex;gap:10px;flex-wrap:wrap">'+ptPhyAll().map(p=>'<span><em style="display:inline-block;width:11px;height:11px;border-radius:3px;background:'+ptPC(p)+';vertical-align:-1px"></em> '+esc(p)+'</span>').join("")+
-    '<span style="background:#dcfce7;padding:0 4px;border-radius:4px">ทำแล้ว</span><span style="background:#ffedd5;padding:0 4px;border-radius:4px">Extra</span><span style="background:#fce7f3;color:#9d174d;padding:0 4px;border-radius:4px">🏥 แอดมิท รพ. ยังไม่ต้องทำ</span><span style="background:#e8eafc;border-left:4px solid #1e1b4b;padding:0 6px">รอบบิลใหม่ของคนไข้</span></div>';
+    '<span style="background:#dcfce7;padding:0 4px;border-radius:4px">ทำแล้ว</span><span><b class="ptmis" style="display:inline-block;margin:0">≠</b> บันทึกไม่ตรงโปรแกรม</span><span style="background:#ffedd5;padding:0 4px;border-radius:4px">Extra</span><span style="background:#fce7f3;color:#9d174d;padding:0 4px;border-radius:4px">🏥 แอดมิท รพ. ยังไม่ต้องทำ</span><span style="background:#e8eafc;border-left:4px solid #1e1b4b;padding:0 6px">รอบบิลใหม่ของคนไข้</span></div>';
   return h+'<div class="ptwh">'+(ed?'แตะช่องว่างเพื่อใส่ (เลือก 🔁 ซ้ำทุกสัปดาห์ได้) · แตะเวลาเพื่อแก้ · แตะชื่อคนไข้เพื่อดูทั้งเดือน · คนสำรองไว้เรียกแทน ดูที่หน้ารายวันหรือสัปดาห์':'แตะชื่อเพื่อดูรายละเอียด · ทำเสร็จแล้วกด ✓ ทำแล้ว')+'</div>'}
 /* 25/12/2569 พนักงาน (iPhone/iPad): ซูมเข้าได้แต่ออกไม่ได้ · ซูมของเครื่องย่อต่ำกว่าขนาดปกติไม่ได้ จึงซูมที่ตัวตารางเอง
    ย่อทั้งกรอบที่เลื่อนได้ (กรอบใหญ่ขึ้น 1/z เท่า แล้ว scale ลง) หัวตารางกับช่องชื่อ (sticky) จึงยังตรึงอยู่
@@ -1725,7 +1733,7 @@ function ptSumPat(all){const ym=ptDate.slice(0,7),[y,mo]=ym.split("-").map(Numbe
   L.forEach(x=>{const k=uwcNm(x.n),p=P[k]=P[k]||{n:x.n,by:{},d:{},std:0,ex:0,exm:0,dn:0};p.by[x.p]=(p.by[x.p]||0)+1;(p.d[+x.d.slice(8)]=p.d[+x.d.slice(8)]||[]).push(x);
     if(x.x==="ทำแล้ว"){p.dn++;if(ptX(x)){p.ex++;p.exm+=x.m}else p.std++}});
   const dw=d=>new Date(Date.UTC(y,mo-1,d)).getUTCDay();
-  const cell=(p,d)=>{const A=(p.d[d]||[]).filter(x=>!ptSpare(x));if(!A.length)return '';return A.sort((a,b)=>a.t.localeCompare(b.t)).map(x=>{const cls=x.x==="งด"?"n":x.x==="ทำแล้ว"?(x.s==="สำรอง"?"c":ptX(x)?"e":"d"):ptLN(x)?"x":"p";const lab=cls==="x"&&x.lr?"✋":x.x==="งด"||cls==="x"?"✕":x.s==="สำรอง"&&x.x==="ทำแล้ว"?"ช":cls==="e"||(cls==="p"&&ptX(x))?x.m:"";return '<u class="'+cls+'">'+lab+'</u>'}).join("")};
+  const cell=(p,d)=>{const A=(p.d[d]||[]).filter(x=>!ptSpare(x));if(!A.length)return '';return A.sort((a,b)=>a.t.localeCompare(b.t)).map(x=>{const cls=x.x==="งด"?"n":x.x==="ทำแล้ว"?(x.s==="สำรอง"?"c":ptX(x)?"e":"d"):ptLN(x)?"x":"p";const lab=cls==="x"&&x.lr?"✋":x.x==="งด"||cls==="x"?"✕":x.s==="สำรอง"&&x.x==="ทำแล้ว"?"ช":cls==="e"||(cls==="p"&&ptX(x))?x.m:"";return '<u class="'+cls+(ptMw(x)?' mw':'')+'">'+lab+'</u>'}).join("")};
   const A=ptCourseAlerts(),SR=ptStdCnt(ptDate);let h='';
   if(A.low.length||A.out.length)h+='<div class="ptalert">⚠️ คอร์ส Extra '+(A.low.length?'ใกล้หมด '+A.low.length+' คน ('+A.low.map(c=>esc(c.n)).join(", ")+')':'')+(A.low.length&&A.out.length?' · ':'')+(A.out.length?'หมดแล้ว '+A.out.length+' คน ('+A.out.map(c=>esc(c.n)).join(", ")+')':'')+'</div>';
   h+='<div class="pth">สรุปรายคนไข้ '+TH[mo-1]+' '+(y+543)+' · '+esc(ptBr)+' · เรียงชื่อ ก-ฮ · เลื่อนซ้าย-ขวาดูวันที่</div><div class="ptpm"><table><thead><tr><th class="nm">ชื่อ</th>';
@@ -1736,7 +1744,7 @@ function ptSumPat(all){const ym=ptDate.slice(0,7),[y,mo]=ym.split("-").map(Numbe
       for(let d=1;d<=nd;d++){const ds=ym+"-"+String(d).padStart(2,"0");h+='<td class="'+(dw(d)===0?"sun":"")+(ds===td?" td":"")+'">'+cell(p,d)+'</td>'}
       const sc=SR[uwcNm(p.n)]||0,rr=ptRound(p.n,ptDate);h+='<td class="sm'+(sc>=PT_STD_FREE?" out":"")+'" title="'+esc(ptRoundTxt(p.n,ptDate))+'">'+sc+(rr.cal?'<br><small style="font-weight:400">เดือน</small>':'<br><small style="font-weight:400">รอบ '+(+rr.s.slice(8))+'</small>')+'</td><td class="sm">'+(p.exm?ptHM(p.exm):"")+'</td><td class="sm '+(co?(co.left<=0?"out":co.left<=PT_LOW?"low":"ok"):"")+'">'+(co?(co.left<=0?"หมด":ptHM(co.left)):"-")+'</td></tr>'});
   h+='</tbody></table></div>';
-  h+='<div class="ptleg"><u class="d"></u> ทำแล้ว <u class="e">30</u> Extra (เลข = นาที) <u class="c">ช</u> ชดเชย <u class="n">✕</u> งด <u class="x">✕</u> ไม่ได้ทำ (ลงว่าไม่ได้ทำ หรือเลยวันแล้วไม่มีบันทึก) <u class="x">✋</u> คนไข้ปฏิเสธ <u class="p"></u> นัดไว้ ยังไม่ถึงวัน · ช่องดำ = อาทิตย์ · Std = Standard 20′ ที่ทำแล้วในรอบบิลปัจจุบันของแต่ละคน (แถม '+PT_STD_FREE+' ครั้ง/รอบ · "รอบ 11" = รอบเริ่มวันที่ 11 ตาม apartmentery · "เดือน" = หาชื่อใน apartmentery ไม่เจอ นับ 1–สิ้นเดือน) · <b class="pt12">12/12</b> = Standard ครบแล้ว ทำเพิ่มควรเป็น Extra · แตะชื่อ = ดูรายคน</div>';
+  h+='<div class="ptleg"><u class="d"></u> ทำแล้ว <u class="d mw"></u> ไม่ตรงโปรแกรม <u class="e">30</u> Extra (เลข = นาที) <u class="c">ช</u> ชดเชย <u class="n">✕</u> งด <u class="x">✕</u> ไม่ได้ทำ (ลงว่าไม่ได้ทำ หรือเลยวันแล้วไม่มีบันทึก) <u class="x">✋</u> คนไข้ปฏิเสธ <u class="p"></u> นัดไว้ ยังไม่ถึงวัน · ช่องดำ = อาทิตย์ · Std = Standard 20′ ที่ทำแล้วในรอบบิลปัจจุบันของแต่ละคน (แถม '+PT_STD_FREE+' ครั้ง/รอบ · "รอบ 11" = รอบเริ่มวันที่ 11 ตาม apartmentery · "เดือน" = หาชื่อใน apartmentery ไม่เจอ นับ 1–สิ้นเดือน) · <b class="pt12">12/12</b> = Standard ครบแล้ว ทำเพิ่มควรเป็น Extra · แตะชื่อ = ดูรายคน</div>';
   h+=ptCourseTable();return h}
 function ptCourseTable(){const C=PTC[ptBr]||{},ks=Object.keys(C).sort((a,b)=>C[a].left-C[b].left);
   let h='<div class="pth" style="font-weight:700;color:var(--ink,#17302c)">⏱️ คอร์ส Extra (10,000 บาท = 12 ชั่วโมง)</div>';
@@ -1889,7 +1897,7 @@ async function ptDone(id){if(ME.ptRo)return toast("👀 CS ดูตาราง
 function ptInfo(x){if(!x)return;if(ME.ptEdit)return ptEdit(x);ptEd=null;const done=x.x==="ทำแล้ว";
   $("ptsT").textContent=(x.t||"สำรอง")+" · "+x.n;$("ptsS").textContent=x.p+" · "+ptDow(x.d);
   const st=done?'<b style="color:#166534">✓ ทำแล้ว</b>'+(x.lg?' <small>(จากบันทึกกายภาพ)</small>':''):x.x==="งด"?'<b style="color:#b91c1c">งด (หัวหน้างดไว้)</b>':ptLN(x)?'<b style="color:#dc2626">'+(x.lr?'✋ คนไข้ปฏิเสธ':'✕ ไม่ได้ทำ')+'</b> <small>'+ptLNs(x)+'</small>':'ยังไม่ได้ทำ';
-  let h='<div style="line-height:1.9;font-size:15px">คนไข้: <b>'+esc(x.n)+'</b><br>เวลา: '+esc(x.t||"สำรอง")+'<br>นักกายภาพ: '+esc(x.p)+'<br>ประเภท: '+esc(x.k||"PT")+' · '+(ptX(x)?"Extra ":"Standard ")+(x.m||20)+'′'+(x.s==="กลุ่ม"?" (กลุ่ม)":"")+'<br>สถานะ: '+st+'</div>';
+  let h='<div style="line-height:1.9;font-size:15px">คนไข้: <b>'+esc(x.n)+'</b><br>เวลา: '+esc(x.t||"สำรอง")+'<br>นักกายภาพ: '+esc(x.p)+'<br>ประเภท: '+esc(x.k||"PT")+' · '+(ptX(x)?"Extra ":"Standard ")+(x.m||20)+'′'+(x.s==="กลุ่ม"?" (กลุ่ม)":"")+'<br>สถานะ: '+st+'</div>'+ptMwBox(x);
   if(!ME.ptRo&&!x.lg&&x.s!=="กลุ่ม"&&done)h+='<div class="ptqa" style="margin-top:12px"><button data-qi class="red">↩️ ยกเลิก ✓ (ยังไม่ได้ทำ)</button></div>';
   if(!done&&x.s!=="กลุ่ม"&&x.x!=="งด")h+='<div class="pth" style="padding:8px 0 0;color:var(--muted);font-size:13px">✓ ทำแล้ว จะขึ้นเองเมื่อมีบันทึกกายภาพของคนไข้คนนี้ในวันนั้น</div>';
   $("ptForm").innerHTML=h;$("ptDel").hidden=true;$("ptOk").hidden=true;document.querySelector("[data-ptclose]").textContent="ปิด";
@@ -1921,7 +1929,7 @@ function ptEdit(x,pre){ptEd=x?Object.assign({},x):Object.assign({id:"",d:ptDate,
   $("ptsT").textContent=x?(x.s==="ลา"?"วันลา":(x.t||"สำรอง")+" · "+x.n):"เพิ่มในตาราง";$("ptsS").textContent=x?x.p+" · "+ptDow(x.d):"";
   const kind=e.s==="ลา"?e.n:e.s;
   let h='';
-  if(x&&x.lg)h+='<div class="pth" style="padding:0 0 6px;color:#166534">✓ ทำแล้ว (มีบันทึกในหน้าบันทึกกายภาพ)</div>';
+  if(x&&x.lg)h+='<div class="pth" style="padding:0 0 6px;color:#166534">✓ ทำแล้ว (มีบันทึกในหน้าบันทึกกายภาพ)</div>'+ptMwBox(x);
   else if(x&&x.s!=="ลา"&&x.s!=="กลุ่ม")h+='<div class="ptqa"><button data-qa="no" class="red">✕ งดวันนี้</button>'+(x.x==="ทำแล้ว"?'<button data-qa="ok" class="red">↩️ ยกเลิก ✓ (ยังไม่ได้ทำ)</button>':'')+'</div>'+(x.x==="ทำแล้ว"?'':'<div class="pth" style="padding:0 0 6px;color:var(--muted);font-size:13px">✓ ทำแล้ว จะขึ้นเองเมื่อมีบันทึกกายภาพของคนไข้คนนี้ในวันนั้น</div>');
   {const r=x&&x.s==="คิว"&&((PTFL[ptBr]||{}).rep||{})[x.id];if(r)h+='<div class="pth" style="padding:0 0 6px">'+esc(x.n)+' แทน '+esc(r.n)+' ที่แอดมิท</div>'+(r.h&&ME.ptEdit&&!x.x&&x.d>=ptToday()?'<div class="ptqa"><button type="button" id="pfBack" data-h="'+esc(r.h)+'">↩️ คืนช่องให้ '+esc(r.n)+'</button></div>':'')}
   if(x&&ptLN(x)&&!x.x)h+='<div class="pth" style="padding:0 0 6px;color:#dc2626">'+(x.lr?'✋ คนไข้ปฏิเสธ':'✕ ไม่ได้ทำ')+ptLNs(x)+'</div>';
