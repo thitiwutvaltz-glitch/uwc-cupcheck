@@ -3001,7 +3001,7 @@ function relogin(body){
 /* 1/1/70 คิวข้อมูลหน้าแรก: เดิมยิงเกือบ 30 คำขอพร้อมกัน แย่งกันเองจนช้า และทำให้สิ่งที่คนกดเปิดช้าไปด้วย
    เฉพาะคำขอ "อ่าน" ที่หน้าแรกเรียกเอง (HQ.on) เข้าคิวทีละ HQ.max เรื่องด่วนก่อน · การบันทึกและสิ่งที่คนกดไม่เข้าคิว ส่งทันที
    คำขอเดิมที่ยังรอคำตอบอยู่ไม่ขอซ้ำ · หน้าที่เปิดอยู่รอข้อมูลไหน ข้อมูลนั้นแซงคิว */
-var HQ = {on: 0, max: 8, run: 0, q: [], fly: {}};
+var HQ = {on: 0, max: 14, run: 0, q: [], fly: {}};
 var HQP = {vitals:1, care:1, rounds:1, incidents:1, appts:1, nrGet:1, cvGet:1, low:2, recon:2, mismatch:2, shiftok:2, boot:2, notrec:2, decline:3, bowel:3, rosterMiss:3, rosterAuto:3, rosterPtCheck:3, assess:3, adl:3, stock:4, repairs:4, finSlips:4, bdList:5, me:5};
 var HQV = {rosterMiss:/^ptm/, rosterAuto:/^pta/, shiftok:/^ok/, decline:/^(dec|hand)/, bowel:/^bow/, nrGet:/^nv/, cvGet:/^cv/, care:/./};
 function hqK(b){ return b.action === 'doctor' ? b.op : b.action === 'webView' ? b.view : b.action; }
@@ -3016,6 +3016,11 @@ function hqGo(x){
   var free = 0, done = function(){ if (free) return; free = 1; clearTimeout(tm); HQ.run--; hqPump(); }, tm = setTimeout(done, 20000);   // คำขอที่ค้างเกิน 20 วิ ไม่ให้กันคิวคนอื่น
   HQ.run++; postGo(x.u, x.b).then(function(j){ delete HQ.fly[x.id]; x.ok(j); done(); }, function(e){ delete HQ.fly[x.id]; x.no(e); done(); });
 }
+/* เรื่องที่ไม่ด่วนและเปลี่ยนช้า (ADL แบบประเมิน ของใช้ แจ้งซ่อม กายภาพเทียบตาราง บทบาท ร่างบิล): เพิ่งได้มาไม่เกิน 3 นาที เปิดหน้าแรกซ้ำไม่ขอใหม่
+   ยกเว้นเพิ่งกลับมาจากหน้าระบบนั้น หรือกด ↻ · ยา สัญญาณชีพ นัดหมอ อาการ ขอใหม่ทุกครั้งเหมือนเดิม */
+function hqBack(sys){ try{ return new RegExp('/app/(' + sys + ')/').test(new URL(document.referrer).pathname); }catch(e){ return false; } }
+function hqNew(t, sys){ t = Date.now() - (+t || 0); return t >= 0 && t < 180000 && !hqBack(sys); }
+function hqRow(force, id, sys){ var x = ROWS[id]; return !force && !!x && !x.err && x.n != null && hqNew(AT[id], sys); }
 function post(url, body){
   var k = hqK(body); if (!HQ.on || !HQP[k]) return postGo(url, body);
   var id = url + JSON.stringify(body); if (HQ.fly[id]) return HQ.fly[id];
@@ -3096,7 +3101,7 @@ function refresh0(force){
       return {n: it.length, sub: it.length ? names(it, function(x){ return pName(x.name); }) : 'ไม่มีค่าผิดปกติใน 24 ชม.', items: list(it, function(x){ return x.name + ' · ' + x.last.slice(11) + ' น.'; }, function(x){ return x.flags.join(', ') + (x.n > 1 ? ' · ผิดปกติ ' + x.n + ' ครั้ง' : '') + (x.by ? ' · วัดโดย ' + x.by : ''); })}; }), bad(g, ['vit']));
     /* 16/12/69 นัดหมอ วันนี้–พรุ่งนี้ จากตารางนัดของแอปสาขา (Schedul_Patient) */
     /* 17/12/69 แบบประเมินมาตรฐาน: เลยรอบ + ยังไม่เคยประเมิน (นับคน ไม่นับซ้ำ) */
-    post(MED, {action:'doctor', op:'assess', sub:'due', branch: b.med}).then(put(g, 'assess', function(j){ var T = j.types || {}, ks = ['braden','morse','mna','tmse'], ab = {braden:'Braden', morse:'Morse', mna:'MNA', tmse:'TMSE'}, who = {}, parts = [];
+    if (!hqRow(force, 'assess', 'med')) post(MED, {action:'doctor', op:'assess', sub:'due', branch: b.med}).then(put(g, 'assess', function(j){ var T = j.types || {}, ks = ['braden','morse','mna','tmse'], ab = {braden:'Braden', morse:'Morse', mna:'MNA', tmse:'TMSE'}, who = {}, parts = [];
       ks.forEach(function(k){ var t = T[k] || {late:[], never:[]}, L = t.late.concat(t.never); L.forEach(function(p){ (who[p.id] = who[p.id] || {name:p.name, room:p.room, k:[]}).k.push(ab[k]); }); if (L.length) parts.push(ab[k] + ' ' + L.length); });
       var it = Object.keys(who).map(function(id){ return who[id]; });
       return {n: it.length, sub: it.length ? parts.join(' · ') : 'ประเมินครบตามรอบ', items: list(it, function(x){ return x.name + ' · ห้อง ' + (x.room || '-'); }, function(x){ return 'ถึงรอบ: ' + x.k.join(', '); })}; }), bad(g, ['assess']));
@@ -3104,7 +3109,7 @@ function refresh0(force){
       var tt = function(x){ return (x.date === today ? 'วันนี้' : x.date === tm ? 'พรุ่งนี้' : x.date) + (x.time ? ' ' + x.time + ' น.' : ''); };
       return {n: it.length, sub: it.length ? names(it, function(x){ return pName(x.name) + ' (' + tt(x) + ')'; }) : 'ไม่มีนัดวันนี้–พรุ่งนี้', items: list(it, function(x){ return x.name + ' · ' + tt(x); }, function(x){ return String(x.detail || '').replace(/^🤖\s*/, '').replace(/\s+/g, ' ').slice(0, 120); })}; }), bad(g, ['appt']));
     if (NR_ON) post(MED, {action:'doctor', op:'notrec', branch: b.med, fresh: force === 'btn' ? 1 : 0}).then(function(j){ if (g !== GEN || (j.branch && j.branch !== BRS[BR].med)) return; NRAT = j.at || ''; nrPut(j); keep(); draw(); }, bad(g, NRDEFS.map(function(d){ return d[0]; })));
-    mv('adl').then(put(g, 'adl', function(j){ var it = j.items || [];
+    if (!hqRow(force, 'adl', 'med')) mv('adl').then(put(g, 'adl', function(j){ var it = j.items || [];
       return {n: it.length, sub: names(it, function(x){ return x.res; }), items: list(it, function(x){ return x.res + ' · ห้อง ' + (x.room || '-'); }, function(x){ return x.status + (x.last ? ' · ประเมินล่าสุด ' + x.last : ''); })}; }), bad(g, ['adl']));
   }
   if (t.proc && PROC) {
@@ -3124,22 +3129,23 @@ function refresh0(force){
   }
   if (SUP && ptmOn()) { ptmLoad(force === 'btn' ? 1 : 0); ptaLoad(force === 'btn' ? 1 : 0); }
   if ((TABS.physio || TABS.roster) && SUP && b.th) {
-    post(SUP, {action:'rosterPtCheck', br: b.th, days: 7, fresh: force === 'btn' ? 1 : 0}).then(function(j){ if (g !== GEN) return; ptPut(j); keep(); draw(); }, function(e){ if (g !== GEN || !ROWS.ptmiss) return; bad(g, PTDEFS.map(function(d){ return d[0]; }))(e); });
+    if (!hqRow(force, 'ptmiss', 'physio|roster')) post(SUP, {action:'rosterPtCheck', br: b.th, days: 7, fresh: force === 'btn' ? 1 : 0}).then(function(j){ if (g !== GEN) return; ptPut(j); keep(); draw(); }, function(e){ if (g !== GEN || !ROWS.ptmiss) return; bad(g, PTDEFS.map(function(d){ return d[0]; }))(e); });
   }
   if (t.supply && SUP) {
-    post(SUP, {action:'stock', store: b.store}).then(put(g, 'stock', function(j){ var it = (j.rows || []).filter(function(x){ return x.low; });
+    if (!hqRow(force, 'stock', 'supply')) post(SUP, {action:'stock', store: b.store}).then(put(g, 'stock', function(j){ var it = (j.rows || []).filter(function(x){ return x.low; });
       return {n: it.length, sub: names(it, function(x){ return x.name; }), items: list(it, function(x){ return x.name; }, function(x){ return 'เหลือ ' + x.qty + ' ' + (x.unit || '') + ' · ขั้นต่ำ ' + x.min; })}; }), bad(g, ['stock']));
-    post(SUP, {action:'repairs', days: 14}).then(put(g, 'repair', function(j){ var it = (j.list || []).filter(function(x){ return x.store === b.store && x.status === 'รอซ่อม'; });
+    if (!hqRow(force, 'repair', 'supply')) post(SUP, {action:'repairs', days: 14}).then(put(g, 'repair', function(j){ var it = (j.list || []).filter(function(x){ return x.store === b.store && x.status === 'รอซ่อม'; });
       return {n: it.length, sub: names(it, function(x){ return x.what || x.cat; }), items: list(it, function(x){ return (x.what || x.cat || 'แจ้งซ่อม') + (x.place ? ' · ' + x.place : '') + (x.urg && x.urg !== 'ปกติ' ? ' · ' + x.urg : ''); }, function(x){ return (x.at || '').slice(0, 16) + (x.by ? ' · แจ้งโดย ' + x.by : ''); })}; }), bad(g, ['repair']));
   }
 }
 /* บทบาท: ถามระบบหัตถการ + เบิกของ (me) เบื้องหลัง เปลี่ยนแล้ววาดใหม่ */
 function askRole(){
-  var T = TABS || {}, r = {proc: '', sup: ''};
-  var a = T.proc && PROC ? post(PROC, {action:'me'}).then(function(j){ if (j.status === 'approved') r.proc = j.role || ''; }).catch(function(){}) : Promise.resolve();
-  var c = T.supply && SUP ? post(SUP, {action:'me'}).then(function(j){ if (j.status === 'approved') { r.sup = j.role || ''; if (j.price) r.supPrice = true; } }).catch(function(){}) : Promise.resolve();
+  var rk = roleKey() + '_t'; if (ROLE && hqNew(ls(rk), 'proc|supply')) return;
+  var T = TABS || {}, r = {proc: '', sup: ''}, er = 0;
+  var a = T.proc && PROC ? post(PROC, {action:'me'}).then(function(j){ if (j.status === 'approved') r.proc = j.role || ''; }).catch(function(){ er = 1; }) : Promise.resolve();
+  var c = T.supply && SUP ? post(SUP, {action:'me'}).then(function(j){ if (j.status === 'approved') { r.sup = j.role || ''; if (j.price) r.supPrice = true; } }).catch(function(){ er = 1; }) : Promise.resolve();
   Promise.all([a, c]).then(function(){
-    var was = JSON.stringify(ROLE); ROLE = r; ls(roleKey(), JSON.stringify(r));
+    var was = JSON.stringify(ROLE); ROLE = r; ls(roleKey(), JSON.stringify(r)); if (!er) ls(rk, String(Date.now()));
     if (was !== JSON.stringify(r)) { draw(); refresh(true); }
   });
 }
@@ -3193,7 +3199,7 @@ function money(n){ return Number(n || 0).toLocaleString('th-TH', {minimumFractio
 function thd(s){ var p = String(s || '').split('-').map(Number); return p.length === 3 && p[1] ? p[2] + ' ' + THM[p[1] - 1] : (s || '-'); }
 function bKey(){ return 'uwc_bill_' + sub(); }
 function bKeep(){ try{ ls(bKey(), JSON.stringify({t: Date.now(), list: BILL.list})); }catch(e){} }
-function bKept(){ try{ var c = JSON.parse(ls(bKey()) || 'null'); if (c && c.list) BILL.list = c.list; }catch(e){} }
+function bKept(){ try{ var c = JSON.parse(ls(bKey()) || 'null'); if (c && c.list) { BILL.list = c.list; bKept.t = c.t; } }catch(e){} }
 function billCard(){
   if (!BILL.list) bKept();
   var L = BILL.list || [], p = L.filter(function(d){ return d.status === 'pending'; }), a = L.filter(function(d){ return d.status === 'approved'; });
@@ -3205,7 +3211,7 @@ function billCard(){
     + '</div>';
 }
 function billPeek(){
-  if (Date.now() - (billPeek.t || 0) < 60000) return; billPeek.t = Date.now();   // start() ถูกเรียก 2 ครั้งตอนเปิดหน้า ขอรายการร่างบิลครั้งเดียวพอ
+  if (Date.now() - (billPeek.t || 0) < 60000) return; if (!BILL.list) bKept(); if (BILL.list && hqNew(bKept.t, 'x')) return; billPeek.t = Date.now();   // start() ถูกเรียก 2 ครั้งตอนเปิดหน้า ขอรายการร่างบิลครั้งเดียวพอ
   post(SUP, {action: 'bdList'}).then(function(j){ if (j.status !== 'approved') return; BILL.list = j.drafts || []; bKeep(); if (BILL.on) billDraw(); else if (TABS) draw(); }).catch(function(){ billPeek.t = 0; });
 }
 function openBill(){
