@@ -391,7 +391,8 @@ html.prem .tabbar button.on b,html.prem .bottom button.on b{box-shadow:inset 0 0
    ใช้ชีตชุดเดิมกับแอป AppSheet · หน้าเว็บไม่มีปุ่มลบ · สร้าง 12/12/2569 */
 const C = window.PHYSIO_CONFIG || {};
 const BR_TH = {'Victory':'อนุสาวรีย์', 'ศรีนครินทร์':'ศรีนครินทร์', 'พระราม 3':'พระราม 3'};
-const KINDS = ['PT','OT'], FMTS = ['Standard','Extra (20 นาที)','Extra (30 นาที)','Extra (60 นาที)','ไม่ได้ทำ'];
+/* 1/1/2570: OT บนปุ่ม = กิจกรรมบำบัด ไม่ใช่ล่วงเวลา · ชีตยังเก็บ PT / OT เหมือนเดิม */
+const KINDS = ['PT','OT'], KIND_TH = {PT:'กายภาพ (PT)', OT:'กิจกรรมบำบัด (OT)'}, FMTS = ['Standard','Extra (20 นาที)','Extra (30 นาที)','Extra (60 นาที)','ไม่ได้ทำ'];
 const PLAN_FIELDS = ['อายุ','การวินิจฉัย','สถานะปัจจุบัน','ผลประเมินแรกรับ','การรักษา'];
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
@@ -886,16 +887,16 @@ function rqApply(){
   if (F.patient && RQ[k]){ if (!F.tk) F.kind = x ? x.k : 'PT'; if (!F.tf) F.fmt = x ? rqFmt(x) : 'Standard'; }
   /* Note 1/1/2570 "ให้ระบบทำสีแยกตอนกดเลือกเป็นสีแดง": เลือกไม่ตรงกับคิวในตาราง = ปุ่มที่เลือกเป็นสีแดง · "ไม่ได้ทำ" ไม่นับว่าผิด */
   const no = F.fmt === 'ไม่ได้ทำ', badK = !no && left.length > 0 && !left.some(q => q.k === F.kind), badF = !no && left.length > 0 && !left.some(q => (badK || q.k === F.kind) && rqFmt(q) === F.fmt), off = badK || badF;
-  const mark = (id, v, bad) => document.querySelectorAll('#' + id + ' .seg button').forEach(b => { const on = b.textContent === v; b.classList.toggle('on', on); ['background', 'border-color', 'color'].forEach((c, n) => on && bad ? b.style.setProperty(c, ['#dc2626', '#dc2626', '#fff'][n], 'important') : b.style.removeProperty(c)); });
+  const mark = (id, v, bad) => document.querySelectorAll('#' + id + ' .seg button').forEach(b => { const on = b.dataset.v === v; b.classList.toggle('on', on); ['background', 'border-color', 'color'].forEach((c, n) => on && bad ? b.style.setProperty(c, ['#dc2626', '#dc2626', '#fff'][n], 'important') : b.style.removeProperty(c)); });
   mark('fkw', F.kind, badK); mark('ffw', F.fmt, badF);
-  const t = q => `${q.k} · ${q.m >= 30 || q.e ? 'Extra ' + q.m + ' นาที' : 'Standard'}${q.s === 'สำรอง' ? ' (สำรอง)' : ' ' + esc(q.t) + ' น.'}`;
+  const t = q => `${KIND_TH[q.k]||q.k} · ${q.m >= 30 || q.e ? 'Extra ' + q.m + ' นาที' : 'Standard'}${q.s === 'สำรอง' ? ' (สำรอง)' : ' ' + esc(q.t) + ' น.'}`;
   $('fq').innerHTML = !F.patient ? '' : !RQ[k] ? (RQE[k] ? 'ดูตารางไม่ได้ เลือกเองได้เลย' : 'กำลังดูตาราง…') : !all.length ? 'ไม่มีคิวในตารางของวันที่เลือก' : !left.length ? 'คิวในตารางของวันที่เลือก บันทึกครบแล้ว' : (off ? '<span style="color:#dc2626;font-weight:700">⚠️ ไม่ตรงกับตาราง · ' : '<span>') + 'ตารางลงไว้: ' + left.map(t).join(' , ') + '</span>';
 }
 function renderRecord(){
   $('nav').innerHTML = '';
   const back = F.patient ? `leaveForm('${esc(F.patient)}')` : `leaveForm()`;
   const minD = DATA ? addDays(DATA.today, -7) : '', maxD = DATA ? DATA.today : '';
-  const seg = (arr, cur, fn) => `<div class="seg">${arr.map(v=>`<button class="${v===cur?'on':''}" onclick="${fn}('${esc(v)}')">${esc(v)}</button>`).join('')}</div>`;
+  const seg = (arr, cur, fn) => `<div class="seg">${arr.map(v=>`<button class="${v===cur?'on':''}" data-v="${esc(v)}" onclick="${fn}('${esc(v)}')">${esc(KIND_TH[v]||v)}</button>`).join('')}</div>`;
   const ph = F.photos.map((x,i)=>slotHtml('p',i,x)).join(''), vd = F.videos.map((x,i)=>slotHtml('v',i,x)).join('');
   $('app').innerHTML = head(F.mode==='edit'?'แก้ไขบันทึก':'บันทึกกายภาพ', esc(BR_TH[BRANCH]||''), back) + `<main>
     <div><label class="f">ผู้ป่วย</label>${F.mode==='edit' ? `<div class="card" style="padding:10px 12px">${esc(nameOf(F.patient))}</div>` :
@@ -1157,7 +1158,7 @@ async function submitRecord(){
   btn.disabled = true; btn.textContent = 'กำลังบันทึก…';
   /* กดบันทึกก่อนตารางโหลดเสร็จ: รอสั้นๆ ถ้าตารางลงไว้คนละแบบกับที่เห็นอยู่ ให้ดูก่อนแล้วกดอีกครั้ง */
   if (F.mode === 'new' && !F.tf && RQP[rqKey()]){ const f0 = F, was = F.kind + F.fmt; await Promise.race([RQP[rqKey()], vidSleep(5000)]); if (F !== f0) return;
-    if (F.kind + F.fmt !== was){ btn.disabled = false; btn.textContent = 'บันทึก'; return $('ferr').innerHTML = errHtml('ในตารางลงไว้เป็น ' + F.kind + ' · ' + F.fmt + ' เปลี่ยนให้แล้ว ตรวจแล้วกดบันทึกอีกครั้ง'); } }
+    if (F.kind + F.fmt !== was){ btn.disabled = false; btn.textContent = 'บันทึก'; return $('ferr').innerHTML = errHtml('ในตารางลงไว้เป็น ' + (KIND_TH[F.kind]||F.kind) + ' · ' + F.fmt + ' เปลี่ยนให้แล้ว ตรวจแล้วกดบันทึกอีกครั้ง'); } }
   /* บันทึกทันที ส่งเบื้องหลัง · มีวิดีโอค้างส่ง: ส่งข้อความกับรูปก่อน วิดีโอส่งเสร็จแล้วเติมเข้ารายการเดิม
      (นักกายภาพแก้รายการย้อนหลังไม่ได้ ถ้าลงย้อนหลังให้รอวิดีโอแล้วส่งครั้งเดียว) */
   try{
