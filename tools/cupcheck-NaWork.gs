@@ -34,6 +34,7 @@ function na_(who, req){
   if (!me.canWork) throw new Error(me.na && me.na.st === 'inactive' ? 'สิทธิ์หมดเพราะไม่ได้ใช้เกิน ' + NA_IDLE_DAYS + ' วัน ให้พยาบาลหรือ CS อนุมัติใหม่' : 'ยังไม่ได้รับอนุมัติ');
   if (me.na && me.na.st === 'approved') naTouch_(who.sub, me.na);
   if (me.na && me.na.br && me.na.br !== BRANCH) throw new Error('บัญชีนี้ได้รับอนุมัติเฉพาะสาขา' + (BRANCHES[me.na.br] ? BRANCHES[me.na.br].th : me.na.br));
+  if (/^cm/.test(sub)) return careMark_(sub, me, req, who);   // 1/1/70 สัญลักษณ์ก่อนเข้าดูแล (CareMark.gs)
   if (sub === 'zone') return naZone_(req);
   if (sub === 'pos') return naPos_();
   if (sub === 'photo') return naPhoto_(req);
