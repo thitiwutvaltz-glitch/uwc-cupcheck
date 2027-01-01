@@ -760,7 +760,7 @@ function naDtxSet_(me, req){
   var name = String(req.name || '').trim(); if (!name) throw new Error('เลือกผู้รับบริการก่อน');
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
   try{
-    var R = naCPRow_(name), h = R.h, cur = R.sh.getRange(R.row, 1, 1, h.length).getValues()[0], set = {};
+    var R = naCPRow_(name), h = R.h, cur = R.sh.getRange(R.row, 1, 1, h.length).getValues()[0], set = {}, s = '';
     if (req.toggle) set['เจาะน้ำตาล'] = !naYes_(cur[h.indexOf('เจาะน้ำตาล')]);
     else {
       var on = !!req.on, t = naList_(req.t, NA_DTXT), f = req.f ? naPick_(req.f, NA_DTXF) : '', d = naList_(req.d, NA_DTXD), dd = (req.dd || []).map(String).filter(function(x){ return /^([1-9]|[12]\d|3[01])$/.test(x); });
@@ -768,13 +768,13 @@ function naDtxSet_(me, req){
       if (on && !f) throw new Error('เลือกความถี่');
       if (on && /สัปดาห์/.test(f) && !d.length) throw new Error('เลือกวัน');
       if (on && f === 'ตามวันที่ของเดือน' && !dd.length) throw new Error('เลือกวันที่');
-      var s = String(req.s || ''); if (s && !/^\d{4}-\d\d-\d\d$/.test(s)) throw new Error('วันเริ่มไม่ถูกต้อง');
+      s = String(req.s || ''); if (s && !/^\d{4}-\d\d-\d\d$/.test(s)) throw new Error('วันเริ่มไม่ถูกต้อง');
       set = {'เจาะน้ำตาล': on, 'DTX เวลา': t.join(' , '), 'DTX ความถี่': f, 'DTX วัน': /สัปดาห์/.test(f) ? d.join(' , ') : '', 'DTX วันที่': f === 'ตามวันที่ของเดือน' ? dd.join(' , ') : '',
         'DTX อุปกรณ์': req.e ? naPick_(req.e, NA_DTXE) : '', 'ส่งรูป DTX ให้ญาติ': !!req.fam};
-      if (f === '2 สัปดาห์ครั้ง') set['DTX รอบเริ่ม'] = s ? new Date(s + 'T00:00:00+07:00') : new Date(); else set['DTX รอบเริ่ม'] = '';
+      if (f === '2 สัปดาห์ครั้ง') set['DTX รอบเริ่ม'] = adMdy_(s || adToday_()); else set['DTX รอบเริ่ม'] = '';
     }
     var ch = [];
-    Object.keys(set).forEach(function(k){ var c = h.indexOf(k); if (c < 0) return; var ov = cur[c], nv = set[k], os = ov instanceof Date ? naDay_(ov) : String(ov == null ? '' : ov), ns = nv instanceof Date ? naDay_(nv) : String(nv);
+    Object.keys(set).forEach(function(k){ var c = h.indexOf(k); if (c < 0) return; var ov = cur[c], nv = set[k], os = ov instanceof Date ? naDay_(ov) : String(ov == null ? '' : ov), ns = k === 'DTX รอบเริ่ม' && nv ? s || adToday_() : String(nv);   // วันที่เขียนเป็นข้อความ M/d/yyyy ไม่ใช่ Date: เขตเวลาของชีตแต่ละสาขาไม่ตรงกัน วันจะเลื่อนไป 1 วัน
       if (os.toLowerCase() !== ns.toLowerCase()) { R.sh.getRange(R.row, c + 1).setValue(nv); ch.push([k, c, os, ns]); } });
     if (ch.length) naEditLog_(me, 'Customer_Profile', 'DTX', name, ch);
     naMoreDel_(); return {ok:true, n:ch.length};
