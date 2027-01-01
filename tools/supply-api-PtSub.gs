@@ -27,9 +27,10 @@ function ptsSum_(R, idOf) {
   R.rows.forEach(function (r) { if (r.s === 'ลา' || r.s === 'กลุ่ม' || !r.n) return; var p = one(r.br, r.n); if (p) get(p).q.push(r); });
   R.log.forEach(function (r) { if (!r[0] || r[0] > T) return; var p = one(r[1], r[2]); if (!p) return; var s = get(p); if (r[3]) { s.done[r[0]] = 1; if (!r[5]) s.std[r[0]] = 1; } else if (r[4]) s.ref[r[0]] = 1; });
   Object.keys(R.adm).forEach(function (br) { (R.adm[br] || []).forEach(function (a) { var p = one(br, a[0]); if (!p) return; var s = get(p); if (!a[2] || a[2] > T) s.hos = a; else if (a[2] > s.ret) s.ret = a[2]; }); });
+  Object.keys(R.home || {}).forEach(function (br) { R.home[br].forEach(function (a) { var p = one(br, a[0]); if (p) { var s = get(p); if (!Object.keys(s.done).some(function (d) { return d > a[1]; })) s.home = a[1]; } }); });   // กลับบ้านชั่วคราว: ไม่อยู่ที่ศูนย์ (มีบันทึกทำหลังวันออก = กลับมาแล้วแต่ลืมกดกลับ)
   var sk = {}; R.skip.forEach(function (x) { if (x.gap || !x.until || x.until > T) sk[x.br + '|' + x.id] = x; });
   Object.keys(S).forEach(function (k) { var s = S[k], p = s.p, D = Object.keys(s.done).sort(), base = [D[D.length - 1] || '', p.adm || '', s.ret].sort().pop(); s.skip = sk[k] || null; s.last = D[D.length - 1] || ''; s.gap = base ? ptmDays_(base, T) : 0;
-    s.in = !s.hos && (!p.adm || p.adm <= T) && (!p.out || p.out > T); s.urg = s.in && s.gap > (s.skip ? s.skip.gap || 9999 : PTS_URG) ? s.gap : 0; });
+    s.in = !s.hos && (!p.adm || p.adm <= T) && (!p.out || p.out > T); s.urg = s.in && !s.home && s.gap > (s.skip ? s.skip.gap || 9999 : PTS_URG) ? s.gap : 0; });
   return { S: S, one: one, get: get };
 }
 /* คำนวณล้วน ไม่แตะชีต (ทดสอบใน tools/test-ptsub.js) · R = R ของ ptaRead_ + {now:'yyyy-MM-dd HH:mm', outAt:{สาขา|ชื่อ: เวลาออก}, off:{รหัสแถว:1 = ย้อนแล้ว}}
@@ -42,7 +43,7 @@ function ptsCalc_(R, idOf) {
   A.forEach(function (r) {
     var z = (R.staff[r.br] || []).filter(function (x) { return x.p === r.p; })[0], best = null, o = { br: r.br, d: r.d, t: r.t, p: r.p, a: r.id, an: r.n };
     if (!z || !z.ot) Object.keys(S).forEach(function (k) {
-      var s = S[k], p = s.p; if (p.br !== r.br || !s.in || s.skip || (p.out && p.out <= r.d) || s.ret === r.d || !p.adm || take[k + r.d]) return;
+      var s = S[k], p = s.p; if (p.br !== r.br || !s.in || s.home || s.skip || (p.out && p.out <= r.d) || s.ret === r.d || !p.adm || take[k + r.d]) return;
       var q = s.q.filter(function (x) { return x.x !== 'งด' && !gone[x.id]; }), real = q.filter(function (x) { return x.s === 'คิว'; }), near = q.filter(function (x) { return Math.abs(ptmDays_(x.d, r.d)) <= 31; });
       if (!near.length || real.some(function (x) { return x.d === r.d; }) || (r.d === T && s.done[T])) return;
       var ru = (R.rules[r.br] || []).filter(function (x) { return Z.one(r.br, x.n) === p; })[0]; if (ru && (ru.nos || ru.t || ru.off.indexOf((new Date(r.d + 'T00:00:00Z').getUTCDay() + 6) % 7) >= 0 || (ru.p && ru.p.split(/[,/]+/).map(function (x) { return x.trim(); }).indexOf(r.p) < 0))) return;
@@ -65,12 +66,17 @@ function ptsCalc_(R, idOf) {
 function ptsOutAt_(X) { // เวลาออกล่าสุดของแถวแอดมิทที่ยังไม่กลับ
   var o = {}; Object.keys(X.po).forEach(function (br) { (X.R.adm[br] || []).forEach(function (a) { if (a[2]) return; X.po[br].forEach(function (r) { var t = String(r[0] || '').replace(/\s+/g, ' ').trim() === a[0] && /แอดมิท/.test(r[1]) && !String(r[4] || '').trim() ? ptOutAt_(r[3]) : ''; if (t && t.slice(0, 10) === a[1]) o[br + '|' + a[0]] = t; }); }); }); return o;
 }
+/* ออกไปกับญาติ/กลับบ้านชั่วคราว และยังไม่กลับ → {สาขา:[[ชื่อ, วันที่ออก]]} · มีแถวหลังจากนั้นของคนเดียวกันที่กลับแล้ว = กลับแล้ว */
+function ptsHome_(po) {
+  var o = {}; Object.keys(po).forEach(function (br) { var L = po[br].map(function (r) { return { n: String(r[0] || '').replace(/\s+/g, ' ').trim(), k: String(r[1] || ''), a: ptOutAt_(r[3]), b: String(r[4] || '').trim() ? ptOutAt_(r[4]) : '' }; });
+    o[br] = L.filter(function (x) { return x.n && x.a && !x.b && /กลับบ้าน|ญาติ/.test(x.k) && !/แอดมิท/.test(x.k) && !L.some(function (y) { return y.n === x.n && y.b && y.b > x.a; }); }).map(function (x) { return [x.n, x.a.slice(0, 10)]; }); }); return o;
+}
 function ptsTab_() { var ss = rosSs_(), sh = ss.getSheetByName(PTS_TAB); if (!sh) { sh = ss.insertSheet(PTS_TAB); sh.getRange('A:M').setNumberFormat('@'); sh.getRange(1, 1, 1, PTS_H.length).setValues([PTS_H]); sh.setFrozenRows(1); } return sh; }
 function ptsHist_() { var sh = rosSs_().getSheetByName(PTS_TAB); return sh ? sh.getDataRange().getDisplayValues().slice(1).map(function (r, i) { return { row: i + 2, id: r[0], at: r[1], br: r[2], an: r[3], n: r[4], d: r[5], t: r[6], p: r[7], a: r[8], u: r[9], mv: r[10], old: r[11], st: r[12] }; }).filter(function (x) { return x.id; }) : []; }
 function ptsOn_() { return PropertiesService.getScriptProperties().getProperty('PTS_ON') || ''; }
 function ptsNow_() { return Utilities.formatDate(new Date(), 'Asia/Bangkok', 'yyyy-MM-dd HH:mm'); }
 function ptsMake_() {
-  var X = ptaRead_(), R = X.R, H = ptsHist_(); R.now = ptsNow_(); R.outAt = ptsOutAt_(X); R.off = {}; H.forEach(function (h) { if (h.st === 'ย้อนแล้ว') R.off[h.a] = 1; });
+  var X = ptaRead_(), R = X.R, H = ptsHist_(); R.now = ptsNow_(); R.outAt = ptsOutAt_(X); R.home = ptsHome_(X.po); R.off = {}; H.forEach(function (h) { if (h.st === 'ย้อนแล้ว') R.off[h.a] = 1; });
   R.people = R.people.filter(function (p) { return X.bad.indexOf(p.br) < 0; }); return { X: X, R: R, H: H };
 }
 /* เขียน 1 ช่อง · ตรวจกับตารางล่าสุดหลังล็อก มีอะไรเปลี่ยน = ข้าม รอบหน้าคิดใหม่ */
