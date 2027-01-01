@@ -49,7 +49,7 @@ function ptaCalc_(R, idOf) {
   });
   /* เดือนสุดท้ายที่จัดตารางไว้แล้ว: มีคิวอย่างน้อยครึ่งหนึ่งของเดือนนี้ */
   var ym = T.slice(0, 7), nextM = function (m) { return ptaAdd_(m + '-28', 5).slice(0, 7); }, hor = {};
-  Object.keys(byBr).forEach(function (br) { var m = ym, prev = ptaAdd_(ym + '-01', -1).slice(0, 7), base = Math.max(mon[br + '|' + ym] || 0, mon[br + '|' + prev] || 0); while (base && (mon[br + '|' + nextM(m)] || 0) >= base / 2) m = nextM(m); hor[br] = ptaAdd_(nextM(m) + '-01', -1); });
+  Object.keys(byBr).forEach(function (br) { var m = ym, prev = ptaAdd_(ym + '-01', -1).slice(0, 7), base = Math.max(mon[br + '|' + ym] || 0, mon[br + '|' + prev] || 0); while (base && ((mon[br + '|' + nextM(m)] || 0) >= base / 2 || (R.plan || {})[br + '|' + nextM(m)])) m = nextM(m); hor[br] = ptaAdd_(nextM(m) + '-01', -1); });
   var lastDone = {}, doneD = {}, ret = {}, hos = {};
   R.log.forEach(function (r) { if (r[3] && r[0] && r[0] <= T) find(r[1], r[2]).forEach(function (p) { (doneD[pk(p)] = doneD[pk(p)] || {})[r[0]] = 1; }); });
   Object.keys(R.adm).forEach(function (br) { (R.adm[br] || []).forEach(function (a) { find(br, a[0]).forEach(function (p) { if (!a[2] || a[2] > T) hos[pk(p)] = 1; else if (a[2] > (ret[pk(p)] || '')) ret[pk(p)] = a[2]; }); }); });
@@ -57,7 +57,8 @@ function ptaCalc_(R, idOf) {
   /* ช่องว่างของวัน d: [{p,t,w}] เฉพาะคนที่มาทำงานวันนั้นอยู่แล้ว */
   var works = function (br, z, d) {
     var k = sk3(br, d, z.p), o = SH[k]; if (z.ot || lv[k] || (z.end && d > z.end && !(z.days || []).some(function (x) { return x === d; })) || (z.start && d < z.start)) return null;
-    if (o && o.n) return o; if (z.t !== 'f' || z.rank >= 99 || half[k] || (z.days || []).length) return null;
+    if (o && o.n) return o; if (z.t !== 'f' && z.rank < 99 && !half[k] && (z.days || []).indexOf(d) >= 0) return { b: {}, n: 0, am: 1, pm: 1 };   // part-time ลงวันไว้แล้วแต่ยังไม่มีคิว
+    if (z.t !== 'f' || z.rank >= 99 || half[k] || (z.days || []).length) return null;
     var wd = new Date(d + 'T00:00:00Z').getUTCDay(); if (R.sat[br] ? wd % 6 === 0 : wd === 0 && !lvM[br + '|' + z.p + '|' + d.slice(0, 7)]) return null;
     if (!R.sat[br] && !lvM[br + '|' + z.p + '|' + d.slice(0, 7)] && wd === 6) return null;   // เดือนที่หัวหน้ายังไม่ลงวันหยุด: ไม่เดาว่าเสาร์-อาทิตย์มาทำ
     return { b: {}, n: 0, am: 1, pm: 1 };
@@ -162,6 +163,7 @@ function ptaHist_() { var sh = rosSs_().getSheetByName(PTA_TAB); return sh ? sh.
 function ptaRead_() {
   var X = ptmRead_([[PT_RULE, 'A2:J'], [PT_ROUND, 'A2:I'], [PT_APT, 'A1:L'], [PT_COURSE, 'A1:H']]), R = X.R, g = function (r, i) { return String(r[i] == null ? '' : r[i]).trim(); };
   R.rows = X.Q.filter(function (r) { return r[0]; }).map(function (r) { return { id: g(r, 0), d: ptmYmd_(r[1]), br: g(r, 2), t: ptT_(r[3]), p: g(r, 4), n: g(r, 5).normalize('NFC'), k: g(r, 6), m: +r[7] || 20, s: g(r, 8) || 'คิว', x: g(r, 9), tag: g(r, 10) }; });
+  R.plan = {}; ptfWant_().forEach(function (x) { R.plan[x.br + '|' + x.m] = 1; });   // เดือนที่จัดแล้วแต่รอวันของ part-time
   R.xt = PTA_XT; R.staff = {}; R.rules = {}; R.rounds = {}; R.sat = {};
   PTM_BR.forEach(function (b) { b = b[0]; R.staff[b] = ptStaffInfo_(b).map(function (z) { return { p: z.p, t: z.t, rank: +z.rank || 0, days: z.days || [], start: z.start || '', end: z.end || '', ot: z.ot || /^MAM/i.test(z.p) ? 1 : 0 }; }); if (PTA_SAT[b]) R.sat[b] = 1;
     R.rules[b] = X.more[0].filter(function (r) { return g(r, 0) === b && g(r, 1); }).map(function (r) { return { n: g(r, 1).normalize('NFC'), p: g(r, 2), off: g(r, 5).split(/[\s,]+/).map(function (w) { return PT_WDN.indexOf(w.replace(/\./g, '')); }).filter(function (i) { return i >= 0; }), t: ptRuleT_(r[9]), nos: /แทน/.test(g(r, 8)) }; });
@@ -239,13 +241,14 @@ function ptaUndo_(id, who, only) {
 function pta_(b, who) {
   var edit = ptCanEdit_(who.sub), own = ADMINS.indexOf(who.sub) >= 0; if (!edit && !ptmCan_(who.sub)) return { ok: false, error: 'หน้านี้ใช้ได้เฉพาะ CS กับนักกายภาพ', code: 'denied' };
   var only = own ? '' : ptOnly_(who.sub), note = null, c = CacheService.getScriptCache();
+  if (b.action === 'rosterAutoFlag') return ptsFlag_(b, only);
   if (b.action !== 'rosterAuto') {
     if (!edit) return { ok: false, error: 'กดได้เฉพาะหัวหน้ากายภาพ', code: 'readonly' };
     if (b.action === 'rosterAutoSwitch') { if (!own) return { ok: false, error: 'เปิดปิดได้เฉพาะเจ้าของระบบ', code: 'readonly' }; ptaSwitch_(!!b.v); rosLog_(who, 'จัดคิวกายภาพอัตโนมัติ', b.v ? 'เปิด' : 'ปิด'); }
     else if (b.action === 'rosterAutoRun') {
       var x = ptaMake_().list.filter(function (y) { return y.key === String(b.key) && (!only || y.br === only); })[0]; if (!x || x.hand || !x.w.length) return { ok: false, error: 'คนนี้จัดไปแล้ว หรือไม่มีช่องว่าง ลองโหลดใหม่' };
       note = { added: ptaWrite_(x, who) };
-    } else if (b.action === 'rosterAutoUndo') note = ptaUndo_(b.id, who, only); else return { ok: false, error: 'ไม่รู้จักคำสั่ง' };
+    } else if (b.action === 'rosterAutoDays' || b.action === 'rosterAutoFill') return ptfApi_(b, who, only); else if (b.action === 'rosterAutoSubUndo') return ptsUndo_(b.id, who, only); else if (b.action === 'rosterAutoUndo') note = ptaUndo_(b.id, who, only); else return { ok: false, error: 'ไม่รู้จักคำสั่ง' };
     c.remove(PTA_CK); c.remove(PTM_CK);
   }
   var o = ptaData_(b.fresh); if (only) { ['list', 'rec'].forEach(function (k) { o[k] = o[k].filter(function (y) { return y.br === only; }); }); o.only = only; }
@@ -261,7 +264,9 @@ function ptaSwitch_(on) {
 function ptAutoRun() {
   var on = ptaOn_(), hh = +Utilities.formatDate(new Date(), 'Asia/Bangkok', 'H'); if (!on || hh < 7 || hh > 20) return;
   var L = ptaMake_().list.filter(function (x) { return x.start >= on && !x.undone && !x.hand && x.w.length; }), n = 0;
+  try { if (ptsOn_()) ptsRun_(); } catch (e) { console.error('ptsRun ' + e); }   // ตัวสำรองแทนคนแอดมิทก่อน แล้วค่อยเติมช่องว่าง (PtSub.gs)
   L.forEach(function (x) { n += ptaWrite_(x, { sub: 'auto', name: 'ระบบ' }); });
+  try { if (ptfOn_()) ptfRun_(); } catch (e) { console.error('ptfRun ' + e); }   // คืนคิวที่รอวันของ part-time (PtFill.gs)
   if (L.length) { var c = CacheService.getScriptCache(); c.remove(PTA_CK); c.remove(PTM_CK); console.log('ptAutoRun ' + L.length + ' คน ' + n + ' คิว'); }
 }
 /* ดูผลใน log ไม่เขียนอะไร */
