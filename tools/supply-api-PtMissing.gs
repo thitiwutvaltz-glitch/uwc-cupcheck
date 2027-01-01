@@ -91,7 +91,7 @@ function ptmRead_(more) { // more = อ่านแท็บเพิ่มใ�
   });
   var log = L[0].map(function (r, i) { var no = g(L[1][i] || [], 0) === 'ไม่ได้ทำ', w = L[2][i] || []; return [ptmYmd_(r[0]), ptLb_(r[2]), g(r, 1).split(' · ')[0], no ? 0 : 1, no && /ปฏิเสธ/.test(g(w, 0) + ' ' + g(w, 1)) ? 1 : 0]; });
   var adm = {}, bad = []; PTM_BR.forEach(function (b, i) { var v = get(3 + i); if (v) adm[b[0]] = ptAdmCalc_(v[0], today); else bad.push(b[0]); });
-  return { R: { today: today, people: people, q: Q.map(function (r) { return [ptmYmd_(r[1]), g(r, 2), g(r, 5).normalize('NFC'), g(r, 8) || 'คิว', g(r, 9)]; }), log: log, adm: adm, skip: ptmSkips_() }, bad: bad, Q: Q, more: Q0.slice(1) };
+  return { R: { today: today, people: people, q: Q.map(function (r) { return [ptmYmd_(r[1]), g(r, 2), g(r, 5).normalize('NFC'), g(r, 8) || 'คิว', g(r, 9)]; }), log: log, adm: adm, skip: ptmSkips_() }, bad: bad, Q: Q, more: Q0.slice(1), lg: L };
 }
 function ptmSkips_() {
   var sh = rosSs_().getSheetByName(PTM_TAB); if (!sh) return [];
