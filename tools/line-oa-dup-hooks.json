@@ -1,0 +1,36 @@
+{
+ "FamilyBot": [
+  [
+   "  var job = { ev: ev, id: id, text: text, tok: ev.replyToken,",
+   "  if (fbDup_(id, text)) { // ญาติส่งข้อความเดิมซ้ำ ตอบครั้งเดียว (Note 1/1/2570)\n    if (mode === 'on') ev.replyToken = '';\n    FB_Q.push({ dup: true, id: id, text: text, hadAway: !!c.get('away_' + id) }); return;\n  }\n  var job = { ev: ev, id: id, text: text, tok: ev.replyToken,"
+  ],
+  [
+   "  q.forEach(function (job) {\n    if (job.quote)",
+   "  q.forEach(function (job) {\n    if (job.dup) { try { if (!job.hadAway) CacheService.getScriptCache().remove('away_' + job.id); fbLog_(job, null, 'ไม่ต้องตอบ (ข้อความซ้ำ)'); } catch (e) { console.error('fbDup ' + e); } return; }\n    if (job.quote)"
+  ],
+  [
+   "var ph = fbPhotos_(topics, who.name); parts.push(ph.text); pics = pics.concat(ph.urls); names.push('ขอรูป');",
+   "var ph = fbPhotos_(topics, who.name, text); parts.push(ph.text); pics = pics.concat(ph.urls); names.push(ph.nurse ? 'ขอรูปให้ยา (ยังไม่มีในระบบ)' : 'ขอรูป');"
+  ],
+  [
+   "  return { topic: names.join(' + '), patient: who.name, full: !miss,",
+   "  return fbNeed_(ph, { topic: names.join(' + '), patient: who.name, full: !miss,"
+  ],
+  [
+   " + '\\n' + parts.join('\\n\\n') };",
+   " + '\\n' + parts.join('\\n\\n') });"
+  ],
+  [
+   "  if (!r) { fbFallback_(job);",
+   "  if (!r) { fbForget_(job); fbFallback_(job);"
+  ],
+  [
+   "  if (!job.hadAway) c.remove('away_' + job.id);\n  var extra =",
+   "  if (!job.hadAway) c.remove('away_' + job.id);\n  if (!r.nurse && fbSame_(job, r, text)) return; // เพิ่งตอบแบบเดียวกัน ไม่ส่งซ้ำ\n  var extra ="
+  ],
+  [
+   "  // ตอบครบ หรือส่งพยาบาลแล้ว → faProcess_",
+   "  if (code !== 200) fbForget_(job);\n  // ตอบครบ หรือส่งพยาบาลแล้ว → faProcess_"
+  ]
+ ]
+}
