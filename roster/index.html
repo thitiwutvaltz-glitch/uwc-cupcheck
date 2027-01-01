@@ -1131,6 +1131,10 @@ var PT={}, PTS={}, ptBr=localStorage.getItem("pt_only")||localStorage.getItem("p
 /* 18/12/69 Note: 09.00–17.00 = 14 ช่อง/คน/วัน (พักเที่ยง 12.00–13.00) · ลงเกินได้ (บางวัน 18) แค่โชว์ตัวนับสีส้ม */
 const PT_CAP=14;
 const PT_SLOTS=["09.00","09.30","10.00","10.30","11.00","11.30","13.00","13.30","14.00","14.30","15.00","15.30","16.00","16.30"];
+/* 1/1/2570 Note: คนที่ทำ 17 เคสทำงานถึง 18.00 · ค่าต้องตรงกับ PTA_XT ใน tools/supply-api-PtAuto.gs */
+const PT_XT={"อนุสาวรีย์":{"แคร์":{cap:17,sl:["12.30","17.00","17.30"]},"นัชชา":{cap:16,sl:["17.00","17.30"]}}};
+function ptXt(p){return (PT_XT[ptBr]||{})[p]||{cap:PT_CAP,sl:[]}}
+function ptSlots(ps){return [...new Set(PT_SLOTS.concat(...ps.map(p=>ptXt(p).sl)))].sort()}
 const PT_LEAVE=["ลาป่วย","ลากิจ","ลาพักร้อน","ลานักขัตร"],PT_OFF="วันหยุด",PT_LVA=PT_LEAVE.concat([PT_OFF]);
 function ptIso(d){return d.getUTCFullYear()+"-"+String(d.getUTCMonth()+1).padStart(2,"0")+"-"+String(d.getUTCDate()).padStart(2,"0")}
 function ptD(s){const [y,m,d]=s.split("-").map(Number);return new Date(Date.UTC(y,m-1,d))}
@@ -1453,8 +1457,8 @@ function ptGrid(day){
   const cell=L=>L.length?L.map(x=>{if(x.s==="กลุ่ม")return '<span class="c2 g" data-g2="'+x.id+'">👥 '+esc(x.n)+'</span>';
     const ad=ptAdX(x);if(ad)x=Object.assign({},x,{ln:0,adm:1});const tag=(x.k==="OT"?"OT ":"")+(x.m==60?"1 ชม.":x.m==30?"30′":ptX(x)?"Ex20′":"");
     return '<span class="c2'+(ad?" cad":"")+(x.k==="OT"?" ot":"")+(x.x==="ทำแล้ว"?" y":x.x==="งด"?" no":ptLN(x)?(x.lr?" xn xr":" xn"):"")+'" data-c2="'+x.id+'"'+(ptLN(x)&&!x.x?' title="'+(x.lr?'คนไข้ปฏิเสธ':'ไม่ได้ทำ')+ptLNs(x)+'"':x.draft&&x.why?' title="'+esc(x.why)+'"':'')+'>'+(ad?'🏥 ':'')+(x.draft&&x.why?'✳️':'')+esc(x.n)+sub(x)+ptStdTag(x,S12)+(tag?'<i>'+tag+'</i>':'')+(ptUnp().id[x.id]?'<b class="ptup">ยังไม่จ่าย</b>':'')+(ptWh(x,1)?'<u class="rm">'+esc(ptWh(x,1))+'</u>':'')+'</span>'}).join(""):'<span class="c2 e">·</span>';
-  let h='<div class="ptg"><table><thead><tr><th style="width:44px"></th>'+ppl.map(p=>{const nn=day.filter(x=>x.p===p&&((x.s==="คิว"&&x.x!=="งด")||(x.s==="สำรอง"&&x.x==="ทำแล้ว"))).length;return '<th class="'+(lv[p]?(/OT/.test(lv[p])?"lv ot":/หยุด/.test(lv[p])?"lv off":"lv"):"")+'"'+(ME.ptEdit?' data-hp="'+(day.length?day[0].d:ptDate)+'|'+esc(p)+'"':'')+'>'+esc(p+ptFP(p))+(lv[p]?'<small>'+esc(lv[p])+'</small>':'')+(nn?'<small style="display:block;font-weight:600;color:'+(nn>PT_CAP?'#ea580c':'#64748B')+'">'+nn+'/'+PT_CAP+'</small>':'')+'</th>'}).join("")+'</tr></thead><tbody>';
-  const T=ME.ptEdit?[...new Set(times.concat(PT_SLOTS))].sort():times;
+  let h='<div class="ptg"><table><thead><tr><th style="width:44px"></th>'+ppl.map(p=>{const nn=day.filter(x=>x.p===p&&((x.s==="คิว"&&x.x!=="งด")||(x.s==="สำรอง"&&x.x==="ทำแล้ว"))).length;return '<th class="'+(lv[p]?(/OT/.test(lv[p])?"lv ot":/หยุด/.test(lv[p])?"lv off":"lv"):"")+'"'+(ME.ptEdit?' data-hp="'+(day.length?day[0].d:ptDate)+'|'+esc(p)+'"':'')+'>'+esc(p+ptFP(p))+(lv[p]?'<small>'+esc(lv[p])+'</small>':'')+(nn?'<small style="display:block;font-weight:600;color:'+(nn>ptXt(p).cap?'#ea580c':'#64748B')+'">'+nn+'/'+ptXt(p).cap+'</small>':'')+'</th>'}).join("")+'</tr></thead><tbody>';
+  const T=ME.ptEdit?[...new Set(times.concat(ptSlots(ppl)))].sort():times;
   T.forEach(t=>{h+='<tr><td class="tm">'+esc(t)+'</td>'+ppl.map(p=>{const L=q.filter(x=>x.t===t&&x.p===p),C=ptCont(q,q.length?q[0].d:ptDate,p,t);return '<td'+(L.length||C.length?'':' data-new="'+esc(p)+'|'+esc(t)+'"')+'>'+ptContSp(C)+(L.length||!C.length?cell(L):'')+'</td>'}).join("")+'</tr>'});
   if(sb.length){const n=Math.max(...ppl.map(p=>sb.filter(x=>x.p===p).length));
     h+='<tr class="sbh"><td colspan="'+(ppl.length+1)+'">🔄 สำรอง ไว้ทำชดเชย (เมื่อคนในคิวไม่ทำ)</td></tr>';
@@ -1475,7 +1479,7 @@ function ptWeekView(all){const wk=ptWeek(ptDate),td=ptToday(),ed=ME.ptEdit,W=all
     let ps=[...new Set(W.filter(x=>x.d===d&&x.s!=="ลา").map(x=>x.p))];if(!ps.length)ps=used.filter(p=>(PTS[ptBr]||{})[p]!=="p");if(!ps.length)ps=fts.slice();if(!ps.length&&ed)ps=fts.length?fts:ptPhyAll().slice(0,2);
     ps=ptPhyAll().filter(p=>ps.indexOf(p)>=0).concat(ps.filter(p=>ptPhyAll().indexOf(p)<0));
     Object.keys(lv).forEach(p=>{if(ps.indexOf(p)<0)ps.push(p)});if(ed)(PTI[ptBr]||[]).forEach(z=>{if(z.t==="f"&&(!z.start||z.start<=d)&&(!z.end||z.end>=d)&&ps.indexOf(z.p)<0)ps.push(z.p)});ptOffAdd(d,lv,ps,p=>W.some(x=>x.d===d&&x.p===p&&x.s!=="ลา"));if(!ps.length)ps=["-"];cols.push({d,ps,lv})});
-  const times=[...new Set(W.filter(x=>x.s==="คิว"||x.s==="กลุ่ม").map(x=>x.t).concat(ed?PT_SLOTS:[]))].filter(Boolean).sort();
+  const times=[...new Set(W.filter(x=>x.s==="คิว"||x.s==="กลุ่ม").map(x=>x.t).concat(ed?ptSlots([...new Set([].concat(...cols.map(c=>c.ps)))]):[]))].filter(Boolean).sort();
   let h='<div class="ptnav"><button id="ptWP">‹</button><b>สัปดาห์ '+esc(ptWeekTitle())+'</b><button id="ptWN">›</button></div>';
   if(ed)h+='<div class="ptbar"><button style="flex:1" id="ptCopyB">📋 คัดลอกสัปดาห์ก่อน</button><button style="flex:1" id="ptImpB">📥 นำเข้าจาก Google Sheet</button><button style="flex:1" id="ptPlanB">🪄 จัดเดือนหน้า</button></div>';
   {const ow=ed?ptOffWeekWarn(wk):[];if(ow.length)h+='<div class="ptalert" style="background:#fef9c3;color:#854d0e;border-color:#fde68a">⚠️ วันหยุดไม่ตรงที่ตั้งไว้: '+ow.map(esc).join(" · ")+'</div>'}
@@ -1872,7 +1876,7 @@ function ptRepDays(f){const ok=[],bad=[];for(let d=f.d;d.slice(0,7)===f.d.slice(
 /* วาดช่องเวลาใหม่ตาม วัน/นักกายภาพ/ความยาว ที่เลือกอยู่ · เวลาเดิมของคิวที่กำลังแก้เลือกได้เสมอ */
 function ptTimes(){const e=ptEd,sel=$("pfT");if(!e||!sel||!e._o)return;const o=e._o,d=$("pfD").value,p=$("pfP").value.trim(),s=$("pfS").value,nt=$("pfTN"),k=ptBr+"|"+d.slice(0,7);
   const q=s==="คิว"||s==="กลุ่ม",own=e.id&&d===o.d&&p===o.p&&(ptLong({s,m:e.m})?ptLong(o):true),free=t=>(own&&t===o.t)||!ptClash(p,d,t,e.m,s,e.id);
-  const known=!!PT[k],all=[...new Set(PT_SLOTS.concat(o.t?[o.t]:[]))].sort(),L=q&&p&&d&&known?all.filter(free):all,cur=sel.value;
+  const known=!!PT[k],all=[...new Set(ptSlots([p]).concat(o.t?[o.t]:[]))].sort(),L=q&&p&&d&&known?all.filter(free):all,cur=sel.value;
   if(cur)e._w=cur;const want=e._w||"",keep=want&&L.indexOf(want)>=0;
   sel.innerHTML='<option value="">- (สำรอง ไม่มีเวลา)</option>'+L.map(t=>'<option>'+esc(t)+'</option>').join("");sel.value=keep?want:"";
   let h="";
