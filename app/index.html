@@ -6397,7 +6397,7 @@ function adSteps(L){ return (L || []).length ? '<div class="amst">' + (AD.v === 
 var ADX_DAY = 'ทุกวัน', ADX_WK = 'ทุกสัปดาห์', ADX_2W = '2 สัปดาห์ครั้ง', ADX_DOM = 'ตามวันที่ของเดือน';
 function adxLoad(n){ var br = BR; AD.x = AD.xw = null; AD.xerr = '';
   naPost({sub: 'more', part: 1, fresh: 1}).then(function(j){ if (br !== BR || AD.n !== n) return; var k = j.p[n] ? n : Object.keys(j.p).filter(function(m){ return naK(m) === naK(n); })[0], c = k && j.p[k].dtx; if (!c) { AD.xerr = 'ไม่พบการตั้งค่าของคนนี้'; return; }
-    AD.xE = j.E; AD.xn = k; AD.x = {on: c.on ? 1 : 0, t: (c.t || []).slice(), f: c.f || '', d: (c.d || []).slice(), dd: (c.dd || []).slice(), s: c.s || '', e: c.e || ''}; AD.xw = JSON.stringify(AD.x); }, function(e){ if (br === BR && AD.n === n) AD.xerr = (e && e.message) || 'โหลดไม่สำเร็จ'; })
+    AD.xE = j.E; AD.xn = k; AD.x = {on: c.on ? 1 : 0, t: (c.t || []).slice(), f: c.f || ((c.d || []).length ? ADX_WK : ''), d: (c.d || []).slice(), dd: (c.dd || []).slice(), s: c.s || '', e: c.e || ''}; AD.xw = JSON.stringify(AD.x); }, function(e){ if (br === BR && AD.n === n) AD.xerr = (e && e.message) || 'โหลดไม่สำเร็จ'; })
     .then(function(){ if (br === BR && AD.n === n && AD.v === 'edit') adxD(); }); }
 function adxD(){ var e = $('adx'); if (e) e.innerHTML = adxH(); }   // วาดเฉพาะหัวข้อนี้ ช่องอื่นที่กำลังพิมพ์ไม่หลุด
 function adxCh(){ return !!AD.x && JSON.stringify(AD.x) !== AD.xw; }
