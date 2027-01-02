@@ -3781,7 +3781,7 @@ function naBr(){
   document.body.appendChild(d);
 }
 function naBrGo(k){ GEN++; NRAT = ''; BR = k; ls('uwc_branch', k); OPEN = {}; try{ loadKept(); CAREP = null; careKept(); refresh(true); }catch(e){}
-      NA.z = null; NA.q = null; NA.st = null; NA.zone = ''; NA.open = ''; NA.turn = {}; NA.form = {}; NA.ph = {}; NA.edit = null; NA.rid = ''; NA.msg = ''; NA.zerr = ''; NA.zp = null; NA.sp = null; NA.users = null; naDraw(); if (NA.v === 'users') naUsers(); else { naZone(1); naStatLoad(1); } }
+      NA.z = null; NA.q = null; NA.st = null; NA.zone = ''; NA.open = ''; NA.turn = {}; NA.form = {}; NA.ph = {}; NA.edit = null; NA.rid = ''; NA.msg = ''; NA.zerr = ''; NA.zp = null; NA.sp = null; NA.users = null; naDraw(); if (NA.v === 'users') naUsers(); else { naStatLoad(1); naZone(1); } }
 function naMe(){ return naPost({sub: 'me'}).then(function(j){ NA.me = j; brLock(j.brs); try{ ls('uwc_na_me_' + sub(), JSON.stringify(j)); ls('uwc_na_me_last', JSON.stringify(Object.assign({}, j, {s: sub()}))); }catch(e){} return j; }); }
 /* ใช้สิทธิ์ที่จำไว้ในเครื่อง ให้ปุ่มงาน NA ขึ้นทันที (เช็คใหม่เบื้องหลังเสมอ) */
 function naKept(){ if (NA.me) return; try{ var u = sub(), k = JSON.parse(ls(u ? 'uwc_na_me_' + u : 'uwc_na_me_last') || 'null'); if (k && (!u || !k.s || k.s === u)) NA.me = k; }catch(e){} }
@@ -3819,8 +3819,9 @@ function nqHome(h){ var x = nqSh(), P = NA.q.people.filter(function(p){ return p
     + P.map(function(p){ return '<div style="display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid #eee8f6"><span>' + esc(naNT(p.n)) + '</span><span class="pm">' + esc(p.r) + '</span></div>'; }).join('') + '</div></div>'; }
 function naZone(force){
   var br = BR, key = 'uwc_na_z_' + BR;
-  if (!NA.z) { try{ var c = JSON.parse(ls(key) || 'null'); if (c && c.ok) NA.z = obOver('z', bkFix(c), c.t0); }catch(e){} }
+  if (!NA.z) { try{ var c = JSON.parse(ls(key) || 'null'); if (c && c.ok) { NA.z = obOver('z', bkFix(c), c.t0); if (NA.v === 'home') setTimeout(naDrawBg, 0); } }catch(e){} }   // สำเนาในเครื่องวาดทันที ไม่รอรายชื่อจากระบบ
   nqLoad();
+  if (NA.v === 'home') naTogether();
   if (NA.zp && !force) return;
   /* 23/12/69 Note "กดแล้วโหลดช้า": เดิมขอรายชื่อโซนใหม่ทุกครั้งที่กดเมนู (2–3 วิ) · ถ้าเพิ่งได้มาไม่เกิน 90 วิ ใช้ของเดิม · บันทึกแล้วจะถามใหม่เสมอ */
   if (!force && NA.z && NA.zbr === br && Date.now() - (NA.zt || 0) < 90e3) return;
@@ -3838,6 +3839,8 @@ function naPre(){ if (naPre.on) return; naPre.on = 1; var br = BR;
     if (i >= Q.length) { naPre.on = 0; return; }
     try{ Q[i][0](); }catch(e){} i++; setTimeout(step, 400); };
   setTimeout(step, 800); }
+/* 2/1/70 เปิดหน้างาน NA/สลับสาขา: ตัวเลขงาน แฟ้ม และรายงาน ขอพร้อมรายชื่อโซน (เดิมรอรายชื่อโซนตอบก่อน 2–4 วิ แล้วค่อยขอ) · แต่ละตัวมีกันขอซ้ำอยู่แล้ว ตอนวาดจึงใช้คำขอเดียวกัน */
+function naTogether(){ if (!NA.st) naStatLoad(); naMo(); naRpHome([]); }
 function naPick(z){ NA.zone = z; ls('uwc_na_zone_' + BR, z); NA.open = ''; NA.turn = {}; naDraw(); }
 /* ชื่ออังกฤษในวงเล็บต่อท้ายชื่อไทย (NA พม่าอ่านไทยไม่ออก) · มาจากช่อง "ชื่อภาษาอังกฤษ" ของแอปสาขา (p.en)
    คนในสาขาเดียวกันที่ชื่ออังกฤษซ้ำกัน เติมอักษรแรกของนามสกุลให้แยกออก · ยังไม่มีชื่ออังกฤษ = แสดงชื่อไทยอย่างเดียว */
