@@ -688,8 +688,10 @@ async function start(){
     }
     let cm = null; try{ cm = JSON.parse(lsGet(meKey()) || 'null'); }catch(e){}
     const meP = api('me');
+    /* 2/1/2570 เครื่องที่ยังไม่มีสำเนา: ใช้สิทธิ์ล่าสุดของบัญชีนี้ที่ Cloudflare เก็บไว้ก่อน แล้วเทียบกับระบบเสมอ (meP ด้านล่าง) */
+    if (!cm && C.PROXY){ try{ const k = await Promise.race([meP.then(() => null), api('me', {cached: 1})]); if (k && k.cached && k.status === 'approved'){ delete k.cached; delete k.cachedAt; cm = k; } }catch(e){} }
     if (cm && cm.status === 'approved'){ ME = cm;
-      meP.then(m => { if (m.status === 'approved'){ const roleChanged = m.role !== ME.role; ME = Object.assign(ME, m); lsSet(meKey(), JSON.stringify(m)); if (roleChanged) go(isCS() ? 'bill' : 'home'); } else { lsSet(meKey(), null); dropBoot(); location.reload(); } }).catch(()=>{}); }
+      meP.then(m => { if (m.status === 'approved'){ const roleChanged = m.role !== ME.role; ME = Object.assign(ME, m); lsSet(meKey(), JSON.stringify(m)); if (BRANCH && !ME.branches.includes(BRANCH)){ location.reload(); return; } if (roleChanged) go(isCS() ? 'bill' : 'home'); } else { lsSet(meKey(), null); dropBoot(); location.reload(); } }).catch(()=>{}); }
     else { ME = await meP; if (ME.status === 'approved') lsSet(meKey(), JSON.stringify(ME)); }
     if (ME.status === 'pending') return showPending();
     if (ME.status !== 'approved') return showBlocked();
@@ -759,12 +761,25 @@ function bootLocal(){
   let c = null; try{ c = JSON.parse(lsGet(LSP+'boot_' + BRANCH) || 'null'); }catch(e){}
   return c && c.today === todayBkk() && Array.isArray(c.patients) && c.me && c.me.role === ME.role ? Object.assign(noCenter(c), {branch: BRANCH, at: 0, stale: true}) : null;
 }
+/* 2/1/2570 เปิดครั้งแรกบนเครื่องใหม่: ขอสำเนาของสาขาที่ Cloudflare เก็บไว้มาวาดก่อน ข้อมูลสดขอคู่กันเสมอแล้วมาแทน
+   names:1 = สำเนาเก่าหรือมีคนเพิ่งบันทึก จึงมีแค่รายชื่อกับรายการหัตถการ ตัวเลขขึ้น … จนข้อมูลสดมา */
+function bootKept(){
+  if (!C.PROXY || !BRANCH) return Promise.resolve(false);
+  const br = BRANCH, role = ME.role;
+  return api('boot', {branch: br, cached: 1}).then(r => {
+    if (!r.cached || !Array.isArray(r.patients) || br !== BRANCH || (DATA && DATA.branch === br) || !r.me || r.me.role !== role || ME.role !== role) return false;
+    const t = todayBkk(), nm = r.names || r.today !== t;
+    DATA = Object.assign(r, nm ? {today: t, items: [], due: [], urgent: 0, names: 1} : {}, {branch: br, at: 0, stale: true, kept: 1});
+    warmBranch(); return true;
+  }).catch(() => false);
+}
 let BOOTP = null;
 function bootBg(){ if (!BOOTP) BOOTP = loadBoot(true).catch(()=>{}).finally(()=>{ BOOTP = null; }); return BOOTP; }
 async function ensureBoot(){
   if (!DATA || DATA.branch !== BRANCH){ const c = bootLocal(); if (c) DATA = c; }
   if (DATA && DATA.branch === BRANCH){ if (!DATA.at || Date.now() - DATA.at > 60000) bootBg(); return DATA; }
-  await loadBoot(true); return DATA;
+  const fresh = loadBoot(true); BOOTP = fresh.catch(()=>{}).finally(()=>{ BOOTP = null; });
+  await Promise.race([fresh, bootKept().then(ok => ok || fresh)]); return DATA;
 }
 const ptOf = key => (DATA && DATA.patients.find(p=>p.key===key)) || {key, name: nameOf(key)};
 
@@ -879,7 +894,8 @@ const slotHtml = (path, onAdd, onDel) => path
 /* ---------------- หน้าแรก (พยาบาล / แอดมิน) ---------------- */
 async function renderHome(){
   if (!DATA || DATA.branch !== BRANCH){ const c = bootLocal(); if (c) DATA = c; else loading('กำลังโหลดงานวันนี้…'); }
-  const drew = !!(DATA && DATA.branch === BRANCH); if (drew) drawHome();
+  let drew = !!(DATA && DATA.branch === BRANCH); if (drew) drawHome();
+  else { const br = BRANCH; bootKept().then(ok => { if (ok && TAB === 'home' && BRANCH === br && !$('hm') && !$('pm')){ drew = true; drawHome(); } }); }
   if (!DATA || !DATA.at || Date.now() - DATA.at > 60000){
     /* วาดหน้าแรกใหม่เฉพาะตอนที่ยังอยู่หน้าแรก ไม่ทับหน้าคนไข้หรือฟอร์มที่เปิดไปแล้ว */
     try{ await loadBoot(true); if (TAB === 'home' && (drew ? $('hm') : !$('pm'))) drawHome(); }
@@ -895,20 +911,21 @@ function drawHome(){
     ${brBar()}
     ${d.stale ? '<div class="meta">กำลังอัปเดตข้อมูลล่าสุด…</div>' : ''}
     <div class="stats">
-      <div class="stat" onclick="openDay()"><b>${items.length}</b><small>หัตถการวันนี้</small></div>
-      <div class="stat" onclick="openDay()"><b>${pts}</b><small>ผู้ป่วยที่ทำแล้ว</small></div>
-      <div class="stat" onclick="go('round', 1)"><b style="color:${d.urgent?'var(--bad)':'inherit'}">${d.urgent||0}</b><small>ด่วน/Admit 3 วัน</small></div>
+      <div class="stat" onclick="openDay()"><b>${d.names ? '…' : items.length}</b><small>หัตถการวันนี้</small></div>
+      <div class="stat" onclick="openDay()"><b>${d.names ? '…' : pts}</b><small>ผู้ป่วยที่ทำแล้ว</small></div>
+      <div class="stat" onclick="go('round', 1)"><b style="color:${d.urgent?'var(--bad)':'inherit'}">${d.names ? '…' : d.urgent||0}</b><small>ด่วน/Admit 3 วัน</small></div>
     </div>
     <button class="btn" onclick="newVisit()">＋ บันทึกหัตถการ</button>
-    <div class="sec-h">⏰ ถึงรอบเปลี่ยน <small>${due.length} รายการ</small></div>
-    ${due.length ? `<div class="list">${due.slice(0,40).map((x,i)=>`<div class="row" onclick="newVisit('${attr(x.patient)}','${attr(x.item)}')"><div><div class="nm">${esc(ptOf(x.patient).name)}</div><div class="mt">${esc(x.item)} · ทำล่าสุด ${thDate(x.last)}</div></div><span class="chip ${x.late?'bad':'warn'}">${x.late?`เลย ${x.late} วัน`:x.due===d.today?'วันนี้':'พรุ่งนี้'}</span></div>`).join('')}</div>
+    <div class="sec-h">⏰ ถึงรอบเปลี่ยน <small>${d.names ? '…' : due.length} รายการ</small></div>
+    ${d.names ? '<div class="card meta">กำลังโหลด…</div>' : due.length ? `<div class="list">${due.slice(0,40).map((x,i)=>`<div class="row" onclick="newVisit('${attr(x.patient)}','${attr(x.item)}')"><div><div class="nm">${esc(ptOf(x.patient).name)}</div><div class="mt">${esc(x.item)} · ทำล่าสุด ${thDate(x.last)}</div></div><span class="chip ${x.late?'bad':'warn'}">${x.late?`เลย ${x.late} วัน`:x.due===d.today?'วันนี้':'พรุ่งนี้'}</span></div>`).join('')}</div>
       ${due.length>40?`<div class="meta">แสดง 40 รายการแรก</div>`:''}` : '<div class="card meta">ไม่มีรายการที่ถึงรอบเปลี่ยนวันนี้หรือพรุ่งนี้</div>'}
     <div class="sec-h">✅ ทำแล้ววันนี้ <small><a href="#" onclick="openDay();return false" style="color:var(--pri)">ดูวันอื่น</a></small></div>
-    ${groups.length ? `<div class="list">${groups.map(g=>`<div class="row" onclick="openPatient('${attr(g[0].patient)}')"><div><div class="nm">${esc(ptOf(g[0].patient).name)}</div><div class="mt">${esc(g.map(x=>x.item+(x.qty>1?' ×'+x.qty:'')).join(', '))}</div><div class="mt">${esc(g[0].time.slice(0,5))} · ${esc(g[0].nurse)}</div></div>${money()?`<span class="money">${baht(g.reduce((s,x)=>s+(+x.fee||0),0))}</span>`:''}</div>`).join('')}</div>` : '<div class="card meta">ยังไม่มีบันทึกวันนี้</div>'}
+    ${d.names ? '<div class="card meta">กำลังโหลด…</div>' : groups.length ? `<div class="list">${groups.map(g=>`<div class="row" onclick="openPatient('${attr(g[0].patient)}')"><div><div class="nm">${esc(ptOf(g[0].patient).name)}</div><div class="mt">${esc(g.map(x=>x.item+(x.qty>1?' ×'+x.qty:'')).join(', '))}</div><div class="mt">${esc(g[0].time.slice(0,5))} · ${esc(g[0].nurse)}</div></div>${money()?`<span class="money">${baht(g.reduce((s,x)=>s+(+x.fee||0),0))}</span>`:''}</div>`).join('')}</div>` : '<div class="card meta">ยังไม่มีบันทึกวันนี้</div>'}
     <button class="btn line" onclick="shareToday()">ส่งสรุปเวรเข้า LINE</button>
   </main>`;
 }
 function shareToday(){
+  if (DATA.kept) return toast('กำลังอัปเดตข้อมูลล่าสุด รอสักครู่แล้วกดอีกครั้ง');
   const d = DATA, items = d.items || [], by = {};
   items.forEach(x => { (by[x.patient] = by[x.patient] || []).push(x.item + (x.qty>1?' ×'+x.qty:'')); });
   const lines = Object.keys(by).map(k => `• ${ptOf(k).name}: ${by[k].join(', ')}`);
