@@ -631,6 +631,8 @@ function bootOld(c){ return Object.assign(c, {branch: BRANCH, at: 0, stale: true
 
 /* ---------------- วันนี้ ---------------- */
 function statusOf(p, logs){
+  /* 2/1/2570 รายชื่อจากฐานข้อมูล (มีแค่ชื่อกับโซน) = ยังไม่รู้สถานะ ห้ามขึ้นว่า ยังไม่ทำ */
+  if (DATA && DATA.names) return {c:'', t:'…', sub:''};
   const mine = logs.filter(l => l.patient === p.key);
   if (mine.length){ const done = mine.filter(l=>l.fmt!=='ไม่ได้ทำ'); return done.length ? {c:'ok', t:'ทำแล้ว', sub: done.map(l=>l.kind+' · '+l.fmt).join(', ')} : {c:'', t:'ไม่ได้ทำ', sub: (mine[0].msg||'').slice(0,40)}; }
   if (p.future) return {c:'blue', t:'จองล่วงหน้า', sub:'เข้าพัก '+thDate(p.admit)};
@@ -661,7 +663,7 @@ function paintHome(err){
   const d = DATA, here = d.patients.filter(p=>!p.future);
   const done = d.old ? '…' : here.filter(p => d.logs.some(l=>l.patient===p.key && l.fmt!=='ไม่ได้ทำ')).length;
   const notYet = d.old ? '…' : here.filter(p => !d.logs.some(l=>l.patient===p.key) && !p.away).length;
-  const chk = d.patients.filter(p=>p.waiting||p.away).length;
+  const chk = d.names ? '…' : d.patients.filter(p=>p.waiting||p.away).length;
   const q = Q.trim().toLowerCase();
   const order = p => { const s = statusOf(p, d.logs); return ({'รอเกิน 3 วัน':0,'ยังไม่ทำ':1,'ไม่อยู่':3,'ทำแล้ว':4,'ไม่ได้ทำ':4,'จองล่วงหน้า':5})[s.t] ?? 2; };
   const list = d.patients.filter(p => ptHit(p, q)).sort((a,b)=> order(a)-order(b) || a.name.localeCompare(b.name,'th'));

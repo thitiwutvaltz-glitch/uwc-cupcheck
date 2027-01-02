@@ -1,11 +1,13 @@
-// Part of worker uwellcareplus-test. Also there: CONFIG.roster has COPY: "/roster/api"; fetch() has
-// if (p === "/roster/api") return rosterApi(request, env, ctx);  D1 database uwc-roster-copy-test bound as RDB.
-// ---- /roster/api: the physio table keeps ONE copy per branch and month in D1 (binding RDB) (1/1/2570, TEST only) ----
+// Part of workers uwellcareplus-test and uwellcareplus-site. Also there: CONFIG.roster has COPY: "/roster/api"; fetch() has
+// if (p === "/roster/api") return rosterApi(request, env, ctx);  D1 bound as RDB: uwc-roster-copy-test (test), uwc-na-live (live).
+// ---- /roster/api: the physio table keeps ONE copy per branch and month in D1 (binding RDB) (1/1/2570 test, 2/1/2570 live) ----
 // The sheet stays the master: the page shows the copy first and always asks for fresh data as well. Only the queue rows are kept
-// (no courses, admissions, staff details or send settings). A copy older than 30 min is never given, a save on the page deletes it.
+// (no courses, admissions, staff details or send settings). A copy older than 12 h is never given, a save on the page deletes it.
 // Given only to a LINE account that may open the roster now (tabs, max 5 min old) and that Google let into this branch's physio
-// table in the last 12 h; a refusal from Google removes that at once. No RDB binding, or an error = works as before, without a copy.
-const RC_KEEP = 30 * 60e3, RC_PERM = 12 * 3600e3, RC_F = ['id', 'd', 'br', 't', 'p', 'n', 'k', 'e', 'm', 's', 'x', 'lg', 'ln', 'lr'];
+// table in the last 24 h; a refusal from Google removes that at once. No RDB binding, or an error = works as before, without a copy.
+const RC_KEEP = 12 * 3600e3, RC_PERM = 24 * 3600e3, RC_F = ['id', 'd', 'br', 't', 'p', 'n', 'k', 'e', 'm', 's'], RC_OFF = ['วันหยุด', 'ลาพักร้อน', 'ลานักขัตร'];
+// 2/1/2570: no treatment result is stored (done / not done / refused): a cancelled queue is left out, sick or personal leave is kept only as a day off.
+const rcSlim = (L) => JSON.stringify(L.filter((x) => x.x !== 'งด').map((x) => { const o = {}; RC_F.forEach((k) => { if (x[k] !== undefined) o[k] = x[k]; }); if (o.s === 'ลา' && !RC_OFF.includes(o.n)) o.n = 'วันหยุด'; return o; }));
 const RC_SQL = ['CREATE TABLE IF NOT EXISTS pt_copy (br TEXT, ym TEXT, at INTEGER, body TEXT, PRIMARY KEY (br, ym))',
   'CREATE TABLE IF NOT EXISTS pt_perm (sub TEXT PRIMARY KEY, one TEXT, at INTEGER)',
   'CREATE TABLE IF NOT EXISTS pt_drop (br TEXT PRIMARY KEY, at INTEGER)'];
@@ -24,7 +26,7 @@ async function rcKeep(db, who, j, t0) {
     db.prepare('INSERT OR REPLACE INTO pt_perm (sub, one, at) VALUES (?, ?, ?)').bind(sub, String(j.only || ''), now)];
   (j.months || [j]).forEach((m) => {
     if (!m.br || !m.ym || !Array.isArray(m.list)) return;
-    const body = JSON.stringify(m.list.map((x) => { const o = {}; RC_F.forEach((k) => { if (x[k] !== undefined) o[k] = x[k]; }); return o; }));
+    const body = rcSlim(m.list);
     if (body.length < 6e5) q.push(db.prepare('INSERT INTO pt_copy (br, ym, at, body) SELECT ?1, ?2, ?3, ?4 WHERE NOT EXISTS (SELECT 1 FROM pt_drop WHERE br = ?1 AND at >= ?3) ON CONFLICT (br, ym) DO UPDATE SET at = excluded.at, body = excluded.body WHERE excluded.at > pt_copy.at').bind(m.br, m.ym, t0, body));
   });
   await db.batch(q);
