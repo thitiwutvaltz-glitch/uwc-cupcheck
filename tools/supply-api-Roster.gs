@@ -1161,6 +1161,7 @@ function ptSendApi_(b, who) {
     rosLog_(who, 'ส่งตารางกายภาพอัตโนมัติ', br + ' ' + n + ' ' + val);
     return { ok: true, auto: ptAutoList_(br) };
   }
+  if (b.pm) return pmonSend_(b, who, br, n); // สรุปประจำเดือน (PtMon.gs)
   if (b.fam) return ptFamSend_(b, who, br, n);
   if (b.dry) { var W0 = ptWeekItems_(br, n, ptMonday_(b.wk)), r0 = ptRelayCall_(br, { patient: n, dry: true }); r0.items = W0.items.length; return r0; }
   var r = ptSendOne_(br, n, ptMonday_(b.wk), who.name || '', b.label || 'สัปดาห์นี้');
