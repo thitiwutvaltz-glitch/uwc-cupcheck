@@ -54,3 +54,7 @@ const fx = P.calls[0].flex, tx = []; (function w(o){ if (o && typeof o === 'obje
 assert(tx.every(t => typeof t === 'string' && t.trim())); ['ฝึกเดิน มีคนดูแล', 'ขั้นต่อไป', '✓ ฝึกเดิน', 'ระวังล้ม', 'ธ.ค. ตอนนี้', 'พ.ย.'].forEach(t => assert(tx.includes(t), t)); assert(!tx.some(t => /ครั้ง/.test(t))); assert(JSON.stringify(fx).length < 30000);
 const jan = P.pmonFlex_('ก', {ym: '2027-01', s: 'ก', nx: '', lv: 0, plv: null, care: true, bars: [{l: 'x', c: 0, cn: 5, p: 0, pn: 0, b: ''}], tk: [], pc: ''}); assert(!JSON.stringify(jan).includes('ตอนนี้ทำได้'));
 console.log('การ์ด LINE ผ่าน');
+// อ่านเร็ว (Sheets API: วันที่เป็นเลข แถวท้ายไม่เต็ม) ต้องได้ผลเท่าการอ่านแบบเดิม
+const slow = JSON.stringify(R({sub: 'list'}).list), ser = v => v instanceof Date ? (+v + 7 * 3600e3) / 864e5 + 25569 : v; let used = 0;
+S.Sheets = {Spreadsheets: {Values: {batchGet: () => { used++; return {valueRanges: [{values: LOG.map(r => r.slice(0, 4).map(ser))}, {values: LOG.map(r => r.slice(6, 8))}, {values: tabs['กายภาพ_สรุปเดือน'].v.slice(1)}]}; }}}};
+assert.equal(JSON.stringify(R({sub: 'list'}).list), slow); assert.equal(used, 1); console.log('อ่านเร็วผ่าน');
