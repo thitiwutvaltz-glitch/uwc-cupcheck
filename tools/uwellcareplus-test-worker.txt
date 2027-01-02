@@ -38,18 +38,15 @@ const TABS = ['med', 'physio', 'proc', 'supply', 'feed'];
 // A small "test" label on every page so nobody mistakes this copy for the real one.
 const BADGE = `<div style="position:fixed;bottom:calc(8px + env(safe-area-inset-bottom));left:8px;z-index:2147483647;background:#F59E0B;color:#111;font:600 11px system-ui,sans-serif;padding:2px 8px;border-radius:999px;pointer-events:none;opacity:.85">🧪 ลิงก์ทดสอบ</div>`;
 
-// 2/1/70: the phone keeps the page and only asks "changed?" (ETag). Same page = 304, nothing downloaded again. The page itself holds no resident data.
-const REV = 'private, no-cache';
-const same = (req, tag) => (req.headers.get('if-none-match') || '').split(',').some((x) => x.trim().replace(/^W\//, '') === tag);
-async function page(path, req) {
+// 2/1/70: /app/ sends its big script and styles as versioned files the phone keeps (tools/worker-app-split.js)
+const appCut = (h) => { const a = h.indexOf('<style>'), b = h.indexOf('</style>', a), d = h.lastIndexOf('</script>'), c = h.indexOf('<script>', h.lastIndexOf('</script>', d - 1)); if (a < 0 || b < a || c < b || d < c || d - c < 200000) return null; const no = "document.body.insertAdjacentHTML('beforeend','<p style=&quot;padding:24px;font:18px system-ui;text-align:center&quot;>เน็ตไม่เสถียร โหลดหน้าไม่ครบ<br><a href=&quot;&quot;>แตะเพื่อลองใหม่</a></p>')"; return { css: h.slice(a + 7, b), js: h.slice(c + 8, d), html: (v) => h.slice(0, a) + '<link rel="stylesheet" href="/app/b/' + v + '.css"><link rel="preload" as="script" href="/app/b/' + v + '.js">' + h.slice(b + 8, c) + '<script src="/app/b/' + v + '.js" onerror="' + no + '"></' + 'script>' + h.slice(d + 9) }; };
+const appPage = async (path, v) => { const r = await fetch(RAW + path + '?v=' + Math.floor(Date.now() / 30000), { cf: { cacheTtl: 0 } }); if (!r.ok) return v ? new Response('', { status: 502, headers: SAFE }) : page(path); const h = await r.text(), tag = [...new Uint8Array(await crypto.subtle.digest('SHA-1', new TextEncoder().encode(h)))].map((x) => x.toString(16).padStart(2, '0')).join(''), k = appCut(h); if (!k) return v ? new Response('', { status: 404, headers: SAFE }) : page(path); if (v) return new Response(k[v[2]], { headers: { ...SAFE, 'content-type': (v[2] === 'js' ? 'application/javascript' : 'text/css') + '; charset=utf-8', 'cache-control': v[1] === tag ? 'public, max-age=31536000, immutable' : 'no-store' } }); return new Response(k.html(tag).replace('</body>', BADGE + '</body>'), { headers: { ...SAFE, 'content-type': 'text/html; charset=utf-8' } }); };
+async function page(path) {
   const r = await fetch(RAW + path + '?v=' + Math.floor(Date.now() / 30000), { cf: { cacheTtl: 0 } });
   if (!r.ok) return new Response('ชั่วคราวเปิดหน้าไม่ได้ กรุณาลองใหม่', { status: 502, headers: { ...SAFE, 'content-type': 'text/plain; charset=utf-8' } });
   let h = await r.text();
   h = h.includes('</body>') ? h.replace('</body>', BADGE + '</body>') : h + BADGE;
-  const d = new Uint8Array(await crypto.subtle.digest('SHA-1', new TextEncoder().encode(h))), tag = '"' + [...d].map((x) => x.toString(16).padStart(2, '0')).join('') + '"';
-  const H = { ...SAFE, 'cache-control': REV, etag: tag };
-  if (same(req, tag)) return new Response(null, { status: 304, headers: H });
-  return new Response(h, { headers: { ...H, 'content-type': 'text/html; charset=utf-8' } });
+  return new Response(h, { headers: { ...SAFE, 'content-type': 'text/html; charset=utf-8' } });
 }
 const js = (s) => new Response(s, { headers: { ...SAFE, 'content-type': 'application/javascript; charset=utf-8' } });
 
@@ -453,7 +450,7 @@ export default {
     if (p === '/' && url.searchParams.has('liff.state')) return Response.redirect(url.origin + '/app/' + url.search, 302);
     if (p === '/') return new Response(LANDING, { headers: { ...SAFE, 'content-type': 'text/html; charset=utf-8' } });
     if (p === '/app') return Response.redirect(url.origin + '/app/' + url.search, 301);
-    if (p === '/app/' || p === '/app/index.html') return page('app/index.html', request);
+    { const f = p.match(/^\/app\/b\/([0-9a-f]{40})\.(js|css)$/); if (f) return appPage('app/index.html', f); } if (p === '/app/' || p === '/app/index.html') return appPage('app/index.html');
     if (p === '/app/config.js') return js(CONFIG.app);
     const m = p.match(/^\/(?:app\/)?(med|physio|proc|supply|feed)(\/(?:index\.html|config\.js)?)?$/i);
     if (m) {
@@ -461,7 +458,7 @@ export default {
       // typed links like /physio or /app/physio (no slash) go to the page under /app/
       if (!p.startsWith('/app/') || rest === '') return Response.redirect(url.origin + '/app/' + tab + '/' + url.search, 301);
       if (rest === '/config.js') return js(CONFIG[tab]);
-      return page(tab + '/index.html', request);
+      return page(tab + '/index.html');
     }
     return new Response('Not found', { status: 404, headers: SAFE });
   },
