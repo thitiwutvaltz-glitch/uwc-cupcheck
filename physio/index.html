@@ -444,6 +444,17 @@ function warmPatients(){
     Object.keys(pg).forEach(k => { const o = pg[k]; if (o && o.key === k && !(PCACHE[k] && PCACHE[k].at)) PCACHE[k] = Object.assign(o, {at: 0}); });
   }).catch(() => { if (WARM_BR === br) WARM_AT = 0; });
 }
+/* 2/1/2570 บันทึก 7 วันชุดล่าสุดของทั้งสาขาที่เก็บไว้บน Cloudflare: ขอพร้อมตอนเปิดหน้า แตะคนไข้คนไหนก็ขึ้นทันที แล้วหน้าคนไข้ขอข้อมูลสดต่อเสมอ
+   เครื่องนี้มีชุดที่ใหม่กว่า = ใช้ของเครื่อง · ไม่มีชุดที่เก็บไว้ = ทำงานเหมือนเดิม */
+let KEPT_P = null, KEPT_BR = '';
+function keptPages(){
+  if (!C.PROXY || !BRANCH || KEPT_BR === BRANCH) return;
+  const br = KEPT_BR = BRANCH;
+  KEPT_P = apiC('branchPages', {branch: br, days: PT_DEF}).then(j => {
+    if (!j.cached || !j.pages) return; let m = {}; try{ m = JSON.parse(lsGet(PT_LS)||'{}'); }catch(e){}
+    Object.keys(j.pages).forEach(k => { const o = j.pages[k]; if (o && o.key === k && !PCACHE[k] && !(m[k] && m[k].saved > j.cachedAt)) PCACHE[k] = Object.assign(o, {at: 0}); });
+  }).catch(() => { if (KEPT_BR === br) KEPT_BR = ''; });
+}
 /* LINE token มีอายุราว 1 ชั่วโมง: ใกล้หมดให้เข้าใหม่ (ฟอร์มที่กรอกค้างถูกเก็บไว้ในเครื่อง) */
 async function freshToken(){
   let exp = 0; try{ exp = (liff.getDecodedIDToken()||{}).exp || 0; }catch(e){}
@@ -643,6 +654,7 @@ function statusOf(p, logs){
 /* 1/1/2570 ปุ่มไปตารางกายภาพ (มุมมองรายวัน) ลิงก์เดียวกับช่อง "ตารางกายภาพ" ในหน้าแรก */
 function openRoster(){ location.href = (location.pathname.indexOf('/app/') === 0 ? '/app' : '') + '/roster/?pt=1&ptv=d'; }
 async function renderHome(force){
+  keptPages();
   if (!DATA || DATA.branch !== BRANCH){ const c = bootLocal(); if (c) DATA = c; }
   const fresh = DATA && DATA.branch === BRANCH && Date.now() - DATA.at < 60000;
   if (DATA && DATA.branch === BRANCH){ if (!fresh || force){ DATA.stale = true; } paintHome(''); if (fresh && !force) return; }
@@ -737,6 +749,7 @@ async function openPatient(key, force){
   /* ขอข้อมูลสดทันที พร้อมกับสำเนาที่เก็บไว้ (เดิมรอสำเนาก่อนค่อยขอ) อันไหนมาก่อนขึ้นก่อน */
   let p = null, err = '', done = false;
   if (!c && !force && WARM_P && WARM_BR === BRANCH) WARM_P.then(() => { if (!done && !c && here() && PCACHE[key]){ c = PCACHE[key]; paintPatient(key, c, '', true); } });
+  if (!c && !force && KEPT_P && KEPT_BR === BRANCH) KEPT_P.then(() => { if (!done && !c && here() && PCACHE[key]){ c = PCACHE[key]; paintPatient(key, c, '', true); } });
   if (!c && !force && C.PROXY) apiC('patient', {key}).then(k => { if (k.cached && !done && here() && !PCACHE[key]){ k.at = 0; c = k; paintPatient(key, k, '', true); } }).catch(()=>{});
   try{ p = await (pre ? pre.p.catch(ask) : ask()); p.at = Date.now(); const k = PCACHE[key];
     if (my === PT_REQ || !(k && k.at)){ if (!(k && k.at >= t0 && ptSpan(k) > ptSpan(p))) PCACHE[key] = p; ptSave(key, p); } }catch(e){ err = errHtml(e); }
