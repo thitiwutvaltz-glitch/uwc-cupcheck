@@ -26,9 +26,11 @@ def classify(text, baht):
         return baht // COURSE[0] * COURSE[1], 'Extra'
     if baht % HOUR == 0:
         return baht // HOUR * 60, 'Extra'
-    m = re.search(r'รวม\s*(\d+)\s*ชั', text)
+    m = re.search(r'(\d+(?:\.\d+)?)\s*(?:ชั่วโมง|ชม\.?)(?:\s*(\d+)\s*นาที)?', text)
     if m:
-        return int(m.group(1)) * 60, 'Extra'
+        mins = round(float(m.group(1)) * 60) + int(m.group(2) or 0)
+        if mins * HOUR == baht * 60:   # นาทีในบิลต้องตรงกับยอดเงิน ไม่ตรง = ให้คนดู
+            return mins, 'Extra'
     return 0, 'ต้องตรวจ'
 
 
