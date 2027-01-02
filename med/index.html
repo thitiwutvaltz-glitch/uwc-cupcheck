@@ -2146,7 +2146,8 @@ const lwHere = () => !!$('lwMark');
 const lwNm = d => String(d).replace(/\s*\((?:[^()]*\d\s*น\.[^()]*|prn|(?:หลัง|ก่อน|พร้อม)อาหาร|(?:od|bid|tid|qid|hs|q ?\d+ ?hr)\b[^()]*)\)\s*$/i, '').trim() || String(d);
 function lwItems(L){ const m = {}, out = []; L.forEach(x => { x.d = lwNm(x.d); const k = x.d.toLowerCase().replace(/\s+/g, ''), y = m[k]; if (!y){ m[k] = x; out.push(x); return; }
   const g = x.g && y.g, q = g ? y.q : (y.q||0) + (x.q||0), rr = x.r == null || y.r == null ? null : g ? y.r : x.r + y.r, u = x.u || y.u, c = x.c || y.c, nt = [x.nt||'', y.nt||''].sort()[1]; if (x.s === 'out' || (x.e && y.s !== 'out' && (!y.e || x.e < y.e))) Object.assign(y, {s:x.s, e:x.e, b:x.b}); y.q = q; y.r = rr; y.u = u; if (c) y.c = 1; if (nt) y.nt = nt; }); return out; }
-function lwGet(br, force){ if (force) delete AHEAD['L:' + br]; const p = ahead('L:' + br, () => lwApi('list', {fresh:force?1:0, branch:br}).then(r => { r.at = Date.now(); r.ppl.forEach(p => { p.it = lwItems(p.it); }); return r; })); return p.then(r => { if (p.ok()){ LW.d[br] = r; cSet('LW:' + br, r); } return r; }); }
+/* บางครั้งช้าถึง 13 วิ: เกิน 6 วิขอซ้ำอีกหนึ่ง ใช้คำตอบที่มาก่อน (อ่านอย่างเดียว) */
+function lwGet(br, force){ if (force) delete AHEAD['L:' + br]; const p = ahead('L:' + br, () => apiRace('doctor', {op:'lowfam', tst:lwTst(), sub:'list', fresh:force?1:0, branch:br}, 6000, 30000).then(r =>  { r.at = Date.now(); r.ppl.forEach(p => { p.it = lwItems(p.it); }); return r; })); return p.then(r => { if (p.ok()){ LW.d[br] = r; cSet('LW:' + br, r); } return r; }); }
 async function lwHome(force){ WCUR = ''; LW.p = null; const br = BRANCH, ng = NAVGEN; lastErr = '';
   const kept = LW.d[br] || cGet('LW:' + br); if (kept){ LW.d[br] = kept; lwRender(); window.scrollTo(0,0); if (!force && Date.now() - (kept.at||0) < 60000) return; } else loading('กำลังโหลดรายการยาใกล้หมด…');
   try{ await lwGet(br, force); }
