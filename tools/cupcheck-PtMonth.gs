@@ -274,3 +274,9 @@ function pmMonthly(){
   console.log('pmMonthly ' + ym + ' เหลือ ' + left);
 }
 function pmMonthlyMore(){ pmMonthly(); }
+/* กดรันครั้งเดียวในตัวแก้ไข: ตั้งให้ร่างเองทุกวันที่ 1 ราวตี 5 (ร่างอย่างเดียว ไม่ส่ง LINE) · รันซ้ำได้ ไม่ซ้อน · ปิด = ลบทริกเกอร์ pmMonthly */
+function pmInstall(){
+  ScriptApp.getProjectTriggers().forEach(function(t){ if (t.getHandlerFunction() === 'pmMonthly') ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('pmMonthly').timeBased().onMonthDay(1).atHour(5).inTimezone('Asia/Bangkok').create();
+  console.log('pmMonthly ' + ScriptApp.getProjectTriggers().filter(function(t){ return t.getHandlerFunction() === 'pmMonthly'; }).length);
+}
