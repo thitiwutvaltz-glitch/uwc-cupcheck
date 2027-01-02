@@ -595,7 +595,7 @@ async function obRun(){ if (OB.run) return; OB.run = true;
 /* รับยาจากญาติไม่มีสถานะให้เช็ค: ก่อนส่งซ้ำ ดูรายการรับยาล่าสุดว่ามีรูปชุดนี้แล้วหรือยัง (กันบันทึกซ้ำ) */
 async function obRxSaved(it){ try{ const r = await api('rxRecent', {branch: it.br, residentId: it.data.residentId}); const ph = (it.data.photos||[])[0];
   return (r.items||[]).some(t => !t.cancelled && t.ts >= it.at - 300000 && ph && (t.photos||[]).indexOf(ph) >= 0); }catch(e){ throw e; } }
-function obDone(it){ OB.items = OB.items.filter(x=>x!==it); obDel(it.id); if (it.res) try{ cDelRes(it.res); }catch(e){} obBadge(); }
+function obDone(it){ LGET = {}; OB.items = OB.items.filter(x=>x!==it); obDel(it.id); if (it.res) try{ cDelRes(it.res); }catch(e){} obBadge(); }
 function obBadge(){ let b = $('obb'); const p = obPend().length, f = obFails().length;
   if (!p && !f){ if (b) b.remove(); return; }
   if (!b){ b = document.createElement('button'); b.id = 'obb'; b.onclick = obShow; document.body.appendChild(b); }
@@ -728,12 +728,18 @@ function pickMode(){ WCUR = ''; setTimeout(mPrefetch, 300); $('app').innerHTML =
 async function mBranch(){ if (busy) return; const nb = await pickBranch(); if (!nb) return; BRANCH = nb; lsSet('uwc_branch', nb); cups = []; RXR = []; lastErr = ''; pickMode(); }
 /* เร็วขึ้น (12/12/2569): ตอนเปิดเมนูหลัก โหลดรายการ ② ③ และรายชื่อยาจากญาติไว้ล่วงหน้า (อ่านอย่างเดียว) เปิดแล้วขึ้นทันที */
 let mPfAt = {};
+/* คำขอรายการถ้วยที่กำลังวิ่งอยู่ ใครขอซ้ำได้คำตอบเดียวกัน (อ่านอย่างเดียว) · ตอบแล้วทิ้ง ไม่ใช้ซ้ำ เพราะรายการยาต้องล่าสุดเสมอ · บันทึกเสร็จ (obDone) ก็ทิ้ง */
+let LGET = {};
+function listGet(mode, br){ const k = br + ':' + mode, o = LGET[k]; if (o) return o;
+  const p = LGET[k] = apiRace('list', Object.assign({branch:br}, mode==='check' ? {} : {mode}), 5000, 25000).finally(()=>{ if (LGET[k]===p) delete LGET[k]; }); return p; }
+function listKeep(mode, br){ listGet(mode, br).then(r=>{ if (Array.isArray(r.cups)) cSet('L:'+br+':'+mode, {cups:r.cups, staff:r.staff||null}); }).catch(()=>{}); }
 function mPrefetch(){ if (WEB) return; const br = BRANCH; if (!br || Date.now() - (mPfAt[br]||0) < 90000) return; mPfAt[br] = Date.now();
+  /* 2/1/70 (Note: เพิ่มความเร็วหน้าจัดยา) ① เดิมไม่ได้โหลดล่วงหน้า กดแล้วต้องรอเต็ม → ขอทันทีที่เมนูขึ้น กด ① ระหว่างนั้นใช้คำขอเดียวกัน ไม่เริ่มนับใหม่ */
+  listKeep('prep', br);
   /* 13/12/2569: รอให้ตรวจบัญชี (me) เสร็จก่อน แล้วค่อยโหลดล่วงหน้า หลังบ้านจะได้ตรวจสิทธิ์จากที่จำไว้ ไม่ต้องอ่านรายชื่อผู้ใช้ 4 รอบพร้อมกัน (รอไม่เกิน 4 วิ) */
   Promise.race([Promise.resolve(window.__meP).catch(()=>{}), new Promise(r=>setTimeout(r, 4000))]).then(()=>mPrefetchGo(br)); }
 function mPrefetchGo(br){
-  api('list',{branch:br}).then(r=>{ if (Array.isArray(r.cups)) cSet('L:'+br+':check', {cups:r.cups, staff:r.staff||null}); }).catch(()=>{});
-  api('list',{mode:'receive', branch:br}).then(r=>{ if (Array.isArray(r.cups)) cSet('L:'+br+':receive', {cups:r.cups, staff:r.staff||null}); }).catch(()=>{});
+  listKeep('check', br); listKeep('receive', br);
   rxGet(br).catch(()=>{}); }
 async function changeBranch(){ if (busy) return; const nb = await pickBranch(); BRANCH = nb; lsSet('uwc_branch', nb); cups = []; RXR = []; lastErr = ''; view = {screen:'list', tab: PREP?'รอจัด':RECV?'ตรวจแล้ว':'รอตรวจ'}; if (RECV){ NA = lsGet('uwc_na_' + BRANCH); ME = NA || 'เลือกชื่อ'; } loadList(); }
 function setMode(m, force){ const cur = RX?'rx':PREP?'prep':RECV?'recv':'check'; if ((m===cur && !force) || busy) return; PREP = m==='prep'; RX = m==='rx'; RECV = m==='recv'; cups = []; RXR = []; lastErr = ''; view = {screen:'list', tab: PREP?'รอจัด':RECV?'ตรวจแล้ว':'รอตรวจ'}; if (RECV){ NA = lsGet('uwc_na_' + BRANCH); ME = NA || 'เลือกชื่อ'; } else if (NURSE) ME = NURSE; document.title = (RX ? 'รับยาจากญาติ' : PREP ? '① จัดยาใส่ถ้วย' : RECV ? '③ กระดานรับถ้วยยา' : '② ตรวจนับถ้วยยา') + ' · U Well Care'; loadList().then(()=>{ if (RECV && !NA) pickNA(); }); }
@@ -1571,10 +1577,10 @@ function showPending(name){
 async function loadList(){ if (RX) return rxLoad(); const mode = PREP?'prep':RECV?'receive':'check', key = 'L:' + BRANCH + ':' + mode, c0 = cGet(key), c = c0 && Array.isArray(c0.cups) ? c0 : null, ng = NAVGEN, same = () => (PREP?'prep':RECV?'receive':'check')===mode && !RX && ng===NAVGEN;
   if (c){ cups = c.cups; if (c.staff) STAFF = c.staff; lastErr=''; renderList(); upd(true); } else { loading('กำลังโหลดรายการถ้วย…'); lTick(ng); }
   /* 20/12/69 เช้า ① จัดยาหมุน "กำลังโหลด…" ไม่มีกำหนด (Note) · เดิมรอไม่จำกัด → รอ 25 วิ ลองใหม่เองอีก 30 วิ แล้วขึ้นปุ่ม ↻ โหลดใหม่ */
-  try{ const q = mode==='prep'?{mode:'prep'}:mode==='receive'?{mode:'receive'}:{}; let r;
-    try{ r = await apiRace('list', q, 5000, 25000); }catch(e1){ if (e1.message!=='TIMEOUT' || !same()) throw e1; if (!c) loading('ระบบยาตอบช้า กำลังลองอีกครั้ง…'); r = await api('list', q, 30000); }
+  try{ const br = BRANCH, q = mode==='prep'?{mode:'prep', branch:br}:mode==='receive'?{mode:'receive', branch:br}:{branch:br}; let r;
+    try{ r = await listGet(mode, br); }catch(e1){ if (e1.message!=='TIMEOUT' || !same()) throw e1; if (!c) loading('ระบบยาตอบช้า กำลังลองอีกครั้ง…'); r = await api('list', q, 30000); }
     if (!Array.isArray(r.cups)) throw new Error('โหลดรายการถ้วยไม่สำเร็จ กด ↻ โหลดใหม่'); cSet(key, {cups:r.cups, staff:r.staff||null});
-    if (same()){ if (r.staff) STAFF = r.staff; cups = r.cups; lastErr=''; if (!c || view.screen==='list') renderList(); } }
+    if (same() && br===BRANCH){ if (r.staff) STAFF = r.staff; if (mode==='prep' && view.screen==='prep') prepFresh(r.cups); else { cups = r.cups; lastErr=''; if (!c || view.screen==='list') renderList(); } } }
   catch(e){ if (same()){ lastErr = e.message==='TIMEOUT' ? 'ระบบยาตอบช้าเกินไป (รอเกิน 50 วินาที) กด ↻ โหลดใหม่' : e.message; if (!c || view.screen==='list') renderList(); } }
   upd(false); if (PREP && same()) cupSync(); }
 /* 22/12/69 เกิน 8 วิไม่ผ่าน (Note): บางครั้ง Google ค้างนอกสคริปต์เราเอง (หลังบ้านเสร็จ 3 วิ แต่ตอบมา 10 วิ) → ถ้า hedgeMs แล้วยังไม่มา ขอซ้ำอีกคำขอ ใช้คำตอบที่มาก่อน
@@ -1744,7 +1750,16 @@ function renderPrepList(){
    <div style="padding:0 12px 6px"><input id="pq" placeholder="🔎 ค้นชื่อ / ห้อง" value="${esc(view.q||'')}" oninput="view.q=this.value;renderList();const i=$('pq');i.focus();i.setSelectionRange(i.value.length,i.value.length)" style="width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid #d6dee0;border-radius:10px;font:inherit;font-size:16px"></div>
    ${zBar(zv)}<div class="list">${body}</div>${listBottom('loadList()')}`;
 }
-function openPrep(id){ view = {screen:'prep', cupId:id, tab:view.tab||'รอจัด', by:view.by, q:view.q}; work = {done:{}, photo:null, up:null, file:null, upErr:'', kind:'prep'}; renderPrep(true); }
+/* 2/1/70 เปิดถ้วยจากสำเนาในเครื่องก่อนของล่าสุดมาถึง: ยาหรือสถานะถ้วยนี้เปลี่ยน ต้องบอกและวาดใหม่ทันที (เดิมเปลี่ยนเงียบ ๆ หน้าจอยังเป็นยาชุดเก่า) */
+const cupSig = d => JSON.stringify([d.id, d.n, d.q]);
+function prepFresh(list){ const a = cups.find(x=>x.id===view.cupId), w = work; cups = obPatch(list); const b = cups.find(x=>x.id===view.cupId);
+  if (!b || !['รอจัด','ไม่ตรง'].includes(b.status)){ work = null; view = {screen:'list', tab:view.tab, by:view.by, q:view.q}; lastErr = b ? 'ถ้วยของ ' + b.name + ' มื้อ' + b.round + ' สถานะ "' + b.status + '" แล้ว' : 'ถ้วยที่เปิดอยู่ไม่มีในรายการวันนี้แล้ว'; renderList(); window.scrollTo(0,0); return; }
+  const old = new Set(a ? a.drugs.map(cupSig) : []);
+  if (a && a.drugs.length===b.drugs.length && b.drugs.every(d=>old.has(cupSig(d)))){ if (a.status!==b.status) renderPrep(); return; }
+  const done = {}; b.drugs.forEach(d=>{ if (w && w.done[d.id] && old.has(cupSig(d))) done[d.id] = true; });
+  work = {done, photo:null, up:null, file:null, upErr:'', kind:'prep'}; lastErr = 'รายการยาในถ้วยนี้เพิ่งเปลี่ยน ดูยาและจำนวนใหม่อีกครั้ง แล้วถ่ายรูปใหม่'; renderPrep(true); }
+function openPrep(id){ if (!cups.some(x=>x.id===id)){ lastErr = 'ถ้วยที่เลือกไม่มีในรายการล่าสุดแล้ว'; view = {screen:'list', tab:view.tab||'รอจัด', by:view.by, q:view.q}; return renderList(); }
+  lastErr = ''; view = {screen:'prep', cupId:id, tab:view.tab||'รอจัด', by:view.by, q:view.q}; work = {done:{}, photo:null, up:null, file:null, upErr:'', kind:'prep'}; renderPrep(true); }
 function renderPrep(top){
   const c = cups.find(x=>x.id===view.cupId), y = window.scrollY;
   const drugs = c.drugs.map(d=>`<div class="pd ${work.done[d.id]?'on':''}" onclick="work.done['${esc(d.id)}']=!work.done['${esc(d.id)}'];renderPrep()">
