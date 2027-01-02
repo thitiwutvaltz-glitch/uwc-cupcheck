@@ -301,22 +301,15 @@ function pmNames_(br){
   var v = pmSs_().getSheetByName('ผู้ป่วย').getDataRange().getValues(), h = v[0].map(function(x){ return String(x).trim(); }), iK = h.indexOf('รหัสผู้ป่วย'), iB = h.indexOf('สาขา'); if (iK < 0 || iB < 0) throw new Error('อ่านรายชื่อผู้ป่วยไม่ได้');
   return v.slice(1).filter(function(r){ return String(r[iB]).trim() === br && r[iK]; }).map(function(r){ return pmNm_(r[iK]); });
 }
-/* วันที่ 1 ของเดือน: ร่างของเดือนก่อนให้ครบทุกสาขา (ยังไม่ได้ตั้งเวลา จะตั้งเมื่อ Note ให้ขึ้นจริง) · ทำต่อเองถ้าเวลาไม่พอ · เฉพาะคนที่ยังทำอยู่ช่วง 10 วันท้ายเดือน */
+/* วันที่ 1 ของเดือน ตี 1-9 โมง: ร่างของเดือนก่อนให้ครบทุกสาขา (ร่างอย่างเดียว ไม่ส่ง LINE) · เฉพาะคนที่ยังทำอยู่ช่วง 10 วันท้ายเดือน
+   ตั้งที่หน้า Triggers: pmMonthly · Time-driven · Hour timer · Every hour (โปรเจกต์นี้ไม่มีสิทธิ์สร้างทริกเกอร์จากโค้ด) · นอกช่วงเวลาไม่ทำอะไร · ทำไม่ทันในรอบหนึ่ง รอบชั่วโมงถัดไปทำต่อ */
 function pmMonthly(){
-  var t0 = Date.now(), ym = pmPrev_(Utilities.formatDate(new Date(), 'Asia/Bangkok', 'yyyy-MM')), left = 0;
+  var t0 = Date.now(), d = Utilities.formatDate(new Date(), 'Asia/Bangkok', 'yyyy-MM-dd-HH').split('-'), ym = pmPrev_(d[0] + '-' + d[1]), left = 0;
+  if (d[2] !== '01' || +d[3] < 1 || +d[3] > 9) return;
   PM_BR.forEach(function(br){
     var L = pmList_(br, ym).list.filter(function(p){ return !p.st && p.last.slice(8) >= '20'; }).map(function(p){ return p.k; });
     while (L.length && Date.now() - t0 < 200e3) pmAi_(br, ym, {keys:L.splice(0, PM_BATCH)}, {name:'AI'});
     left += L.length;
   });
-  ScriptApp.getProjectTriggers().forEach(function(t){ if (t.getHandlerFunction() === 'pmMonthlyMore') ScriptApp.deleteTrigger(t); });
-  if (left && Utilities.formatDate(new Date(), 'Asia/Bangkok', 'd') === '1') ScriptApp.newTrigger('pmMonthlyMore').timeBased().after(60e3).create();
   console.log('pmMonthly ' + ym + ' เหลือ ' + left);
-}
-function pmMonthlyMore(){ pmMonthly(); }
-/* กดรันครั้งเดียวในตัวแก้ไข: ตั้งให้ร่างเองทุกวันที่ 1 ราวตี 5 (ร่างอย่างเดียว ไม่ส่ง LINE) · รันซ้ำได้ ไม่ซ้อน · ปิด = ลบทริกเกอร์ pmMonthly */
-function pmInstall(){
-  ScriptApp.getProjectTriggers().forEach(function(t){ if (t.getHandlerFunction() === 'pmMonthly') ScriptApp.deleteTrigger(t); });
-  ScriptApp.newTrigger('pmMonthly').timeBased().onMonthDay(1).atHour(5).inTimezone('Asia/Bangkok').create();
-  console.log('pmMonthly ' + ScriptApp.getProjectTriggers().filter(function(t){ return t.getHandlerFunction() === 'pmMonthly'; }).length);
 }
