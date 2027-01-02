@@ -50,6 +50,6 @@ function pmonFlex_(n, d) {
   if (d.tk && d.tk.length) { body.push(H('รายการฟื้นฟูที่ได้รับ')); d.tk.forEach(function (x) { body.push(T('✓ ' + x, { size: 'sm', color: '#3B2A6B', wrap: true, margin: 'xs' })); }); }
   if (d.pc) body.push(V([T('ข้อควรระวัง', { size: 'sm', weight: 'bold', color: '#7A4B00' }), T(d.pc, { size: 'sm', color: '#7A4B00', wrap: true })], { backgroundColor: '#FDF3DC', cornerRadius: '10px', paddingAll: '10px', margin: 'lg' }));
   if (d.nx) body.push(H('เดือนหน้าจะฝึก'), T(d.nx, { size: 'sm', color: '#3B2A6B', wrap: true, margin: 'xs' }));
-  body.push({ type: 'separator', margin: 'lg' }, T('สรุปจากบันทึกกายภาพทั้งเดือน ตรวจโดยหัวหน้ากายภาพ สอบถามได้ที่แชทนี้', { size: 'xxs', color: '#7A7094', wrap: true, margin: 'md' }));
+  body.push({ type: 'separator', margin: 'lg' }, T('สรุปจากบันทึกกายภาพทั้งเดือน ตรวจโดยนักกายภาพและหัวหน้า สอบถามได้ที่แชทนี้', { size: 'xxs', color: '#7A7094', wrap: true, margin: 'md' }));
   return { type: 'bubble', size: 'mega', header: V([T('สรุปกายภาพประจำเดือน', { color: '#FFFFFF', weight: 'bold', size: 'md' }), T(nm + ' · ' + PMON_MF[m - 1] + ' ' + (y + 543), { color: '#DDD3F7', size: 'xs', wrap: true })], { backgroundColor: '#4B3392', paddingAll: '14px' }), body: V(body, { paddingAll: '14px' }) };
 }

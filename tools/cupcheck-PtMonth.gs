@@ -1,15 +1,15 @@
 /**
  * PtMonth.gs — 📈 สรุปกายภาพประจำเดือนส่งญาติ (2/1/2570 · Note เลือก "สร้างบนเว็บทดสอบ")
- * ขั้นตอน: บันทึกรายวันของนักกายภาพทั้งเดือน → AI อ่านแล้วติดป้ายทีละครั้ง → ระบบนับเอง (ไม่ใช่ AI) → หัวหน้าแก้และอนุมัติทีละคน → ส่ง LINE (ฝั่ง Supply API · PtMon.gs)
+ * ขั้นตอน: บันทึกรายวันของนักกายภาพทั้งเดือน → AI อ่านแล้วติดป้ายทีละครั้ง → ระบบนับเอง (ไม่ใช่ AI) → นักกายภาพตรวจและแก้ → หัวหน้ารีวิว อนุมัติหรือส่งกลับ → ส่ง LINE (ฝั่ง Supply API · PtMon.gs)
  * ตัดชื่อคนไข้ ชื่อนักกายภาพ และเบอร์โทรออกก่อนส่งให้ AI · ไฟล์นี้ไม่ส่ง LINE
  * เก็บร่างในชีตกายภาพ แท็บ "กายภาพ_สรุปเดือน" · ไม่แก้แท็บเดิม · ใช้ร่วมกับ ShiftAi.gs (saScrub_, saAiOn_)
- * สิทธิ์: Web_Users ของชีตกายภาพ บทบาท หัวหน้า (เฉพาะสาขาตัวเอง) หรือ แอดมิน · แอดมินของระบบยา
+ * สิทธิ์ (Web_Users ของชีตกายภาพ เฉพาะสาขาตัวเอง): นักกายภาพ = ตรวจและแก้ร่าง · หัวหน้า/แอดมิน = อนุมัติ ส่งกลับ ข้าม (Note 2/1/2570 "คนตรวจเป็นนักกายภาพ หัวหน้าแค่รีวิว") · CS ไม่เห็น
  * ติดตั้ง: เพิ่มไฟล์นี้ใน "UWC CupCheck API" แล้วเพิ่มใน doPost (Code.gs) ก่อนบรรทัด csUser_:
  *   if (req.action === 'ptmon') return json_(pm_(who, req));   // req.sub = list | ai | get | save
  */
 var PM_SS = '1B6Jp5mdbg1JWoxENrqsNjDl_GKjnwnvK9RJQzt_oYOQ', PM_LOG = 'บันทึกกายภาพ', PM_TAB = 'กายภาพ_สรุปเดือน', PM_SEP = ' · ';
 var PM_H = ['KEY', 'เดือน', 'สาขา', 'ผู้ป่วย', 'ขั้น', 'ประโยคถึงญาติ', 'เดือนหน้า', 'สถานะ', 'แก้โดย', 'แก้เมื่อ', 'ส่งเมื่อ', 'ข้อมูล'];
-var PM_BR = ['Victory', 'ศรีนครินทร์', 'พระราม 3'], PM_ST = ['ร่าง', 'อนุมัติ', 'ข้าม'], PM_BATCH = 6, PM_MODEL = 'claude-opus-5-6';
+var PM_BR = ['Victory', 'ศรีนครินทร์', 'พระราม 3'], PM_ST = ['ร่าง', 'ตรวจแล้ว', 'ส่งกลับ', 'อนุมัติ', 'ข้าม'], PM_BATCH = 6, PM_MODEL = 'claude-opus-5-6';
 var PM_LV = ['นักกายภาพขยับให้', 'ออกกำลังบนเตียงได้เอง', 'นั่งข้างเตียง มีคนช่วย', 'นั่งข้างเตียงเองได้', 'ฝึกลุกยืน', 'เดินโดยมีคนช่วย', 'เดินเองได้'];
 /* รายการฟื้นฟู 15 ข้อ ชุดเดียวกับตารางในแบบประเมินการฟื้นฟูเดิม (Note 2/1/2570) · [รหัส, ชื่อในแบบประเมิน, คำที่ญาติเห็น] */
 var PM_TK = [['pas', 'การออกกำลังกายโดยผู้อื่นทำให้', 'นักกายภาพช่วยขยับแขนขาให้'], ['act', 'การออกกำลังกายโดยผู้ป่วยออกแรงเอง', 'ออกกำลังกายโดยออกแรงเอง'], ['res', 'การออกกำลังกายโดยให้แรงต้าน', 'ออกกำลังกายแบบมีแรงต้าน'], ['str', 'การยืดเหยียดกล้ามเนื้อ', 'ยืดเหยียดกล้ามเนื้อ'],
@@ -17,7 +17,7 @@ var PM_TK = [['pas', 'การออกกำลังกายโดยผู�
   ['wc', 'พานั่งรถเข็น', 'พานั่งรถเข็น'], ['std', 'ฝึกการทรงตัวในท่ายืน', 'ฝึกยืนทรงตัว'], ['walk', 'ฝึกเดิน การใช้ไม้เท้าอย่างถูกต้อง', 'ฝึกเดิน'], ['stair', 'ฝึกการขึ้น-ลงบันได', 'ฝึกขึ้นลงบันได'], ['rom', 'การเพิ่มองศาการเคลื่อนไหวของข้อต่อ', 'เพิ่มการเคลื่อนไหวของข้อต่อ'], ['heat', 'แผ่นประคบเย็น/ร้อน', 'ประคบเย็นหรือร้อน'], ['us', 'Ultrasound ลดปวด', 'อัลตราซาวด์ลดปวด']];
 
 function pm_(who, req){
-  var u = pmUser_(who); if (!u) return {ok:false, error:'หน้านี้ใช้ได้เฉพาะหัวหน้ากายภาพและแอดมิน', code:'denied'};
+  var u = pmUser_(who); if (!u) return {ok:false, error:'หน้านี้ใช้ได้เฉพาะนักกายภาพ หัวหน้า และแอดมิน', code:'denied'};
   var br = String(req.br || ''); if (PM_BR.indexOf(br) < 0) return {ok:false, error:'เลือกสาขาก่อน'};
   if (u.brs && u.brs.indexOf(br) < 0) return {ok:false, error:'บัญชีนี้ไม่ได้ดูแลสาขานี้', code:'denied'};
   var ym = String(req.ym || ''); if (!/^20\d\d-(0[1-9]|1[0-2])$/.test(ym)) return {ok:false, error:'เดือนไม่ถูกต้อง'};
@@ -28,18 +28,18 @@ function pm_(who, req){
 }
 function pmUser_(who){
   if (!who || !who.sub) return null;
-  var c = CacheService.getScriptCache(), k = 'pmu1:' + who.sub, hit = c.get(k); if (hit) return hit === '-' ? null : JSON.parse(hit);
+  var c = CacheService.getScriptCache(), k = 'pmu2:' + who.sub, hit = c.get(k); if (hit) return hit === '-' ? null : JSON.parse(hit);
   var v = pmSs_().getSheetByName('Web_Users').getDataRange().getDisplayValues(), h = v[0].map(function(x){ return String(x).trim(); }), out = null;
   var I = function(n){ return h.indexOf(n); };
   for (var i = 1; i < v.length; i++) if (String(v[i][I('LineUserId')]).trim() === who.sub){
     var role = String(v[i][I('บทบาท')]).trim(), ok = String(v[i][I('สถานะ')]).trim().toLowerCase() === 'approved';
-    if (ok && (role === 'หัวหน้า' || role === 'แอดมิน')){
+    if (ok && (role === 'นักกายภาพ' || role === 'หัวหน้า' || role === 'แอดมิน')){
       var t = String(v[i][I('สาขา')] || ''), on = PM_BR.filter(function(b){ return t.indexOf(b) >= 0; });
-      out = {name:String(v[i][I('ชื่อ')] || v[i][I('LineName')] || '').trim(), brs:role === 'แอดมิน' || !on.length ? null : on};
+      out = {name:String(v[i][I('ชื่อ')] || v[i][I('LineName')] || '').trim(), head:role !== 'นักกายภาพ', brs:role === 'แอดมิน' || !on.length ? null : on};
     }
     break;
   }
-  if (!out){ var a = userRow_(who.sub); if (a && a.Status === 'approved' && a.StaffID === 'ADMIN') out = {name:String(a.StaffName || 'แอดมิน'), brs:null}; }
+  if (!out){ var a = userRow_(who.sub); if (a && a.Status === 'approved' && a.StaffID === 'ADMIN') out = {name:String(a.StaffName || 'แอดมิน'), head:true, brs:null}; }
   try{ c.put(k, out ? JSON.stringify(out) : '-', out ? 300 : 60); }catch(e){}
   return out;
 }
@@ -142,14 +142,14 @@ function pmList_(br, ym){
   Object.keys(L).forEach(function(k){
     var p = L[k]; if (!p.cur.length) return; var r = R[ym + '|' + k], o = {k:k, n:p.cur.length, off:p.off, last:p.cur[p.cur.length - 1].d};
     if (r){ var have = {}; (r.x.t || []).forEach(function(a){ have[a[0]] = 1; }); var c = pmCalc_(r.x.t || [], r.x.p || []);
-      o.st = r.st; o.lv = r.lv; o.plv = c.plv; o.by = r.by; o.at = r.at; o.sent = r.sent; o.flag = pmFlag_(c, r.x); o.more = p.cur.filter(function(l){ return !have[l.id]; }).length; }
+      o.st = r.st; o.lv = r.lv; o.plv = c.plv; o.by = r.by; o.at = r.at; o.sent = r.sent; o.ck = r.x.ck || ''; o.flag = pmFlag_(c, r.x); o.more = p.cur.filter(function(l){ return !have[l.id]; }).length; }
     out.push(o);
   });
   return {ok:true, br:br, ym:ym, list:out, aiOn:saAiOn_(), batch:PM_BATCH};
 }
 function pmView_(k, ym, r, p){
   var c = pmCalc_(r.x.t || [], r.x.p || []);
-  return {ok:true, k:k, ym:ym, lv:r.lv, s:r.s, nx:r.nx, st:r.st, by:r.by, at:r.at, sent:r.sent, calc:c, flag:pmFlag_(c, r.x), levels:PM_LV, items:PM_TK, tk:r.x.tk || [], pc:r.x.pc || '', off:p ? p.off : 0,
+  return {ok:true, k:k, ym:ym, lv:r.lv, s:r.s, nx:r.nx, st:r.st, by:r.by, at:r.at, sent:r.sent, calc:c, flag:pmFlag_(c, r.x), levels:PM_LV, items:PM_TK, tk:r.x.tk || [], pc:r.x.pc || '', ck:r.x.ck || '', note:r.x.note || '', off:p ? p.off : 0,
     logs:p ? p.cur.map(function(l){ var a = (r.x.t || []).filter(function(z){ return z[0] === l.id; })[0]; return {d:l.d, t:l.t, lv:a ? a[2] : null}; }) : []};
 }
 function pmGet_(br, ym, req){
@@ -162,10 +162,15 @@ function pmSave_(br, ym, req, u){
   if (req.at && req.at !== r.at) return {ok:false, error:'มีคนแก้ร่างนี้ไปแล้วเมื่อ ' + r.at.slice(11) + ' น. เปิดใหม่อีกครั้ง', code:'stale'};
   var st = String(req.st || 'ร่าง'), lv = req.lv == null || req.lv === '' ? null : Math.round(+req.lv), s = pmOne_(req.s), nx = pmOne_(req.nx);
   if (PM_ST.indexOf(st) < 0 || (lv != null && !(lv >= 0 && lv <= 6))) return {ok:false, error:'ข้อมูลไม่ถูกต้อง'};
-  if (st === 'อนุมัติ' && !s) return {ok:false, error:'ใส่ประโยคถึงญาติก่อน'};
+  if ((st === 'อนุมัติ' || st === 'ตรวจแล้ว') && !s) return {ok:false, error:'ใส่ประโยคถึงญาติก่อน'};
   var pc = pmOne_(req.pc), tk = (Array.isArray(req.tk) ? req.tk : []), ticks = PM_TK.filter(function(k){ return tk.indexOf(k[0]) >= 0; });
   if (s.length > 300 || nx.length > 300 || pc.length > 300) return {ok:false, error:'ข้อความยาวเกิน 300 ตัวอักษร'};
+  if (!u.head && ['ร่าง', 'ตรวจแล้ว'].indexOf(st) < 0) return {ok:false, error:'อนุมัติได้เฉพาะหัวหน้า', code:'denied'};
+  if (!u.head && r.st === 'อนุมัติ') return {ok:false, error:'หัวหน้าอนุมัติแล้ว ถ้าต้องแก้ให้หัวหน้าส่งกลับก่อน'};
+  if (st === 'อนุมัติ' && r.st !== 'ตรวจแล้ว') return {ok:false, error:'นักกายภาพยังไม่ได้ตรวจร่างนี้'};
   var c = pmCalc_(r.x.t || [], r.x.p || []), care = pmIsCare_(lv, c.plv), at = pmNow_();
+  if (st === 'ตรวจแล้ว') r.x.ck = u.name; else if (st === 'ร่าง' || st === 'ส่งกลับ') r.x.ck = '';
+  r.x.note = st === 'ส่งกลับ' ? pmOne_(req.note).slice(0, 300) : '';
   r.x.tk = ticks.map(function(k){ return k[0]; }); r.x.pc = pc;
   r.x.card = st === 'อนุมัติ' ? {ym:ym, s:s, nx:nx, lv:lv, plv:c.plv, care:care, bars:care ? c.care : c.act, tk:ticks.map(function(k){ return k[2]; }), pc:pc} : undefined;   // PtMon.gs ใช้ชุดนี้สร้างการ์ด LINE
   pmPut_([[ym + '|' + k, ym, br, k, lv == null ? '' : String(lv), s, nx, st, u.name, at, '', JSON.stringify(r.x)]]);
@@ -201,11 +206,11 @@ function pmReq_(x, key){
   return {url:'https://api.anthropic.com/v1/messages', method:'post', contentType:'application/json', muteHttpExceptions:true, headers:{'x-api-key':key, 'anthropic-version':'2023-06-01'},
     payload:JSON.stringify({model:PM_MODEL, max_tokens:12000, system:PM_SYS, output_config:{effort:'low', format:{type:'json_schema', schema:PM_SCHEMA}}, messages:[{role:'user', content:x}]})};
 }
-/* ร่างให้ทีละไม่เกิน PM_BATCH คน (หน้าเว็บเรียกต่อเองจนครบ) · คนที่อนุมัติหรือส่งแล้วไม่แตะ · redo = ร่างใหม่ทั้งที่มีร่างแล้ว */
+/* ร่างให้ทีละไม่เกิน PM_BATCH คน (หน้าเว็บเรียกต่อเองจนครบ) · คนที่ตรวจ อนุมัติ หรือส่งแล้วไม่แตะ · redo = ร่างใหม่ทั้งที่มีร่างแล้ว */
 function pmAi_(br, ym, req, u){
   if (!saAiOn_()) return {ok:false, error:'ยังไม่ได้เปิดใช้ AI'};
   var pv = pmPrev_(ym), keys = (Array.isArray(req.keys) ? req.keys : []).map(pmKey_).filter(String).slice(0, PM_BATCH), R = pmRows_(br, [ym, pv]), done = [], bad = [];
-  keys = keys.filter(function(k){ var r = R[ym + '|' + k]; return !r || (!r.sent && r.st !== 'อนุมัติ' && req.redo); }); if (!keys.length) return {ok:true, done:[], bad:[]};
+  keys = keys.filter(function(k){ var r = R[ym + '|' + k]; return !r || (!r.sent && r.st !== 'อนุมัติ' && r.st !== 'ตรวจแล้ว' && req.redo); }); if (!keys.length) return {ok:true, done:[], bad:[]};
   var L = pmLogs_(br, ym, true, keys), names = pmNames_(br).concat(keys.map(pmNm_)), scrub = saScrub_(names), J = [];
   var st = L.staff.filter(function(s){ return s.length > 2 && s !== 'ทีมกายภาพ'; });
   keys.forEach(function(k){

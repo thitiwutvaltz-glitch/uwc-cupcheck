@@ -8,7 +8,7 @@ LOG.push(['x1', D(12, 9), 'คนละสาขา · Victory', 'Victory', '', 
 const sheet = v => ({v, getLastRow: () => v.length, getLastColumn: () => v[0].length, getMaxRows: () => 1000, setFrozenRows(){}, getDataRange(){ return this.getRange(1, 1, v.length, v[0].length); },
   getRange(r, c, h = 1, w = 1){ const g = {getValues: () => Array.from({length: h}, (_, i) => Array.from({length: w}, (_, j) => (v[r - 1 + i] || [])[c - 1 + j] ?? '')), getDisplayValues: () => g.getValues().map(x => x.map(String)), setNumberFormat: () => g, setValue(x){ return g.setValues([[x]]); }, setValues(a){ a.forEach((x, i) => { v[r - 1 + i] = v[r - 1 + i] || []; x.forEach((y, j) => v[r - 1 + i][c - 1 + j] = y); }); return g; }}; return g; }});
 const tabs = {'บันทึกกายภาพ': sheet(LOG), 'ผู้ป่วย': sheet([['รหัสผู้ป่วย', 'ชื่อผู้ป่วย', 'สาขา'], [K, 'สมมติ ทดสอบ', 'พระราม 3']]),
-  Web_Users: sheet([['LineUserId','LineName','ชื่อ','บทบาท','สาขา','สถานะ'], ['U1','a','หัวหน้าหนึ่ง','หัวหน้า','พระราม 3','approved'], ['U2','b','น้อง','นักกายภาพ','','approved'], ['U3','c','รอ','หัวหน้า','','pending']])};
+  Web_Users: sheet([['LineUserId','LineName','ชื่อ','บทบาท','สาขา','สถานะ'], ['U1','a','หัวหน้าหนึ่ง','หัวหน้า','พระราม 3','approved'], ['U2','b','น้อง','นักกายภาพ','','approved'], ['U4','d','ซีเอส','CS','','approved'], ['U3','c','รอ','หัวหน้า','','pending']])};
 let sent = [], answer;
 const S = {console, JSON, Date, PropertiesService: {getScriptProperties: () => ({getProperty: k => k === 'ANTHROPIC_API_KEY' ? 'k' : null})}, CacheService: {getScriptCache: () => ({get: () => null, put(){}})}, LockService: {getScriptLock: () => ({waitLock(){}, releaseLock(){}})},
   Utilities: {formatDate: (d, z, f) => { const s = new Date(+d + 7 * 3600e3).toISOString(); return f.length > 10 ? s.slice(0, 16).replace('T', ' ') : s.slice(0, f.length); }},
@@ -18,7 +18,7 @@ const S = {console, JSON, Date, PropertiesService: {getScriptProperties: () => (
 S.SpreadsheetApp.openById = () => ({getSheetByName: n => tabs[n] || null, insertSheet(n){ const t = sheet([[]]), g = t.getRange; t.getRange = function(r, ...x){ return typeof r === 'string' ? {setNumberFormat(){}} : g.call(t, r, ...x); }; return tabs[n] = t; }});
 vm.createContext(S); vm.runInContext(rd('cupcheck-ShiftAi.gs') + '\n' + rd('cupcheck-PtMonth.gs'), S);
 const R = (o, u = 'U1') => S.pm_({sub: u}, Object.assign({br: 'พระราม 3', ym: '2026-12'}, o));
-assert(!R({}, 'U2').ok); assert(!R({}, 'U3').ok); assert(!S.pm_(null, {}).ok); assert(!R({br: 'Victory'}).ok); assert(!R({ym: '2026-13'}).ok);
+assert(!R({}, 'U3').ok); assert(!S.pm_(null, {}).ok); assert(!R({br: 'Victory'}).ok); assert(!R({ym: '2026-13'}).ok);
 let l = R({sub: 'list'}); assert.equal(l.list.length, 1); assert.equal(l.list[0].n, 5); assert.equal(l.list[0].off, 1); assert(!l.list[0].st);
 const mk = f => Array.from({length: 10}, (_, i) => f(i));
 answer = {logs: mk(i => i < 5 ? {i, lv: 2, aw: 1, did: ['sit']} : {i, lv: i === 9 ? 6 : 5, aw: 1, did: ['walk']}), month: 5, text: 'เดือนนี้เดินได้โดยมีคนช่วย เดือนก่อนยังนั่งข้างเตียง', next: 'ฝึกเดินให้มั่นคงขึ้น'};
@@ -27,7 +27,11 @@ assert(!/สมมติ|ทดสอบ|ครูสมมุติ|0812345678|
 let g = R({sub: 'get', k: K}); assert.equal(g.tk.join(), 'walk'); assert.equal(g.lv, 5); assert.equal(g.calc.plv, 2); assert.equal(g.calc.ev.length, 5); assert.equal(g.flag.length, 0); assert.equal(g.logs.length, 5);
 const b = Object.fromEntries(g.calc.act.map(z => [z.k, z])); assert.deepEqual([b.walk.c, b.walk.p, b.walk.b, b.std.c, b.aw.b], [5, 0, 'ดีขึ้น', 5, 'ใกล้เดิม']);
 assert.equal(R({sub: 'list'}).list[0].st, 'ร่าง'); assert.equal(R({sub: 'save', k: K, at: '2000', st: 'อนุมัติ', s: 'a'}).code, 'stale'); assert(!R({sub: 'save', k: K, st: 'อนุมัติ', s: ' '}).ok);
-assert(R({sub: 'save', k: K, lv: 4, s: 'เดือนนี้ลุกยืนได้', nx: '', st: 'อนุมัติ', tk: ['walk', 'zz', 'str'], pc: 'ระวังล้ม'}).ok); g = R({sub: 'get', k: K}); assert.equal(g.lv, 4); assert.equal(g.tk.join(), 'str,walk'); assert.equal(g.by, 'หัวหน้าหนึ่ง'); assert.equal(g.st, 'อนุมัติ');
+const ck = () => assert(R({sub: 'save', k: K, lv: 4, s: 'ก', st: 'ตรวจแล้ว'}, 'U2').ok);
+assert(!R({}, 'U4').ok); assert(!R({sub: 'save', k: K, s: 'ก', st: 'อนุมัติ'}).ok, 'ยังไม่ตรวจ อนุมัติไม่ได้'); assert(!R({sub: 'save', k: K, s: 'ก', st: 'อนุมัติ'}, 'U2').ok);
+ck(); assert.equal(R({sub: 'ai', keys: [K], redo: 1}).done.length, 0, 'ตรวจแล้วห้าม AI ทับ'); assert(!R({sub: 'save', k: K, s: 'ก', st: 'ข้าม'}, 'U2').ok);
+assert(R({sub: 'save', k: K, lv: 4, s: 'ก', st: 'ส่งกลับ', note: 'ดูขั้นอีกที'}).ok); g = R({sub: 'get', k: K}, 'U2'); assert.equal(g.note, 'ดูขั้นอีกที'); assert.equal(g.ck, ''); ck(); assert.equal(R({sub: 'get', k: K}).ck, 'น้อง');
+assert(R({sub: 'save', k: K, lv: 4, s: 'เดือนนี้ลุกยืนได้', nx: '', st: 'อนุมัติ', tk: ['walk', 'zz', 'str'], pc: 'ระวังล้ม'}).ok); g = R({sub: 'get', k: K}); assert.equal(g.lv, 4); assert.equal(g.tk.join(), 'str,walk'); assert.equal(g.by, 'หัวหน้าหนึ่ง'); assert.equal(g.st, 'อนุมัติ'); assert.equal(g.ck, 'น้อง'); assert(!R({sub: 'save', k: K, s: 'ก', st: 'ร่าง'}, 'U2').ok);
 const card = JSON.parse(tabs['กายภาพ_สรุปเดือน'].v[1][11]).card; assert.equal(card.care, false); assert.equal(card.lv, 4); assert.equal(card.pc, 'ระวังล้ม'); assert.equal(card.tk.join(), 'ยืดเหยียดกล้ามเนื้อ,ฝึกเดิน');
 assert.equal(R({sub: 'ai', keys: [K], redo: 1}).done.length, 0, 'อนุมัติแล้วห้าม AI ทับ'); assert.equal(tabs['กายภาพ_สรุปเดือน'].v.length, 2);
 // ประโยคที่มีตัวเลข/คำแนะนำ → ใช้ประโยคสำเร็จรูป · อ่านไม่ครบ = ไม่เก็บ
@@ -44,7 +48,7 @@ const P = {console, JSON, LockService: S.LockService, Utilities: S.Utilities, PT
 vm.createContext(P); vm.runInContext(rd('supply-api-PtMon.gs'), P);
 const send = o => P.pmonSend_(Object.assign({ym: '2026-12', k: K}, o), {name: 'ห'}, 'พระราม 3', 'สมมติ ทดสอบ');
 assert(!send({test: 1}).ok); assert(!send({}).ok, 'ยังไม่อนุมัติ');
-assert(R({sub: 'save', k: K, lv: 5, s: 'เดือนนี้เดินได้', nx: 'ฝึกเดิน', tk: ['walk'], pc: 'ระวังล้ม', st: 'อนุมัติ'}).ok); assert.equal(send({}).sent, 2); assert(!send({}).ok, 'ห้ามส่งซ้ำ'); assert.equal(P.calls.length, 1);
+assert(R({sub: 'save', k: K, lv: 5, s: 'ก', st: 'ตรวจแล้ว'}, 'U2').ok); assert(R({sub: 'save', k: K, lv: 5, s: 'เดือนนี้เดินได้', nx: 'ฝึกเดิน', tk: ['walk'], pc: 'ระวังล้ม', st: 'อนุมัติ'}).ok); assert.equal(send({}).sent, 2); assert(!send({}).ok, 'ห้ามส่งซ้ำ'); assert.equal(P.calls.length, 1);
 assert.equal(R({sub: 'save', k: K, s: 'x', st: 'ร่าง'}).ok, false, 'ส่งแล้วแก้ไม่ได้');
 const fx = P.calls[0].flex, tx = []; (function w(o){ if (o && typeof o === 'object'){ if (o.type === 'text') tx.push(o.text); Object.values(o).forEach(w); } })(fx);
 assert(tx.every(t => typeof t === 'string' && t.trim())); ['เดินโดยมีคนช่วย', 'ขั้นต่อไป', '✓ ฝึกเดิน', 'ระวังล้ม', 'ธ.ค. ตอนนี้', 'พ.ย.'].forEach(t => assert(tx.includes(t), t)); assert(!tx.some(t => /ครั้ง/.test(t))); assert(JSON.stringify(fx).length < 30000);
