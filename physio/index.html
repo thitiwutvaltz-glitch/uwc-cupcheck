@@ -756,6 +756,7 @@ function paintPatient(key, p, err, loadingMore){
     ${loadingMore ? `<p class="meta" style="text-align:center;margin:0">⏳ กำลังอัปเดตข้อมูลล่าสุด…</p>` : ''}
     <div class="card"><h2>📋 แผนกายภาพ <span style="margin-left:auto"><button class="chip pri" style="border:0;cursor:pointer" onclick="editPlan('${esc(key)}')">${plan?'แก้ไข':'เพิ่มแผน'}</button></span></h2>
       ${plan ? `<dl class="kv">${PLAN_FIELDS.filter(k=>plan[k]).map(k=>`<dt>${k}</dt><dd>${esc(plan[k])}</dd>`).join('')}</dl><div class="meta" style="margin-top:8px">อัปเดตล่าสุด ${esc(plan.updated)}</div>` : '<div class="meta">ยังไม่มีแผนกายภาพ</div>'}</div>
+    ${pnBox(key)}
     ${p.courses.length ? `<div class="card"><h2>🎫 คอร์ส</h2>${p.courses.map(cs=>`<div class="row" style="padding:8px 0"><div><div class="nm">เหลือ ${esc(cs.left)} ครั้ง</div><div class="mt">แจ้ง ${thDate(cs.date)}${cs.end?' · คาดว่าหมด '+thDate(cs.end):''}${cs.note?' · '+esc(cs.note):''}</div></div><span class="chip ${cs.renewed?'ok':'warn'}">${cs.renewed?'ต่อแล้ว':'ยังไม่ต่อ'}</span></div>`).join('')}</div>` : ''}
     <div class="card"><h2>🗓 บันทึก ${PT_DAYS} วัน <span class="meta" style="margin-left:auto;font-weight:400">${short ? '…' : p.logs.length + ' ครั้ง'}</span></h2>
       <div class="ptr">${PT_RANGES.map(n=>`<button class="${n===PT_DAYS?'on':''}" onclick="ptRange(${n})">${n} วัน</button>`).join('')}</div>${short ? `<div class="meta" style="padding:4px 0 8px">${loadingMore ? `⏳ กำลังโหลดย้อนหลัง ${PT_DAYS} วัน…` : `แสดงได้แค่ ${ptSpan(p)} วัน ยังโหลด ${PT_DAYS} วันไม่สำเร็จ`}</div>` : ''}${p.logs.length ? `<div id="lgs">${p.logs.slice(0, LOG_STEP).map(l=>logHtml(l, key)).join('')}</div>${p.logs.length > LOG_STEP ? `<button class="btn ghost" id="lgm" onclick="logMore()">ดูบันทึกก่อนหน้า</button>` : ''}` : short ? '' : `<div class="meta">ไม่มีบันทึกใน ${PT_DAYS} วันนี้${last}</div>`}</div>
@@ -813,7 +814,7 @@ async function viewImg(p){
   try{ const r = await api('img', {path:p, big:1}); v.innerHTML = r.missing ? '<div style="color:#fff">ไม่พบรูปนี้</div>' : `<img src="data:${r.mime};base64,${r.b64}" alt="">`; }catch(e){ v.innerHTML = `<div style="color:#fff">${esc(e.message)}</div>`; }
 }
 const _op = openPatient; openPatient = async (...a) => { await _op(...a); loadThumbs(); };
-const _pp = paintPatient; paintPatient = (...a) => { a[1] = ptCut(a[1], PT_DAYS); LOG_P = a[1]; _pp(...a); logWatch(); if (thOn()) thUpgrade(); };
+const _pp = paintPatient; paintPatient = (...a) => { a[1] = ptCut(a[1], PT_DAYS); LOG_P = a[1]; _pp(...a); if (a[1] || a[2]) pnLoad(a[0]); logWatch(); if (thOn()) thUpgrade(); };
 
 function editPlan(key){
   const p = PCACHE[key] || {}, plan = p.plan || {};
@@ -1373,6 +1374,41 @@ function pmSet(f, v){ const r = PM.v; if (f === 'tk'){ if (r.tk.has(v)) r.tk.del
   if (f === 'lv') $('pmlv').innerHTML = pmLvH(r); if (f === 'tk') $('pmtk').innerHTML = pmTkH(r); $('pmc').innerHTML = pmCard(pmData(r), nameOf(r.k)); }
 const pmLvH = r => r.levels.map((l, i) => `<button type="button" class="${r.lv === i ? 'on' : ''}" aria-pressed="${r.lv === i}" onclick="pmSet('lv',${i})">${esc(l)}</button>`).join('');
 const pmTkH = r => r.items.map(x => `<label class="pick"><input type="checkbox" style="flex:none" ${r.tk.has(x[0]) ? 'checked' : ''} onchange="pmSet('tk','${x[0]}')">${esc(x[1])}</label>`).join('');
+/* ---------------- Progress note แบบ SOAP ในแฟ้มรายคน · ส่งต่อระหว่างนักกายภาพ ญาติไม่เห็น ---------------- */
+let PN = {}, PNE = null;   // PN = ที่โหลดแล้วของแต่ละคน · PNE = ที่กำลังเขียน
+const pnOk = key => !isCS() && key.split(' · ').pop() === BRANCH, pnApi = (sub, key, o) => pmPost('CUPCHECK_CONFIG', Object.assign({action:'ptmon', sub, br:BRANCH, ym:pmAdd((DATA ? DATA.today : ymdLocal(new Date())).slice(0,7), 0), k:key}, o || {}));
+const pnO = (L, f, i) => f[4] === 'O' && (!i || L[i-1][4] !== 'O') ? '<div style="font-weight:700;margin-top:14px">O · สิ่งที่วัดและตรวจได้</div>' : '';
+const pnView = (F, n) => F.filter(f => n.fm[f[0]]).map((f, i, L) => pnO(L, f, i) + `<div style="margin-top:8px"><div class="meta">${esc(f[1])}</div><div style="white-space:pre-wrap">${esc(n.fm[f[0]])}</div></div>`).join('') + `<div class="meta" style="margin-top:10px">เขียนโดย ${esc(n.by || '-')}</div>`;
+const pnList = (r, key) => r.notes.length ? r.notes.map((n, i) => `<details ${i ? '' : 'open'} style="margin-bottom:6px"><summary style="cursor:pointer;font-weight:700;padding:8px 0">${thDate(n.d)}</summary>${pnView(r.form, n)}${n.ed ? `<button class="btn ghost" style="min-height:40px;padding:6px;font-size:14px" onclick="pnEdit('${esc(key)}','${n.id}')">แก้ไข</button>` : ''}</details>`).join('') : '<div class="meta" style="margin-bottom:8px">ยังไม่มี Progress note</div>';
+const pnBox = key => pnOk(key) ? `<div class="card"><h2>📈 Progress note <span style="margin-left:auto"><button class="chip pri" style="border:0;cursor:pointer" onclick="pnEdit('${esc(key)}')">＋ เขียน</button></span></h2><div id="pnb">${PN[key] ? pnList(PN[key], key) : '<div class="meta">กำลังโหลด…</div>'}</div></div>` : '';
+async function pnLoad(key){ // โหลดหลังหน้าแฟ้มขึ้นแล้ว หน้าแฟ้มจึงไม่ช้าลง
+  if (!pnOk(key)) return; const c = PN[key]; if (c && (c.p || Date.now() - c.t < 60e3)) return; const q = PN['?' + key]; if (q) return; PN['?' + key] = 1; let h;
+  try{ const r = await pnApi('notes', key, {plan:1}); r.t = Date.now(); PN[key] = r; h = pnList(r, key); }catch(e){ h = c ? '' : errHtml(e) + `<button class="btn sec" onclick="pnLoad('${esc(key)}')">ลองใหม่</button>`; }
+  delete PN['?' + key]; if (h && PT_SHOWN === key && $('pnb') && $('ptv')) $('pnb').innerHTML = h;
+}
+const pnLs = key => meKey().replace('_me_', '_pn_') + key;
+async function pnEdit(key, id){
+  let r = PN[key]; if (!r || !r.plan){ loading(); $('nav').innerHTML = ''; try{ r = await pnApi('notes', key, {plan:1}); r.t = Date.now(); PN[key] = r; }catch(e){ $('app').innerHTML = head('Progress note', esc(nameOf(key)), `pnBack()`) + `<main>${errHtml(e)}</main>`; PNE = {key}; return; } }
+  const n = id && r.notes.find(x => x.id === id), last = r.notes.find(x => x !== n); let fm = {}, d = null;
+  if (n) fm = {...n.fm}; else { r.form.forEach(f => { if (f[3] && last && last.fm[f[0]]) fm[f[0]] = last.fm[f[0]]; }); try{ d = JSON.parse(lsGet(pnLs(key)) || 'null'); }catch(e){} if (d) fm = d.fm; }
+  PNE = {key, id: n ? n.id : d ? d.id : Date.now().toString(36) + Math.random().toString(36).slice(2, 8), fm, neu: !n, last, dirty: false, back: PM && PM.v ? 1 : 0};
+  const inp = f => `<label class="f" for="pnf-${f[0]}" style="margin-top:12px">${esc(f[1])}</label>${f[4] === 'O' ? `<input type="text" id="pnf-${f[0]}" maxlength="1000" placeholder="${esc(f[2])}" value="${esc(fm[f[0]] || '')}" oninput="pnSet('${f[0]}',this.value)">` : `<textarea id="pnf-${f[0]}" style="min-height:76px" maxlength="1000" placeholder="${esc(f[2])}" oninput="pnSet('${f[0]}',this.value)">${esc(fm[f[0]] || '')}</textarea>`}${!f[3] && last && last.fm[f[0]] ? `<div class="meta" style="display:flex;gap:10px;align-items:center;margin-top:4px"><span style="flex:1">${thDate(last.d)}: ${esc(last.fm[f[0]])}</span><button type="button" class="btn sec" style="width:auto;flex:none;min-height:40px;padding:6px 14px;font-size:14px;margin:0" onclick="pnSame('${f[0]}')">เหมือนเดิม</button></div>` : ''}`;
+  $('nav').innerHTML = ''; window.scrollTo(0,0);
+  $('app').innerHTML = head(n ? 'แก้ Progress note' : 'เขียน Progress note', esc(nameOf(key)) + (n ? ' · ' + thDate(n.d) : ''), 'pnBack()') + `<main>${d ? '<div class="note">ยกข้อความที่เขียนค้างไว้มาให้แล้ว</div>' : ''}
+    ${r.plan.length ? `<div class="card"><details><summary style="cursor:pointer;color:var(--pri);font-weight:600;padding:6px 0">ดูผลแรกรับจากแฟ้ม</summary><dl class="kv">${r.plan.map(x => `<dt>${esc(x[0])}</dt><dd>${esc(x[1])}</dd>`).join('')}</dl></details></div>` : ''}
+    <div class="card"><div class="meta">ส่งต่อระหว่างนักกายภาพ ญาติไม่เห็น กรอกเฉพาะช่องที่มี</div>${r.form.filter(f => !f[3]).map((f, i, L) => pnO(L, f, i) + inp(f)).join('')}</div>
+    <div class="card"><h2>เป้าหมาย</h2><div class="meta" style="margin-top:-4px">กรอกครั้งเดียว ครั้งถัดไปยกมาให้เอง</div>${r.form.filter(f => f[3]).map(inp).join('')}</div>
+    <div id="pne"></div><button class="btn" id="pns" onclick="pnSave()">บันทึก</button></main>`;
+}
+function pnSet(k, v){ PNE.fm[k] = v; PNE.dirty = true; if (PNE.neu) lsSet(pnLs(PNE.key), JSON.stringify({id:PNE.id, fm:PNE.fm})); }
+function pnSame(k){ const v = PNE.last.fm[k]; $('pnf-'+k).value = v; pnSet(k, v); }
+function pnBack(f){ const e = PNE; if (!f && e.dirty && !e.neu && !confirmLeave()) return; PNE = null; if (e.back && PM && PM.v){ if (PN[e.key]) PM.v.notes = PN[e.key].notes.slice(0, 1); window.scrollTo(0,0); return pmReview(); } openPatient(e.key); }
+async function pnSave(){
+  const e = PNE, b = $('pns'); $('pne').innerHTML = ''; b.disabled = true; b.textContent = 'กำลังบันทึก…';
+  try{ const r = await pnApi('note', e.key, {id:e.id, fm:e.fm}); r.t = Date.now(); r.plan = PN[e.key].plan; PN[e.key] = r; lsSet(pnLs(e.key), null); toast('บันทึกแล้ว'); if (PNE === e) pnBack(1); }
+  catch(x){ if (PNE !== e) return toast('บันทึก Progress note ไม่สำเร็จ'); $('pne').innerHTML = errHtml(x); b.disabled = false; b.textContent = 'บันทึก'; }
+}
+const pmPn = r => `<div class="card"><h2>Progress note <span class="meta" style="margin-left:auto;font-weight:400">ญาติไม่เห็นส่วนนี้</span></h2>${(r.notes || []).length ? `<div style="font-weight:700">${thDate(r.notes[0].d)}</div>${pnView(r.form, r.notes[0])}` : '<div class="meta">ยังไม่มี</div>'}<button class="btn sec" style="margin-top:12px;min-height:44px;font-size:15px" onclick="pnEdit('${esc(r.k)}')">＋ เขียน Progress note</button></div>`;
 const pmCareOf = (lv, plv) => lv == null || (lv <= 1 && (plv == null || plv <= 1)); // ตรงกับ pmIsCare_ ใน PtMonth.gs
 function pmData(r){ const care = pmCareOf(r.lv, r.calc.plv); return {ym:PM.ym, s:r.s, nx:r.nx, lv:r.lv, plv:r.calc.plv, care, bars:care ? r.calc.care : r.calc.act, tk:r.items.filter(x => r.tk.has(x[0])).map(x => x[2]), pc:r.pc, levels:r.levels}; }
 function pmReview(){
@@ -1387,7 +1423,8 @@ function pmReview(){
     <div class="card"><h2>รายการฟื้นฟูที่ควรได้รับ</h2><div class="meta" style="margin:-4px 0 4px">ติ๊กไว้ให้จากสิ่งที่ทำจริงในเดือนนี้ ญาติเห็นเฉพาะข้อที่ติ๊ก</div><div id="pmtk">${pmTkH(r)}</div></div>
     <div class="card"><label class="f" for="pmpc">ข้อห้าม / ข้อควรระวัง</label><textarea id="pmpc" style="min-height:64px" maxlength="300" placeholder="ไม่มี เว้นว่างไว้ได้ การ์ดจะไม่แสดงหัวข้อนี้" oninput="pmSet('pc',this.value)">${esc(r.pc)}</textarea></div>
     <div class="card"><label class="f" for="pmnx">เดือนหน้าจะฝึก</label><textarea id="pmnx" style="min-height:64px" maxlength="300" oninput="pmSet('nx',this.value)">${esc(r.nx)}</textarea></div>`}
-    ${rv || ro ? prev : ''}
+    ${rv || ro ? '' : pmPn(r)}
+    ${rv || ro ? prev + pmPn(r) : ''}
     <div class="card"><h2>ที่มาของสรุป <span class="meta" style="margin-left:auto;font-weight:400">ญาติไม่เห็นส่วนนี้</span></h2><div class="meta">ทำ ${c.n} ครั้ง${r.off ? ' · ไม่ได้ทำ ' + r.off + ' ครั้ง' : ''}${c.pn ? ' · เดือนก่อน ' + c.pn + ' ครั้ง' : ''}</div>
       ${bars.length ? `<table class="t"><tr><th></th><th>${pmMs(pmAdd(PM.ym,-1))}</th><th>${pmMs(PM.ym)}</th></tr>${bars.map(num).join('')}</table>` : ''}
       <details style="margin-top:10px"><summary style="cursor:pointer;color:var(--pri);font-weight:600">ดูบันทึกทั้ง ${r.logs.length} ครั้ง</summary>${r.logs.map(l => `<div class="log"><div class="hd"><b>${thDate(l.d)}</b><span class="chip">${l.lv == null ? 'บันทึกเพิ่มหลังร่าง' : l.lv < 0 ? 'ไม่ได้เขียนขั้น' : esc(r.levels[l.lv])}</span></div><div class="tx">${esc(l.t)}</div></div>`).join('')}</details>

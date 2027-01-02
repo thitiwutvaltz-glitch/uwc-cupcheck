@@ -7,7 +7,7 @@ for (let i = 1; i <= 6; i++) LOG.push(['d' + i, D(12, i * 3), K, 'พระร�
 LOG.push(['x1', D(12, 9), 'คนละสาขา · Victory', 'Victory', '', 'a', 'PT', 'Standard'], ['o1', D(12, 9), K, 'พระราม 3', '', 'a', 'OT', 'Standard']);
 const sheet = v => ({v, getLastRow: () => v.length, getLastColumn: () => v[0].length, getMaxRows: () => 1000, setFrozenRows(){}, getDataRange(){ return this.getRange(1, 1, v.length, v[0].length); },
   getRange(r, c, h = 1, w = 1){ const g = {getValues: () => Array.from({length: h}, (_, i) => Array.from({length: w}, (_, j) => (v[r - 1 + i] || [])[c - 1 + j] ?? '')), getDisplayValues: () => g.getValues().map(x => x.map(String)), setNumberFormat: () => g, setValue(x){ return g.setValues([[x]]); }, setValues(a){ a.forEach((x, i) => { v[r - 1 + i] = v[r - 1 + i] || []; x.forEach((y, j) => v[r - 1 + i][c - 1 + j] = y); }); return g; }}; return g; }});
-const tabs = {'บันทึกกายภาพ': sheet(LOG), 'ผู้ป่วย': sheet([['รหัสผู้ป่วย', 'ชื่อผู้ป่วย', 'สาขา'], [K, 'สมมติ ทดสอบ', 'พระราม 3']]),
+const tabs = {'บันทึกกายภาพ': sheet(LOG), 'แผนกายภาพ': sheet([['ผู้ป่วย', 'อายุ', 'การวินิจฉัย', 'ผลประเมินแรกรับ'], [K, '80', 'ขาอ่อนแรง', 'ยืนไม่ได้']]), 'ผู้ป่วย': sheet([['รหัสผู้ป่วย', 'ชื่อผู้ป่วย', 'สาขา'], [K, 'สมมติ ทดสอบ', 'พระราม 3']]),
   Web_Users: sheet([['LineUserId','LineName','ชื่อ','บทบาท','สาขา','สถานะ'], ['U1','a','หัวหน้าหนึ่ง','หัวหน้า','พระราม 3','approved'], ['U2','b','น้อง','นักกายภาพ','','approved'], ['U4','d','ซีเอส','CS','','approved'], ['U3','c','รอ','หัวหน้า','','pending']])};
 let sent = [], answer;
 const S = {console, JSON, Date, PropertiesService: {getScriptProperties: () => ({getProperty: k => k === 'ANTHROPIC_API_KEY' ? 'k' : null})}, CacheService: {getScriptCache: () => ({get: () => null, put(){}})}, LockService: {getScriptLock: () => ({waitLock(){}, releaseLock(){}})},
@@ -42,6 +42,12 @@ LOG.push(['j1', new Date(Date.UTC(2027, 0, 2, 5)), K, 'พระราม 3', ''
 assert.equal(R({sub: 'ai', ym: '2027-01', keys: [K]}).done.length, 1); assert.equal((sent[0].match(/<บันทึก i/g) || []).length, 1); g = R({sub: 'get', ym: '2027-01', k: K}); assert.equal(g.calc.pn, 5); assert(g.flag.includes('ทำแค่ 1 ครั้ง'));
 assert.equal(S.pmTrim_('ประวัติ '.repeat(150) + 'วันนี้ ฝึกนั่ง').slice(0, 6), 'วันนี้');
 assert(S.pmIsCare_(0, 1) && S.pmIsCare_(1, null) && !S.pmIsCare_(1, 3) && !S.pmIsCare_(4, 0));
+// Progress note: เขียนได้ไม่ต้องมีร่างสรุป ส่งซ้ำไม่เกิดแถวซ้ำ แก้ได้เฉพาะคนเขียนกับหัวหน้า ข้ามสาขา/CS ไม่ได้
+tabs.Web_Users.v.push(['U5','e','น้องสอง','นักกายภาพ','พระราม 3','approved']); const N1 = {sub: 'note', k: K, id: 'abcd12345', fm: {s: ' ปวด  ลดลง', wk: '30 ม.', g1: 'เดินเอง', zz: 'x'}};
+let nt = R(N1, 'U2'); assert(nt.ok); assert.equal(JSON.stringify(nt.notes[0].fm), '{"s":"ปวด ลดลง","wk":"30 ม.","g1":"เดินเอง"}'); assert.equal(nt.notes[0].by, 'น้อง'); assert.equal(R(N1, 'U2').notes.length, 1);
+assert(!R(N1, 'U5').ok); assert(R({sub: 'note', k: K, id: 'abcd12345', fm: {s: 'หัวหน้าแก้'}}).ok); nt = R({sub: 'notes', k: K, plan: 1}, 'U5'); assert.equal(nt.notes[0].fm.s, 'หัวหน้าแก้'); assert.equal(nt.notes[0].by, 'น้อง'); assert.equal(nt.notes[0].ed, false);
+assert.equal(JSON.stringify(nt.plan), '[["การวินิจฉัย","ขาอ่อนแรง"],["ผลประเมินแรกรับ","ยืนไม่ได้"]]'); R({sub: 'note', k: K, id: 'zzzz99999', fm: {p: 'ฝึกต่อ'}}, 'U5'); assert.equal(R({sub: 'notes', k: K}).notes.map(x => x.id).join(), 'zzzz99999,abcd12345'); assert.equal(R({sub: 'get', k: K}).notes[0].id, 'zzzz99999');
+assert(!R(N1, 'U4').ok); assert(!R({sub: 'note', k: K, id: 'qqqq11111', fm: {g1: 'ก'}}).ok); assert(!R({sub: 'note', k: 'ก · Victory', id: 'qqqq11111', fm: {s: 'ก'}}).ok); assert(!R({sub: 'note', k: K, id: 'qqqq11111', fm: {s: 'ก'.repeat(1001)}}).ok);
 console.log('ผ่านทั้งหมด');
 // การ์ด LINE: ครบทุกส่วน ไม่มีข้อความว่าง (LINE ปฏิเสธ) ไม่บอกจำนวนครั้ง · เว็บทดสอบและคนที่ยังไม่อนุมัติ/ส่งแล้ว ส่งไม่ได้
 const P = {console, JSON, LockService: S.LockService, Utilities: S.Utilities, PT_THM: ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'], ptNk_: s => String(s).replace(/\s+/g, ''), rosLog_(){}, ptFamTo_: () => ({name: 'สมมติ ทดสอบ'}), calls: [], ptRelayCall_(br, b){ P.calls.push(b); return {ok: true, n: 2, sent: 2}; }, SpreadsheetApp: S.SpreadsheetApp};
