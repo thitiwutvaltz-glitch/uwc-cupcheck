@@ -1,0 +1,30 @@
+{
+ "NaWork.gs": [
+  [
+   "  if (sub === 'savemed') return naSaveMed_(me, req);",
+   "  if (sub === 'clipadd') return mcAdd_(me, req);   // 2/1/70 คลิปส่งครบหลังบันทึกยา (MedClipFam.gs)\n  if (sub === 'savemed') return naSaveMed_(me, req);"
+  ],
+  [
+   "  var zones = dcUniq_(people.map(function(p){ return p.z; }).filter(String));\n  return {ok:true, stale:stale,",
+   "  mcMark_(people);   // 2/1/70 คนที่ญาติขอคลิปกินยา → p.mc (MedClipFam.gs)\n  var zones = dcUniq_(people.map(function(p){ return p.z; }).filter(String));\n  return {ok:true, stale:stale,"
+  ]
+ ],
+ "Admit.gs": [
+  [
+   "  if (op === 'photo') return adPhoto_(me, req);",
+   "  if (op === 'photo') return adPhoto_(me, req);\n  if (op === 'clipfam') return mcFam_(req);   // 2/1/70 ญาติที่จะได้รับคลิปกินยา (MedClipFam.gs)"
+  ],
+  [
+   "    Object.keys(AD_FLAG).forEach(function(k){ fl[k] = nfTF_(o[AD_FLAG[k]]) ? 1 : 0; });",
+   "    Object.keys(AD_FLAG).forEach(function(k){ fl[k] = nfTF_(o[AD_FLAG[k]]) ? 1 : 0; }); fl.fClip = mcNames_()[dvNorm_(o._n)] ? 1 : 0;"
+  ],
+  [
+   "  adBust_(res.n);\n",
+   "  if (p.fClip != null) try{ mcSet_(me, res.n, p.fClip, id); }catch(e){ (res.steps || out).push(['คลิปกินยา', 'ติ๊กไม่สำเร็จ ติ๊กใหม่ที่หน้าแก้ข้อมูล', 1]); }   // 2/1/70\n  adBust_(res.n);\n"
+  ],
+  [
+   "  adBust_(name); return {ok: true, id: id, changed: nCh};",
+   "  if (p.fClip != null) nCh += mcSet_(me, name, p.fClip, id);   // 2/1/70 คลิปกินยา\n  adBust_(name); return {ok: true, id: id, changed: nCh};"
+  ]
+ ]
+}

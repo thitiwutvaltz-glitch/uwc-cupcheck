@@ -1,0 +1,18 @@
+[
+ [
+  "MED_PHOTO_PATIENTS_.concat(medFlagNames_()).forEach(function (n) { want[norm_(n)] = n; });",
+  "MED_PHOTO_PATIENTS_.concat(medFlagNames_(), mcNames_()).forEach(function (n) { want[norm_(n)] = n; });"
+ ],
+ [
+  "  try { medLogPending_(want, sent, cutoff).forEach(function (x) { out.push(x); }); } catch (e) { console.log('medlog: ' + e); }\n",
+  "  try { medLogPending_(want, sent, cutoff).forEach(function (x) { out.push(x); }); } catch (e) { console.log('medlog: ' + e); }\n  try { mcLate_(want).forEach(function (x) { if (sent[x.id]) out.push(x); }); } catch (e) { console.log('mcLate: ' + e); }   // 2/1/70 คลิปมาหลังรูป (MedClip.gs)\n"
+ ],
+ [
+  "  const batches = [[{ type: 'text', text: text + medClipText_(meds) }].concat(imgs.slice(0, 4))];\n  if (imgs.length > 4) batches.push(imgs.slice(4, 9));\n  return batches;\n",
+  "  const V = mcBuild_(meds);   // 2/1/70 คลิปเป็นวิดีโอในแชต (MedClip.gs)\n  return mcPack_([{ type: 'text', text: text + V.text }].concat(imgs, V.msgs));\n"
+ ],
+ [
+  "items.forEach(function (x) { sent[x.id] = d; }); }",
+  "items.forEach(function (x) { sent[x.id] = d; }); mcMark_(items); }"
+ ]
+]
