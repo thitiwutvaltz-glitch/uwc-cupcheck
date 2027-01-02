@@ -3,7 +3,7 @@ const fs = require('fs'), vm = require('vm'), assert = require('assert');
 const s = fs.readFileSync(process.argv[2] || 'app/index.html', 'utf8');
 const a = s.indexOf('var BILL = {'), b = s.indexOf('function billOpen(', a);
 const root = {innerHTML: ''}, esc = x => String(x == null ? '' : x);
-const c = vm.createContext({root, esc, ls: () => null, sub: () => 'u', nm: () => '', thd: x => x, money: n => Number(n).toLocaleString('en-US'), r2: x => Math.round(x * 100) / 100, HOMEP: '', TABS: [], SUP: 'x', post: () => new Promise(() => {}), draw(){}, names: () => '',
+const c = vm.createContext({root, esc, ls: () => null, sub: () => 'u', nm: () => '', thd: x => x, money: n => Number(n).toLocaleString('en-US'), r2: x => Math.round(x * 100) / 100, HOMEP: '', THM: Array(12).fill('ม.ค.'), TABS: [], SUP: 'x', post: () => new Promise(() => {}), draw(){}, names: () => '',
   $: () => root, window: {scrollTo(){}, addEventListener(){}}, setTimeout, location: {hash: '#bill', pathname: '/', search: ''}, history: {pushState(){}, replaceState(){}}, console, billDetail(){}, billOpen(){}});
 vm.runInContext(s.slice(a, b), c);
 const d = (id, room, branch, status, amount, x) => Object.assign({id, room, branch, status, name: 'ทดสอบ', issueBy: '2027-01-05', lines: [{text: 'x', amount}], flags: []}, x);
