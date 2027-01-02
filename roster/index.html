@@ -1197,12 +1197,12 @@ async function ptLoad(force){
   if(!fresh.length){ptRender();ptPrefetch();return}
   const nx=ptNextYm(ptDate);if(!PTOK[ptBr+"|"+nx]&&fresh.indexOf(nx)<0)fresh.push(nx);
   const my=++ptLoading,br=ptBr;
-  let got=false;ptCopyGet(br,need,()=>!got&&my===ptLoading&&br===ptBr&&!ptBusy());
+  let got=false;const cp=[];ptCopyGet(cp,br,need,()=>!got&&my===ptLoading&&br===ptBr&&!ptBusy());
   try{const R=await ptFetchM(br,fresh);got=true;if(my!==ptLoading||br!==ptBr)return;
     const only=R[0].only||"";ptSetOnly(only);if(only&&only!==br){ptBr=only;R.forEach((j,i)=>ptApply(only,fresh[i],j));ptCacheSave();clearInterval(ptLoad._t);ptRender();ptPrefetch();return}
     R.forEach((j,i)=>ptApply(br,fresh[i],j));
     ptCacheSave()}
-  catch(e){got=true;if(my!==ptLoading)return;clearInterval(ptLoad._t);need=need.filter(m=>!PT[br+"|"+m]);if(!need.length){ptNote("⚠️ อัปเดตไม่สำเร็จ แสดงข้อมูลล่าสุดในเครื่อง",1);return}
+  catch(e){got=true;cp.forEach(k=>{if(!PTOK[k])delete PT[k]});if(my!==ptLoading)return;clearInterval(ptLoad._t);need=need.filter(m=>!PT[br+"|"+m]);if(!need.length){ptNote("⚠️ อัปเดตไม่สำเร็จ แสดงข้อมูลล่าสุดในเครื่อง",1);return}
     $("ptv").innerHTML='<div class="ptempty">⚠️ '+esc(e.message||e)+'<br><button onclick="ptLoad(true)" style="margin-top:10px">ลองใหม่</button></div>';return}
   clearInterval(ptLoad._t);
   if(ptBusy()){const w=setInterval(()=>{if(!ptBusy()){clearInterval(w);ptRender()}},800)}else ptRender();
@@ -1216,13 +1216,14 @@ function ptAll(){let a=[];Object.keys(PT).forEach(k=>{if(k.indexOf(ptBr+"|")===0
 let ptDraft=null,ptPlanR=null,ptEdSave=null,ptPlanO={skip:[],keep:[],cont:[]};
 const PT_THM=["ม.ค.","ก.พ.","มี.ค.","เม.ย.","พ.ค.","มิ.ย.","ก.ค.","ส.ค.","ก.ย.","ต.ค.","พ.ย.","ธ.ค."];
 /* 1/1/2570 (Note: ทดลองบนเทส) สำเนาตารางกายภาพที่ Cloudflare: ใช้เฉพาะเดือนที่เครื่องนี้ยังไม่มี ขึ้นให้ดูก่อน แล้วข้อมูลสดมาแทนเสมอ
-   มีคนแก้ตาราง = สั่งลบสำเนาของสาขานั้นทันที */
+   มีคนแก้ตาราง = สั่งลบสำเนาของสาขานั้นทันที
+   2/1/2570 สำเนาไม่มีผลการทำกายภาพ (ทำแล้ว/งด/ปฏิเสธ) · โหลดของจริงไม่สำเร็จ = เอาสำเนาออก ไม่ให้เข้าใจผิดว่ายังไม่มีใครทำ */
 function ptCopyAsk(o){return fetch(C.COPY,{method:"POST",body:JSON.stringify(Object.assign({idToken:liff.getIDToken()},o))}).then(r=>r.json())}
 function ptCopyDrop(){const br=ptBr;ptCopyAsk({action:"copyDrop",br}).catch(()=>setTimeout(()=>ptCopyAsk({action:"copyDrop",br}).catch(()=>{}),3000))}
-function ptCopyGet(br,ms,live){if(!C.COPY||!ms.length)return;
+function ptCopyGet(cp,br,ms,live){if(!C.COPY||!ms.length)return;
   ptCopyAsk({action:"rosterPt",cached:1,br,ym:ms[0],yms:ms}).then(j=>{if(!j||!j.copy||!live())return;let n=0;
-    j.months.forEach(m=>{const k=br+"|"+m.ym;if(PT[k]||PTOK[k])return;PT[k]=ptNorm(m.list);n++});
-    if(n&&PT[br+"|"+ptDate.slice(0,7)]){clearInterval(ptLoad._t);ptRender();ptNote("🔄 กำลังอัปเดต…",1)}}).catch(()=>{})}
+    j.months.forEach(m=>{const k=br+"|"+m.ym;if(PT[k]||PTOK[k])return;PT[k]=ptNorm(m.list);cp.push(k);n++});
+    if(n&&PT[br+"|"+ptDate.slice(0,7)]){clearInterval(ptLoad._t);ptRender();ptNote("🔄 ตารางขึ้นก่อน กำลังโหลดว่าใครทำแล้ว…",1)}}).catch(()=>{})}
 function ptYmTh(ym){const [y,m]=ym.split("-").map(Number);return PT_THM[m-1]+" "+((y+543)%100)}
 async function ptPlan(o,m){const br=ptBr,ym=ptPlanR&&o?ptPlanR.ym:m||ptNextYm(ptToday());if(!o)ptPlanO={skip:[],keep:[],cont:[]};ptNote("🪄 กำลังร่างตาราง "+ptYmTh(ym)+" …",1);
   const act=(ptRegRows(br)||[]).map(r=>(r[0]+" "+(r[1]||"")).trim()).filter(Boolean);
