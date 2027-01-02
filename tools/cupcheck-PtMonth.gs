@@ -15,6 +15,15 @@ var PM_LV = ['นักกายภาพขยับให้', 'ออกก�
 var PM_TK = [['pas', 'การออกกำลังกายโดยผู้อื่นทำให้', 'นักกายภาพช่วยขยับแขนขาให้'], ['act', 'การออกกำลังกายโดยผู้ป่วยออกแรงเอง', 'ออกกำลังกายโดยออกแรงเอง'], ['res', 'การออกกำลังกายโดยให้แรงต้าน', 'ออกกำลังกายแบบมีแรงต้าน'], ['str', 'การยืดเหยียดกล้ามเนื้อ', 'ยืดเหยียดกล้ามเนื้อ'],
   ['sit', 'การปรับเตียงนั่ง / นั่งข้างเตียง', 'ปรับเตียงนั่ง หรือนั่งข้างเตียง'], ['adl', 'ฝึกทำกิจวัตรประจำวันบนเตียง เช่น พลิกตะแคงตัว ลุกขึ้นนั่ง', 'ฝึกพลิกตะแคงตัวและลุกขึ้นนั่ง'], ['bal', 'ฝึกการทรงตัวในท่านั่งข้างเตียง', 'ฝึกทรงตัวในท่านั่ง'], ['tr', 'ฝึกการเคลื่อนย้ายตัว จากเตียง-รถเข็น', 'ฝึกย้ายตัวจากเตียงไปรถเข็น'],
   ['wc', 'พานั่งรถเข็น', 'พานั่งรถเข็น'], ['std', 'ฝึกการทรงตัวในท่ายืน', 'ฝึกยืนทรงตัว'], ['walk', 'ฝึกเดิน การใช้ไม้เท้าอย่างถูกต้อง', 'ฝึกเดิน'], ['stair', 'ฝึกการขึ้น-ลงบันได', 'ฝึกขึ้นลงบันได'], ['rom', 'การเพิ่มองศาการเคลื่อนไหวของข้อต่อ', 'เพิ่มการเคลื่อนไหวของข้อต่อ'], ['heat', 'แผ่นประคบเย็น/ร้อน', 'ประคบเย็นหรือร้อน'], ['us', 'Ultrasound ลดปวด', 'อัลตราซาวด์ลดปวด']];
+/* Progress note แบบ SOAP ของแต่ละคน ส่งต่อระหว่างนักกายภาพ (Note 2/1/2570 "เพิ่มช่องแบบเดิมให้น้องกรอกด้วย", "อยู่ในแฟ้มกายภาพรายคน", "เพื่อใช้ส่งต่อระหว่างกายภาพด้วยกัน")
+   เก็บแยกแท็บ กายภาพ_ProgressNote เขียนได้ทุกวัน ไม่ผูกกับสรุปเดือน · ญาติไม่เห็น · AI ไม่เติม · [รหัส, หัวข้อ, ตัวอย่าง, 1 = ยกมาจากครั้งก่อน, กลุ่ม] */
+var PM_NT = 'กายภาพ_ProgressNote', PM_NH = ['ID', 'วันที่', 'สาขา', 'ผู้ป่วย', 'ผู้เขียน', 'ผู้เขียน_ID', 'แก้เมื่อ'];
+var PM_FM = [['s', 'S · สิ่งที่ผู้ป่วยหรือญาติเล่า', 'เช่น ปวดตึงเข่าน้อยลง เดินเข้าห้องน้ำได้แต่ต้องพักครึ่งทาง', 0, 'S'],
+  ['vs', 'การรู้สึกตัวและสัญญาณชีพ', 'เช่น รู้ตัวดี BP 124/78 HR 76', 0, 'O'], ['pn', 'Pain score', 'เช่น เข่าขวา 3/10', 0, 'O'], ['rm', 'ROM องศาข้อต่อ', 'เช่น เข่าขวา 10-105°', 0, 'O'], ['ms', 'MMT กำลังกล้ามเนื้อ', 'เช่น แขนเกรด 4 ขาเกรด 2', 0, 'O'], ['bl', 'การทรงตัวและการย้ายตัว', 'เช่น นั่งทรงตัวได้เอง ลุกยืนมีคนพยุง', 0, 'O'], ['wk', 'ระยะเดินและอุปกรณ์ช่วย', 'เช่น walker 30 ม. มีคนเฝ้า', 0, 'O'], ['dn', 'สิ่งที่ทำในรอบนี้', 'เช่น Quad sets, Heel slides', 0, 'O'],
+  ['a', 'A · ความก้าวหน้า ปัญหาที่เหลือ และเหตุผลที่ต้องทำต่อ', 'เช่น ปวดและองศาดีขึ้น แต่ขายังอ่อนแรง ยังเสี่ยงล้ม', 0, 'A'], ['p', 'P · แผนครั้งถัดไป', 'เช่น เพิ่มแรงต้านขา ฝึกก้าวขึ้นบันไดเตี้ย ทบทวนท่าฝึกเอง', 0, 'P'],
+  ['g1', 'เป้าหมายทางกายภาพบำบัด', 'เช่น เพิ่มกำลังกล้ามเนื้อแขนและขา', 1, 'G'], ['g2', 'เป้าหมายสูงสุด', 'เช่น คงความสามารถสูงสุดของผู้ป่วย', 1, 'G']];
+/* ผลแรกรับ = แท็บ แผนกายภาพ (กรอกที่แฟ้มรายคนในหน้า /physio/) · ที่นี่อ่านอย่างเดียว ให้เทียบตอนเขียน Progress note */
+var PM_PLAN = ['การวินิจฉัย', 'สถานะปัจจุบัน', 'ผลประเมินแรกรับ', 'การรักษา'];
 
 function pm_(who, req){
   var u = pmUser_(who); if (!u) return {ok:false, error:'หน้านี้ใช้ได้เฉพาะนักกายภาพ หัวหน้า และแอดมิน', code:'denied'};
@@ -22,8 +31,8 @@ function pm_(who, req){
   if (u.brs && u.brs.indexOf(br) < 0) return {ok:false, error:'บัญชีนี้ไม่ได้ดูแลสาขานี้', code:'denied'};
   var ym = String(req.ym || ''); if (!/^20\d\d-(0[1-9]|1[0-2])$/.test(ym)) return {ok:false, error:'เดือนไม่ถูกต้อง'};
   try{
-    var f = {list:pmList_, ai:pmAi_, get:pmGet_, save:pmSave_}[String(req.sub || 'list')];
-    return f ? f(br, ym, req, u) : {ok:false, error:'ไม่พบคำสั่ง'};
+    var f = {list:pmList_, ai:pmAi_, get:pmGet_, save:pmSave_, notes:pmNotes_, note:pmNote_}[String(req.sub || 'list')];
+    u.sub = who.sub; return f ? f(br, ym, req, u) : {ok:false, error:'ไม่พบคำสั่ง'};
   }catch(e){ console.error('pm_ ' + (e && e.stack || e)); return {ok:false, error:String(e && e.message || e)}; }
 }
 function pmUser_(who){
@@ -168,9 +177,40 @@ function pmView_(k, ym, r, p){
   return {ok:true, k:k, ym:ym, lv:r.lv, s:r.s, nx:r.nx, st:r.st, by:r.by, at:r.at, sent:r.sent, calc:c, flag:pmFlag_(c, r.x), levels:PM_LV, items:PM_TK, tk:r.x.tk || [], pc:r.x.pc || '', ck:r.x.ck || '', note:r.x.note || '', off:p ? p.off : 0,
     logs:p ? p.cur.map(function(l){ var a = (r.x.t || []).filter(function(z){ return z[0] === l.id; })[0]; return {d:l.d, t:l.t, lv:a ? a[2] : null}; }) : []};
 }
-function pmGet_(br, ym, req){
+function pmGet_(br, ym, req, u){
   var k = pmKey_(req.k), r = pmRows_(br, [ym])[ym + '|' + k]; if (!r) return {ok:false, error:'ยังไม่มีร่างของคนนี้', code:'nodraft'};
-  return pmView_(k, ym, r, pmLogs_(br, ym, true, [k]).by[k]);
+  var o = pmView_(k, ym, r, pmLogs_(br, ym, true, [k]).by[k]), N = pmNotes_(br, ym, {k:k}, u); o.form = N.form; o.notes = N.notes.slice(0, 1); return o;
+}
+function pmPlan_(k){
+  var v = pmSs_().getSheetByName('แผนกายภาพ').getDataRange().getDisplayValues(), h = v[0].map(pmKey_), i = h.indexOf('ผู้ป่วย'), r = i < 0 ? null : v.filter(function(x, n){ return n && pmKey_(x[i]) === k; }).pop();
+  return r ? PM_PLAN.map(function(f){ return [f, h.indexOf(f) < 0 ? '' : String(r[h.indexOf(f)]).trim()]; }).filter(function(x){ return x[1]; }) : [];
+}
+/* Progress note ของคนนี้ ใหม่สุดก่อน */
+function pmNotes_(br, ym, req, u){
+  var k = pmKey_(req.k), sh = pmSs_().getSheetByName(PM_NT), n = sh ? sh.getLastRow() : 0, L = [];
+  if (n > 1) sh.getRange(2, 1, n - 1, PM_NH.length + PM_FM.length).getValues().forEach(function(r, i){
+    if (String(r[2]) !== br || String(r[3]) !== k) return; var fm = {}; PM_FM.forEach(function(f, j){ var t = String(r[PM_NH.length + j]); if (t) fm[f[0]] = t; });
+    L.push({id:String(r[0]), d:String(r[1]), by:String(r[4]), at:String(r[6]), ed:u.head || String(r[5]) === u.sub, fm:fm, i:i});
+  });
+  return {ok:true, form:PM_FM, notes:L.sort(function(a, b){ return a.d < b.d ? 1 : a.d > b.d ? -1 : b.i - a.i; }).slice(0, 12), plan:req.plan ? pmPlan_(k) : undefined};
+}
+/* เขียนใหม่หรือแก้ (id มาจากหน้าเว็บ ส่งซ้ำจึงไม่เกิดแถวซ้ำ) · แก้ได้เฉพาะคนเขียนกับหัวหน้า */
+function pmNote_(br, ym, req, u){
+  var k = pmKey_(req.k), id = String(req.id || ''), q = req.fm || {}, long = '', any = false;
+  if (!/^[a-z0-9]{8,24}$/.test(id) || k.split(PM_SEP).pop() !== br || k.length > 200) return {ok:false, error:'ข้อมูลไม่ถูกต้อง'};
+  var F = PM_FM.map(function(f){ var t = String(q[f[0]] || '').replace(/[ \t]+/g, ' ').trim(); if (t.length > 1000) long = f[1]; if (t && !f[3]) any = true; return t; });
+  if (long) return {ok:false, error:'ช่อง ' + long + ' ยาวเกิน 1,000 ตัวอักษร'}; if (!any) return {ok:false, error:'กรอก S O A หรือ P อย่างน้อย 1 ช่อง'};
+  var lk = LockService.getScriptLock(); lk.waitLock(20000);
+  try{
+    var s = pmSs_(), sh = s.getSheetByName(PM_NT), W = PM_NH.length + PM_FM.length;
+    if (!sh){ sh = s.insertSheet(PM_NT); sh.getRange(1, 1, 1, W).setValues([PM_NH.concat(PM_FM.map(function(f){ return f[1]; }))]); sh.setFrozenRows(1); }
+    var n = sh.getLastRow(), w = 0, now = pmNow_(), head = [id, now.slice(0, 10), br, k, u.name, u.sub, now];
+    if (n > 1) sh.getRange(2, 1, n - 1, PM_NH.length).getValues().forEach(function(r, i){ if (String(r[0]) === id){ w = i + 2; if (String(r[3]) !== k || (!u.head && String(r[5]) !== u.sub)) w = -1; head = r.slice(0, 6).map(String).concat([now]); } });
+    if (w < 0) return {ok:false, error:'แก้ได้เฉพาะคนที่เขียนหรือหัวหน้า', code:'denied'};
+    if (!w){ w = n + 1; if (w > sh.getMaxRows()) sh.insertRowsAfter(sh.getMaxRows(), 200); }
+    sh.getRange(w, 1, 1, W).setNumberFormat('@').setValues([head.concat(F)]); SpreadsheetApp.flush();
+  }finally{ lk.releaseLock(); }
+  return pmNotes_(br, ym, {k:k}, u);
 }
 function pmSave_(br, ym, req, u){
   var k = pmKey_(req.k), R = pmRows_(br, [ym]), r = R[ym + '|' + k]; if (!r) return {ok:false, error:'ยังไม่มีร่างของคนนี้', code:'nodraft'};
@@ -274,3 +314,9 @@ function pmMonthly(){
   console.log('pmMonthly ' + ym + ' เหลือ ' + left);
 }
 function pmMonthlyMore(){ pmMonthly(); }
+/* กดรันครั้งเดียวในตัวแก้ไข: ตั้งให้ร่างเองทุกวันที่ 1 ราวตี 5 (ร่างอย่างเดียว ไม่ส่ง LINE) · รันซ้ำได้ ไม่ซ้อน · ปิด = ลบทริกเกอร์ pmMonthly */
+function pmInstall(){
+  ScriptApp.getProjectTriggers().forEach(function(t){ if (t.getHandlerFunction() === 'pmMonthly') ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('pmMonthly').timeBased().onMonthDay(1).atHour(5).inTimezone('Asia/Bangkok').create();
+  console.log('pmMonthly ' + ScriptApp.getProjectTriggers().filter(function(t){ return t.getHandlerFunction() === 'pmMonthly'; }).length);
+}
