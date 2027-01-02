@@ -746,7 +746,7 @@ function bootKept(){
   if (!C.PROXY || !BRANCH) return Promise.resolve(false);
   const br = BRANCH, role = ME.role;
   return api('boot', {branch: br, cached: 1}).then(r => {
-    if (!r.cached || !Array.isArray(r.patients) || br !== BRANCH || (DATA && DATA.branch === br) || !r.me || r.me.role !== role || ME.role !== role) return false;
+    if (!r.cached || !Array.isArray(r.patients) || br !== BRANCH || (DATA && DATA.branch === br) || ME.role !== role || !r.db && (!r.me || r.me.role !== role)) return false;   // db = รายชื่อจากฐานข้อมูล: มีแค่ชื่อ ไม่มีราคา ไม่แยกบทบาท
     const t = todayBkk(), nm = r.names || r.today !== t;
     DATA = Object.assign(r, nm ? {today: t, items: [], due: [], urgent: 0, names: 1} : {}, {branch: br, at: 0, stale: true, kept: 1});
     warmBranch(); return true;
@@ -959,7 +959,7 @@ function drawVisit(){
     ${F.items.map((x,i)=>itemCard(x,i)).join('')}
     <button class="btn sec" onclick="pickItem()">＋ เพิ่มหัตถการ</button>
     <div><label class="f">หมายเหตุของครั้งนี้ (ถ้ามี)</label><textarea oninput="F.note=this.value;saveDraft()" placeholder="เช่น ญาติขอให้ทำแผลช่วงเช้า">${esc(F.note)}</textarea></div>
-    ${money() && F.items.length ? `<div class="card" style="display:flex;justify-content:space-between"><span>ค่าบริการโดยประมาณ</span><b class="money">${baht(total)} บาท</b></div>` : ''}
+    ${money() && F.items.length && F.items.every(x=>feePreview(x)!=null) ? `<div class="card" style="display:flex;justify-content:space-between"><span>ค่าบริการโดยประมาณ</span><b class="money">${baht(total)} บาท</b></div>` : ''}
     <div id="ferr"></div>
     <button class="btn" id="fsave" onclick="saveVisit()" ${!F.patient||!F.items.length?'disabled':''}>บันทึก</button>
   </main>`;
