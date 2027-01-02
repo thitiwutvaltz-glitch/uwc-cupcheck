@@ -921,7 +921,7 @@ function flMap(){
   return h;
 }
 function drawAll(){
-  posLoad();
+  posLoad(); fileWarm();
   var map = ls('uwc_allv') !== 'list';
   var ps = brPats(), tg = allTags(), nIss = tg.filter(function(a){ return a && a.length; }).length, zs = {};
   ps.forEach(function(p){ zs[zoneOf(p)] = 1; });
@@ -946,6 +946,9 @@ function pWarm(){
   o.sumP = post(MED, {action:'doctor', op:'sum', name: p.app, days: 7, branch: BRS[BR].med})
     .then(function(j){ o.sum = j; }, function(){ ls(k, ''); }).then(function(){ o.sumP = null; if (PCUR && PCUR.app === p.app) drawP(); });
 }
+/* 2/1/70 เปิดรายชื่อแฟ้มคนไข้: ให้ระบบยาเตรียมข้อมูลอาหารและแฟ้มของทั้งสาขาไว้ (เก็บ 5 นาที) ก่อนแตะชื่อ · ขอของคนแรกคนเดียว ไม่เกิน 5 นาทีต่อครั้ง */
+function fileWarm(){ if (!fileOn() || fileWarm.br === BR && Date.now() - fileWarm.t < 300000) return; var ps = brPats(); if (!ps.length) return;
+  fileWarm.br = BR; fileWarm.t = Date.now(); var br = BR; setTimeout(function(){ if (br !== BR || PCUR) return; dietLoad(ps[0]); pfLoad(ps[0]); pWarm(); }, 600); }
 function pKey(p){ return BR + '|' + p.app + '|' + PDAYS; }
 // อ่านอย่างเดียว: ถ้า 4 วิยังไม่ตอบ ส่งซ้ำ 1 ครั้ง ใช้คำตอบที่มาก่อน
 function askTwice(ask){
@@ -957,8 +960,11 @@ function loadP(p){
   if (fileOn() && !o.sum && !o.sumP) o.sumP = askTwice(function(){ return post(MED, {action:'doctor', op:'sum', name: p.app, days: Math.max(PDAYS, 7), branch: b.med}); })
     .then(function(j){ o.sum = j; o.sumErr = ''; }, function(e){ o.sumErr = (e && e.message) || 'ลองใหม่'; }).then(function(){ o.sumP = null; if (PCUR === p) drawP(); });
   dlyLoad(p); dietLoad(p); pfLoad(p); wtLoad(p); ahLoad(p);
-  if (t.proc && PROC && !o.proc && !o.procP) o.procP = post(PROC, {action:'patient', key: p.app + ' · ' + b.proc})
-    .then(function(j){ o.proc = j; o.procErr = ''; }, function(e){ o.procErr = (e && e.message) || 'ลองใหม่'; }).then(function(){ o.procP = null; if (PCUR === p) drawP(); });
+  /* 2/1/70 การ์ดหัตถการ: แสดงสำเนาล่าสุดที่ Cloudflare เก็บไว้ก่อน (ชุดเดียวกับหน้าหัตถการ ให้เฉพาะคนที่มีสิทธิ์สาขานี้) แล้วแทนด้วยข้อมูลสดเสมอ · สด = ถาม Google ผ่านทางเดียวกัน สำเนาจึงใหม่ตาม */
+  var px = (window.PROC_CONFIG || {}).PROXY, pk = p.app + ' · ' + b.proc;
+  if (t.proc && PROC && px && (!o.proc || o.procOld) && !o.procP && tokLeft() > 90000) post(px, {action:'patient', key: pk, cached: 1}).then(function(j){ if (j.miss || !Array.isArray(j.items) || o.proc) return; o.proc = j; o.procOld = 1; if (PCUR === p) drawP(); }, function(){});
+  if (t.proc && PROC && (!o.proc || o.procOld) && !o.procP) o.procP = post(px || PROC, {action:'patient', key: pk})
+    .then(function(j){ o.proc = j; o.procOld = 0; o.procErr = ''; }, function(e){ o.procErr = (e && e.message) || 'ลองใหม่'; }).then(function(){ o.procP = null; if (PCUR === p) drawP(); });
 }
 /* ---------- 🍽️ อาหารและข้อห้าม (22/12/69 Note: อาหารทางสายดึงจากหน้าอาหาร · ไม่มีข้อมูลต้องขึ้นว่าไม่มีข้อมูล) ----------
    ชุดคำสั่ง doctor/diet (tools/cupcheck-Diet.gs) · ไม่ขึ้นสีเขียวนอกจากมีคนบันทึกว่า "ถามแล้ว ไม่แพ้" */
@@ -1494,7 +1500,9 @@ function drawP(){
   if (t.proc && on('h')) {
     var P = o.proc;
     h += '<div class="card" id="pproc"><div class="ct">🩺 หัตถการ <small><a href="/app/proc/" style="color:var(--pri)">หน้าหัตถการ ›</a></small></div>';
-    if (P) {
+    if (P && o.procOld) h += '<p class="pm">' + (o.procErr ? '⚠️ ยังโหลดข้อมูลล่าสุดไม่ได้ · ' + esc(o.procErr) : '<span class="sk"></span> กำลังอัปเดตข้อมูลล่าสุด…') + '</p>';
+    if (P && o.procOld && !(P.due || []).length && !(P.items || []).length) h += '';
+    else if (P) {
       var due = P.due || [], it = (P.items || []).slice(0, 5);
       h += due.map(function(x){ return '<div class="vr"><span>' + esc(x.item) + '<small style="display:block">ทำล่าสุด ' + fmtD(x.last) + '</small></span><span class="pill ' + (x.late > 0 ? 'bad' : 'warn') + '">' + (x.late > 0 ? 'เลย ' + x.late + ' วัน' : 'ครบ ' + fmtD(x.due)) + '</span></div>'; }).join('')
         + (it.length ? '<div class="sh">ล่าสุด</div>' + it.map(function(x){ return '<div class="vr"><span>' + esc(x.item) + '<small style="display:block">' + esc(x.nurse || '') + '</small></span><small>' + fmtD(x.date) + '</small></div>'; }).join('') : (due.length ? '' : '<p class="pm">ไม่มีหัตถการ 120 วันนี้</p>'));
