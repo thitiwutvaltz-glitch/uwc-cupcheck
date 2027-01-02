@@ -2099,14 +2099,15 @@ function actPre(home){
   if (!home) { if (!(NA.only || (c && c.only))) brKeys().forEach(function(k){ if (k !== BR) q.push([BRS[k].th, m]); }); q.push([me, actNext(m, 1)]); }
   q = q.filter(function(x){ return !ACT.c[x[0] + '|' + x[1]]; }); ACT.pb = 1;
   (function go(){ var x = q.shift(); if (!x || document.hidden || tokLeft() < 120000) { ACT.pb = 0; return; }
-    post(SUP, {action:'rosterAct', br: x[0], mo: x[1]}).then(function(j){ actPut(j); if (/^act/.test(CAREV) && CAREV.indexOf('acte') !== 0 && actKey() === j.br + '|' + j.mo) draw(); go(); }).catch(function(){ ACT.pb = 0; }); })();
+    post(SUP, {action:'rosterAct', br: x[0], mo: x[1]}).then(function(j){ actPut(j); if (/^act/.test(CAREV) && CAREV.indexOf('acte') !== 0 && actKey() === j.br + '|' + j.mo) draw(); go(); }).catch(function(){ ACT.pb = 0; if (!home && !ACT.re) { ACT.re = 1; setTimeout(actPre, 5000); } }); })();   // พลาด: ลองใหม่ครั้งเดียว
 }
+document.addEventListener('visibilitychange', function(){ if (!document.hidden && /^act/.test(CAREV)) actPre(); });   // จอดับระหว่างเตรียม: กลับมาแล้วทำต่อ
 function actE(j, p){ return ((j.ty || {})[p.k] || {e:'⭐'}).e; }
 function actRng(f){ var t = actAdd(f, 4), y = +t.slice(0, 4) + 543; return (f.slice(0, 7) === t.slice(0, 7) ? +f.slice(8) + '-' + fmtD(t) : fmtD(f) + ' - ' + fmtD(t)) + ' ' + y; }
 function actDays(j, v){ var o = [], a = v === 'm' ? j.from : ACT.from, z = v === 'm' ? j.to : actAdd(ACT.from, 4); for (var d = a; d <= z; d = actAdd(d, 1)) if (j.plan[d] && (v !== 'm' || d.slice(0, 7) === j.mo)) o.push(d); return o; }
 function actLoad(force){
   if (!SUP) return; if (!ACT.from) ACT.from = actNow(); actKept();
-  var k = actKey(), c = ACT.c[k]; if (!force && c && c.got && Date.now() - c.got < 60000) return;
+  var k = actKey(), c = ACT.c[k]; if (!force && c && c.got && Date.now() - c.got < 60000) { setTimeout(actPre, 300); return; }
   var q = ++ACT.q; ACT.err = ''; ACT.busy = 1;
   post(SUP, {action:'rosterAct', br: BRS[BR].th, mo: actMo()}).then(function(j){
     if (j.only && q === ACT.q) { var o = Object.keys(BRS).filter(function(x){ return BRS[x].th === j.br; })[0]; if (o) BR = o; }   // บัญชีที่เห็นสาขาเดียว
