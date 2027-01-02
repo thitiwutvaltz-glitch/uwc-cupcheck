@@ -2,7 +2,7 @@
 import {DatabaseSync} from 'node:sqlite'; import fs from 'fs'; import {createRequire} from 'module';
 const rq = createRequire(import.meta.url), {chromium} = rq('playwright'), R = f => fs.readFileSync(new URL(f, import.meta.url), 'utf8'), H = 36e5;
 let bad = 0; const ok = (c, t) => { console.log((c ? 'ok   ' : 'FAIL ') + t); if (!c) bad++; };
-const q = new DatabaseSync(':memory:'), st = (s, a = []) => ({bind: (...x) => st(s, x), async run() { const p = q.prepare(s); return /^SELECT/.test(s) ? {results: p.all(...a)} : (p.run(...a), {results: []}); }});
+const q = new DatabaseSync(':memory:'), st = (s, a = []) => ({bind: (...x) => st(s, x), async all() { return {results: q.prepare(s).all(...a)}; }, async run() { const p = q.prepare(s); return /^SELECT/.test(s) ? {results: p.all(...a)} : (p.run(...a), {results: []}); }});
 const db = {prepare: s => st(s), batch: async L => { const o = []; for (const x of L) o.push(await x.run()); return o; }};
 const cache = {}, G = {calls: 0, mode: 'ok', delay: 0}, seen = new Set(), N = ['สมมติ หนึ่ง', 'สมมติ สอง', 'สมมติ สาม'], bkk = d => new Date((d || Date.now()) + 7 * H).toISOString().slice(0, 16).replace('T', ' ');
 const E = {meal: ['เช้า'], eat: ['หมด'], feed: ['ฟีดครบ'], medm: ['เช้า'], meds: ['ก่อนอาหาร'], hyg: ['อาบน้ำ'], shift: ['เวรเช้า', 'เวรดึก'], eq: ['ปกติ'], o2: ['เต็ม'], ambu: ['มี'], hand: ['ปกติ']};
@@ -19,9 +19,9 @@ ok((await call({sub: 'quick', idToken: 'bad'})).error === 'nadb-down' && (await 
 await Promise.all([1, 2, 3].map(() => call(S('wabc1234')))); ok(rows().length === 1 && rows()[0].sent === 1, 'กดซ้ำ 3 ครั้ง ลงแถวเดียว ส่งแล้ว');
 G.mode = 'net'; ok((await call(S('wabc5678'))).error === 'nadb-down' && rows().find(x => x.id === 'wabc5678').sent === 0, 'Google ไม่ตอบ เก็บไว้ว่ายังไม่ส่ง และไม่ตอบว่าสำเร็จ'); G.mode = 'lock'; await call(S('wabc5678')); ok(rows().length === 2, 'คิวแน่น ยังเก็บไว้'); G.mode = 'ok'; await call(S('wabc5678')); ok(rows().length === 2 && rows().every(x => x.sent), 'ส่งใหม่รหัสเดิม ครบ ไม่ซ้ำ');
 G.mode = 'refuse'; ok(/ถ่ายรูป/.test((await call(S('wabc9999'))).error) && rows().length === 2, 'Google ไม่รับ ลบออกจากฐานข้อมูล'); G.mode = 'ok'; await call(S('wabcu3u3', {idToken: 'U3'})); ok(rows().length === 2 && seen.has('wabcu3u3'), 'คนที่ยังไม่ผ่านสิทธิ์ ส่งถึง Google ได้ แต่ไม่เก็บ');
-const dump = JSON.stringify([q.prepare('SELECT * FROM na_people').all(), rows()]); ok(!/ลับ|U1|vs|away/.test(dump), 'ในฐานข้อมูลไม่มีข้อมูลสุขภาพ หมายเหตุ รูป หรือรหัส LINE');
+await call({sub: 'zone', idToken: 'Uplain'}); const perm = JSON.stringify(q.prepare('SELECT * FROM na_perm').all()); ok(perm.includes('Victory') && !/Uplain|U1/.test(perm), 'รหัสบัญชีในตารางสิทธิ์ถูกแปลงแล้ว'); const dump = JSON.stringify([q.prepare('SELECT * FROM na_people').all(), rows()]); ok(!/ลับ|U1|vs|away/.test(dump), 'ในฐานข้อมูลไม่มีข้อมูลสุขภาพ หมายเหตุ รูป หรือรหัส LINE');
 const at = q.prepare('SELECT at FROM na_people').get().at; G.mode = 'stale'; await new Promise(r => setTimeout(r, 5)); await call({sub: 'zone'}); ok(q.prepare('SELECT at FROM na_people').get().at === at, 'สำเนาเก่าจาก Google ไม่ทับ'); G.mode = 'deny'; await call({sub: 'zone'}); ok((await call({sub: 'quick'})).miss === 1, 'ถูกถอนสิทธิ์แล้วไม่ให้รายชื่อ');
-q.exec('UPDATE na_people SET at = at - 90000000'); cache[Object.keys(cache)[0] || 'x'] = 1; G.mode = 'ok';
+ok(!Object.keys(cache).length, 'สิทธิ์อยู่ในฐานข้อมูล ไม่ใช้แคช'); q.exec('UPDATE na_people SET at = at - 90000000'); G.mode = 'ok';
 /* หน้าเว็บ */
 const br = await chromium.launch(), html = R('../app/index.html');
 async function page(nadb, o = {}) { const c = await br.newContext({viewport: {width: 360, height: 740}}), log = [], errs = [];
