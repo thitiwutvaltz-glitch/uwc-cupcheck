@@ -64,3 +64,7 @@ console.log('การ์ด LINE ผ่าน');
 const slow = JSON.stringify(R({sub: 'list'}).list), ser = v => v instanceof Date ? (+v + 7 * 3600e3) / 864e5 + 25569 : v; let used = 0;
 S.Sheets = {Spreadsheets: {Values: {batchGet: () => { used++; return {valueRanges: [{values: LOG.map(r => r.slice(0, 4).map(ser))}, {values: LOG.map(r => r.slice(6, 8))}, {values: tabs['กายภาพ_สรุปเดือน'].v.slice(1)}]}; }}}};
 assert.equal(JSON.stringify(R({sub: 'list'}).list), slow); assert.equal(used, 1); console.log('อ่านเร็วผ่าน');
+// ตั้งเวลา: ทำเฉพาะวันที่ 1 ตี 1-9 โมง · ร่างเดือนก่อน เฉพาะคนที่ยังไม่มีร่างและยังทำอยู่ท้ายเดือน
+{ let now, ask = []; S.Utilities = {formatDate: () => now}; S.pmList_ = (br, ym) => ({list: [{k: br + ym, last: '2026-12-28'}, {k: 'มีร่างแล้ว', st: 'ร่าง', last: '2026-12-28'}, {k: 'หยุดไปแล้ว', last: '2026-12-10'}]}); S.pmAi_ = (br, ym, q) => ask.push(...q.keys);
+  for (now of ['2027-01-02-05', '2027-01-01-00', '2027-01-01-10', '2027-01-31-05']) S.pmMonthly(); assert.equal(ask.length, 0);
+  now = '2027-01-01-05'; S.pmMonthly(); assert.deepEqual(ask, ['Victory2026-12', 'ศรีนครินทร์2026-12', 'พระราม 32026-12']); console.log('ตั้งเวลาผ่าน'); }
