@@ -35,7 +35,7 @@ assert(R({sub: 'save', k: K, lv: 4, s: 'เดือนนี้ลุกยื�
 const card = JSON.parse(tabs['กายภาพ_สรุปเดือน'].v[1][11]).card; assert.equal(card.care, false); assert.equal(card.lv, 4); assert.equal(card.pc, 'ระวังล้ม'); assert.equal(card.tk.join(), 'ยืดเหยียดกล้ามเนื้อ,ฝึกเดิน');
 assert.equal(R({sub: 'ai', keys: [K], redo: 1}).done.length, 0, 'อนุมัติแล้วห้าม AI ทับ'); assert.equal(tabs['กายภาพ_สรุปเดือน'].v.length, 2);
 // ประโยคที่มีตัวเลข/คำแนะนำ → ใช้ประโยคสำเร็จรูป · อ่านไม่ครบ = ไม่เก็บ
-R({sub: 'save', k: K, lv: 4, s: 'a', st: 'ร่าง'}); answer.text = 'เดือนนี้เดินได้ 5 เมตร'; R({sub: 'ai', keys: [K], redo: 1}); g = R({sub: 'get', k: K}); assert.equal(g.s, 'เดือนนี้เดินโดยมีคนช่วย ดีขึ้นจากเดือนก่อน'); assert(g.flag.includes('ประโยคเป็นแบบสำเร็จรูป'));
+R({sub: 'save', k: K, lv: 4, s: 'a', st: 'ร่าง'}); answer.text = 'เดือนนี้เดินได้ 5 เมตร'; R({sub: 'ai', keys: [K], redo: 1}); g = R({sub: 'get', k: K}); assert.equal(g.s, 'เดือนนี้ฝึกเดิน มีคนดูแล ดีขึ้นจากเดือนก่อน'); assert(g.flag.includes('ประโยคเป็นแบบสำเร็จรูป'));
 answer.logs.pop(); assert.equal(R({sub: 'ai', keys: [K], redo: 1}).bad.length, 1);
 // เดือนถัดไปใช้ป้ายเดิมของเดือนก่อน ไม่ส่งบันทึกเก่าให้ AI ซ้ำ
 LOG.push(['j1', new Date(Date.UTC(2027, 0, 2, 5)), K, 'พระราม 3', '', 'เดิน', 'PT', 'Standard']); answer = {logs: [{i: 0, lv: 5, aw: -1, did: ['walk']}], month: 5, text: 'เดือนนี้เดินได้', next: 'ฝึกเดิน'}; sent = [];
@@ -51,6 +51,10 @@ assert(!send({test: 1}).ok); assert(!send({}).ok, 'ยังไม่อนุ�
 assert(R({sub: 'save', k: K, lv: 5, s: 'ก', st: 'ตรวจแล้ว'}, 'U2').ok); assert(R({sub: 'save', k: K, lv: 5, s: 'เดือนนี้เดินได้', nx: 'ฝึกเดิน', tk: ['walk'], pc: 'ระวังล้ม', st: 'อนุมัติ'}).ok); assert.equal(send({}).sent, 2); assert(!send({}).ok, 'ห้ามส่งซ้ำ'); assert.equal(P.calls.length, 1);
 assert.equal(R({sub: 'save', k: K, s: 'x', st: 'ร่าง'}).ok, false, 'ส่งแล้วแก้ไม่ได้');
 const fx = P.calls[0].flex, tx = []; (function w(o){ if (o && typeof o === 'object'){ if (o.type === 'text') tx.push(o.text); Object.values(o).forEach(w); } })(fx);
-assert(tx.every(t => typeof t === 'string' && t.trim())); ['เดินโดยมีคนช่วย', 'ขั้นต่อไป', '✓ ฝึกเดิน', 'ระวังล้ม', 'ธ.ค. ตอนนี้', 'พ.ย.'].forEach(t => assert(tx.includes(t), t)); assert(!tx.some(t => /ครั้ง/.test(t))); assert(JSON.stringify(fx).length < 30000);
+assert(tx.every(t => typeof t === 'string' && t.trim())); ['ฝึกเดิน มีคนดูแล', 'ขั้นต่อไป', '✓ ฝึกเดิน', 'ระวังล้ม', 'ธ.ค. ตอนนี้', 'พ.ย.'].forEach(t => assert(tx.includes(t), t)); assert(!tx.some(t => /ครั้ง/.test(t))); assert(JSON.stringify(fx).length < 30000);
 const jan = P.pmonFlex_('ก', {ym: '2027-01', s: 'ก', nx: '', lv: 0, plv: null, care: true, bars: [{l: 'x', c: 0, cn: 5, p: 0, pn: 0, b: ''}], tk: [], pc: ''}); assert(!JSON.stringify(jan).includes('ตอนนี้ทำได้'));
 console.log('การ์ด LINE ผ่าน');
+// อ่านเร็ว (Sheets API: วันที่เป็นเลข แถวท้ายไม่เต็ม) ต้องได้ผลเท่าการอ่านแบบเดิม
+const slow = JSON.stringify(R({sub: 'list'}).list), ser = v => v instanceof Date ? (+v + 7 * 3600e3) / 864e5 + 25569 : v; let used = 0;
+S.Sheets = {Spreadsheets: {Values: {batchGet: () => { used++; return {valueRanges: [{values: LOG.map(r => r.slice(0, 4).map(ser))}, {values: LOG.map(r => r.slice(6, 8))}, {values: tabs['กายภาพ_สรุปเดือน'].v.slice(1)}]}; }}}};
+assert.equal(JSON.stringify(R({sub: 'list'}).list), slow); assert.equal(used, 1); console.log('อ่านเร็วผ่าน');
